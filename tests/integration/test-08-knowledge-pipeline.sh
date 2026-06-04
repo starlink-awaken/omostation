@@ -13,25 +13,29 @@ echo "╚═══════════════════════�
 echo ""
 
 KAIRON=$ROOT/projects/kairon/packages
+CONTRACT_DOC="$ROOT/.omo/standards/pipeline-json-v1.1.md"
 
 # 步骤 1: 验证 pipeline:json 协议定义
 echo "▸ Step 1/5: pipeline:json v1.1 协议完整性"
-python3 -c "
-import json, sys
-with open('~/Documents/学习进化/基建架构/宪法/interface_contract.md') as f:
+python3 - "$CONTRACT_DOC" <<'PY'
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as f:
     content = f.read()
+
 checks = [
-    ('pipeline.version 1.1', '1.1' in content),
-    ('JSON Schema 定义', '\$id' in content or '\"\\\$id' in content),
-    ('pipeline tool/action/timestamp', 'tool' in content and 'action' in content),
-    ('provenance agent_id', 'agent_id' in content),
-    ('artifacts 数组', 'artifacts' in content),
+    ("pipeline.version 1.1", "1.1" in content),
+    ("JSON Schema 定义", "$id" in content),
+    ("pipeline tool/action/timestamp", "tool" in content and "action" in content and "timestamp" in content),
+    ("provenance agent_id", "agent_id" in content),
+    ("artifacts 数组", "artifacts" in content),
 ]
 for name, ok in checks:
-    print(f\"  {'✅' if ok else '❌'} {name}\")
-    if not ok: sys.exit(1)
-print('  Step 1 PASS')
-"
+    print(f"  {'✅' if ok else '❌'} {name}")
+    if not ok:
+        sys.exit(1)
+print("  Step 1 PASS")
+PY
 
 # 步骤 2: 验证 ontoderive pipeline 输出格式
 echo ""
