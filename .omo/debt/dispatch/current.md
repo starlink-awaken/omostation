@@ -1,28 +1,32 @@
 # Debt Dispatch Packet
 
-Dispatch timestamp: 2026-06-03T02:12:00Z
+Dispatch timestamp: 2026-06-05T08:32:35Z
 
-Owner count: 2
+Owner count: 1
 
-Total dispatched items: 7
-
-## Owner: sharedbrain-governance
-
-Dispatched items: 4
-
-### Frozen Commands
-
-- `SB_DECOMPOSITION` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id SB_DECOMPOSITION --next-review-at 2026-06-10T01:47:00Z`
-- `SB_ROOT_CLEANUP` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id SB_ROOT_CLEANUP --next-review-at 2026-06-10T01:47:00Z`
-- `SB_UNTESTED_PKGS` — `manual: keep item on review radar`
-- `SB_BRIDGE_FIX` — `manual: keep item on review radar`
+Total dispatched items: 18
 
 ## Owner: omo-governance
 
-Dispatched items: 3
+Dispatched items: 18
 
 ### Frozen Commands
 
-- `SB_ORPHANED_TASKS` — `manual: keep item on review radar`
-- `SB_PHASE17_PLAN` — `manual: keep item on review radar`
-- `SB_PROJECTS_YAML` — `manual: keep item on review radar`
+- `I0-AGORA_SSE_DEAD` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id I0-AGORA_SSE_DEAD --next-review-at 2026-06-12T08:32:32Z`
+- `P0-DASHBOARD_COCKPIT` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id P0-DASHBOARD_COCKPIT --next-review-at 2026-06-12T08:32:32Z`
+- `P0-SMART_NOTIFY` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id P0-SMART_NOTIFY --next-review-at 2026-06-12T08:32:32Z`
+- `P0-TASKOBJECT_LIVE` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id P0-TASKOBJECT_LIVE --next-review-at 2026-06-12T08:32:32Z`
+- `I0-AGORA_DUAL_INSTANCE` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id I0-AGORA_DUAL_INSTANCE --next-review-at 2026-06-12T08:32:32Z`
+- `L0-PROTOCOL_GHOSTS` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id L0-PROTOCOL_GHOSTS --next-review-at 2026-06-12T08:32:32Z`
+- `L1-SCHEDULER_MISSING` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id L1-SCHEDULER_MISSING --next-review-at 2026-06-12T08:32:32Z`
+- `P1-AUTO_HEAL` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id P1-AUTO_HEAL --next-review-at 2026-06-12T08:32:32Z`
+- `P1-FRESHNESS_AUTO` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id P1-FRESHNESS_AUTO --next-review-at 2026-06-12T08:32:32Z`
+- `X1-SANDBOX_INERT` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id X1-SANDBOX_INERT --next-review-at 2026-06-12T08:32:32Z`
+- `L0-TASKOBJECT_UNUSED` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id L0-TASKOBJECT_UNUSED --next-review-at 2026-06-12T08:32:32Z`
+- `L1-HEALTH_STALE` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id L1-HEALTH_STALE --next-review-at 2026-06-12T08:32:32Z`
+- `P2-KEI_SANDBOX` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id P2-KEI_SANDBOX --next-review-at 2026-06-12T08:32:32Z`
+- `P2-META_CI` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id P2-META_CI --next-review-at 2026-06-12T08:32:32Z`
+- `P2-RED_TEAM` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id P2-RED_TEAM --next-review-at 2026-06-12T08:32:32Z`
+- `X1-NO_AUDIT_CHAIN` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id X1-NO_AUDIT_CHAIN --next-review-at 2026-06-12T08:32:32Z`
+- `X2-NO_FRESHNESS` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id X2-NO_FRESHNESS --next-review-at 2026-06-12T08:32:32Z`
+- `X3-NO_COSTING` — `python3 scripts/omo_debt.py schedule --omo-dir .omo --id X3-NO_COSTING --next-review-at 2026-06-12T08:32:32Z`
