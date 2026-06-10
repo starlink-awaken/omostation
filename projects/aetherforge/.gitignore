@@ -1,25 +1,55 @@
-# Python
+# ── Python ──
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
+.eggs/
 dist/
 build/
-.eggs/
 *.egg
+
+# ── Virtual environment ──
 .venv/
 venv/
+.venv.bak/
 
-# IDE
+# ── uv ──
+uv.lock
+
+# ── IDE ──
 .idea/
 .vscode/
 *.swp
 *.swo
+*~
 
-# AetherForge
-*.db
-.aetherforge/
-credentials.db
-
-# OS
+# ── OS ──
 .DS_Store
 Thumbs.db
+
+# ── Environment & Secrets ──
+.env
+.env.*
+*.key
+*.pem
+credentials.json
+*.cred
+auth.json
+
+# ── Testing & Coverage ──
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# ── Build artifacts ──
+*.so
+*.dylib
+*.dll
+
+# ── Docker ──
+.docker/
