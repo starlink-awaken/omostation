@@ -1,7 +1,7 @@
 # CLAUDE.md — bus-foundation
 
 > Standalone Python package providing the unified bus interface for omostation.
-> Split from `agora/bus/` in Phase B (R66) per ADR-0008.1.
+> Split from `agora/bus/` in Phase B (R66) per ADR-0008.
 
 ## Owner / Maintainers
 
@@ -26,26 +26,36 @@ bus-foundation 是 eCOS 跨项目共用的事件总线基础库。它的关键�
 | `src/bus_foundation/router.py` | backend 分发 + DLQ fallback | 路由逻辑集中点 |
 | `src/bus_foundation/dlq.py` | SQLite DLQ (WAL + 50MB GC) | 落 `~/.runtime/bus_dlq.db` |
 | `src/bus_foundation/backends/base.py` | BusBackend Protocol | - |
+| `src/bus_foundation/backends/pattern_match.py` | **R74 共享 helper** (6 backend delegate) | - |
 | `src/bus_foundation/backends/eventbus.py` | in-process pubsub (无 agora 依赖) | 替代 agora 的 premium 版本 |
 | `src/bus_foundation/backends/asyncio.py` | asyncio.Queue pubsub | - |
 | `src/bus_foundation/backends/croniter.py` | cron 风格调度 | - |
 | `src/bus_foundation/backends/messagebus.py` | agent 通信 pub/sub | - |
 | `src/bus_foundation/backends/sse.py` | in-process fan-out | HTTP 层自接 |
+| `src/bus_foundation/backends/ws.py` | **R73 新增** full-duplex | - |
+| `src/bus_foundation/backends/realtime.py` | **R73 新增** versioned task events | - |
+| `src/bus_foundation/backends/persistent_bus.py` | **R73 新增** SQLite durable | - |
+| `tests/` | 56 tests, 100% pass (R75) | - |
 
 ## 快速命令
 
 ```bash
 uv sync                                    # 安装 dev 依赖
-uv run pytest -q                           # 32 tests
-uv run ruff check src tests                # lint
+uv run pytest -q                           # 56 tests (R75)
+uv run ruff check src tests                # 0 errors (R75 后)
 uv run ruff format --check src tests       # format check
+bash scripts/check-bus-hard-conditions.sh   # 5 hard conditions monitor
 ```
 
-## 关键约束 (R66+)
+## 关键约束 (R75 update)
 
 1. **零 agora 依赖**: `grep -r "from agora" src/bus_foundation/` 必须返回 0 行
 2. **单文件 < 500 行** (per ADR-0008): `find src -name '*.py' -exec wc -l {} \;`
 3. **公共 API 冻结 6 个月**: 任何破坏性变更必须走 ADR
+4. **`collections.abc` only** (R75): `from collections.abc import Callable` 等,
+   **不要** `from typing import Callable` (UP035)
+5. **Backend 自身不重试** (RETRY-OWNERSHIP.md)
+6. **`match_pattern` 唯一**: 所有 backend delegate, **不要**重写 `_match` (R74 simplify)
 
 ## 与 agora.bus 的关系
 
@@ -60,26 +70,34 @@ from bus_foundation import publish, BusEnvelope
 from agora.bus import publish, BusEnvelope  # agora-only
 ```
 
-## 5 硬条件 (迁移触发, ADR-0008)
+## 5 硬条件 (ADR-0008, frozen 6 个月)
 
 bus-foundation 接收 7 仓内采用 (omo, metaos, runtime, aetherforge, kairon-pipeline,
 llm-gateway, hermes-console) 作为 Condition 4 (eCOS-external usage) 的代理。
 详细条件见 `~/Workspace/projects/agora/docs/ADR-0008-bus-foundation-strategy.md`。
 
-## Phase C 决策 (R70-R72, 2027-07 → 2027-09)
+## Phase A-C 状态 (R57-R72, closed)
 
-**Phase C 评估结果: Path C (Defer Indefinitely)** — bus-foundation 不提升到 L0 协议层,
-继续保持 standalone repo 状态。
+- **Phase A (R57-R65)**: 9 月 沉淀 + 治理 → bus facade in agora + 7 仓采纳
+- **Phase B (R66-R69)**: 4 月 拆 bus-foundation 独立仓 + 7 消费者迁移
+- **Phase C (R70-R72)**: 3 月 Path C Defer (no L0 提升, 1-way ratchet 不适用)
 
-触发再评估的条件 (5 硬条件中 Condition 4 真正外部采用时):
-- 0 → 1 个 external issue / PR referencing bus-foundation
-- 0 → 1 个 academic citation
-- 0 → 2 个 distinct organizations using as dep
+## Phase D 决策 (R72 final, frozen)
 
-详见:
-- `docs/ADR-0002-phase-c-trigger-reality-DRAFT.md` — 3 路径分析
-- `.omo/_delivery/r70-monthly-evidence-2027-07-12.md` — R70 audit
-- `.omo/_delivery/r71-phase-c-recommendation-memo.md` — R71 推荐
-- `.omo/_delivery/r72-final-retrospective-2027-09-12.md` — R72 retrospective
+**Phase D 永不开**. bus-foundation 是普通 standalone repo, 未来改进走:
+- 普通 feature work (bug fix, new backend, new helper)
+- 普通 patch release (0.1.x → 0.1.x+1)
+- 任何"提升到 L0 协议层"建议需新 ADR + 5 硬条件全 PASS (现 1/5 未真 PASS,
+  仅 proxy 修订)
 
-**未来改进走普通 feature work (bug fix / 新 backend / 新 helper),不经过 Phase D governance gate。**
+详见 `.omo/_delivery/r72-final-retrospective-2027-09-12.md` 和
+`docs/GOVERNANCE.md` §"What bus-foundation is NOT"。
+
+## 后续改进 (backlog)
+
+- 0.1.x patch: R75-UP035-batch (re-verify 0 warnings)
+- 0.1.x patch: Performance LOW fixes (R74 simplify 留的 2 项)
+- 0.2.0: NOT planned (frozen public API)
+- Phase D: NOT planned (per R72 decision)
+
+详见 `CHANGELOG.md` §"Backlog"。
