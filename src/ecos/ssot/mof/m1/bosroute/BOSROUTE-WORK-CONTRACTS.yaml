@@ -1,0 +1,18 @@
+id: BOSROUTE-WORK-CONTRACTS
+type: Component
+subtype: BOSRoute
+name: bos://work-docs/contracts/**
+description: "工作文档：合同法规路由"
+status: active
+domain: work
+created: '2026-06-13'
+version: 1.0.0
+layer: I0
+properties:
+  layer: I0
+  runtime: active
+  protocol: BOS_URI
+cross_references:
+  realized_by:
+    project: l4-kernel
+    entrypoint: src/l4_kernel/
