@@ -1,6 +1,7 @@
 id: IMPORTED-df0fef
 title: Deep Defensive Hardening & Replay Protection
-status: candidate
+status: completed
+completed_at: '2026-06-19T00:45:00Z'
 task_type: feature
 risk_level: L1
 depends_on: []
@@ -28,6 +29,10 @@ entry_gate:
 - BET_APPROVED
 evidence_required:
 - Pitch 目标达成证明
+- A2A replay protection tests pass
+- KEI sandbox FS mutation tests pass
+- Memory deduplication tests pass
+- Gateway atomic cost tests pass
 test_plan:
 - 依据 Pitch 验收标准验证
 allowed_operation_level: L0
