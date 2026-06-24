@@ -1,7 +1,15 @@
-#!/bin/bash
-# Pre-commit hook: ruff check + debt prevention + MOF 4 工具校验
-# 优化 (2026-06-14 P4): 用 venv python 而非 uv run --with, 启动从 0.83s 降到 0.55s (34% 提升)
+#!/usr/bin/env bash
+# ─── ecos pre-commit 门禁 ──────────────────────────────
+# ruff check + ruff format --check + debt prevention + MOF 校验
+# 跳过: SKIP_GATE=true git commit -m "..."
+# ──────────────────────────────────────────────────────
+
 set -euo pipefail
+
+if [ "${SKIP_GATE:-}" = "true" ]; then
+    echo "🔓 SKIP_GATE=true — 跳过 pre-commit 检查"
+    exit 0
+fi
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
 REPO_NAME=$(basename "$REPO_ROOT")
@@ -22,13 +30,24 @@ fi
 
 echo "🔍 Pre-commit: $REPO_NAME (python: $PYTHON_LABEL)"
 
-# Ruff check on staged Python files
+# ── ruff check (staged .py only) ──────────────────────
 STAGED_PY=$(git diff --cached --name-only --diff-filter=ACM -- '*.py' 2>/dev/null | grep -v "__pycache__" | grep -v ".venv" || true)
 if [ -n "$STAGED_PY" ] && command -v ruff &>/dev/null; then
-    ruff check $STAGED_PY 2>&1 || { echo "❌ ruff check failed"; exit 1; }
+    if ! ruff check $STAGED_PY 2>&1; then
+        echo "❌ ruff check 失败"
+        exit 1
+    fi
 fi
 
-# Debt prevention: non-atomic write check
+# ── ruff format check (staged .py only) ───────────────
+if [ -n "$STAGED_PY" ] && command -v ruff &>/dev/null; then
+    if ! ruff format --check $STAGED_PY 2>&1; then
+        echo "❌ ruff format 不符合规范 — 运行: ruff format"
+        exit 1
+    fi
+fi
+
+# ── Debt prevention: non-atomic write check ──────────
 if [ -n "$STAGED_PY" ]; then
     for f in $STAGED_PY; do
         FULL_PATH="$REPO_ROOT/$f"
@@ -44,18 +63,13 @@ if [ -n "$STAGED_PY" ]; then
     done
 fi
 
-if [ "$DEBT_WARNINGS" -gt 0 ]; then
-    echo "⚠️  债务预防警告: $DEBT_WARNINGS 项"
-fi
+[ "$DEBT_WARNINGS" -gt 0 ] && echo "⚠️  债务预防警告: $DEBT_WARNINGS 项"
 
-# MOF 工具: 统一 _run_mof_tool helper
+# ── MOF 工具 helper ───────────────────────────────────
 _run_mof_tool() {
     local tool="$1"
     shift
-    if [ -z "$PYTHON_BIN" ]; then
-        echo "⚠️  Python 不可用, 跳过 $tool"
-        return 0
-    fi
+    [ -z "$PYTHON_BIN" ] && { echo "⚠️  Python 不可用, 跳过 $tool"; return 0; }
     if [[ "$PYTHON_BIN" == "uv"* ]]; then
         (cd "$REPO_ROOT" && uv run --no-project --with pyyaml python3 "src/ecos/ssot/tools/$tool" "$@") || return $?
     else
@@ -63,38 +77,37 @@ _run_mof_tool() {
     fi
 }
 
-# MOF Schema 校验 (CR-MOF-VALIDATE-01 强制)
+# ── MOF Schema 校验 (CR-MOF-VALIDATE-01) ──────────────
 STAGED_M1=$(git diff --cached --name-only --diff-filter=ACM -- 'src/ecos/ssot/mof/m1/**/*.yaml' 2>/dev/null)
 if [ -n "$STAGED_M1" ]; then
     echo "🔍 MOF schema 校验 (staged M1)..."
     _run_mof_tool mof-schema-validate.py --staged --strict || {
-        echo "❌ mof-schema-validate 失败, 见上方错误"
+        echo "❌ mof-schema-validate 失败"
         exit 1
     }
 fi
 
-# MOF Bridge-Sync + Derive 校验 (CR-MOF-BRIDGE-01 强制)
+# ── MOF Bridge-Sync + Derive ─────────────────────────
 STAGED_LIFECYCLE=$(git diff --cached --name-only --diff-filter=ACM -- 'src/ecos/ssot/mof/m1/lifecycle/**/*.yaml' 2>/dev/null)
 if [ -n "$STAGED_LIFECYCLE" ]; then
     echo "🔗 MOF bridge-sync 校验 (model-driven ↔ M1)..."
     _run_mof_tool mof-bridge-sync.py --strict || {
-        echo "❌ mof-bridge-sync 失败, 见上方错误 (model-driven ↔ M1 失同步)"
+        echo "❌ mof-bridge-sync 失败 (model-driven ↔ M1 失同步)"
         exit 1
     }
-    echo "📊 mof-derive 桥接验证 (7 阶段 + 4 门禁)..."
+    echo "📊 mof-derive 桥接验证..."
     _run_mof_tool mof-derive.py --strict || {
-        echo "❌ mof-derive 失败, 见上方错误 (7 阶段 / 4 门禁 / 风险推理)"
+        echo "❌ mof-derive 失败"
         exit 1
     }
 fi
 
-# MOF State-Bridge 校验 (CR-MOF-STATE-BRIDGE-01, 2026-06-14 P4 新增)
-# 任何 omo_layer/ OMOTask 节点变更触发 .omo/tasks/ ↔ M1 双向同步校验
+# ── MOF State-Bridge ──────────────────────────────────
 STAGED_OMOTASK=$(git diff --cached --name-only --diff-filter=ACM -- 'src/ecos/ssot/mof/m1/omo_layer/OMOTASK-*.yaml' 2>/dev/null)
 if [ -n "$STAGED_OMOTASK" ]; then
     echo "🔄 MOF state-bridge 校验 (.omo/tasks/ ↔ M1 OMOTask)..."
     _run_mof_tool mof-state-bridge.py --strict || {
-        echo "❌ mof-state-bridge 失败, 见上方错误 (m1_only > 0 即失同步)"
+        echo "❌ mof-state-bridge 失败 (m1_only > 0 即失同步)"
         exit 1
     }
 fi
