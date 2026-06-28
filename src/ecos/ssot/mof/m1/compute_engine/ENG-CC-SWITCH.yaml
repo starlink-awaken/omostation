@@ -2,7 +2,8 @@ id: ENG-CC-SWITCH
 type: ComputeEngine
 node_ref: NODE-CLOUD
 engine_type: cloud_api
-supported_protocols: ["openai", "anthropic", "deepseek"]
+base_url: "http://127.0.0.1:15721/v1"
+supported_protocols: ["openai"]
 auth_source: cc-switch
 cost_multiplier: 1.0
 status: active
