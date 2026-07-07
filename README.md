@@ -1,5 +1,7 @@
 # OMO
 
+🌐 [简体中文](README.zh.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Contributing](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Security](https://img.shields.io/badge/security-policy-blue.svg)](SECURITY.md)
@@ -73,6 +75,9 @@ uv run python -m omo.cli lint direct-omo-io
 
     Runtime facts, counts, ports, health, and generated inventories are intentionally not maintained here. Use the workspace registries and project source as the truth.
 ## Project Governance
+
+- [Governance](GOVERNANCE.md)
+- [Support](SUPPORT.md)
 
 - [Contributing](CONTRIBUTING.md)
 - [Security Policy](SECURITY.md)
