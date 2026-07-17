@@ -89,3 +89,14 @@ ADR-0210 把「启用 Agent Isolation」列为收敛期头号 P0，隐含假设�
 ---
 
 *ADR-0218 · PROPOSED · 2026-07-15 · Principal · ADR-0210 收敛期 P0 落地承载*
+
+## G-CONV.1 Confirmation (ISC-4) — 2026-07-17
+
+`gh api repos/starlink-awaken/omostation/branches/main/protection` → **HTTP 200**.
+
+- `required_pull_request_reviews` present (`required_approving_review_count: 0`)
+- `enforce_admins.enabled: true`
+- `required_status_checks.contexts: [gac-gate, ruff]`
+- `allow_force_pushes.enabled: false`
+
+**Verdict**: ISC-4 branch protection **active**. Isolation P0 API gate satisfied.
