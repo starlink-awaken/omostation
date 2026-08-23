@@ -1,0 +1,20 @@
+id: MCPTOOL-C2G-gc
+type: MCPTool
+m3_parent: BehavioralElement.Protocol
+name: c2g_gc
+tool_name: c2g_gc
+server: c2g
+description: 清理衰减的 Sandbox pitches。
+project: omo
+transport: stdio
+status: active
+model_driven_refs:
+  source_file: projects/omo/src/omo/_vendored/c2g/mcp_server.py
+
+relations:
+  provided_by: COMP-WS-c2g
+
+state_history:
+  - state: active
+    timestamp: '2026-08-23T00:00:00Z'
+    reason: split aggregate C2G MCP registration into canonical tool nodes
