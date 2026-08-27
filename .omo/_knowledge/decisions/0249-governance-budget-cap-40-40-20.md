@@ -1,7 +1,7 @@
 ---
 id: ADR-0249
 status: ACCEPTED
-lifecycle: decision
+lifecycle: spec
 owner: Principal
 last-reviewed: 2026-07-26
 related:
