@@ -1,7 +1,7 @@
 ---
 id: ADR-0436
 status: proposed
-lifecycle: draft
+lifecycle: spec
 owner: evolution-agent
 last-reviewed: 2026-08-29
 ---
