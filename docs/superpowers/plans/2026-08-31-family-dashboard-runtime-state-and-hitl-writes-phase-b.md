@@ -3231,6 +3231,7 @@ FAMILY_DASHBOARD_STATE_ROOT=~/Workspace/runtime/family-hub/dashboard \
 Then start one temporary read-only server:
 
 ```bash
+umask 077
 DASHBOARD_CANARY_PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
 cd "$OWNED_ROOT/projects/family-hub/apps/dashboard"
 FAMILY_DOCUMENTS_ROOT=~/Documents/@家庭生活 \
