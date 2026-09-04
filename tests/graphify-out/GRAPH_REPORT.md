@@ -1,6 +1,7 @@
 ---
 type: ssot
 last-reviewed: 2026-08-26
+owner: governance-team
 ---
 
 # Graph Report - ~/Workspace/.omo/tests  (2026-06-03)
