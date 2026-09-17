@@ -48,6 +48,9 @@ def test_panorama_refresh_uses_deployed_collector_bound_to_canonical_root() -> N
     assert payload["StartInterval"] == 240
     assert payload["RunAtLoad"] is False
     assert payload["EnvironmentVariables"]["PANORAMA_ROOT"] == "~/Workspace"
+    assert payload["EnvironmentVariables"]["PANORAMA_CODE_ROOT"] == (
+        "~/.local/share/zhixing-dashboard/code-main"
+    )
     assert payload["EnvironmentVariables"]["PYTHONPATH"] == "~/Workspace/projects/omo/src"
     assert payload["ProgramArguments"][-1] == "~/.local/share/zhixing-dashboard/panorama-collect.py"
 
