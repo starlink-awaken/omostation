@@ -30135,7 +30135,9 @@ bets:
   track: T5-ORCH
   window: Y2Q2
   appetite: 1 week
-  status: candidate
+  status: done
+  done_at: '2026-09-22'
+  value_indicator_policy: false
   goal: 为多 agent 协作提供文件队列 mailbox 收发原语，落地 team-mailbox 插件骨架并注册到 opencode 配置。
   done_when:
   - ~/.config/opencode/plugin/team-mailbox 插件目录存在且含入口与队列原语
@@ -30171,17 +30173,41 @@ bets:
     decision_ref: decision://accepted/BET-Y2Q2-T5-01
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q2-T5-01.md
+            sha256: sha256:45a8bd6858786b912e9fe4c2d4985f8f3697d75e0c2719b867c64c26efaba109
+          merged_reachable_commit:
+            ref: git://origin/main@c9bf357328261259882fb4af3e784a26674ca98f
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q2-T5-01.md
+            sha256: sha256:45a8bd6858786b912e9fe4c2d4985f8f3697d75e0c2719b867c64c26efaba109
+          tests:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q2-T5-01.md
+            sha256: sha256:45a8bd6858786b912e9fe4c2d4985f8f3697d75e0c2719b867c64c26efaba109
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q2-T5-01.md
+            sha256: sha256:45a8bd6858786b912e9fe4c2d4985f8f3697d75e0c2719b867c64c26efaba109
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q2-T5-01.md
+            sha256: sha256:45a8bd6858786b912e9fe4c2d4985f8f3697d75e0c2719b867c64c26efaba109
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q2-T5-01.md
+            sha256: sha256:45a8bd6858786b912e9fe4c2d4985f8f3697d75e0c2719b867c64c26efaba109
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q2-T5-01.md
+            sha256: sha256:45a8bd6858786b912e9fe4c2d4985f8f3697d75e0c2719b867c64c26efaba109
       value:
         status: NOT_PROVEN
         evidence: {}
+        note: 外部 surface (~/.config/opencode/plugin/team-mailbox/**, ~/.config/opencode/opencode.json) 已做人工/human-verified 记录，不满足 root-index D0 入库；value 轴留 NOT_PROVEN，以 delivery_accepted 收尾。
 - id: BET-Y2Q2-T5-02
   title: team-mailbox 持久化投递与回退语义
   track: T5-ORCH
