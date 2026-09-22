@@ -44,3 +44,28 @@ cases: send-then-receive, empty-mailbox receive, and malformed-file skip.
 
 - Durable delivery semantics (retries, dead-letter) belong to BET-Y2Q2-T5-02.
 - Multi-agent orchestration protocols (fork-join) belong to BET-Y2Q2-T5-03.
+
+## Implementation (BET-Y2Q2-T5-01, 2026-09-22)
+
+Files (user config, not repo): `~/.config/opencode/plugin/team-mailbox/`
+
+- `mailbox.ts` — `send`/`receive`/`list` + `mailboxRoot()` + `sanitizeName`.
+  Filename `<epoch>-<sender>-<rand6>.json`; atomic tmp+rename write;
+  fail-closed schema validation (non-empty to/from/subject/body, valid
+  sent_at, length caps); malformed disk files skipped; `receive` deletes
+  by tracked filename. Restart persistence = plain files under
+  `./mailbox` (override `TEAM_MAILBOX_ROOT`).
+- `index.ts` — registers `team_send` / `team_inbox` / `team_read` via
+  `ctx.tool.transform` + `editor.add` (V2 convention, cf. session-tools);
+  fail-soft error strings, never throw.
+- `mailbox.test.ts` — 9 cases, 31 expects, all pass.
+
+Deviations from Change section: random suffix added (same-ms collision),
+sender sanitized (traversal), `sent_at` must parse (fail-closed); tool
+names fixed as `team_send`/`team_inbox`/`team_read`.
+
+Verification 2026-09-22: `bun test` 9 pass 0 fail; tool smoke
+send→inbox→read across two processes (restart persistence OK, consume
+empties queue, malformed input returns error strings);
+`opencode2 plugin list` shows `team-mailbox (active)`;
+all three Acceptance commands exit 0 / report >= 1.
