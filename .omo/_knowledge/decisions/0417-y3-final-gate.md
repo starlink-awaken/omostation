@@ -1,20 +1,17 @@
 ---
-id: ADR-0417
-title: Y3 终局门 — 三年验收标准判定（BET-Y3H2-T1-02）
+schema: md/v1
 status: archived
 lifecycle: spec
 owner: Principal
-created: 2026-08-18
-last-reviewed: 2026-08-18
-deciders:
-  - Principal (最终确认)
-  - governance-agent (起草)
-related:
-  - .omo/_knowledge/decisions/0415-reject-agt-integration-adopt-capability-parity.md
-  - .omo/_knowledge/decisions/0416-y2-gate-vision-falsification.md
-  - docs/STRATEGY-3YEAR-PLAN-2026H2-2029.md
+last-reviewed: 2026-09-25
 type: ssot
+id: ADR-0417
+title: Y3 终局门 — 三年验收标准判定（BET-Y3H2-T1-02）
+created: 2026-08-18
+deciders: 
+related: 
 ---
+
 
 # ADR-0417: Y3 终局门 — 三年验收标准判定
 
