@@ -36860,6 +36860,7 @@ bets:
   write_surfaces:
   - bin/ssot/frontmatter-coverage.py
   - tests/bin/test_frontmatter_coverage.py
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-208.md
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-09-27-frontmatter-accepted-spec-digest-guard.md
     spec_version: 1.0.0
