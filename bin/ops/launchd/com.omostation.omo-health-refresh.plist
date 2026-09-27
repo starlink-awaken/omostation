@@ -12,7 +12,7 @@
        `.omo/state/{,runtime/}system_health.yaml` 的 owner 为 `script:runtime-scan`;
        `runtime-projections.yaml` 也把 system_health 列为 active 投影。
        写入器 `cmd_state_refresh` (projects/omo/src/omo/omo_state.py:101) 确实存在,
-       `omo state refresh --dry-run` 实测可跑通 (6 services)。
+       `omo state refresh` 的 dry-run 模式实测可跑通 (6 services)。
     2. 缺的**只是排程** —— 真正在跑的 launchd `com.l4.omo.sync` 执行的是
        `omo state sync`, 它只写 health.yaml / system.yaml / governance-data.json /
        brief.md, **从不写 system_health.yaml**。而写它的 `omo state refresh`
@@ -32,7 +32,7 @@
 
   为何走 launchd 而非 crontab:
     宿主 crontab 写入在系统层已坏 (连原样重写都返回 Interrupted system call;
-    /var/at/tabs 为 root:wheel drwx------)。见 .omo/cron/registry.yaml
+    /var/at/tabs 为 root:wheel 属主且仅 root 可读写)。见 .omo/cron/registry.yaml
     zhixing-host-drift 条目的 reconciliation_note。故本 plist 只走 launchd 承载。
 
   环境说明 (同 zhixing-host-drift / omo-debt-refresh):
