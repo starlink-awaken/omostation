@@ -183,6 +183,51 @@ def _file_iter_for_group(label: str):
     return iter(())
 
 
+def _accepted_spec_paths() -> set[Path]:
+    """Load all accepted-spec bindings and resolve them inside this repository.
+
+    Apply mode fails closed: an unreadable or structurally invalid ledger must
+    never be interpreted as an empty protection set.
+    """
+    import yaml as _yaml
+
+    root = WORKSPACE_ROOT.resolve()
+    ledger = root / "docs/plans/3y-bet-ledger.yaml"
+    try:
+        data = _yaml.safe_load(ledger.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, _yaml.YAMLError) as exc:
+        raise ValueError(f"accepted-spec ledger unreadable or malformed: {exc}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("bets"), list):
+        raise ValueError("accepted-spec ledger must contain a bets list")
+
+    protected: set[Path] = set()
+    for index, bet in enumerate(data["bets"]):
+        if not isinstance(bet, dict):
+            raise ValueError(f"accepted-spec ledger bets[{index}] is not a mapping")
+        bindings = bet.get("accepted_specifications", [])
+        if not isinstance(bindings, list):
+            raise ValueError(f"{bet.get('id', f'bets[{index}]')}: accepted_specifications is not a list")
+        for binding_index, binding in enumerate(bindings):
+            label = f"{bet.get('id', f'bets[{index}]')}.accepted_specifications[{binding_index}]"
+            if not isinstance(binding, dict):
+                raise ValueError(f"{label} is not a mapping")
+            spec_ref = binding.get("spec_ref")
+            if not isinstance(spec_ref, str) or not spec_ref.startswith("repo://"):
+                raise ValueError(f"{label} has an invalid repo:// spec_ref")
+            relative = Path(spec_ref.removeprefix("repo://"))
+            if relative.is_absolute():
+                raise ValueError(f"{label} spec_ref must be repository-relative")
+            resolved = (root / relative).resolve()
+            try:
+                resolved.relative_to(root)
+            except ValueError as exc:
+                raise ValueError(f"{label} resolves outside the repository") from exc
+            if not resolved.is_file():
+                raise ValueError(f"{label} target does not exist: {relative.as_posix()}")
+            protected.add(resolved)
+    return protected
+
+
 def coverage_all() -> list[dict]:
     return [_coverage_one(label, _file_iter_for_group(label)) for label, _ in PATH_GROUPS]
 
@@ -238,21 +283,27 @@ def _apply_patch_one(p: Path, fm: dict | None, fm_start: int, fm_end: int, origi
 
 
 def apply_patches(coverage: list[dict]) -> dict:
-    """Apply patches to files with missing required fields. Returns summary."""
-    summary = {"patched_files": [], "skipped": [], "errors": []}
-    for group in coverage:
-        for f in REQUIRED_FIELDS:
-            if f not in ("schema", "status", "lifecycle", "owner", "last-reviewed", "type"):
-                continue
-            missing = group["matrix"][f]["missing_examples"]
-            # Note: this only patches the *examples* shown; ideally walk again to get all
-            # For full coverage we'd re-iterate. Let's do full iteration here.
-    # Re-iterate and patch all files missing fields
+    """Preflight every target, then apply only if no accepted spec would change."""
+    summary = {"patched_files": [], "skipped": [], "errors": [], "protected_files": []}
+    try:
+        accepted_paths = _accepted_spec_paths()
+    except ValueError as exc:
+        summary["errors"].append({"path": "docs/plans/3y-bet-ledger.yaml", "error": str(exc)})
+        summary["refused"] = True
+        return summary
+
+    plan: list[tuple[Path, str, str, list[str], str]] = []
+    read_errors = []
     for label, _ in PATH_GROUPS:
         for p in _file_iter_for_group(label):
             try:
                 text = p.read_text(encoding="utf-8", errors="ignore")
-            except OSError:
+            except OSError as exc:
+                try:
+                    rel = str(p.relative_to(WORKSPACE_ROOT))
+                except ValueError:
+                    rel = str(p)
+                read_errors.append({"path": rel, "error": str(exc)})
                 continue
             fm, fm_start, fm_end = _parse_fm(text)
             missing = [f for f in REQUIRED_FIELDS if not _has_field(fm, f)]
@@ -263,13 +314,45 @@ def apply_patches(coverage: list[dict]) -> dict:
                 rel = str(p.relative_to(WORKSPACE_ROOT))
             except ValueError:
                 rel = str(p)
-            # safety: write
-            try:
-                p.write_text(new_text, encoding="utf-8")
-                summary["patched_files"].append({"path": rel, "added": added})
-            except OSError as e:
-                summary["errors"].append({"path": rel, "error": str(e)})
+            plan.append((p, text, new_text, added, rel))
+
+    if read_errors:
+        summary["errors"].extend(read_errors)
+        summary["refused"] = True
+        return summary
+
+    summary["protected_files"] = [
+        {"path": rel, "reason": "accepted_specification_binding"}
+        for p, original, patched, _, rel in plan
+        if p.resolve() in accepted_paths and patched != original
+    ]
+    if summary["protected_files"]:
+        summary["refused"] = True
+        return summary
+
+    for p, _, new_text, added, rel in plan:
+        try:
+            p.write_text(new_text, encoding="utf-8")
+            summary["patched_files"].append({"path": rel, "added": added})
+        except OSError as exc:
+            summary["errors"].append({"path": rel, "error": str(exc)})
     return summary
+
+
+def _gate_counts(coverage: list[dict]) -> tuple[int, int]:
+    fail_count = 0
+    warn_count = 0
+    for group in coverage:
+        for field in REQUIRED_FIELDS:
+            total = group["matrix"][field]["total"]
+            if total == 0:
+                continue
+            percentage = group["matrix"][field]["present"] / total * 100
+            if percentage < 50:
+                fail_count += 1
+            elif percentage < 80:
+                warn_count += 1
+    return fail_count, warn_count
 
 
 def main() -> int:
@@ -286,24 +369,14 @@ def main() -> int:
     coverage = coverage_all()
     summary = {"patched": 0, "errors": 0}
 
-    # Determine gate verdict
-    fail_count = 0
-    warn_count = 0
-    for g in coverage:
-        for f in REQUIRED_FIELDS:
-            t = g["matrix"][f]["total"]
-            if t == 0:
-                continue
-            pct = g["matrix"][f]["present"] / t * 100
-            if pct < 50:
-                fail_count += 1
-            elif pct < 80:
-                warn_count += 1
+    # Determine gate verdict from the current coverage snapshot.
+    fail_count, warn_count = _gate_counts(coverage)
 
     if args.apply:
         summary = apply_patches(coverage)
         # re-compute coverage after apply
         coverage = coverage_all()
+        fail_count, warn_count = _gate_counts(coverage)
 
     if args.json:
         out = {
@@ -321,6 +394,9 @@ def main() -> int:
         }
         if isinstance(summary, dict) and "patched_files" in summary:
             out["patched_files"] = summary["patched_files"]
+            out["protected_files"] = summary.get("protected_files", [])
+            out["apply_errors"] = summary.get("errors", [])
+            out["apply_refused"] = summary.get("refused", False)
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
         mode = "APPLY" if args.apply else "DRY-RUN"
@@ -343,9 +419,15 @@ def main() -> int:
         if args.apply:
             patched = summary.get("patched_files", []) if isinstance(summary, dict) else []
             print(f"\nPatched: {len(patched)} files")
+            for item in summary.get("protected_files", []):
+                print(f"PROTECTED: {item['path']} ({item['reason']})")
+            for item in summary.get("errors", []):
+                print(f"ERROR: {item['path']}: {item['error']}")
     # Exit code: 2 if any (path, field) < 50%, else 0 (warn is non-blocking)
     if fail_count > 0:
         return 2
+    if args.apply and (summary.get("errors") or summary.get("refused")):
+        return 1
     return 0
 
 
