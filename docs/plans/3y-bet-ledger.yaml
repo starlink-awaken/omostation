@@ -36817,6 +36817,68 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-208
+  title: Fail-closed protection for accepted spec digests in bulk frontmatter patching
+  goal: Prevent bulk frontmatter apply from modifying any accepted-spec-bound file or
+    partially patching other files when a protected target is present.
+  status: in_progress
+  window: Y2Q4
+  track: T10-MATURITY
+  priority: P1
+  appetite: 1 day
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: bet-execution
+  circuit_breaker: Stop without writing if accepted binding resolution is ambiguous,
+    ledger binding cannot be trusted, any bound file's bytes or digest change, or the
+    planned patch cannot be computed completely before the first write. Never alter
+    existing BET bindings or T9-01 evidence.
+  non_goals:
+  - Do not reserialize or refresh frontmatter in accepted-bound specs.
+  - Do not change T9-01 status, accepted digest, or existing retro conclusion.
+  - Do not change coverage semantics or patch unbound documents beyond the specified
+    preflight.
+  done_when:
+  - Applying a batch containing an accepted-bound missing-frontmatter file exits non-zero
+    and preserves the exact bytes of every file in the batch.
+  - A missing, unreadable, or malformed ledger / binding fails closed on apply with
+    no file writes.
+  - Unbound files retain the current patch behavior; dry-run remains read-only.
+  - Targeted regression tests pass, including mixed-batch atomic refusal and digest/byte
+    preservation.
+  verify:
+  - cmd: uv run --with pyyaml python -m pytest tests/bin/test_frontmatter_coverage.py
+      -q
+    expect: exit 0, all tests pass
+  - cmd: uv run --with pyyaml python bin/ssot/frontmatter-coverage.py --class docs --json
+    expect: exit 0, dry-run produces coverage without writes
+  - cmd: make gac-local-gate
+    expect: exit 0, or exact pre-existing blockers recorded
+  write_surfaces:
+  - bin/ssot/frontmatter-coverage.py
+  - tests/bin/test_frontmatter_coverage.py
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-09-27-frontmatter-accepted-spec-digest-guard.md
+    spec_version: 1.0.0
+    content_digest: sha256:c03cd1cce07954d02c46a9e65b4733abb2a76e28d32580922f262d38c1eda9c0
+    decision_ref: decision://accepted/BET-Y2Q4-T10-208
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUTH
   max_parallel_writers: 2
@@ -36955,7 +37017,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 493
+  total_bets: 494
   windows:
   - Y1Q1
   - Y1Q2
