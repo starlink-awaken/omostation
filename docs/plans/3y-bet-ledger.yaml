@@ -37516,6 +37516,75 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T16-01
+  title: launchd 平面漂移门 — 补齐登记↔安装校验并三段式收敛 27 条未声明存量
+  track: T16-DRIFT-GUARD
+  window: Y2Q4
+  status: pending
+  priority: P1
+  appetite: 1 week
+  risk_level: L1
+  human_gate: false
+  retro: required
+  value_indicator_policy: false
+  pasw_required: false
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  goal: '给 launchd 平面补上漂移校验。bin/scheduler-compile.py::check_drift() 只比对 crontab 平面（`if
+    "crontab" not in j.get("planes", []): continue`），launchd 平面既无生成 （--generate launchd
+    因 __main__ 覆写 argparse 而静默无操作仍 rc=0）也无校验。 2026-09-28 实测 57 个已装 plist 仅 6 条登记，约 86%
+    未声明；同日确认三个互不相关、 长期未被发现缺陷全部落在该盲区：从未排程的 omo state refresh、crontab + launchd 双重驱动的
+    6 个 resident 角色、plist 已装但从未 load 的 com.l4.resident.orchestrator。 本单先以 shadow 阶段落地校验口径并清点存量，warning/fail
+    转段须另走一次 principal 确认。'
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-09-28-t16-launchd-drift-gate-design.md
+    spec_version: 1.0.0
+    content_digest: sha256:f72c2eb4690e504047124af6795b0e8e6e5eff1e51758629a604cc6ddfcc74de
+    decision_ref: decision://accepted/BET-Y2Q4-T16-01
+  write_surfaces:
+  - bin/scheduler-compile.py
+  - .omo/cron/registry.yaml
+  - docs/superpowers/specs/2026-09-28-t16-launchd-drift-gate-design.md
+  - .omo/_knowledge/decisions/0457-launchd-drift-gate-three-stage.md
+  non_goals:
+  - 不自动 unload / bootout / 改写任何 launchd 作业（本单为只读观测）
+  - 不在本单决定 resident 双驱动收敛方向（保留为独立决策项）
+  - 不把 27 条存量一次性登记充数
+  - 不改 crontab 平面既有语义与 known_orphans 机制
+  - 不修 adr-number-check.py 的 ADR- 前缀盲区（独立发现，另立单）
+  circuit_breaker: 新门禁必须按 shadow → warning → fail 三段落地。shadow 阶段 launchd 段不得影响 `ok`
+    判定。依据 E5 事故（ADR-0380 CR-SUBMODULE-REWIND 上线即检出 18 个 rewind 并锁死主干）；若发现新增门禁使主干无法提交，立即回退至
+    shadow 纯报告模式。
+  verify:
+  - cmd: python3 bin/scheduler-compile.py --check --json
+    expect: 输出含 launchd 段且可复算出 57 装 / 6 登记基线；shadow 阶段 ok 判定不被 launchd 段影响
+  - cmd: python3 bin/scheduler-compile.py --generate launchd
+    expect: 产出非空 JSON；rc=0 必须伴随内容（消除静默无操作）
+  - cmd: python3 -c "import plistlib,glob;[plistlib.loads(open(p,'rb').read()) for p
+      in glob.glob('~/Library/LaunchAgents/*.plist')]"
+    expect: 解析失败者被报告而非静默跳过（当前基线 3 例）
+  - cmd: python3 bin/ssot/adr-number-check.py
+    expect: OK，latest=0457
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  done_when:
+  - check_drift() 含 launchd 分支，双向差集（登记有安装无 / 安装有登记无）可复算
+  - --generate launchd 不再静默无操作，rc=0 时必有非空 JSON
+  - 3 例 plistlib 解析失败在报告中可见
+  - 27 条 W 组存量完成 owner 分类并各有处置结论，方可申请转 warning 段
+  - shadow 段跑满 1 周且主干提交未受阻断
+  depends_on: []
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUTH
   max_parallel_writers: 2
@@ -37654,7 +37723,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 500
+  total_bets: 501
   windows:
   - Y1Q1
   - Y1Q2
