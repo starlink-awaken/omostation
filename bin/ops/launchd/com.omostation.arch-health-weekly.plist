@@ -18,7 +18,7 @@
     <array>
         <string>/bin/bash</string>
         <string>-c</string>
-        <string>cd ~/Workspace && bash bin/ops/architecture-health-weekly.sh</string>
+        <string>cd ~/Workspace &amp;&amp; bash bin/ops/architecture-health-weekly.sh</string>
     </array>
     <key>WorkingDirectory</key>
     <string>~/Workspace</string>
