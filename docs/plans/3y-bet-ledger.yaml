@@ -46165,7 +46165,7 @@ bets:
       value:
         status: NOT_PROVEN
         evidence:
-          note: 当前只完成 Phase 0 发现与 Phase 1 阻断/提案登记，未宣称节点已接入。
+          note: "价值轴 NOT_PROVEN：Phase 0 事实矩阵已入库，Phase 1 五条变更申请已于 2026-11-25 获 principal 逐条授权（CR-1 纳管 / CR-2 绑 tailscale0 / CR-3 rootless 迁移 / CR-5 受限作业面授权执行；CR-4 节点入登记面按约定由 Agent 自主执行并已落盘）。value_indicator_policy 显式 false，与同族治理类 BET 同判——节点尚未接入，无可度量业务收益。Phase 2 四条远端腿（CR-1/2/3/5）自 2026-11-25 起即以节点恢复可达为执行前提；2026-11-28 可达性回读（reports/COMPUTE-I9-01-PHASE0-PHASE1-20261029.md §6）证实节点物理关机：tailnet 控制面 Online=false 且 LastSeen 2026-11-11T08:00:22Z、fleet-ops 告警 firing、lab 网段内 ARP 状态 FAILED 且 22/8080 端口无应答。bot-01 中继 SSH 超时、unit-ops-01 中继因 fleet-ops wol.py:54-63 多行片段换行被远端 shell 拆分而未真正发包、手工单行中继确证已发包仍 FAILED、本机定向广播绑 192.168.77.2 亦未唤醒，8 轮 15 秒 ARP 轮询均未恢复，故判该机型 WoL 无效（其 BIOS/NIC WoL 状态从未被验证，fleet-ops 只验证过 8 台 bot 主机）。因此 Phase 2 未开始、Phase 3 八项回执中七项被物理前置阻断、闸 2（Golden Slice 人工验收）未打开；本 BET 保持 in_progress / evaluating，解锁需一次人工物理开机（或 IPMI / 智能插座）并确认 BIOS Wake-on-LAN 已启用。本轮未执行任何真实部署或迁移。"
     overall_state: evaluating
 - id: BET-Y2Q4-T10-280
   done_at: 2026-11-02T07:51:00Z
@@ -48759,17 +48759,40 @@ bets:
     blocked (node 离线 15 天); 归档区孤本撤离 136K 保留区。
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating  # 派生态: eng IN_PROGRESS + oper NOT_PROVEN + value NOT_PROVEN
     axes:
       engineering:
-        status: IN_PROGRESS
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@8007e954fd5f7eed89ffb79ec12fb34361cd8323
+          tests:
+            ref: receipt://docs/reports/2026-11-27-t10-359-closeout.md
+            sha256: sha256:6031c1eff34f07c0211547dcf474df32d514d333bae4d91d6e6d541e94fddd45
+          diff:
+            ref: receipt://docs/reports/2026-11-27-t10-359-closeout.md
+            sha256: sha256:6031c1eff34f07c0211547dcf474df32d514d333bae4d91d6e6d541e94fddd45
+          rollback:
+            ref: receipt://docs/reports/2026-11-27-t10-359-closeout.md
+            sha256: sha256:6031c1eff34f07c0211547dcf474df32d514d333bae4d91d6e6d541e94fddd45
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-27-t10-359-closeout.md
+            sha256: sha256:6031c1eff34f07c0211547dcf474df32d514d333bae4d91d6e6d541e94fddd45
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-27-t10-359-closeout.md
+            sha256: sha256:6031c1eff34f07c0211547dcf474df32d514d333bae4d91d6e6d541e94fddd45
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-359.md
+            sha256: sha256:77b4c02d3f56f0267fa8303cb83fdffc77e80a3909b10d8850e77fd661a0c1ff
+          cleanup:
+            ref: receipt://docs/reports/2026-11-27-t10-359-closeout.md
+            sha256: sha256:6031c1eff34f07c0211547dcf474df32d514d333bae4d91d6e6d541e94fddd45
       value:
         status: NOT_PROVEN
         evidence: {}
+    overall_state: delivery_accepted
 
   done_when:
   - sync-reality 后 probe-reality mismatch_count=0
@@ -48777,7 +48800,8 @@ bets:
   - 双债登记 + seed_items 无孤儿
   - PR merge 入 main
 
-  status: in_progress
+  status: done
+  done_at: 2026-11-27
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -48793,6 +48817,8 @@ bets:
   - .omo/cron/registry.yaml
   - .omo/debt/items/GOD-MODULE-CI-TRIO-SUBMODULE-1500L.yaml
   - .omo/debt/items/SERVICES-REALITY-PANORAMIC-RECON-E2E4E5.yaml
+  - docs/plans/3y-bet-ledger.yaml            # 新增: 收口台账写入 (workflow surfaces.write 已声明)
+  - docs/reports/2026-11-27-t10-359-closeout.md  # 新增: 本轮回执
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-11-26-reality-recon-bet-t10-359.md
     spec_version: 1.0.0
@@ -48828,7 +48854,8 @@ bets:
   - check-pitfalls-index 无新红
   - mcptool note 与 --publish 命令链一致
 
-  status: in_progress
+  status: done
+  done_at: 2026-11-27
   window: Y2Q4
   track: T10-TOOLING
   priority: P3
@@ -48844,6 +48871,8 @@ bets:
   - docs/pitfalls.md
   - AGENTS.md
   - .omo/cron/registry.yaml
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/reports/2026-11-27-t10-358-closeout.md
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-11-26-pitfall-note-bet-t10-358.md
     spec_version: 1.0.0
@@ -48862,7 +48891,6 @@ bets:
     而非删条目。
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: blocked  # 派生态: eng VERIFIED + oper NOT_PROVEN → blocked (等 canary 首跑)
     axes:
       engineering:
         status: VERIFIED
@@ -48870,17 +48898,33 @@ bets:
           merged_reachable_commit:
             ref: git://origin/main@efee2ced361feb7678d2e12e8609476a83a4a89a
           tests:
-            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-358.md
+            ref: receipt://docs/reports/2026-11-27-t10-358-closeout.md
+            sha256: sha256:850ab53b99698a158d9cd105e288dc51aa56c28908c4cabdb41951f6fb192c50
           diff:
-            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-358.md
+            ref: receipt://docs/reports/2026-11-27-t10-358-closeout.md
+            sha256: sha256:850ab53b99698a158d9cd105e288dc51aa56c28908c4cabdb41951f6fb192c50
           rollback:
-            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-358.md
+            ref: receipt://docs/reports/2026-11-27-t10-358-closeout.md
+            sha256: sha256:850ab53b99698a158d9cd105e288dc51aa56c28908c4cabdb41951f6fb192c50
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-27-t10-358-closeout.md
+            sha256: sha256:850ab53b99698a158d9cd105e288dc51aa56c28908c4cabdb41951f6fb192c50
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-27-t10-358-closeout.md
+            sha256: sha256:850ab53b99698a158d9cd105e288dc51aa56c28908c4cabdb41951f6fb192c50
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-358.md
+            sha256: sha256:d875fd70418958e0c80875da37e3a6cb6331cb154e68a03c5eeb8d60a65cc3eb
+          cleanup:
+            ref: receipt://docs/reports/2026-11-27-t10-358-closeout.md
+            sha256: sha256:850ab53b99698a158d9cd105e288dc51aa56c28908c4cabdb41951f6fb192c50
       value:
         status: NOT_PROVEN
         evidence: {}
+    overall_state: delivery_accepted
 
 - id: BET-Y2Q4-T10-357
   title: BET-Y2Q4-T10-357 mcptool-impl-drift 直提断根 (共享库提炼) + install-cron-plane 装重缺陷修复
@@ -49632,6 +49676,112 @@ bets:
       value:
         status: NOT_PROVEN
         policy: false
+- id: BET-Y2Q4-T10-367
+  title: 宿主迁移路径一致性 —— 迁移基线必须可被运行期绑定, 且切换后必须收敛运行期
+  goal: BET-Y2Q4-T10-366 复盘 §4 登记的同族残留 —— migrate() 同样切 current 但不收敛运行期。 往下追一层还有第二处空洞
+    —— 迁移激活的基线 release 在运行期根本绑不了。 事实链 —— migrate() (:1105-1220) 只做「捕获部署态 → 建基线 → 切 current
+    → 改 plist」, 没有运行期身份快照、 没有切换前比身份、没有协调与收敛验收、没有收敛失败回滚 (对照 publish() :931-1067 与 restore()
+    :1071-1104)。 而基线清单的形态 (identity_kind=deployment_baseline, commit_oid=null, :397/:248)
+    被运行期身份 helper (release_identity.py.asset:46-49) 一律 fail-closed 拒绝 (release_manifest_source_invalid)
+    ⇒ 采集器与 live server 都绑不了它; 更靠前一步 —— 基线 release 里根本没有身份 helper —— _runtime_baseline_assets()
+    (:607-652) 只从部署根捕获, 部署根没有 release_identity.py。 同时发布器 _base_manifest_valid() (:269-275)
+    却接受这种运行期必然拒绝的 清单 ⇒ 发布器与运行期对同一份清单判定相反。 本轮把两处一起收 —— ① 迁移基线改为内容寻址身份 (content_oid),
+    运行期 helper 可从 release 字节独立重算核对 (不比 git 提交身份弱), 发布器与运行期 采用同一判定; ② 迁移基线自带身份 helper;
+    ③ migrate() 接入 T10-366 的运行期契约 (切换前比身份 / 协调不可用则拒绝 / 切换后收敛验收 / 不收敛即回滚), 旧代运行期不报告身份时判据降级为「服务可用」
+    且必须显式标注。
+  status: done
+  done_at: 2026-11-27
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/gac/zhixing-host-sync.py
+  - bin/panorama/assets/host/release_identity.py.asset
+  - tests/unit/test_zhixing_migrate_runtime_convergence.py
+  - tests/unit/test_zhixing_release_identity.py
+  - tests/test_zhixing_host_sync_publish.py
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-11-27-host-migrate-runtime-convergence.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-367.md
+  - docs/reports/2026-11-27-t10-367-migrate-runtime-convergence-closeout.md
+  non_goals:
+  - 不改 live server 与采集器的身份自校验语义 (它们是对的, 缺的是基线这一种形态的表达能力)。
+  - 不改 publish() / restore() 的既有语义。
+  - 不改宿主仓 zhixing-dashboard 的任何文件 (含看门狗探针缺 --fail) —— 跨仓写面, 留宿主仓裁决。
+  - 不动 code-main 重锚 (bin/ssot/anchor-install-root.sh 属机器级运行时变更, 属 principal 窗口)。
+  - 不改治理占比判据面 (GOVERNANCE_CEILING / _classify)。
+  - 本轮不在本机执行任何一次真实迁移或真实发布 (机器级变更, 属 principal 窗口)。
+  done_when:
+  - 迁移基线清单携带 content_oid (内容寻址), 且运行期身份 helper 能从 release 字节独立重算核对; 篡改基线任一资产字节或 content_oid
+    均 fail-closed (ReleaseIdentityError)
+  - 迁移基线 release 自带身份 helper (release_identity.py), 缺该资产时迁移拒绝并给出可执行原因
+  - 发布器 _base_manifest_valid() 与运行期 helper 对同一份基线清单判定一致 (旧的裸基线形态两侧都拒)
+  - migrate() 切换 current 之前比两侧身份; 绑定将被破坏且协调通道不可用时拒绝迁移 (ok=false, reason=runtime_coordination_unavailable)
+    且 current 与 plist 均未变更
+  - migrate() 切换之后收敛运行期并验收 (协调动作 + /health 读数进入返回值 runtime 段); 不收敛即回滚 (ok=false, reason=runtime_convergence_failed,
+    plist 与 current 复原)
+  - 旧代运行期不报告身份时收敛判据降级为「服务可用」且在结果里显式标注 (不得伪装成身份收敛)
+  - 判据有正反用例 (单测 —— 基线可绑定 / 内容摘要被篡改即拒 / 协调不可用拒绝 / 收敛成功 / 不收敛回滚 / 降级判据显式标注)
+  - 接线钉在真实 migrate() 入口 (沿用「测试绕过接线就钉不住接线」纪律)
+  - 既有发布面测试不回归 (tests/unit/test_zhixing_release_identity.py + tests/unit/test_zhixing_publish_runtime_convergence.py
+    + tests/test_zhixing_host_sync_publish.py)
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_zhixing_migrate_runtime_convergence.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: python3 -m pytest tests/unit/test_zhixing_release_identity.py tests/unit/test_zhixing_publish_runtime_convergence.py
+      tests/test_zhixing_host_sync_publish.py -q
+    expect: 全部通过 (exit 0), 发布面既有行为不回归。
+  - cmd: python3 bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-27-host-migrate-runtime-convergence.md
+    spec_version: 1.0.0
+    content_digest: sha256:0ecc4ec0044dd25d86e6c5bfdf904556d7291b8496a3629e415da4f61185f127
+    decision_ref: decision://accepted/BET-Y2Q4-T10-367
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@ebee26beb52fdf507f04d197c8b4a4e82d97ae70
+          tests:
+            ref: receipt://docs/reports/2026-11-27-t10-367-migrate-runtime-convergence-closeout.md
+            sha256: sha256:bf1bb87793a67b967c98017e519b14de3d43c1299b9c37d25ab4a9a28069cbc7
+          diff:
+            ref: receipt://docs/reports/2026-11-27-t10-367-migrate-runtime-convergence-closeout.md
+            sha256: sha256:bf1bb87793a67b967c98017e519b14de3d43c1299b9c37d25ab4a9a28069cbc7
+          rollback:
+            ref: receipt://docs/reports/2026-11-27-t10-367-migrate-runtime-convergence-closeout.md
+            sha256: sha256:bf1bb87793a67b967c98017e519b14de3d43c1299b9c37d25ab4a9a28069cbc7
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-27-t10-367-migrate-runtime-convergence-closeout.md
+            sha256: sha256:bf1bb87793a67b967c98017e519b14de3d43c1299b9c37d25ab4a9a28069cbc7
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-27-t10-367-migrate-runtime-convergence-closeout.md
+            sha256: sha256:bf1bb87793a67b967c98017e519b14de3d43c1299b9c37d25ab4a9a28069cbc7
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-367.md
+            sha256: sha256:233cfdecf41afb9fd027bf9544a15a98e499e9eae91854ceae0617bcf831dc44
+          cleanup:
+            ref: receipt://docs/reports/2026-11-27-t10-367-migrate-runtime-convergence-closeout.md
+            sha256: sha256:bf1bb87793a67b967c98017e519b14de3d43c1299b9c37d25ab4a9a28069cbc7
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -49770,7 +49920,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 613
+  total_bets: 614
   windows:
   - Y1Q1
   - Y1Q2

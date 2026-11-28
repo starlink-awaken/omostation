@@ -54,6 +54,25 @@ surfaces:
     (与该规则 review_before 同值, 由 tests/unit/test_gate_detail_contract.py 钉住),
     之后由脚本退出码自动转阻断。跨平面 detail 偏斜永久 advisory, 不参与退出码 —— 清它
     要部署面写, 归 principal 授权。只读宿主平面, 无平面的宿主 (CI) 不判。
+- id: bin-gac-omo-state-projection-guard-py
+  tool: bin/gac/omo-state-projection-guard.py
+  workflow: governance-check.yml
+  gate: false
+  args:
+  - --advisory
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    运行态投影平面完整性守卫（canonical 路径存在 + 可解析 + legacy 与 canonical 一致）。
+    2026-11-28 前**有登记无接线**：9 条 halt（全部 canonical_missing）只在有人手工跑时
+    才看得见。接线方式经实测确定: ci-check-runner 对登记项的任何非零退出都计失败
+    （它不认 gate:false —— 该 workflow 下已有 8 条 gate:false 条目靠「工具自身 exit 0」
+    表达 advisory, 改 runner 语义会把那 8 条静默变成不阻断）, 故本条用既有的 `args`
+    机制传 `--advisory`（只报告不阻断）, 而不是新建 job 或改 runner。
+    处置属 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER 的 owner 裁决范围。
 - id: bin-gac-check-pitfalls-index-py
   tool: bin/gac/check-pitfalls-index.py
   workflow: gac-gate.yml
@@ -808,6 +827,22 @@ surfaces:
   - scheduled
   status: active
   note: launchd 守护日志轮转 (P1.2)
+- id: bin-ssot-check-entry-doc-claims-py
+  tool: bin/ssot/check-entry-doc-claims.py
+  workflow: governance-check.yml
+  gate: false
+  triggers:
+  - manual
+  - scheduled
+  status: active
+  note: >-
+    项目入口文档的事实性断言核对（死链 / 失效相对路径 / 未登记 BOS URI）。2026-11-27
+    （与 bin/mof/check-doc-claims.py 不同：那条 lint 的是测试宣称裸数字, 规则 CR-X4-DOC-CLAIMS）
+    一次性全量复审的产物：那次在 109 份入口文档里扫出 86 条命中、校准判据后修掉
+    67 条真失真，本条把同一判据变成每 6h 的观测项，让同类漂移被报出来而不是靠
+    人工复审偶然撞上。advisory（job continue-on-error + gate: false）；升为阻断
+    属 registry 裁决，不改脚本退出码隐式表达。判据自带正反用例与显式抑制清单
+    （每条抑制须写理由）。
 - id: bin-ssot-doc-link-check-py
   tool: bin/ssot/doc-link-check.py
   workflow: (none)
