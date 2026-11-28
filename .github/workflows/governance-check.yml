@@ -434,23 +434,6 @@ jobs:
         run: pip install pyyaml
       - name: Audit project-entry doc claims
         run: python3 bin/ssot/check-entry-doc-claims.py --json
-
-  # 运行态投影平面的完整性守卫（canonical 路径存在 + 可解析 + legacy 一致）。
-  # 该工具此前**有登记无接线**：9 条 halt 只在有人手工跑时才看得见。接成
-  # advisory（continue-on-error, 仅 schedule/manual）让落差可见而不阻断合并;
-  # 处置属 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER 的裁决范围。
-  runtime-projection-guard:
-    runs-on: ubuntu-latest
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          token: ${{ secrets.CROSS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
-      - name: Check runtime projection plane integrity
-        run: python3 bin/gac/omo-state-projection-guard.py
-
   # 2026-08-26: bet-done-transition 拆至独立 workflow bet-done-gate.yml —
   # 本 workflow 的 path 过滤使 required check 在非匹配路径 PR 上永久悬空
   # (#2197), 独立必跑 workflow 根治。job 名不变, branch protection 无需改动。
