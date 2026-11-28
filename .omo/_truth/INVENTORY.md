@@ -2,12 +2,15 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-11-24
+last-reviewed: 2026-11-28
 type: ssot
+review-state: content-reviewed
+content-reviewed-at: 2026-11-28
 ---
 
 # Workspace 项目资产索引
 
+> 更新: 2026-11-28 (到期真复核: 逐项核对 `docs/project-registry.yaml` —— `projects` 段 20 条中 active 17 项与 §1.1 的 17 条**逐一对应**; `archived` 段的 4 条 (compute-mesh / swarm-engine / hermes-console→cockpit-ui / agora-dashboard→cockpit HTTP :8090) 与 §1.2 归口一致; family-hub=paused、mesh-router=archived 两项状态一致; §1.2 列出的 c2g / omo-debt / _archived 三条路径均为**已归档/内包的历史引用**, 非漂移)
 > 更新: 2026-11-24 (到期真复核: 与 `docs/project-registry.yaml` 逐项核对, §1.1 17 项 active 项目与 §1.2 paused/archived 归口完全对齐, 无漏列或状态漂移)
 > 更新: 2026-11-09 (truth-docs 到期复核: §1.1 补齐 registry 里漏列的 5 个 active 项目; family-hub 实为 paused; hermes-console 归位 §1.2; knowledge 按 registry 的复合体口径合并)
 > 更新: 2026-09-25 (truth-docs 到期复核: c2g/omo-debt 内包、_archived 引用移除、hermes/agora-dashboard 收敛口径对齐 registry)
