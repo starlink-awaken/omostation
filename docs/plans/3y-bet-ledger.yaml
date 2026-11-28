@@ -49632,7 +49632,8 @@ bets:
     + T360/T361 缺 done_when)。复盘发现官方 工具 bin/gac/ledger-safe-insert.py 一直存在: docstring
     明写解决手工 插入三类事故 (插入点错位/schema 违规/id 冲突), meta.total_bets 由 插入后 len(bets) 绝对派生 (GAT-006
     禁手改)。手插 = 绕官方命令的裸 声明操作。本 BET 条目自身用该工具落位, 立条即实测。'
-  status: in_progress
+  status: done
+  done_at: 2026-11-28
   window: Y2Q4
   track: T10-TOOLING
   priority: P3
@@ -49665,17 +49666,33 @@ bets:
     expect: YAML 解析通过。
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: blocked
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (纯文档交付, done_when 三判据全过) + value NOT_PROVEN
     axes:
       engineering:
-        status: NOT_PROVEN
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@4e7b77406f582f06b2bceed010e63feb305f3e00
+          tests:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
       value:
         status: NOT_PROVEN
-        policy: false
+        evidence: {}
 - id: BET-Y2Q4-T10-367
   title: 宿主迁移路径一致性 —— 迁移基线必须可被运行期绑定, 且切换后必须收敛运行期
   goal: BET-Y2Q4-T10-366 复盘 §4 登记的同族残留 —— migrate() 同样切 current 但不收敛运行期。 往下追一层还有第二处空洞
