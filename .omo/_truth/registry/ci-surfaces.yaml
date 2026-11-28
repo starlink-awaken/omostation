@@ -54,6 +54,25 @@ surfaces:
     (与该规则 review_before 同值, 由 tests/unit/test_gate_detail_contract.py 钉住),
     之后由脚本退出码自动转阻断。跨平面 detail 偏斜永久 advisory, 不参与退出码 —— 清它
     要部署面写, 归 principal 授权。只读宿主平面, 无平面的宿主 (CI) 不判。
+- id: bin-gac-omo-state-projection-guard-py
+  tool: bin/gac/omo-state-projection-guard.py
+  workflow: governance-check.yml
+  gate: false
+  args:
+  - --advisory
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    运行态投影平面完整性守卫（canonical 路径存在 + 可解析 + legacy 与 canonical 一致）。
+    2026-11-28 前**有登记无接线**：9 条 halt（全部 canonical_missing）只在有人手工跑时
+    才看得见。接线方式经实测确定: ci-check-runner 对登记项的任何非零退出都计失败
+    （它不认 gate:false —— 该 workflow 下已有 8 条 gate:false 条目靠「工具自身 exit 0」
+    表达 advisory, 改 runner 语义会把那 8 条静默变成不阻断）, 故本条用既有的 `args`
+    机制传 `--advisory`（只报告不阻断）, 而不是新建 job 或改 runner。
+    处置属 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER 的 owner 裁决范围。
 - id: bin-gac-check-pitfalls-index-py
   tool: bin/gac/check-pitfalls-index.py
   workflow: gac-gate.yml
