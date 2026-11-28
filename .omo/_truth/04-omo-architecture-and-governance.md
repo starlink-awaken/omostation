@@ -2,8 +2,10 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-09-25
+last-reviewed: 2026-11-28
 type: ssot
+review-state: content-reviewed
+content-reviewed-at: 2026-11-28
 ---
 
 # OMO 4.0 架构分析、审计与治理报告 (Architecture Audit & Governance)
@@ -25,7 +27,7 @@ graph TD
 
     subgraph K1_Engines["计算面 (K1 Engine Plane) - 无状态"]
         C[projects/omo <br/>核心分发调度引擎]
-        D[projects/omo-debt <br/>技术债务领域工具]
+        D[projects/omo-debt <br/>技术债务领域工具<br/>⚠ 2026-09 起已内包 (ADR-0412), 见 §2.3]
         E[Future: 其他组件...]
     end
 
