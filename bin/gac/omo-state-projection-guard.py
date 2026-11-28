@@ -78,6 +78,11 @@ def probe(path_str: str) -> dict[str, object]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Runtime projection plane guard")
     parser.add_argument("--json", action="store_true", help="emit JSON report")
+    parser.add_argument(
+        "--advisory",
+        action="store_true",
+        help="只报告不阻断 (exit 0); 供 ci-check-runner 登记为 advisory 用",
+    )
     args = parser.parse_args()
 
     registry = load_projection_registry()
@@ -149,7 +154,7 @@ def main() -> int:
         for finding in findings:
             print(f"  [{finding['severity']}] {finding['kind']}: {finding}")
 
-    return 0 if ok else 1
+    return 0 if (ok or args.advisory) else 1
 
 
 if __name__ == "__main__":
