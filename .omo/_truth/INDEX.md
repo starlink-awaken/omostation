@@ -28,7 +28,7 @@ content-reviewed-at: 2026-11-28
 | `_truth/registry/omo-governance-surfaces.yaml` | `.omo` 顶层资产分类 + `omo/c2g` 联动治理注册表 |
 | `_truth/registry/task-policies.yaml` | 特殊任务红线的机器可读注册表（与 `omo_task_policy.py` 对齐） |
 | `_truth/registry/mutation-surfaces.yaml` | OMO 人类/桥接 mutation surfaces 的机器可读清单（brokered vs direct） |
-| `_truth/goals/` | 目标事实面镜像 / 索引；运行时写入仍以 `../goals/current.yaml` 为准 |
+| `_truth/goals/` | 目标事实面镜像 / 索引；运行时写入仍以 `goals/current.yaml` 为准（`.omo/goals` 是指向 `_truth/goals` 的 symlink，两条路径同一文件，实测 2026-11-28） |
 | `_truth/x1-governance-policies.yaml` | X1 边界、审计、写入 gate 的权威策略 |
 | `_truth/x2-freshness-rules.yaml` | X2 保鲜与过期处理规则 |
 | `_truth/x3-value-stack.yaml` | X3 价值/成本分层归因 |
