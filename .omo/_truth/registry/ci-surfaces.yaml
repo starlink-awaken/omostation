@@ -54,6 +54,20 @@ surfaces:
     (与该规则 review_before 同值, 由 tests/unit/test_gate_detail_contract.py 钉住),
     之后由脚本退出码自动转阻断。跨平面 detail 偏斜永久 advisory, 不参与退出码 —— 清它
     要部署面写, 归 principal 授权。只读宿主平面, 无平面的宿主 (CI) 不判。
+- id: bin-gac-omo-state-projection-guard-py
+  tool: bin/gac/omo-state-projection-guard.py
+  workflow: governance-check.yml
+  gate: false
+  triggers:
+  - manual
+  - scheduled
+  status: active
+  note: >-
+    运行态投影平面完整性守卫（canonical 路径存在 + 可解析 + legacy 与 canonical 一致）。
+    2026-11-28 前**有登记无接线**：9 条 halt（全部 canonical_missing）只在有人手工跑时
+    才看得见。接成 advisory（job continue-on-error + gate=false, 仅 schedule/manual,
+    避免每 PR 净增成本）让「声明的 canonical 在状态根一份都没有」可见；处置属
+    RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER 的 owner 裁决范围。
 - id: bin-gac-check-pitfalls-index-py
   tool: bin/gac/check-pitfalls-index.py
   workflow: gac-gate.yml
