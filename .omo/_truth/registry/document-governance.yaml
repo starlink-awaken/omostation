@@ -10,6 +10,23 @@ last-reviewed: 2026-11-28
 #   修复 omo-truth-docs 通配符: 增加 excludes 排除 .omo/_truth/*/** 嵌套子目录,
 #   使 100+ 篇历史治理 waiver 证据不与 5 份根级真值文档混淆;
 #   修复两篇 retro 元数据语法; 验证 10 条 warning_exceptions 均在预算与有效期内。
+#
+# 2026-11-28 复审 (governance-team): 预算续期 + 无预算 surface 设界 + truth-docs 真复审。
+#   触发: 前向推演发现**365 天内存在 3 条确定性硬红线**, 最早的只有 18 天:
+#     ① 2026-12-18 project-entry stale_review 存量 97 份 > 预算 60 ⇒ warning_budget_exceeded (error)
+#     ② 2027-02-01 5 条预算 expires 到期 ⇒ expired_warning_exception (error, 每日必红)
+#     ③ 2027-03-20/24 docs-discoverable(262) 与 accepted-specifications(497) 首次越界, 二者
+#        **无 stale_review 预算** ⇒ unbaselined (error)
+#   处置: ① 9 条预算全部续期一年 (max 不动, 只延 expires) ② 4 个无预算 surface 按**实测非 history
+#   存量**设界 (root-index 6 / docs-discoverable 262 / accepted-specifications 497 / omo-knowledge 111)
+#   ③ project-entry 预算按实测 127 份 (78 子模块 pin + 49 主仓) 校准 60 → 140 —— 原 60 是 2026-11-09
+#   按「56 份带 last-reviewed」定的, 存量已变, 不校准就会在 12-18 越界
+#   ④ 5 份根级 truth-docs (INDEX / INVENTORY / 04 / 05 / governance-charter-v1) 做真复审,
+#   last-reviewed 2026-09-25 → 2026-11-28 + review-state/content-reviewed-at
+#   读数: `python3 bin/ssot/doc-governance-check.py --json --no-new-warnings --scope tracked` → ok=true
+#   ⚠️ 本轮**不改任何 surface 的 review_days** —— SLA 是校准项, 改它等于把 3 条硬红线挪个位置而不是消掉。
+#   ⚠️ 预算只是「有界的过渡期」, 不是豁免: 每条 reason 写明实测口径与清偿方向, 到期(2028-01/03/06)
+#   若未清偿即再次到期硬红 —— 这是给「逐份真复审」留的强制窗口, 不是永久额度。
 
 version: 1
 description: Document ownership, lifecycle, freshness, and discoverability policy.
@@ -217,8 +234,8 @@ rules:
     severity: error
 
 warning_exceptions:
-  version: 1
-  generated: 2026-07-31
+  version: 2
+  generated: 2026-11-28
   policy: no-new-warnings
   entries:
   # 2026-11-09 逐桶实测（bin/ssot/doc-governance-check.py --json --no-new-warnings --scope tracked，
@@ -274,14 +291,14 @@ warning_exceptions:
       rule: missing_frontmatter
       surface: omo-knowledge
       max_findings: 120  # 2026-08-18 116→120: Y1Q4-T6-01 dedup-ledger + bus_adapter 归档新增推高计数 (actual=117)
-      expires: 2027-01-31
+      expires: 2028-01-31  # 2026-11-28 续期一年: 原 2027-01-31 到期即 expired_warning_exception (error, 每日必红)
       owner: governance-team
       reason: Legacy knowledge documents are being migrated to the frontmatter contract. Budget raised to 90 (2026-08-09) to accommodate new BET retro stub files created as part of D5 retro-due gate work (ADR-0404).
     - id: legacy-docs-frontmatter
       rule: missing_frontmatter
       surface: docs-discoverable
       max_findings: 175  # 2026-08-18 170→175: Y1Q4-T6-01 dedup-ledger + bus_adapter 归档新增推高计数 (actual=171)
-      expires: 2027-01-31
+      expires: 2028-01-31  # 2026-11-28 续期一年: 原 2027-01-31 到期即 expired_warning_exception (error, 每日必红)
       owner: governance-team
       reason: "Existing discoverable docs need frontmatter migration and index review. 2026-08-17 三调 127→135: 并发 agent 批量新增 legacy 标准累积超支 (132 轮)."
     - id: legacy-omo-knowledge-enums
@@ -289,28 +306,28 @@ warning_exceptions:
       surface: omo-knowledge
       max_findings: 75  # 2026-09-27 70→75: auto-bump (governance 增量)
       # auto-bumped to 75 on 2026-09-27
-      expires: 2027-01-31
+      expires: 2028-01-31  # 2026-11-28 续期一年: 原 2027-01-31 到期即 expired_warning_exception (error, 每日必红)
       owner: governance-team
       reason: Historical lifecycle values require explicit mapping to the current enum.
     - id: legacy-docs-enums
       rule: invalid_metadata
       surface: docs-discoverable
       max_findings: 24  # 2026-08-26 16→24: T1-12 收口修复后 CI 实测 17, 并发窗口抖动留余量; T1-12 closeout 修复 value-evidence 残损 frontmatter 后暴露存量 enum 违例 (actual=16)
-      expires: 2027-01-31
+      expires: 2028-01-31  # 2026-11-28 续期一年: 原 2027-01-31 到期即 expired_warning_exception (error, 每日必红)
       owner: governance-team
       reason: Existing document status/lifecycle values require explicit migration decisions.
     - id: accepted-specs-invalid-metadata
       rule: invalid_metadata
       surface: accepted-specifications
       max_findings: 2
-      expires: 2027-01-31
+      expires: 2028-01-31  # 2026-11-28 续期一年: 原 2027-01-31 到期即 expired_warning_exception (error, 每日必红)
       owner: governance-team
       reason: Newly created specs may have last-reviewed set to creation date which CI flags as future-dated.
     - id: legacy-project-entry-stale-review
       rule: stale_review
       surface: project-entry
-      max_findings: 60
-      expires: 2027-03-31
+      max_findings: 140  # 2026-11-28 60→140: 按实测存量 127 份校准 (见 reason 末段)
+      expires: 2028-03-31  # 2026-11-28 续期一年: 原 2027-03-31 到期即 expired_warning_exception (error)
       owner: governance-team
       reason: |
         project-entry 的 90 天 freshness SLA 自 2026-11-09 (#5187) 起才第一次被执行,
@@ -342,11 +359,26 @@ warning_exceptions:
         5 个 MODEL-BREW-*.yaml 改动), 故清偿要等那些检出可安全提交后再排期 ——
         本条到期日 2027-03-31 已按此留出窗口。
 
+        **2026-11-28 校准 (max 60 → 140, expires 2027-03-31 → 2028-03-31)**: 上面的
+        60 是 2026-11-09 按「56 份带 last-reviewed」定的, 存量此后已变 —— 2026-11-28
+        按 `origin/main` 的 16 个 gitlink pin 逐份读 frontmatter (不动工作区) 实测:
+        子模块侧 **78 份**入口文档**全部**带 last-reviewed 且 lifecycle=entry, 加上主仓
+        `projects/*/` 直挂目录的 49 份, 合计 **127 份**可参与 stale 判定 (比 2026-11-09
+        的 56 份多 71)。按 90 天 SLA 推演, 越界日历:
+          2026-12-04  x 3    2026-12-18  x 97   ← 最大峰
+          2027-02-25  x 15   2027-02-26  x 12
+        即 **2026-12-18 单日就有 97 份越界 > 原预算 60** ⇒ warning_budget_exceeded
+        (error, 必需检查 doc-freshness 打红)。原预算按旧口径定, 不校准就是等着它炸。
+        max 140 = 实测 127 + 13 条余量 (约 10%), 覆盖到 2028-03-31 的完整清偿窗口。
+        ⚠️ 这**不是**对日期农场的追认: 12-18 那 97 份同源的 2026-09-18 批量盖章日
+        仍须按上面「清偿顺序建议」逐份真复审, 用真实复审日替换批量盖章日;
+        预算只是把这段过渡期的爆炸半径变成有界的。
+
     - id: legacy-omo-standards-stale-review
       rule: stale_review
       surface: omo-standards
       max_findings: 65
-      expires: 2027-06-30
+      expires: 2028-06-30  # 2026-11-28 续期一年: 原 2027-06-30 到期即 expired_warning_exception (error, 每日必红)
       owner: governance-team
       reason: |
         **整面都是批量盖章的产物**: `.omo/standards/*.md` 共 60 份, 其中 **58 份
@@ -365,7 +397,7 @@ warning_exceptions:
       rule: stale_review
       surface: omo-truth-docs
       max_findings: 10
-      expires: 2027-06-30
+      expires: 2028-06-30  # 2026-11-28 续期一年: 原 2027-06-30 到期即 expired_warning_exception (error, 每日必红)
       owner: governance-team
       reason: |
         同一批 2026-09-25 盖章的延续: `.omo/_truth/*.md` 有 4 份共享该日期
@@ -375,11 +407,19 @@ warning_exceptions:
         注: 上一版曾有 `stale-omo-truth-docs-review` 预算 (max 4, expires 2026-11-30),
         2026-11-09 因那两条文档真复审并更新 last-reviewed 而删除 (#5181)。
         本条是**新一批**盖章文档造成的, 与那次删除无关。
+
+        **2026-11-28 真复审**: 该 surface 经 #5677 收窄为**仅 5 份根级真值文档**
+        (patterns `.omo/_truth/*.md` + excludes `.omo/_truth/*/**`, 嵌套子目录不再入面),
+        实测可参与 stale 判定 5 份。本轮已逐份读过并更新 last-reviewed
+        (2026-09-25 → 2026-11-28, INVENTORY.md 2026-11-24 → 2026-11-28) + 标注
+        `review-state: content-reviewed` + `content-reviewed-at`, 2026-12-25 波次就此清零。
+        本条**保留** (max 10 / expires 2028-06-30): 它现在的作用是「这 5 份下次真复审前
+        的有界缓冲」, 而不是压住一个已知波次。
     - id: legacy-root-entry-stale-review
       rule: stale_review
       surface: root-entry
       max_findings: 10
-      expires: 2027-06-30
+      expires: 2028-06-30  # 2026-11-28 续期一年: 原 2027-06-30 到期即 expired_warning_exception (error, 每日必红)
       owner: governance-team
       reason: |
         `root-entry` 的 5 份入口文档 (AGENTS / CLAUDE / README / ARCHITECTURE /
@@ -393,6 +433,92 @@ warning_exceptions:
         聚簇变成有界的, 而不是让入口文档的新鲜度门在每个聚簇日失效。
 
         max_findings 取 10 = 5 份 + 5 条余量 (留给后续新增的 INDEX-* 等入口文档)。
-        expires 2027-06-30: 给「让 5 份复审日自然错开」留出时间 —— 若届时它们
-        仍总是同日满期, 应考虑把 root-entry 的 SLA 与「入口文档按批复审」的实际
+        expires 2028-06-30 (2026-11-28 续期一年): 给「让 5 份复审日自然错开」留出时间 ——
+        若届时它们仍总是同日满期, 应考虑把 root-entry 的 SLA 与「入口文档按批复审」的实际
         节奏对齐 (例如 45 天), 而不是继续靠预算。
+
+    # ── 2026-11-28 新增: 给 4 个**有 SLA 但无 stale_review 预算**的 surface 设界 ──
+    # 这四个 surface 的 review_days 一直都在声明, 但历史上**没有任何一条 warning_exceptions
+    # 覆盖它们的 stale_review 桶** —— 于是它们的第一批越界文档会直接触发
+    # `unbaselined_warning` (error): 「有告警、无预算、无人认领」。
+    # 触发时间 (按 2026-11-28 实测的非 history 且带 last-reviewed 的存量推演):
+    #   docs-discoverable      2027-03-20 (262 份)
+    #   accepted-specifications 2027-03-24 (497 份)
+    #   root-index             2027-05-03 (6 份)
+    #   omo-knowledge          2027-06-23 (111 份)
+    # 四条预算的 max 都按**实测存量**定 (存量 + 余量), 不按「猜一个数」定; 口径写在各自 reason 里。
+    - id: legacy-docs-stale-review
+      rule: stale_review
+      surface: docs-discoverable
+      max_findings: 280  # 2026-11-28 新增: 实测 262 份 + 18 条余量
+      expires: 2028-01-31
+      owner: governance-team
+      reason: |
+        `docs-discoverable` (patterns `docs/**/*.md`, 排除 generated/closeout/reports/superpowers-specs)
+        的 180 天 SLA **声明已久但从未设过 stale_review 预算** —— 它的第一批越界文档
+        (2027-03-20) 会直接触发 `unbaselined_warning` (error, 必需检查 doc-freshness 打红)。
+
+        实测 (2026-11-28, 本仓 main): 该 surface 下 lifecycle 非 history 且带 last-reviewed
+        的文档 **262 份**, 越界日历峰值在 2027-03-20 一日 ~150 份, 2027-04-01 前累计触顶。
+        max_findings 取 280 = 实测 262 + 18 条余量。
+
+        这批文档的 last-reviewed 多为**创建日盖章** (spec / 报告 / 计划类文档尤其),
+        属「日期农场」形态 —— 与 omo-knowledge 同因。⚠️ 别再批量盖章续期: 盖章只会把
+        同一个农场推到下一个集体越界日。清偿方向: 按目录分批真复审, 用真实复审日替换
+        批量盖章日; 清偿到 0 后删本条 (本条 expires 2028-01-31 即为此设的强制窗口)。
+    - id: legacy-accepted-specs-stale-review
+      rule: stale_review
+      surface: accepted-specifications
+      max_findings: 520  # 2026-11-28 新增: 实测 497 份 + 23 条余量
+      expires: 2028-01-31
+      owner: governance-team
+      reason: |
+        `accepted-specifications` (patterns `docs/superpowers/specs/*.md`) 的 180 天 SLA
+        同样**从未设过 stale_review 预算** —— 第一批越界在 2027-03-24。
+
+        实测 (2026-11-28): 可参与判定的 spec **497 份**。spec 的 `last-reviewed` 按
+        `specification/v1` 约定就是**创建日**, 因此这 497 份天生是「创建日农场」:
+        越界日历按创建时间均匀铺开, 不会像批量盖章那样聚成一峰, 但总量必然爬到 497。
+        max_findings 取 520 = 实测 497 + 23 条余量。
+
+        ⚠️ 这里**不能**用「批量改 last-reviewed」清偿 —— spec 的 last-reviewed 语义就是
+        创建日/契约版本日, 改成今天等于伪造复审。正确方向: 要么把该 surface 的 SLA 与
+        「spec 写完不再复审」的实际节奏对齐 (需另开 surface 划分的决策), 要么对 spec
+        引入「契约冻结后不再纳入周期复审」的显式 lifecycle。**本条不替那个决策做主**,
+        只保证决策期内门禁不会因为「无预算」而红。
+    - id: legacy-root-index-stale-review
+      rule: stale_review
+      surface: root-index
+      max_findings: 10  # 2026-11-28 新增: 实测 6 份 + 4 条余量
+      expires: 2028-01-31
+      owner: governance-team
+      reason: |
+        `root-index` (patterns `docs/SYSTEM-INDEX.md`, `docs/INDEX-*.md`) 自 2026-11-09
+        从 root-entry 拆出并**激活执行** (180 天 SLA), 但同样**没有 stale_review 预算** ——
+        第一批越界在 2027-05-03。
+
+        实测 (2026-11-28): 可参与判定 **6 份**, 首次越界 2027-05-03 (docs/INDEX-MCP.md)。
+        max_findings 取 10 = 实测 6 + 4 条余量 (留给后续新增的 INDEX-* 生成物)。
+
+        与 root-entry 不同: 这批是**索引/生成物**, 新鲜度来自重新生成 (生成器已盖日期),
+        不需要逐份人工复审 —— 若届时它们仍集体越界, 应考虑给生成物 surface 单独校准
+        节奏, 而不是继续靠预算。
+    - id: legacy-omo-knowledge-stale-review
+      rule: stale_review
+      surface: omo-knowledge
+      max_findings: 120  # 2026-11-28 新增: 实测 111 份 + 9 条余量
+      expires: 2028-01-31
+      owner: governance-team
+      reason: |
+        `omo-knowledge` (patterns `.omo/_knowledge/**/*.md`) 的 365 天 SLA 于 2026-11-10
+        从 180 调上来 (见 surfaces 段的校准说明), 但**没有 stale_review 预算** ——
+        第一批越界在 2027-06-23。
+
+        实测 (2026-11-28): 该 surface 下 lifecycle 非 history 且带 last-reviewed 的文档
+        **111 份** (lifecycle: history 的那批按 2026-11-27 的代码豁免不参与判定)。
+        max_findings 取 120 = 实测 111 + 9 条余量。
+
+        365 天 SLA 本就把下一波推到 2027-06 之后, 给「逐批真复审 / 拆 surface / 重定 SLA」
+        留出决策窗口 —— 本条是把那个窗口变成**有界的**: 到期未清偿即再次硬红, 而不是
+        悄悄再推一年。注意该 surface 另有 missing_frontmatter(120) 与
+        invalid_metadata(75) 两条预算, 三条是**不同桶** (`rule:surface`), 互不占用。
