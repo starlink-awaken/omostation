@@ -49582,6 +49582,56 @@ bets:
         evidence: {}
     overall_state: delivery_accepted
 
+- id: BET-Y2Q4-T10-362
+  title: BET-Y2Q4-T10-362 登记面走命令 —— ledger-safe-insert 立条
+  goal: 'T361 手动锚点 Edit 登记 BET 后 CI bet-done-transition 三红 (META_TOTAL_BETS_DRIFT 610/611
+    + T360/T361 缺 done_when)。复盘发现官方 工具 bin/gac/ledger-safe-insert.py 一直存在: docstring
+    明写解决手工 插入三类事故 (插入点错位/schema 违规/id 冲突), meta.total_bets 由 插入后 len(bets) 绝对派生 (GAT-006
+    禁手改)。手插 = 绕官方命令的裸 声明操作。本 BET 条目自身用该工具落位, 立条即实测。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 30 minutes
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/pitfalls.md
+  - AGENTS.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-27-safe-insert-pitfall-bet-t10-362.md
+    spec_version: 1.0.0
+    content_digest: sha256:28efd86e8c5de31b39bf80096863ebda7bf7b4914dae37bbdbad6814f8215431
+    decision_ref: decision://accepted/BET-Y2Q4-T10-362
+  non_goals:
+  - 不改 ledger-safe-insert.py 本身 (纯立条, 工具行为不在本 BET 面)。
+  done_when:
+  - T362 条目在台账 (由 ledger-safe-insert 落位, meta 自动派生)
+  - 台账 YAML 解析通过, meta.total_bets == len(bets), lint 零 error
+  - pitfall 在档 (rg「ledger-safe-insert」命中)
+  verify:
+  - cmd: python3 -c "import yaml; yaml.safe_load(open('docs/plans/3y-bet-ledger.yaml'))"
+    expect: YAML 解析通过。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: blocked
+    axes:
+      engineering:
+        status: NOT_PROVEN
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        policy: false
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -49720,7 +49770,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 612
+  total_bets: 613
   windows:
   - Y1Q1
   - Y1Q2
