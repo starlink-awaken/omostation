@@ -50594,6 +50594,76 @@ bets:
     content_digest: sha256:bb5962023a01bd7e2d5c8a817cc5ee3f1549eac801e4c18d641a86238a5a80bb
     decision_ref: decision://accepted/BET-Y2Q4-T10-374
 
+- id: BET-Y2Q4-T10-375
+  title: 差异分诊器的快照读面修正 —— 默认解析到活的物化 brief
+  goal: 'bin/gac/gate-disparity-triage.py 的 default_brief_path() 解析 state_root()/runtime/dashboard/agent-brief.json,
+    而 state_root() 在未导出 OMOSTATION_STATE_ROOT 时等于 code_root() —— 读方拿不到写方带 profile env 写出的那份。
+    实测: 交付 worktree 里该文件不存在 ⇒ 快照不可用、exit 2; 规范检出里读到仓根副本, snapshot_at 停在
+    2026-11-23T07:45:03Z (落后 6 天, 且该副本没有排班写方)。工具的招牌能力(快照 vs 物理实测差异分诊)在交付
+    工作树里默认不可用, 且既有测试全部显式传 --brief ⇒ 默认解析路径零覆盖。本轮修读面解析: 候选链(profile env
+    → 服务注册表声明 → 仓根), 取读数时间最新的一份, 并把源与时效随结果报出。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1 hour
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/gac/gate-disparity-triage.py
+  - tests/unit/gac/test_gate_disparity_triage.py
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-11-29-triage-snapshot-read-plane.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-375.md
+  - docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+  done_when:
+  - 默认调用(不传 --brief)解析到 profile 根那份物化 brief, snapshot.available=true 且 source_kind=profile_registry
+  - 结果里报出 source_kind / source_has_scheduled_writer / 候选面清单
+  - 只有仓根副本可读时如实标 source_kind=code_root 且 source_has_scheduled_writer=false
+  - services.yaml 出现多个不同 OMOSTATION_STATE_ROOT 值时不做猜测
+  - 显式 --brief 优先于候选链
+  - '变异验证: 去掉候选链的 profile_registry 分支, 用例必须变红'
+  - 不改 bin/lib/repo_root.py 的 state_root() 语义, 不改 brief 内容语义
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_gate_disparity_triage.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python bin/gac/gate-disparity-triage.py --json
+    expect: snapshot.available=true 且 source_kind=profile_registry (exit 0)。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  non_goals:
+  - '不改 bin/lib/repo_root.py 的 state_root() 语义: 43 个 launchd plist 与服务注册表依赖现状 (ADR-0456
+    B4b 的机器级切换不在本轮)。'
+  - 不改物化机制, 不改 brief 内容语义 (health.snapshot 结构不动)。
+  - '不下发到宿主: 不执行真实发布/迁移, 不动 launchd。'
+  - 不动其他工具的读面 (全仓扫描确认只有本工具有这个默认读面)。
+  - 不碰宿主态 (Orca App 等) 来让门禁变绿。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-triage-snapshot-read-plane.md
+    spec_version: 1.0.0
+    content_digest: sha256:cd423b6242815b369671ebe7ca6bd8552173d4579ace270dc45491d836a028a5
+    decision_ref: decision://accepted/BET-Y2Q4-T10-375
+
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50732,7 +50802,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 622
+  total_bets: 623
   windows:
   - Y1Q1
   - Y1Q2

@@ -368,3 +368,149 @@ def test_mapping_drift_is_tool_failure(tmp_path):
 def test_unknown_gate_is_tool_failure(tmp_path, fake_root):
     proc = _run_tool(["--code-root", str(fake_root), "--gate", "A99", "--json"])
     assert proc.returncode == 3, proc.stdout
+
+
+# --- 读面解析（默认路径） ---------------------------------------------------
+
+
+def _brief_body(snapshot_at: str, failing: list[str] | None = None) -> dict:
+    return {
+        "health": {
+            "snapshot": {
+                "gates_failing": failing or [],
+                "snapshot_at": snapshot_at,
+                "gates_total": 11,
+                "gates_pass": 11,
+            }
+        }
+    }
+
+
+def _write_brief(path: Path, snapshot_at: str, failing: list[str] | None = None) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(_brief_body(snapshot_at, failing)), encoding="utf-8")
+    return path
+
+
+def _write_services_registry(root: Path, *state_roots: str) -> None:
+    lines = ["services:"]
+    for index, state_root in enumerate(state_roots):
+        lines.append(f"  service-{index}:")
+        lines.append("    environment:")
+        lines.append(f"      OMOSTATION_STATE_ROOT: {state_root}")
+    _write(root / ".omo/_truth/registry/services.yaml", "\n".join(lines) + "\n")
+
+
+def _triage_default(tmp_path: Path, root: Path, extra: list[str] | None = None):
+    """不传 --brief —— 走默认读面解析（这条路径此前零覆盖）。"""
+    proc = _run_tool(
+        ["--code-root", str(root), "--root", str(root), "--json", *(extra or [])]
+    )
+    payload = json.loads(proc.stdout) if proc.stdout.strip() else None
+    return proc, payload
+
+
+def test_default_read_face_prefers_the_declared_profile_root(tmp_path, fake_root, monkeypatch):
+    """注册表声明的那份优先于仓根副本 —— 且选中的必须是 profile 那份（不是碰巧只有一份）。"""
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    profile_root = tmp_path / "profile-state"
+    profile_brief = _write_brief(
+        profile_root / "runtime/dashboard/agent-brief.json", "2026-11-29T01:00:00Z", ["A6"]
+    )
+    _write_brief(fake_root / "runtime/dashboard/agent-brief.json", "2026-11-28T01:00:00Z", [])
+    _write_services_registry(fake_root, str(profile_root))
+
+    proc, payload = _triage_default(tmp_path, fake_root)
+
+    assert proc.returncode == 0, proc.stderr
+    snap = payload["snapshot"]
+    assert snap["available"] is True
+    assert snap["source_kind"] == "profile_registry"
+    assert snap["source_has_scheduled_writer"] is True
+    assert snap["source"] == str(profile_brief)
+    assert snap["failing_gates"] == ["A6"]
+    kinds = {c["kind"]: c for c in snap["candidates"]}
+    assert set(kinds) == {"profile_registry", "code_root"}
+    assert kinds["code_root"]["has_scheduled_writer"] is False
+
+
+def test_default_read_face_flags_the_frozen_code_root_copy(tmp_path, fake_root, monkeypatch):
+    """只有仓根副本可读时, 如实标「无排班写方」—— 不冒充活读数。"""
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    code_root_brief = _write_brief(
+        fake_root / "runtime/dashboard/agent-brief.json", "2026-11-20T01:00:00Z", ["A4"]
+    )
+
+    proc, payload = _triage_default(tmp_path, fake_root)
+
+    assert proc.returncode == 0, proc.stderr
+    snap = payload["snapshot"]
+    assert snap["source_kind"] == "code_root"
+    assert snap["source_has_scheduled_writer"] is False
+    assert snap["source"] == str(code_root_brief)
+
+
+def test_default_read_face_honors_the_env_profile_root(tmp_path, fake_root, monkeypatch):
+    """env 是运行者的显式指定 —— 优先于注册表推断；即使另一份读数更新也如实报出来。"""
+    env_root = tmp_path / "env-state"
+    env_brief = _write_brief(env_root / "runtime/dashboard/agent-brief.json", "2026-11-29T02:00:00Z")
+    registry_root = tmp_path / "registry-state"
+    _write_brief(registry_root / "runtime/dashboard/agent-brief.json", "2026-11-29T03:00:00Z")
+    _write_services_registry(fake_root, str(registry_root))
+    monkeypatch.setenv("OMOSTATION_STATE_ROOT", str(env_root))
+
+    proc, payload = _triage_default(tmp_path, fake_root)
+
+    assert proc.returncode == 0, proc.stderr
+    snap = payload["snapshot"]
+    assert snap["source_kind"] == "profile_env"
+    assert snap["source"] == str(env_brief)
+    assert snap["newer_candidate_exists"] is True
+
+
+def test_default_read_face_does_not_guess_an_ambiguous_registry(tmp_path, fake_root, monkeypatch):
+    """注册表里出现多个不同的运行态根声明时不猜 —— 该候选直接不参与。"""
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    _write_services_registry(fake_root, str(tmp_path / "a"), str(tmp_path / "b"))
+    _write_brief(fake_root / "runtime/dashboard/agent-brief.json", "2026-11-20T01:00:00Z")
+
+    proc, payload = _triage_default(tmp_path, fake_root)
+
+    assert proc.returncode == 0, proc.stderr
+    snap = payload["snapshot"]
+    assert snap["source_kind"] == "code_root"
+    assert "profile_registry" not in {c["kind"] for c in snap["candidates"]}
+
+
+def test_explicit_brief_flag_is_not_rewritten(tmp_path, fake_root, monkeypatch):
+    """显式 --brief 优先, 不被候选链改写。"""
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    profile_root = tmp_path / "profile-state"
+    _write_brief(profile_root / "runtime/dashboard/agent-brief.json", "2026-11-29T05:00:00Z")
+    _write_services_registry(fake_root, str(profile_root))
+    explicit = _write_brief(tmp_path / "explicit.json", "2026-11-29T04:00:00Z", ["A9"])
+
+    proc = _run_tool(
+        ["--code-root", str(fake_root), "--root", str(fake_root), "--brief", str(explicit), "--json"]
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    snap = json.loads(proc.stdout)["snapshot"]
+    assert snap["source_kind"] == "explicit"
+    assert snap["source"] == str(explicit)
+    assert snap["failing_gates"] == ["A9"]
+
+
+def test_missing_brief_still_fails_loudly_with_candidates(tmp_path, fake_root, monkeypatch):
+    """读不到就是读不到 —— exit 2, 且错误里带候选清单（不静默说「无失败门禁」）。"""
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    _write_services_registry(fake_root, str(tmp_path / "missing-state"))
+
+    proc, payload = _triage_default(tmp_path, fake_root)
+
+    assert proc.returncode == 2
+    snap = payload["snapshot"]
+    assert snap["available"] is False
+    assert snap["error"].startswith("brief_unreadable")
+    assert {c["kind"] for c in snap["candidates"]} == {"profile_registry", "code_root"}
+    assert "候选=" in proc.stderr
