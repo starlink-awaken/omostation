@@ -50405,7 +50405,8 @@ bets:
     projection_code_root_not_current_main 前置失败 (precondition_blocked，不可测)。这类差异此前只能靠人手读
     三个来源的 JSON 再口头分诊，且分诊结论无落点。本轮交付只读诊断工具 bin/gac/gate-disparity-triage.py，
     把快照与物理实测的差异机械地分成四类并把「探针没跑成 ≠ 绿」钉成硬不变量。
-  status: in_progress
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -50468,26 +50469,21 @@ bets:
         evidence:
           merged_reachable_commit:
             ref: git://origin/main@89612bd608bb46207b534c572d77fa601563a80e
-            note: PR #5703 squash 合并; 8 件 +1388/-2
           tests:
             ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
             sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
-            note: 本 BET 用例 14 passed; CI 24 项检查全绿; 变异验证使例变红
           diff:
             ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
             sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
-            note: git diff --stat 9dedb357a..89612bd60 = PR #5703 的 8 件文件
           rollback:
             ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
             sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
-            note: git revert -n 89612bd60 即完全回滚（纯加法，无数据迁移/状态面写入）
       operational:
         status: PROVEN
         evidence:
           live_canary:
             ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
             sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
-            note: 真机读数 self_healed=8/real_failing=1/probe_unavailable=0/precondition_blocked=2; actionable=[A6,A9]
           fresh_receipt:
             ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
             sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
@@ -50497,7 +50493,6 @@ bets:
           cleanup:
             ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
             sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
-            note: 未闭任何债条; 未改门禁阈值与治理占比判据面; 未动机器级状态; 未执行真实发布/迁移
       value:
         status: NOT_PROVEN
         evidence:
