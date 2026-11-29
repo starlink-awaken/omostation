@@ -1,0 +1,38 @@
+schema: script-registry/v1
+id: bin/gac/gate-disparity-triage.py
+name: Gate Disparity Triage
+category: governance
+owner: governance-team
+description: >-
+  门禁快照与物理实测的差异分诊器 —— 把 gate-reading-alignment/v1 契约的第二轨真正执行起来。
+  bin/panorama/materialize-agent-brief.py 把健康读数拆成「快照」与「物理实测」两轨，契约写明
+  「当快照滞后时以底层物理探针实测为准」，但第二轨从来只有映射表与行动项文案，没有执行面。
+  本工具对 11 个门禁按**各自**的判据源做物理实测（A1..A5 → gate-health-check.py；
+  A6/A7/RF0 → 各 verifier；A8/A9 → panorama-collect.py --gates），把差异归成四类：
+  self_healed（快照滞后，物理已绿）/ real_failing（物理实测真红）/ probe_unavailable
+  （探针缺失、输出不可解析、DEFERRED）/ precondition_blocked（探针按契约拒绝执行）。
+  硬不变量：**探针没跑成 ≠ 绿** —— 分类只有一处入口 classify()，UNMEASURED 永不落进 self_healed。
+  只读：不写 brief、不改 brief；A8/A9 的判据源会发布 projection revision，故需显式
+  --allow-projection-publish 才执行（默认只给 precondition_blocked，不假装测过）。
+  advisory：退出码默认 0，结论在 JSON 里；是否升阻断由 ci-surfaces 的 gate 标注表达。
+inputs:
+- runtime/dashboard/agent-brief.json
+- bin/gac/gate-health-check.py
+- bin/gac/orca-r0-verify.py
+- bin/gac/multica-as0-verify.py
+- bin/gac/ruflo-rf0-verify.py
+- bin/gac/reference-cell-dl-verify.py
+- bin/panorama/panorama-collect.py
+outputs:
+- type: json
+- type: exit_code
+dependencies: []
+triggers:
+- manual
+related:
+- bin/panorama/materialize-agent-brief.py
+- bin/panorama/panorama-collect.py
+- .omo/_truth/registry/ci-surfaces.yaml
+- .github/workflows/governance-check.yml
+maturity: draft
+last_reviewed: '2026-11-29'

@@ -532,6 +532,11 @@ jobs:
       - name: gate health roots contract gate
         # 钉门禁健康检查的根集合 —— 读根被换掉时门禁会静默指向别的树。实测 2 pass。
         run: python3 -m pytest tests/unit/test_gate_health_roots.py -q
+      - name: gate disparity triage contract gate
+        # 钉门禁快照 vs 物理实测的四类分诊 (BET-Y2Q4-T10-373)。硬不变量「探针没跑成 ≠ 绿」
+        # 只能靠「缺陷态会红」的用例钉住 —— 直接调分类函数的用例会放过接线错, 所以
+        # 这些用例一律起子进程跑真实 CLI。实测 14 pass。
+        run: python3 -m pytest tests/unit/gac/test_gate_disparity_triage.py -q
       - name: gate timeout budget gate
         # 钉各门禁的超时预算不被悄悄放大 (超时是挂起兜底, 放大等于关掉它)。实测 8 pass。
         run: python3 -m pytest tests/unit/test_gate_timeout_budget.py -q
