@@ -49799,6 +49799,96 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-370
+  title: 告警总体读数自带源树出处 —— 让 high 告警可判定真伪
+  goal: 面板与 agent brief 的债务/告警总体读数不带源树身份，下游无法判定这批告警是当前真相还是陈旧夹具。 本机实测（2026-11-29，基线官方
+    main b2ef19eed）：运行期 PANORAMA_CODE_ROOT 指向的克隆 ~/.local/share/zhixing-dashboard/code-main
+    停在 92183b493（committed 2026-11-25T21:29:49+08:00，落后官方 main 91 提交），其 origin 是本地只读主仓，于是
+    HEAD == refs/remotes/origin/main 恒成立 —— 只证明克隆自洽，不证明新鲜度。后果（逐文件、按 _debt_state 口径）：镜像
+    128 文件 / 39 open / 11 high-open，规范检出 140 文件 / 45 open / 11 high-open；12 条仓内条目在镜像中缺失（其中
+    8 条仓内为开放态，含 1 条 high），2 条仓内已终态的条目在镜像中仍记为开放（含 1 条 high 已闭条目）。本轮把源树身份写进读数：新增 collect_debt_source_observation()（沿用仓内字段出处约定），collect_debt
+    / collect_alerts 携带 source，债务告警带 debt_id/debt_status/debt_path，alerts 与 debts
+    各增 hidden（截断条数），agent brief 增 debt_source 且 triage-high-alerts 的 detail 带上总体出处与「跟踪引用是否自证」的判词。
+  status: pending
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1.5 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/panorama/panorama-collect.py
+  - bin/panorama/assets/host/panorama-collect-main.py.asset
+  - tests/unit/test_panorama_debt_source.py
+  - tests/unit/test_panorama_gate_projection.py
+  - .omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml
+  - .omo/_truth/registry/debt.yaml
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-370.md
+  - docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md
+  non_goals:
+  - 不改 collect_code_root_health() 的身份闸门语义 —— 它是对的，缺的是总体读数的出处。
+  - 不做机器级重锚（code-main 刷新、launchd plist 改写、runtime 安装位重锚）—— 属 principal 窗口。
+  - 不改治理占比判据面（GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*）。
+  - 不改他人债条的 lifecycle_state / severity / weight / evidence_refs。
+  - 不动 projects/ecos 与其他子模块 gitlink。
+  done_when:
+  - collect_debt_source_observation() 返回源树身份（root/head_oid/head_committed_at/origin_url/origin_kind/local_origin_main_oid/tracking_ref_authoritative/tracking_ref_basis），git
+    读失败时 status=UNKNOWN 且 value=None（不编造）
+  - 本地路径 origin 形态下 tracking_ref_authoritative 为假 —— 自洽不得被说成新鲜
+  - collect_debt() 与 collect_alerts() 携带 source；债务告警带 debt_id/debt_status/debt_path；alerts
+    增 hidden（总体减截断上限）
+  - agent brief 增 debt_source，且 triage-high-alerts 的 detail 含源树出处
+  - 宿主资产镜像与仓内源逐字节一致（既有镜像守卫不回归）
+  - 新增单测覆盖上述各条，既有 panorama 单测不回归
+  - 债务报告的 debts 列表同样报 hidden（总体减 15 条截断上限）—— 读者不得在不知情时只看前 15 条
+  - 新建债务条目 .omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml 经 OMO broker
+    落地，且 .omo/_truth/registry/debt.yaml 的 seed_items 恰好登记一次（一次命令动两个落点，不手工补）
+  verify:
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_panorama_debt_source.py
+      -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_panorama_collector_mirror.py
+      tests/unit/test_panorama_debt_projection.py tests/unit/test_panorama_agent_brief.py
+      tests/unit/test_panorama_field_provenance.py -q
+    expect: 全部通过 (exit 0)，既有投影面不回归。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest
+      tests/unit/test_panorama_debt_source.py tests/unit/test_panorama_collector_mirror.py
+      tests/unit/test_panorama_debt_projection.py tests/unit/test_panorama_agent_brief.py
+      tests/unit/test_panorama_field_provenance.py tests/unit/test_panorama_gate_projection.py
+      -q
+    expect: 98 passed（exit 0）—— 新增用例与既有 6 个 panorama 套件同跑。
+  - cmd: python3 bin/gac/debt-integrity-check.py
+    expect: ✅ All 141 seed items exist on disk and every items/*.yaml is registered（exit
+      0）。
+  - cmd: python3 bin/gac/check-debt-closure-discipline.py
+    expect: ✅ 债务闭环节律合规（exit 0）—— 新条目不与 status/lifecycle_state 并存规则冲突。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md
+    spec_version: 1.0.0
+    content_digest: sha256:247b221950d232c8ee513fb241fc91a9b0a8e532f05bb36c1c6fee2a98f0da51
+    decision_ref: decision://accepted/BET-Y2Q4-T10-370
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -49937,7 +50027,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 614
+  total_bets: 615
   windows:
   - Y1Q1
   - Y1Q2
