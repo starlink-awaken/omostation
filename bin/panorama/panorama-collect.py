@@ -1876,12 +1876,58 @@ def _parse_launchctl_print(output: str) -> dict:
     }
 
 
+# 只有这三种触发形态才算「会被重复触发」—— 声明了排程却没有其中之一,
+# 意味着该作业装载后不会再被唤醒 (BET-Y2Q4-T10-368)。
+_LAUNCHD_REPEAT_KINDS = frozenset({"calendar", "interval", "keepalive"})
+
+
+def _launchd_schedule_kind(data: dict | None) -> str:
+    """把安装 plist 归类为触发形态。
+
+    `None` 表示读不到 plist —— 归 `unknown` 而不是 `none`:
+    读不到不等于「没有排程」, 未知不得臆断成缺失。
+    """
+    if data is None:
+        return "unknown"
+    if data.get("StartCalendarInterval"):
+        return "calendar"
+    if data.get("StartInterval"):
+        return "interval"
+    if data.get("KeepAlive"):
+        return "keepalive"
+    if data.get("RunAtLoad"):
+        return "run_at_load"
+    return "none"
+
+
+def _read_launchd_plist(label: str, reported_path: str | None) -> dict | None:
+    """读安装 plist: 优先用 `launchctl print` 报的 path, 回退 ~/Library/LaunchAgents。"""
+    import plistlib
+
+    candidates = []
+    if reported_path:
+        candidates.append(Path(reported_path))
+    candidates.append(Path.home() / "Library" / "LaunchAgents" / f"{label}.plist")
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return plistlib.loads(candidate.read_bytes())
+        except Exception:  # noqa: BLE001 — plist 损坏/无权限 ⇒ 未知, 不臆断
+            continue
+    return None
+
+
 def collect_launchd_health() -> dict:
     """Project live launchd state for active registry-owned scheduled jobs.
 
     This is observation only: Panorama never bootstraps, kicks, stops, or
     reloads launchd jobs.  A periodic job being idle is healthy; a non-zero
     last exit or unloaded job is a visible failure.
+
+    寻址口径 (BET-Y2Q4-T10-368): 与 `scheduler-compile.py::check_launchd_plane`
+    对齐 —— 显式 `label` 优先, 缺省才合成 `com.omostation.{name}`。
+    旧实现固定合成名寻址, 19 条登记里 12 条查的是机器上不存在的 label,
+    读数被压成 12 条假告警。
     """
     try:
         import yaml
@@ -1908,17 +1954,39 @@ def collect_launchd_health() -> dict:
     projections: list[dict] = []
     for job in selected:
         name = str(job.get("name") or "")
-        label = f"com.omostation.{name}"
+        explicit = job.get("label")
+        label = str(explicit) if explicit else f"com.omostation.{name}"
+        label_source = "registry" if explicit else "composed"
         code, output = run(["/bin/launchctl", "print", f"gui/{uid}/{label}"])
         parsed = _parse_launchctl_print(output if code == 0 else "")
         loaded = code == 0 and parsed.get("loaded") is True
         last_exit = parsed.get("last_exit_code")
         last_exit_ok = loaded and last_exit in {"0", "(never exited)"}
         state = parsed.get("state") or ("unloaded" if not loaded else "unknown")
+        schedule_declared = str(job.get("schedule") or "").strip()
+        plist_data = _read_launchd_plist(label, parsed.get("plist_path"))
+        schedule_installed_kind = _launchd_schedule_kind(plist_data)
+        # 声明了排程而安装侧没有重复触发形态 ⇒ 从此不再被唤醒。
+        # kind=unknown (plist 读不到) 不参与判定: 未知不臆断。
+        schedule_not_installed = bool(schedule_declared) \
+            and schedule_installed_kind not in _LAUNCHD_REPEAT_KINDS \
+            and schedule_installed_kind != "unknown"
+
+        failure_reason = None
+        if not loaded:
+            failure_reason = "not_loaded"
+        elif not last_exit_ok:
+            failure_reason = "nonzero_exit"
+        elif schedule_not_installed:
+            failure_reason = "schedule_not_installed"
+
         projections.append({
             "name": name,
             "label": label,
+            "label_source": label_source,
             "schedule": job.get("schedule", ""),
+            "schedule_declared": schedule_declared,
+            "schedule_installed_kind": schedule_installed_kind,
             "loaded": loaded,
             "state": state,
             "pid": parsed.get("pid"),
@@ -1927,10 +1995,16 @@ def collect_launchd_health() -> dict:
             "runs": parsed.get("runs"),
             "run_interval": parsed.get("run_interval"),
             "program": parsed.get("program"),
-            "verdict": "PASS" if loaded and last_exit_ok else "FAILED",
+            "schedule_not_installed": schedule_not_installed,
+            "failure_reason": failure_reason,
+            "verdict": "PASS" if failure_reason is None else "FAILED",
         })
 
     failed = [job for job in projections if job["verdict"] != "PASS"]
+    # 未装排程的作业独立统计 —— 不从 failure_reason 派生:
+    # 一个作业可能同时有「上次退出码非 0」与「装排程缺失」两个事实,
+    # 前者按优先级占住 failure_reason, 若据此统计就会把后者盖掉。
+    unscheduled = [job["name"] for job in projections if job["schedule_not_installed"]]
     try:
         registry_raw = (ROOT / ".omo/cron/registry.yaml").read_bytes()
     except OSError:
@@ -1947,6 +2021,8 @@ def collect_launchd_health() -> dict:
         "registry_sha256": hashlib.sha256(registry_raw).hexdigest(),
         "loaded": sum(1 for job in projections if job["loaded"]),
         "failed": len(failed),
+        "unscheduled_count": len(unscheduled),
+        "unscheduled": unscheduled,
         "jobs": projections,
     }
 

@@ -49979,6 +49979,89 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-368
+  title: launchd 读数说真话 —— label 寻址按登记、排程现实可比对
+  goal: 采集器 collect_launchd_health 按合成名 com.omostation.{name} 寻址，忽略 registry 的显式 label
+    字段， 19 个 active launchd 登记里 12 个查的是机器上不存在的 label，被记成 loaded=False/FAILED（实测活读数 loaded=7、
+    failed=12，12 条假告警）；同时 verdict 只看 loaded ∧ last_exit_ok，不看排程 —— 实测 com.omostation.zhixing-host-drift
+    的安装 plist 只有 RunAtLoad（无 StartCalendarInterval/StartInterval）而登记声明 23 * * * *，即从此不再被触发，却因
+    last_exit_code=0 得 verdict=PASS（假绿）。仓面亦无任何判据比对「声明排程 vs 安装排程」：check_launchd_plane
+    只做 C1 label 差集/C2 可解析性/C3 目标存在/C4 env 差集，probe_reality 只比 reality/status 与是否出现在某平面（A4
+    门禁 「调度声明与安装态一致」实测 ok=true、drift=0、label_match=1.0）。本轮让采集读数按登记 label 寻址、把安装排程纳入 判定（声明排程但无重复触发形态
+    ⇒ 不得判 PASS），并在 check_launchd_plane 增 C5 排程比对（shadow，只报告）。
+  status: pending
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1.5 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/panorama/panorama-collect.py
+  - bin/panorama/assets/host/panorama-collect-main.py.asset
+  - bin/scheduler-compile.py
+  - tests/unit/test_panorama_launchd_health.py
+  - tests/unit/test_scheduler_compile_launchd_plane.py
+  - docs/superpowers/specs/2026-11-29-panorama-launchd-schedule-truth.md
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-368.md
+  - .omo/debt/items/PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH.yaml
+  - .omo/_truth/registry/debt.yaml
+  done_when:
+  - collect_launchd_health 按登记显式 label 寻址（缺省才合成 com.omostation.{name}），作业读数带 label_source
+  - 登记声明了排程但安装 plist 无重复触发形态的作业不得判 PASS —— failure_reason=schedule_not_installed
+  - plist 不可读时 schedule_installed_kind=unknown，且不因排程判失败（未知不臆断）
+  - facet 增 unscheduled / unscheduled_count
+  - check_launchd_plane 增 C5 排程比对（shadow，blocks_gate 仍为 false，不进 ok 判定）
+  - 宿主镜像与仓内源逐字节一致（既有镜像守卫不回归）
+  - 新增单测覆盖上述各条，既有 panorama 与 scheduler 单测不回归
+  - 采集 facet 与 cockpit 消费端的 schema 不一致（消费端静默丢弃）经 OMO broker 立案为债条，且 debt.yaml 的 seed_items
+    恰好登记一次
+  verify:
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_panorama_launchd_health.py
+      tests/unit/test_scheduler_compile_launchd_plane.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_panorama_collector_mirror.py
+      tests/unit/test_panorama_gate_projection.py tests/unit/test_panorama_debt_source.py
+      -q
+    expect: 全部通过 (exit 0)，既有投影面不回归。
+  - cmd: uv run --with pyyaml python -m pytest tests/test_scheduler_compile.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: python3 bin/gac/debt-integrity-check.py
+    expect: ✅ All seed items exist on disk and every items/*.yaml is registered（exit
+      0）。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-panorama-launchd-schedule-truth.md
+    spec_version: 1.0.0
+    content_digest: sha256:b83be32f084e32b59b1361e3b3d1a0a87ab05ec67148fdfab48cf42a09d233dc
+    decision_ref: decision://accepted/BET-Y2Q4-T10-368
+  non_goals:
+  - 不改机器级安装态（补写 StartCalendarInterval / 重装 plist）—— 属 principal 窗口，已记在 PANORAMA-DEBT-POPULATION-SOURCE-STALE
+    的 decision_needed。
+  - 不把 shadow 判据升为阻断（ADR-0457 阶段门未满足，不自签豁免）。
+  - 不改 cockpit 子模块的 facet 投影（projects/cockpit 不在本轮写面）。
+  - 不动治理占比判据面（GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*）。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50117,7 +50200,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 616
+  total_bets: 617
   windows:
   - Y1Q1
   - Y1Q2

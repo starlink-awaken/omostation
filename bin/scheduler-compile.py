@@ -247,6 +247,42 @@ def check_launchd_plane(registered):
         if wrong:
             env_mismatch.append({"label": label, "vars": wrong})
 
+    # C5 声明排程 vs 安装排程 (2026-11-29, BET-Y2Q4-T10-368): 前四项判据都不比对
+    # 排程, 于是「声明了排程但安装 plist 没有重复触发形态」这类停摆能长期静默 ——
+    # 实测 com.omostation.zhixing-host-drift 声明 23 * * * *, 安装侧只有 RunAtLoad,
+    # 装载后不再被触发, 而 A4 门禁仍报 ok=true。
+    # plist 缺失/不可解析 ⇒ 未知, 不臆断成「没有排程」, 故不计入。
+    schedule_not_installed: list[dict] = []
+    for j in reg_entries:
+        explicit = j.get("label")
+        label = str(explicit) if explicit else f"com.omostation.{j['name']}"
+        declared = str(j.get("schedule") or "").strip()
+        if not declared:
+            continue
+        plist_path = la / f"{label}.plist"
+        if not plist_path.is_file():
+            continue
+        try:
+            data = plistlib.loads(plist_path.read_bytes())
+        except Exception:  # noqa: BLE001 — 不可解析已由 C2 报告
+            continue
+        if data.get("StartCalendarInterval"):
+            kind = "calendar"
+        elif data.get("StartInterval"):
+            kind = "interval"
+        elif data.get("KeepAlive"):
+            kind = "keepalive"
+        elif data.get("RunAtLoad"):
+            kind = "run_at_load"
+        else:
+            kind = "none"
+        if kind not in ("calendar", "interval", "keepalive"):
+            schedule_not_installed.append({
+                "label": label,
+                "declared": declared,
+                "installed_kind": kind,
+            })
+
     return {
         "mode": "shadow",
         "blocks_gate": False,
@@ -256,6 +292,8 @@ def check_launchd_plane(registered):
         "missing_installed": missing_installed,
         "undeclared_installed_count": len(undeclared_installed),
         "undeclared_installed_sample": undeclared_installed[:15],
+        "schedule_not_installed_count": len(schedule_not_installed),
+        "schedule_not_installed": schedule_not_installed,
         "env_only_in_plist_count": len(env_only_in_plist),
         "env_only_in_plist": env_only_in_plist,
         "env_mismatch_count": len(env_mismatch),
