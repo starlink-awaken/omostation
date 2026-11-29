@@ -50664,6 +50664,57 @@ bets:
     content_digest: sha256:cd423b6242815b369671ebe7ca6bd8552173d4579ace270dc45491d836a028a5
     decision_ref: decision://accepted/BET-Y2Q4-T10-375
 
+- id: BET-Y2Q4-T10-376
+  title: BET-Y2Q4-T10-376 safe-insert 准入-终态契约对齐 —— 轴 evidence 键准入即校验
+  goal: 'LEDGER-SAFE-INSERT-INDENT-BUG 债修复: validate_entry 复刻 complete 的 COMPLETION_AXIS_EVIDENCE
+    最小集, 三轴 evidence 必须 mapping (骨架写 evidence: {})。T362 实证形态 (value 只有 policy: false)
+    从「过准入 complete 炸」变为「dry-run 即拦」。债条同步收态 (缩进之谜留档)。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 30 minutes
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - bin/gac/ledger-safe-insert.py
+  - tests/unit/gac/test_ledger_safe_insert.py
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/debt/items/LEDGER-SAFE-INSERT-INDENT-BUG.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-safeinsert-contract-bet-t10-376.md
+    spec_version: 1.0.0
+    content_digest: sha256:3e31add2b7d1c08904d94f60446e6021070f9acf0ca4cc8e09c0040cb4eca643
+    decision_ref: decision://accepted/BET-Y2Q4-T10-376
+  non_goals:
+  - 不动 3 空格之谜 (bets_item_indent edge case 未复现, 留债条疑点)。
+  done_when:
+  - tests/unit/gac/test_ledger_safe_insert*.py 全绿 (含新 case)
+  - T362 实证形态 (value 缺 evidence 键) 在 dry-run 被拦且台账无副作用
+  - 债条 LEDGER-SAFE-INSERT-INDENT-BUG history 记录修复
+  verify:
+  - cmd: uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest tests/unit/gac/test_ledger_safe_insert.py
+      tests/unit/gac/test_ledger_safe_insert_enum_fields.py -q
+    expect: 21 passed。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: blocked
+    axes:
+      engineering:
+        status: NOT_PROVEN
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50802,7 +50853,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 623
+  total_bets: 624
   windows:
   - Y1Q1
   - Y1Q2
