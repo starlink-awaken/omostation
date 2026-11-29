@@ -12,6 +12,8 @@ Modes:
   - --batch <root>: 全仓扫描 .omo/_knowledge, 修正 status/lifecycle
     不在 allowed set 的文件 + 清除残留 git 冲突标记 + 修复缺 closing --- 的
     前置 frontmatter (P77 doc-ssot debt 收敛)
+
+--dry-run 对两种模式一律生效: 只报告将发生的改动, 不写任何盘。
 """
 import argparse
 import re
@@ -138,8 +140,11 @@ def _ensure_closing_frontmatter_text(text: str) -> str:
     return text
 
 
-def _resolve_conflicts(path: Path) -> bool:
-    """剥除 git 冲突标记 (取 HEAD 侧), 修复缺 closing --- (.md) / 删冲突行 (.jsonl)."""
+def _resolve_conflicts(path: Path, dry_run: bool = False) -> bool:
+    """剥除 git 冲突标记 (取 HEAD 侧), 修复缺 closing --- (.md) / 删冲突行 (.jsonl).
+
+    dry_run=True 时只算不写, 但仍返回「是否会改」—— 供调用方报告可改项计数。
+    """
     is_jsonl = path.suffix == ".jsonl"
     text = path.read_text(encoding="utf-8")
     if "<<<<<<< " not in text and "||||||| " not in text:
@@ -147,7 +152,8 @@ def _resolve_conflicts(path: Path) -> bool:
             return False
         new_text = _ensure_closing_frontmatter_text(text)
         if new_text != text:
-            path.write_text(new_text, encoding="utf-8")
+            if not dry_run:
+                path.write_text(new_text, encoding="utf-8")
             return True
         return False
     if is_jsonl:
@@ -162,14 +168,16 @@ def _resolve_conflicts(path: Path) -> bool:
                     skip = False
                 continue
             out_lines.append(line)
-        path.write_text("\n".join(out_lines), encoding="utf-8")
+        if not dry_run:
+            path.write_text("\n".join(out_lines), encoding="utf-8")
         return True
     # 1. 清 orphan |||||||
     lines = text.split("\n")
     text = "\n".join(_strip_baselines(lines))
     if "<<<<<<< " not in text:
         text = _ensure_closing_frontmatter_text(text)
-        path.write_text(text, encoding="utf-8")
+        if not dry_run:
+            path.write_text(text, encoding="utf-8")
         return True
     # 2. 迭代剥嵌套 <<<<<<< ======= >>>>>>> (取 HEAD 侧)
     for _ in range(10):
@@ -206,12 +214,16 @@ def _resolve_conflicts(path: Path) -> bool:
         if not resolved_any or "<<<<<<< " not in text:
             break
     text = _ensure_closing_frontmatter_text(text)
-    path.write_text(text, encoding="utf-8")
+    if not dry_run:
+        path.write_text(text, encoding="utf-8")
     return True
 
 
-def _fix_frontmatter_fields(path: Path) -> bool:
-    """映射 status 到 allowed set, 按父目录名设 lifecycle, 补 owner (unassigned)."""
+def _fix_frontmatter_fields(path: Path, dry_run: bool = False) -> bool:
+    """映射 status 到 allowed set, 按父目录名设 lifecycle, 补 owner (unassigned).
+
+    dry_run=True 时只算不写, 但仍返回「是否会改」—— 供调用方报告可改项计数。
+    """
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---"):
         return False
@@ -219,7 +231,8 @@ def _fix_frontmatter_fields(path: Path) -> bool:
     if not m:
         new_text = _ensure_closing_frontmatter_text(text)
         if new_text != text:
-            path.write_text(new_text, encoding="utf-8")
+            if not dry_run:
+                path.write_text(new_text, encoding="utf-8")
             return True
         return False
     frontmatter, body = m.group(1), text[m.end():]
@@ -255,12 +268,15 @@ def _fix_frontmatter_fields(path: Path) -> bool:
     if not modified:
         return False
     new_text = "---\n" + "\n".join(new_lines) + "\n---\n" + body
-    path.write_text(new_text, encoding="utf-8")
+    if not dry_run:
+        path.write_text(new_text, encoding="utf-8")
     return True
 
 
-def _batch_fix(root: Path) -> tuple[int, int]:
+def _batch_fix(root: Path, dry_run: bool = False) -> tuple[int, int]:
     """对 .omo/_knowledge 全仓: 修冲突标记 + 修 frontmatter 字段.
+
+    dry_run=True 时只报告不写入（树必须逐字节不变）。
 
     Returns (conflict_fixes, field_fixes).
     """
@@ -279,16 +295,16 @@ def _batch_fix(root: Path) -> tuple[int, int]:
         if not target.exists():
             continue
         for p in target.rglob("*.md"):
-            if _resolve_conflicts(p):
+            if _resolve_conflicts(p, dry_run=dry_run):
                 conflict_fixed += 1
-            if _fix_frontmatter_fields(p):
+            if _fix_frontmatter_fields(p, dry_run=dry_run):
                 field_fixed += 1
     # JSONL: 仅修冲突标记, 不动字段 (no frontmatter 概念)
     for target in jsonl_targets:
         if not target.exists():
             continue
         for p in target.rglob("*.jsonl"):
-            if _resolve_conflicts(p):
+            if _resolve_conflicts(p, dry_run=dry_run):
                 conflict_fixed += 1
     return conflict_fixed, field_fixed
 
@@ -306,8 +322,9 @@ def main():
 
     if args.batch:
         root = Path(args.batch)
-        c_fixed, f_fixed = _batch_fix(root)
-        print(f"Batch fix: {c_fixed} conflict-marked, {f_fixed} field-updated files")
+        c_fixed, f_fixed = _batch_fix(root, dry_run=args.dry_run)
+        prefix = "DRY-RUN " if args.dry_run else ""
+        print(f"{prefix}Batch fix: {c_fixed} conflict-marked, {f_fixed} field-updated files")
         return 0 if (c_fixed + f_fixed) > 0 else 1
 
     if not args.files:
