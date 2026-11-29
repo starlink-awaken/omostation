@@ -108,6 +108,21 @@ def validate_entry(entry: dict, root: Path, bet_id: str, ledger_data: dict) -> l
     axes = ce.get("axes") or {}
     if set(axes.keys()) != set(COMPLETION_AXES):
         errors.append(f"completion_evidence axes must be exactly {sorted(COMPLETION_AXES)}")
+    else:
+        # 准入-终态契约对齐 (LEDGER-SAFE-INSERT-INDENT-BUG 复核收窄后的真缝):
+        # bet-ledger.py complete 的 COMPLETION_AXIS_EVIDENCE 校验要求每轴
+        # evidence 是 mapping —— 骨架缺键 (如 value 只有 policy: false) 会
+        # 过准入然后在 complete 炸 (T362 实证)。准入即拦, 同源复刻最小集。
+        for axis in COMPLETION_AXES:
+            axis_record = axes[axis]
+            if not isinstance(axis_record, dict):
+                errors.append(f"completion_evidence.axes.{axis} must be a mapping")
+                continue
+            if not isinstance(axis_record.get("evidence"), dict):
+                errors.append(
+                    f"completion_evidence.axes.{axis}.evidence must be a mapping "
+                    "(skeleton entry: use `evidence: {}`)"
+                )
     if not ce.get("overall_state"):
         errors.append("completion_evidence.overall_state is required")
 
