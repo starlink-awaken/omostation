@@ -110,4 +110,23 @@ history:
     **结论**: 处置仍是 owner 裁决（接线到状态根 / 改声明 / 退役）, 但判据已收紧 ——
     不是路径写错, 也不是无人消费, 而是**写面没迁到声明的根**。
   actor: "governance-agent"
+
+- at: "2026-11-29T11:40:00+00:00"
+  action: mitigate
+  note: >-
+    **两条已接线（代码 + 登记，PR #5710 已合并 465fa75f9）**:
+    ① `cross-domain-trend.py` / `predictive-governance.py` 的默认输出改为**调用时刻**经
+    `repo_root.state_root()` 解析（原先是模块级常量, import 时冻结; 未声明 profile 时
+    `state_root()==code_root()`, 与历史布局逐字节相同）;
+    ② services.yaml 各加一条 launchd interval 21600s, 检出码面 + 显式
+    `OMOSTATION_STATE_ROOT`。判据: 正反一对用例
+    （声明→跟着走 / 未声明→检出根下同一相对路径）+ writeplane 基线按 shrink_only
+    同步（`.omo/state` 97→95; 门禁 160/152/106 → 158/150/105）。
+    **机器侧安装未完成**: 生成器 `gen-service-configs.py` 只读 **canonical 检出**的
+    registry, 而该检出（`/Users/xiamingxing/Workspace`）当前落后 47 个提交且**带有其他
+    agent 的未提交改动**（不得 reset --hard 毁掉）。故 plist 尚未生成/安装。
+    待办（canonical 前进后）: `python3 bin/mof/gen-service-configs.py --write` →
+    `launchctl bootout/bootstrap gui/<uid>/com.omostation.{cross-domain-trend,predictive-governance}`
+    → 复核 state 根出现产物且 `omo-state-projection-guard` 的 halt 9→7。
+  actor: "governance-agent"
   actor: "governance-agent"
