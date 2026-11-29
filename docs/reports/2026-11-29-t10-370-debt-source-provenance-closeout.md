@@ -89,6 +89,22 @@ $ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
 
 宿主镜像与仓内源逐字节一致（同一 sha256），镜像守卫 `tests/unit/test_panorama_collector_mirror.py` 不回归。
 
+### 2.4 活投影读回（2026-11-29T01:00:48Z）
+
+线上最新 revision 的 `data.json`（`~/.local/share/zhixing-dashboard/revisions/<latest>/data.json`）实读：
+
+| 活面 | 读数 |
+|------|------|
+| `/debt` | `total=128` · `open=39` · **`debts` 只列 15 条** |
+| `/alerts` | `total=39` · `high=11` · **`alerts` 只列 30 条** |
+| `/alerts/alerts[0].source` | `"debt"`（旧语义 = 告警类别；新采集器把出处对象放在**容器级** `source`，不与每条的类别串冲突） |
+| `hidden` / `debt_source` | **不存在**（全量递归检索 0 命中） |
+
+两条佐证：① 活面的 `128 / 39 / 11` 与 §2.1 的镜像侧读数**逐项相等** ⇒ 线上确实在读那棵
+落后 91 提交的克隆；② 活面把 `128` 条压成 15 条、`39` 条压成 30 条且**不给截断提示**
+⇒ 本 BET 要修的「静默降级」在生产面上正在发生（这不是夹具读数）。
+同时确认运行面仍跑旧采集器（无 `hidden` / `debt_source`）⇒ §5 的边界声明由推断升级为实测。
+
 ## 3. 交付面与 lane 判据
 
 本 PR 拆 3 个 commit，每个 commit 单 lane（`bin/change-lane-check.py --staged` 逐次 PASS）：
@@ -116,7 +132,7 @@ $ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
 
 - 本次改动**尚未落到宿主运行面**：宿主安装位上的采集器副本未更新（发布链需先重锚
   `code-main`，属 principal 窗口，见债条 `decision_needed`），所以活 `data.json` 仍无
-  `source` / `hidden` 字段。
+  `source` / `hidden` 字段 —— 这一点已由线上最新 revision 的实读确认（§2.4），不是推断。
 - 本轮**未执行任何一次真实发布**（`zhixing-host-sync.py publish` 未跑）。
 - 本轮**未做机器级重锚**（不刷 `code-main`、不改 launchd plist、不动运行期安装位）。
 - 因此 `value` 轴为 `NOT_PROVEN`（治理类交付：机器级三选一待 principal 裁决）。
@@ -127,8 +143,8 @@ $ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
 
 | 键 | 本 BET 的证据 | 出处 |
 |----|---------------|------|
-| `live_canary` | 新采集器函数在**运行期真实克隆** `~/.local/share/zhixing-dashboard/code-main` 上求值，产出真实读数（HEAD `92183b493` / origin 为本地路径 / 落后 91 提交），不是夹具、不是 mock | §2.1 |
-| `fresh_receipt` | 该读数自带 commit 提交时间（2026-11-25T21:29:49+08:00）与采集时刻，可判定新鲜度；来源形态（origin URL）一并落进读数 | §2.1 |
+| `live_canary` | 新采集器函数在**运行期真实克隆** `~/.local/share/zhixing-dashboard/code-main` 上求值，产出真实读数（HEAD `92183b493` / origin 为本地路径 / 落后 91 提交），不是夹具、不是 mock；并已从线上最新 revision 的 `data.json` **实读**确认活面读数与之逐项相等 | §2.1、§2.4 |
+| `fresh_receipt` | 该读数自带 commit 提交时间（2026-11-25T21:29:49+08:00）与采集时刻，可判定新鲜度；活投影自带 `generated_at=2026-11-29T01:00:48Z`；来源形态（origin URL）一并落进读数 | §2.1、§2.4 |
 | `replay` | 同口径重测可复现：首测因口径不同（未走 `_debt_state`）得出 7/5/1，二测改为逐文件同口径后订正为 12/8/2，差异已逐项归因（口径 + 基准） | §2.1 注记、retro §2 |
 | `cleanup` | 本轮零机器级副作用：唯一落点是 broker 落地的债条 + `seed_items` 各一次，无临时产物、无发布、无待回滚面 | §1、§4 |
 
