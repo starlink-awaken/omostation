@@ -6528,6 +6528,57 @@ services:
     PATH: /Users/xiamingxing/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
     OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
 
+- id: omostation.cross-domain-trend
+  enabled: true
+  generate: true
+  scheduler: launchd
+  trigger: interval
+  interval_sec: 21600
+  label: com.omostation.cross-domain-trend
+  program:
+    interpreter: stable-python3
+    entrypoint: bin/gac/cross-domain-trend.py
+    args: []
+  run_at_load: false
+  outputs:
+    stdout: ~/.local/log/cross-domain-trend.log
+    stderr: ~/.local/log/cross-domain-trend.log
+  environment:
+    PATH: /Users/xiamingxing/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+    OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
+  notes: >-
+    runtime 投影 cross_domain_trend 的写方 (2026-11-29 接线)。生成器早就在本仓
+    (bin/gac/cross-domain-trend.py, DEFAULT_OUTPUT 指向 .omo/state/runtime/...), 但
+    此前**无任何调用方**, 产物只在 canonical 检出里、14 天未更新。写面经
+    repo_root.state_root() 在调用时刻解析, 故本条目声明的 OMOSTATION_STATE_ROOT
+    决定落点 (未声明时与历史布局逐字节相同)。
+  depends_on: []
+
+- id: omostation.predictive-governance
+  enabled: true
+  generate: true
+  scheduler: launchd
+  trigger: interval
+  interval_sec: 21600
+  label: com.omostation.predictive-governance
+  program:
+    interpreter: stable-python3
+    entrypoint: bin/gac/predictive-governance.py
+    args: []
+  run_at_load: false
+  outputs:
+    stdout: ~/.local/log/predictive-governance.log
+    stderr: ~/.local/log/predictive-governance.log
+  environment:
+    PATH: /Users/xiamingxing/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+    OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
+  notes: >-
+    runtime 投影 predictive_governance 的写方 (2026-11-29 接线)。与 cross-domain-trend
+    同批: 生成器在仓、无调用方, 产物 19 天未更新。写面同样经 state_root() 调用时刻解析。
+    注意它读的是 .omo/state/metrics-store.jsonl (该投影的 legacy 路径, 消费者在用),
+    故本条目的产出要等 metrics_store 有数据后才有内容 —— 见 METRICS-STORE-PIPELINE-UNWIRED。
+  depends_on: []
+
 - id: user.omlx-smart-gateway
   enabled: true
   generate: false
