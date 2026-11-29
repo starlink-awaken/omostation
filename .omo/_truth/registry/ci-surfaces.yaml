@@ -1355,6 +1355,26 @@ surfaces:
   gate: true
   triggers: []
   status: active
+- id: bin-gac-gate-disparity-triage-py
+  tool: bin/gac/gate-disparity-triage.py
+  workflow: governance-check.yml
+  gate: false
+  args:
+  - --plan
+  - --json
+  triggers:
+  - manual
+  - scheduled
+  status: active
+  note: >-
+    门禁快照 vs 物理实测的差异分诊（gate-reading-alignment/v1 第二轨执行面，BET-Y2Q4-T10-373）。
+    物化 brief 的健康读数被显式拆成「快照」与「物理实测」两轨，契约写明「当快照滞后时以底层
+    物理探针实测为准」，但第二轨此前只有映射表与行动项文案，没有执行面 —— 快照里的 A4/A6/A9
+    三种性质完全不同的失败被压成同一行红字。本工具按各自判据源做物理实测并归成四类
+    （self_healed / real_failing / probe_unavailable / precondition_blocked），硬不变量是
+    「探针没跑成 ≠ 绿」。CI 侧只跑 --plan（映射与判据源路径存在性，快且不依赖宿主态），
+    物理轨在有宿主态的机器上跑；advisory（gate: false + 退出码默认 0，结论在 JSON 里），
+    升阻断属 registry 裁决，不靠退出码隐式承载。
 workflow_triggers:
 - workflow: hook-regression.yml
   # 2026-11-02 补登记（此前未登记 ⇒ check-ci-surfaces.py 报 trigger-drift）。
