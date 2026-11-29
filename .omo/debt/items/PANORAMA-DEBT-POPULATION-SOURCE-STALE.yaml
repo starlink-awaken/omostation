@@ -1,0 +1,111 @@
+id: PANORAMA-DEBT-POPULATION-SOURCE-STALE
+title: Panorama 债务/告警总体读自一棵冻结的镜像克隆（落后官方 main 91 提交，且 HEAD==origin/main 自证）
+dimension: governance
+subdimension: ssot
+domain: infrastructure
+scope: workspace
+severity: high
+weight: 0.2
+entropy_class: medium
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- bin/panorama/panorama-collect.py
+evidence_refs:
+- bin/panorama/panorama-collect.py
+- bin/panorama/panorama-collect.py::collect_debt_source (本次新增的来源身份观测)
+- tests/unit/test_panorama_debt_source.py
+- docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md
+- ~/.local/state/omostation/prod/runtime/dashboard/data.json (generated_at 2026-11-29T00:27:37Z
+  实测)
+- '实测: 镜像 clone ~/.local/share/zhixing-dashboard/code-main HEAD=92183b493e010f3ec8fd30ce5e2b22b84d37f955
+  (committed 2026-11-25T21:29:49+08:00), 落后官方 main b2ef19eed78397d1eb0af67a93e2a2d551530876
+  共 91 提交'
+- '实测: 该 clone 的 origin 是本地路径 /Users/xiamingxing/Workspace, refs/remotes/origin/main
+  == HEAD, 故「HEAD == origin/main」恒真, 任何以此为据的新鲜度判定都是自证'
+- '实测: 总体差异 (按 _debt_state 口径逐文件比对) —— 镜像 128 文件 / 39 open / 11 high-open; 仓内 140
+  文件 / 45 open / 11 high-open; 镜像缺 12 条 (其中 8 条在仓内为开放态); 镜像把 2 条已在仓内终态的条目仍记为开放 (DASHBOARD-TEMPLATE-CONTRACT-GAP
+  identified→resolved, OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE identified→closed/high)'
+- '实测: 活的 data.json 里 code_root_health.verdict=UNAVAILABLE / error=repository_identity_mismatch
+  / behind_origin_main=null, 而 alerts 仍报 total=39 high=11, 未带任何来源与时效标记'
+mitigation_refs:
+- bin/panorama/panorama-collect.py::collect_debt_source_observation (来源身份 + tracking
+  ref 权威性 + 失败即 UNKNOWN)
+- bin/panorama/panorama-collect.py::collect_debt_source_phrase (brief 的 triage 动作逐条点明读的是哪棵树、货币性未证)
+- bin/panorama/panorama-collect.py::collect_alerts (告警带 debt_id / debt_status / debt_path,
+  并报 hidden 截断数)
+opened_at: '2026-11-29'
+last_reviewed_at: '2026-11-29'
+next_review_at: '2026-12-13'
+gate_level: none
+x1_policy_ref: ''
+x3_tier: Principle
+description: "**一句话：Dashboard 上「11 条 high 告警」读的不是当前仓，而是一棵落后官方 main 91 提交的镜像克隆， 而这份克隆被配置成\
+  \ HEAD == refs/remotes/origin/main 恒真，于是新鲜度自证、无告警降级。**\n**一、读面在哪。** `bin/panorama/panorama-collect.py`\
+  \ 的 `collect_debt()` / `collect_alerts()` 都从 `CODE_ROOT/.omo/debt/items/*.yaml`\
+  \ 取总体。运行态 `CODE_ROOT` 由 `PANORAMA_CODE_ROOT` 指向 `~/.local/share/zhixing-dashboard/code-main`（托管镜像克隆），**不是**主仓检出。\
+  \ 实测（2026-11-29）该克隆：HEAD = `92183b493e010f3ec8fd30ce5e2b22b84d37f955` （committed\
+  \ 2026-11-25T21:29:49+08:00），而官方 main = `b2ef19eed78397d1eb0af67a93e2a2d551530876`\
+  \ ⇒ **落后 91 个提交**。\n**二、为什么没人发现。** 该克隆的 `origin` 是本地路径 `/Users/xiamingxing/Workspace`，\
+  \ `refs/remotes/origin/main` 与 HEAD 逐字节相同 —— 「检出 == origin/main」在这棵树上恒真， 自洽被当成了新鲜。旁证：活的\
+  \ `data.json`（generated_at 2026-11-29T00:27:37Z）里 `code_root_health = {verdict:\
+  \ UNAVAILABLE, error: repository_identity_mismatch, behind_origin_main: null}` ——\
+  \ 身份对不上官方仓这件事其实已被采集器读到， 但因为闸门判定在 `collect_code_root_health` 处以「不可用」收尾、 而债务/告警仍照常从那棵树出数，**两个事实之间没有任何一处把它们连起来**。\n\
+  **三、总体差多少（逐文件、按 `_debt_state` 口径）。**\n| 面 | 债务文件 | 开放 | high 且开放 | |---|---|---|---|\
+  \ | 镜像 `code-main` | 128 | 39 | 11 | | 仓内（本次交付基线） | 140 | 45 | 11 |\n- 镜像**缺 12\
+  \ 条**（其中 8 条在仓内为开放态）：`GATE-DEFAULT-DUPLICATE-STATE-FRESHNESS`、\n  `GATE-POLICY-SOURCE-COVERAGE-SKEW`、`GOD-MODULE-CI-TRIO-SUBMODULE-1500L`、\n\
+  \  `GOV-RATIO-MIS-SCOPED-WORKFLOW-START`、`RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER`(high)、\n\
+  \  `SERVICES-REALITY-PANORAMIC-RECON-E2E4E5`、`TESTS-CRON-SHIM-HANG-ORDER-DEPENDENT`、\n\
+  \  `TESTS-NETWORK-BOUND-DETECTOR-SLOWS-SUITE`；另 4 条在仓内已终态\n  （`COCKPIT-TOPOLOGY-OVERVIEW-MCP-TOOLS-BASELINE-RED`\
+  \ closed、\n  `CRON-CAPABILITY-SYNC-MAIN-DIRECT-COMMIT` resolved、\n  `PANORAMA-BRIEF-REPUBLISH-SECOND-BOUNDARY-FLAKE`\
+  \ resolved、\n  `PROJECT-ENTRY-FRONTMATTER-UNVALIDATED-GROWTH` closed）。\n- 镜像**把\
+  \ 2 条已在仓内终态的条目仍记为开放**：`DASHBOARD-TEMPLATE-CONTRACT-GAP`\n  （仓内 resolved）、`OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE`\n\
+  \  （仓内 closed，severity=high）—— 后者就是那条「high 告警其实已经不存在」。\n\n**四、为什么后果严重。** 选活入口（Agent\
+  \ Brief）据此排班与分诊： 「11 条 high」会被读成「当前有 11 件必须马上处理的事」， 而其中包含 1 件已闭、漏掉 1 件 high 开放债；漏掉的\
+  \ 8 条开放债在 brief 上根本不存在。 告警列表本身还截断到 30 条（总体 39），**截断量从未被报出来** —— 读者无法知道自己在看的是前 30\
+  \ 条。\n**五、本次已做（仓内，BET-Y2Q4-T10-370）。** 采集器改为**出处标注**而非**静默读数**： ① `collect_debt_source_observation()`\
+  \ 实测来源树的 HEAD / commit 时间 / origin 性质 / tracking ref 是否权威，镜像自证时标 `tracking_ref_basis=local_mirror_only`，\
+  \ git 读失败一律 UNKNOWN（不编数）；② 每条告警带 `debt_id` / `debt_status` / `debt_path`； ③ 告警与债务列表各报\
+  \ `hidden`（总体减截断上限）；④ Agent Brief 顶层与 triage 动作 逐条点明「读的是哪棵树、它的货币性未证」。**这让陈旧读面可见，但不能让镜像变新。**"
+decision_needed: '**裁决属 principal（属机器级操作，代理不代做）。** 三选一：
+
+  (1) **刷新/重锚镜像克隆**：把 `~/.local/share/zhixing-dashboard/code-main` 的 origin 改指官方 GitHub
+  仓并 fetch（`git -C <path> remote set-url origin https://github.com/starlink-awaken/omostation.git`
+  + fetch），让 `refs/remotes/origin/main` 真正代表官方 main；或直接重克隆。代价：机器级写操作， 且镜像体积与网络开销；收益：`collect_code_root_health`
+  的身份闸门会立刻转绿， `behind_origin_main` 从 null 变出真实数字，债务总体第一次可证。
+
+  (2) **改读契约**：让 `PANORAMA_CODE_ROOT` 指向主仓检出。代价：运行时读到的是**移动目标** （每次提交都会改变总体），且主仓受
+  worktree 隔离策略约束（只读可，采集器本来就只读）； 收益：不存在第二棵树，恒新。风险：采集口径会随并发提交抖动，且主仓检出可能被并发 agent 弄脏。
+
+  (3) **保持镜像，但让采集器在采集前刷新它**：代价：把网络与写操作塞进一个只读采集面， 与「采集器只读」的既有契约冲突；收益：总体始终新。
+
+  **代理已把可判定的部分做完**：出处标注让上面三种方案都能被读者看见， 也让「镜像落后 91 提交」不再需要考古才能发现（见 `description` 与
+  `tests/unit/test_panorama_debt_source.py`）。**未做**：任何机器级写操作 （改 origin / 重克隆 / 改 PANORAMA_CODE_ROOT
+  / 装刷新任务）， 以及 `zhixing-host-sync.py publish` 的真实发布（另见本 BET 的 receipt 段）。'
+history:
+- at: '2026-11-29T00:00:00Z'
+  action: identify
+  actor: governance-agent
+  note: '**2026-11-29 实测立案（基线 origin/main `b2ef19eed78397d1eb0af67a93e2a2d551530876`）。**
+    起因：Agent Brief 报「11 条 high 告警」，但既没有出处也没有时效，读者无法判断该不该信。 直测三处： ① 采集面：`collect_debt()`
+    / `collect_alerts()` 的总体来自 `CODE_ROOT/.omo/debt/items/*.yaml`， 运行态 `CODE_ROOT`
+    = `~/.local/share/zhixing-dashboard/code-main`（镜像克隆，非主仓检出）。 ② 镜像身份：HEAD `92183b493e01`（committed
+    2026-11-25T21:29:49+08:00）， 落后官方 main **91 个提交**；`origin` = 本地路径 `/Users/xiamingxing/Workspace`，
+    `refs/remotes/origin/main` == HEAD ⇒「检出与 origin/main 一致」在此树恒真，是自证而非新鲜度证据。 ③ 总体差异（逐文件、`_debt_state`
+    口径）：镜像 128 文件 / 39 open / 11 high-open； 仓内 140 文件 / 45 open / 11 high-open；镜像缺
+    12 条（8 条仓内为开放态）， 并把 2 条仓内已终态的条目仍记为开放（其中 `OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE`
+    是 high ⇒ brief 上那条 high 告警其实已闭）。 ④ 旁证：活 `data.json` 的 `code_root_health.verdict=UNAVAILABLE`
+    （`error=repository_identity_mismatch`）本已读到身份对不上，但与「债务/告警仍照常出数」之间无任何连接。 **同时发现同族第二面**：`collect_debt()`
+    的 `debts` 列表截断到 15 条、`collect_alerts()` 截断到 30 条， 两处都**不报截断量**（总体 39 / 140 条时读者无从知道自己在看前
+    30 条）—— 与「读的是陈旧总体」是同一族「静默降级」，本次一并补 `hidden`。 **本条只登记事实与待裁决项**：机器级写操作（改 origin
+    / 重克隆 / 改 PANORAMA_CODE_ROOT / 装刷新任务） 与真实发布均留待 principal 授权，见 `decision_needed`。'
+- at: '2026-11-29T00:31:55Z'
+  action: register
+  note: Registered debt item PANORAMA-DEBT-POPULATION-SOURCE-STALE.
+  actor: panorama-collector
+source_ref: bin/panorama/panorama-collect.py::collect_debt_source
+source: panorama-collector
+registered_at: '2026-11-29T00:31:55Z'
+first_seen_at: '2026-11-29T00:31:55Z'
+last_seen_at: '2026-11-29T00:31:55Z'
+occurrence_count: 1
