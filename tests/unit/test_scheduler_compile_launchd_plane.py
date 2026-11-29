@@ -86,74 +86,33 @@ def _controlled_plists() -> set[str]:
     return {p.stem for p in (WORKSPACE / "runtime" / "cron").glob("com.*.plist")}
 
 
-def test_active_launchd_entries_are_authorized_by_services_registry() -> None:
-    """每条 active+launchd 登记必须有授权: services.yaml 放行, 或存在受控观测产物。
+def _authorization_criterion():
+    """授权口径的判据本体在 `tests/unit/gac/`（BET-Y2Q4-T10-369）。
 
-    2026-09-30 事故的根因是**登记与现实脱节**:
-      - `.omo/cron/registry.yaml` 把 17 个服务标为 `status: active` + `planes: [launchd]`,
-        隐含「应该已就位」;
-      - 其中 6 个在 `.omo/_truth/registry/services.yaml`(launchd 服务 SSOT) 里是
-        `enabled: false` 或 services.yaml 无此 label, 即**本就不该存在**。
-
-    ## 2026-09-30 语义更正(本测试原实现是错的)
-
-    原实现把 `generate: false` 也算作「未授权」。这是**误读字段语义**:
-
-      - `enabled` 决定**服务该不该存在/该在跑**
-      - `generate` 只决定**谁来写这个 plist**(本仓生成 vs 本机手写/外部工具安装)
-
-    ADR-0456 B3 / BET-Y2Q4-T10-206 那批 observe-only 回填写得很清楚:
-    `enabled: true` + `generate: false`, notes 里明写
-    「plist 由本机手写/外部工具安装, 本仓不生成; **登记是为了让「已装 label == 注册表」可证**」。
-    也就是说这批服务**本就该装在 LaunchAgents 上**, 只是不由本仓生成。
-
-    按原实现把这批判成「未授权 → 应降级」, 实际后果是: 本机 27 个 `enabled: true`
-    的真实服务被误删(它们同时满足 `generate: false` + 无 `runtime/cron` 受控产物)。
-    其中包括 `com.omostation.zhixing-dashboard-refresh` / `zhixing-host-drift`。
-
-    现按正确语义: **授权只看 `enabled`**; `generate: false` 是合法形态, 不减授权。
+    本文件整体含 host 态用例（读 `~/Library/LaunchAgents`），进不了 CI；判据本体
+    放在 gac 面才有 CI 可见性。这里按文件路径加载同一份实现，避免两处规则各写一遍。
     """
-    import yaml
+    import importlib.util
 
-    services: dict[str, dict] = {}
-    text = (WORKSPACE / ".omo" / "_truth" / "registry" / "services.yaml").read_text(
-        encoding="utf-8"
-    )
-    for doc in yaml.safe_load_all(text):
-        if not isinstance(doc, dict):
-            continue
-        for svc in doc.get("services") or []:
-            if isinstance(svc, dict) and svc.get("label"):
-                services[svc["label"]] = svc
-
-    controlled = _controlled_plists()
-    unauthorized = []
-    for job in _reg()["jobs"]:
-        if "launchd" not in (job.get("planes") or []):
-            continue
-        if job.get("status", "active") != "active":
-            continue
-        label = job.get("label") or f"com.omostation.{job['name']}"
-        svc = services.get(label)
-        # 授权只看 enabled: `generate: false` 是 observe-only 合法形态
-        # (本仓不生成该 plist, 但它本就该被安装), 不得据此判未授权。
-        if svc is None:
-            unauthorized.append(f"{job['name']} -> {label} (services.yaml 无此 label)")
-        elif not svc.get("enabled", True):
-            unauthorized.append(f"{job['name']} -> {label} (services.yaml enabled=false)")
-    assert not unauthorized, (
-        "以下 active launchd 登记在 services.yaml 里未获授权(缺条目或 enabled=false)"
-        " —— 应降级为 proposed:\n" + "\n".join("  " + u for u in unauthorized)
-    )
+    path = WORKSPACE / "tests" / "unit" / "gac" / "test_scheduler_launchd_registry_authorization.py"
+    spec = importlib.util.spec_from_file_location("t369_launchd_authorization", path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def test_downgraded_entries_carry_ssot_conflict_trace() -> None:
-    """降级过的条目必须留痕, 否则事后无从判断它为何不是 active。"""
-    conflicted = [j for j in _reg()["jobs"] if j.get("ssot_conflict")]
-    assert conflicted, "预期存在被 services.yaml 否决而降级的条目"
-    for job in conflicted:
-        assert job.get("status") != "active", f"{job['name']} 带 ssot_conflict 却仍是 active"
-        assert "services.yaml" in job["ssot_conflict"], f"{job['name']} 的 ssot_conflict 未指明依据"
+def test_active_launchd_entries_are_authorized_by_services_registry() -> None:
+    """active 的 launchd 登记必须在声明面收录；未授权但在跑的必须归在册债条名下。
+
+    2026-11-29 口径更正（BET-Y2Q4-T10-369）：原实现要求「未授权 ⇒ 应降级为 proposed」，
+    但登记面的 `reality/status` 归 `scheduler-compile --sync-reality` 归口（installed ⇒ active，
+    与 i2 不变式同口径），且 T10-359 已用该通道把这三条对齐实测。机器实装事实与声明授权
+    事实是两个面，判据不判谁对，只要求「未授权但在跑」落到某条在册债条名下 —— 否则静默。
+    """
+    mod = _authorization_criterion()
+    mod.test_active_launchd_entries_are_declared_in_services_registry()
+    mod.test_unauthorized_active_launchd_entries_are_owned_by_a_registered_debt()
 
 
 def test_explicit_label_field_overrides_synthesis() -> None:
