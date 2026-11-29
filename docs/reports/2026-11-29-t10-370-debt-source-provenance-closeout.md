@@ -12,6 +12,7 @@ title: BET-Y2Q4-T10-370 收口回执 —— 告警总体读数自带源树出处
 # BET-Y2Q4-T10-370 收口回执 —— 告警总体读数自带源树出处
 
 > 合并 SHA: `58bc553a58b53ded09e8daad1be354a8a1f39ede`（PR #5686，squash；3 个 lane 单 commit 合为 1 个 merge commit）
+> 追加合并 SHA: `d63dad8a96ce4fd7528b1cb2848b2ce7fb14838b`（PR #5688，squash；读预算修复的 2 个 lane 单 commit）
 > 规格: `docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md`（`spec_version 1.0.0`，digest `sha256:247b221950d232c8ee513fb241fc91a9b0a8e532f05bb36c1c6fee2a98f0da51`）
 
 ## 1. 变更面
@@ -22,8 +23,8 @@ title: BET-Y2Q4-T10-370 收口回执 —— 告警总体读数自带源树出处
 | `bin/panorama/assets/host/panorama-collect-main.py.asset` | 宿主采集器镜像同步（与仓内源逐字一致；本轮追加修复后 sha256 `1c71ee1faa430032c65d30963ebb7c66ec0729ba7eac0ff3efb76f6deeb4fd3a`） | other |
 | `tests/unit/test_panorama_debt_source.py` | 新增 7 条判据用例 | code |
 | `tests/unit/test_panorama_gate_projection.py` | `_health_fixture` 增加选取并执行 `_OFFICIAL_ORIGIN_URLS` 赋值节点（该夹具只 exec 指定节点，模块级常量被提出后必须显式选入）；**追加**：夹具新增 `git` 慢读 shim 与两个预算常量的选取，新增 1 条 per-read 预算判据（见 §2.5） | code |
-| `.omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml` | 新增债条（经 `omo governance ingress-debt` 落地；`seed_items` 恰好登记一次） | governance_state |
-| `.omo/_truth/registry/debt.yaml` | `seed_items` 追加 1 条 | governance_state |
+| `.omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml` | 新增债条（经 `omo governance ingress-debt` 落地；`seed_items` 恰好登记一次）。**追加**：合并后复核把三件机器级动作并入原条目的 `decision_needed`（A 段=读契约三选一，B 段=发布/排程/刷新三件套），**原地增量更新**，未新建条目；`lifecycle_state` / `severity` / `weight` 未改（仍 `identified` / `high` / 原权重） | governance_state |
+| `.omo/_truth/registry/debt.yaml` | `seed_items` 追加 1 条（追加更新未再追加，条目数仍为 1） | governance_state |
 | `docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md` | 规格（`spec_version 1.0.0`） | docs |
 | `docs/plans/3y-bet-ledger.yaml` | 台账条目（本 BET 插入一条；`total_bets 614 → 615`） | docs_data |
 | `.omo/_knowledge/retros/BET-Y2Q4-T10-370.md` | 复盘 | governance_state |
@@ -132,9 +133,56 @@ deadline** 内。
 在旧实现上仍然绿，等于没钉住。
 
 **交付面**：本项是**追加交付**，不属页首 PR #5686 的合并内容（页首 SHA 只覆盖 §2.1–§2.4
-的源树出处改动）。它随独立 PR 交付，按 lane 纪律拆为 `fix(panorama)`（采集器 + 判据，
-`code`）与 `chore(panorama)`（宿主镜像，`other`）两个 commit；其合并 SHA 在该 PR 合并后
-回填本节，本回执其余各节不因这次追加而失效（§2.1–§2.4 的读数与合并 SHA 均未改动）。
+的源树出处改动）。它随独立 PR #5688 交付并 squash 合并为 `d63dad8a96ce4fd7528b1cb2848b2ce7fb14838b`，
+按 lane 纪律拆为 `fix(panorama)`（采集器 + 判据，`code`）与 `chore(panorama)`（宿主镜像，`other`）
+两个 commit；本回执其余各节不因这次追加而失效（§2.1–§2.4 的读数与合并 SHA 均未改动）。
+
+### 2.6 合并后复核：两个宿主平面执行的不是同一份采集器（2026-11-29 实测）
+
+合并 PR #5686（`58bc553a`）后重测宿主，发现**两个宿主平面跑的采集器不是同一份**：
+
+| 平面 | 产物 | 采集器副本 | sha256 | 含 `hidden` / `collect_debt_source_observation` |
+|------|------|-----------|--------|------------------------------------------|
+| A · state 根 brief | `~/.local/state/omostation/prod/runtime/dashboard/agent-brief.json`（01:23:55Z） | `~/.local/opt/omostation-publisher/bin/panorama/panorama-collect.py` | `0c3e1099…`（= `58bc553a` 的仓内副本，逐字节一致） | ✅ 三处 `hidden` + 出处函数 |
+| B · dashboard 投影 | `~/.local/share/zhixing-dashboard/revisions/<id>/{data.json,agent-brief.json}`（连续两个 revision：01:30:23Z / 01:35:14Z） | `releases/8f43efed…/panorama-collect-main.py`（部署根副本 `2855f76e…` 同为 pre-BET） | `45046a1a…` | ❌ 均无 |
+
+读数后果：
+
+- 平面 A：brief 顶层 `debt_source.status=OBSERVED`，`origin_kind=official_github`、
+  `tracking_ref_authoritative=true`、`tracking_ref_basis=upstream_main`，
+  `code_root=~/.local/opt/omostation-publisher`、`head_oid=be17f2fe8…`，
+  `provenance.collector_sha256=0c3e1099…` ⇒ **本 BET 交付的出处函数已在真实代码根上求值并落出读数**。
+- 平面 B：`/debt` = `total 128 / open 39`（`debts` 15 条）、`/alerts` = `total 39 / high 11`（30 条），
+  **无 `hidden`、无 `source`**；revision 内的 `agent-brief.json` 同样无 `debt_source`
+  ⇒ 面板读数仍与 §2.1 的陈旧镜像读数**逐项相等**，静默截断在生产面上仍在发生。
+
+⇒ §5 那句「宿主运行面尚未更新」按平面细分后须修正：**publisher 平面已更新、dashboard 部署面未更新**。
+（`com.omostation.zhixing-projection-fullrefresh` 每 180s 跑 publisher 侧采集器，但其 `git fetch`
+当前报 `Empty reply from server` rc=128，尚未产出新 revision；产出这两个 revision 的是部署面自己的刷新作业。）
+
+### 2.7 brief 排第一位的红门禁：fresh 检出复测 + 巡检自身停摆
+
+Agent Brief（01:23:55Z）列 `resolve-failing-gates: A3, A9, RF0`，并自带告诫「陈旧克隆或已自愈的
+gitlink 会让已列门禁变绿」。在 fresh 检出复测：
+
+| 门禁 | brief 读数 | fresh 检出复测 | 判定 |
+|------|-----------|----------------|------|
+| A3 Governance Python | FAIL | `bin/gac/gate-health-check.py --json` → `A3 Governance Python ok=true`（`Governance semantic gate: PASS`） | brief 读数来自陈旧平面，已自愈 |
+| RF0 | FAIL | `bin/gac/ruflo-rf0-verify.py --json` → `ok=true`，6 项 checks 全 true | 同上 |
+| A9 | FAIL | A9 的判定源就是 dashboard 投影（`gate-evidence-receipt.py` / `execution-environment-steward.py`），而该投影由 §2.6 平面 B 的 pre-BET 采集器产出 | 未自愈，与部署面陈旧**同源**，非独立缺陷 |
+
+更硬的一条证据：**本该每小时报出这件事的巡检自己没有在跑。**
+
+| 读数面 | 值 |
+|--------|-----|
+| 仓内模板 | `bin/ops/launchd/com.omostation.zhixing-host-drift.plist`：含 `StartCalendarInterval`(:23) + `PATH=/opt/homebrew/bin:…` + `WorkingDirectory=/Users/xiamingxing/Workspace` |
+| 已装副本 | `~/Library/LaunchAgents/com.omostation.zhixing-host-drift.plist`（2026-10-28 写入）：**无 `StartCalendarInterval`**、无 PATH 覆盖，`ProgramArguments` 指向 `~/.local/opt/omostation` |
+| launchd 状态 | `launchctl print gui/501/com.omostation.zhixing-host-drift` → 已加载但 `runs = 1`、`last exit code = 1`（= `check` 发现漂移的退出码），stdout 最后写入 2026-11-21 18:17 ⇒ **该巡检自那以后没有再跑过** |
+| 手工复跑（只读） | `python3 bin/gac/zhixing-host-sync.py check` → rc=1、`ok=false`，漂移清单含 **`panorama-collect-main.py`（仓库 `4a11535352a3156f` ≠ 运行时 `45046a1ad942f044`）** 与 `workbench_ui.js`；同时 `source_tree` 读数 `behind_origin_main=25`、`stale=true`（canonical 检出自身也落后 25 个提交） |
+
+⇒ 采集器漂移的**检测能力本来是有的**（`HOST_FILES` 里 `panorama-collect-main.py` ↔
+`bin/panorama/assets/host/panorama-collect-main.py.asset` 就在检查面上，`check` 手工复跑会点名它），
+**缺的是巡检的排程** ⇒ 这份漂移自 10 月起无人报告。机器级三件套见 §5 与债条。
 
 ## 3. 交付面与 lane 判据
 
@@ -165,12 +213,21 @@ deadline** 内。
 
 ## 5. 持久性边界（诚实声明）
 
-- 本次改动**尚未落到宿主运行面**：宿主安装位上的采集器副本未更新（发布链需先重锚
-  `code-main`，属 principal 窗口，见债条 `decision_needed`），所以活 `data.json` 仍无
-  `source` / `hidden` 字段 —— 这一点已由线上最新 revision 的实读确认（§2.4），不是推断。
+- 本次改动**只落到一个宿主平面**：publisher 平面（`~/.local/opt/omostation-publisher`，
+  其采集器副本与 `58bc553a` 逐字节一致）已在执行新采集器 —— brief 顶层带 `debt_source`，
+  `origin_kind=official_github`、`tracking_ref_authoritative=true`（§2.6 平面 A）。
+- **dashboard 部署面未更新**：`releases/8f43efed…/panorama-collect-main.py`
+  （sha `45046a1a…`）仍是 pre-BET 副本 ⇒ 面板 `data.json` 仍无 `source` / `hidden`，
+  债务/告警计数仍是 `128 / 39 / 11` 的陈旧读数（§2.6 平面 B，连续两个 revision 实读）。
+  原稿那句「宿主运行面尚未更新」按平面细分后即此 —— **不是「整个宿主没更新」，是「publisher 已更新、部署面未更新」**。
 - 本轮**未执行任何一次真实发布**（`zhixing-host-sync.py publish` 未跑）。
 - 本轮**未做机器级重锚**（不刷 `code-main`、不改 launchd plist、不动运行期安装位）。
-- 因此 `value` 轴为 `NOT_PROVEN`（治理类交付：机器级三选一待 principal 裁决）。
+  待 principal 裁决的机器级三件套（依 §2.6 / §2.7 实测）：
+  ① 重新发布采集器到 dashboard 部署面（否则静默截断继续在生产面发生）；
+  ② 恢复漂移巡检的排程（已装 plist 缺 `StartCalendarInterval`，`runs=1` 后不再跑）；
+  ③ 刷新落后 25 个提交的 canonical 检出（发布源本身是陈旧的）。
+  三件套已与原债条合并立案，见 `PANORAMA-DEBT-POPULATION-SOURCE-STALE::decision_needed`。
+- 因此 `value` 轴为 `NOT_PROVEN`（治理类交付：机器级动作待 principal 裁决）。
   `operational` 轴的判读口径见 §5.1 —— 「读数路径已在运行期真实数据源上求值」
   与「运行面已切换到新采集器」是两件事，本回执不把后者说成已发生。
 
@@ -178,15 +235,15 @@ deadline** 内。
 
 | 键 | 本 BET 的证据 | 出处 |
 |----|---------------|------|
-| `live_canary` | 新采集器函数在**运行期真实克隆** `~/.local/share/zhixing-dashboard/code-main` 上求值，产出真实读数（HEAD `92183b493` / origin 为本地路径 / 落后 91 提交），不是夹具、不是 mock；并已从线上最新 revision 的 `data.json` **实读**确认活面读数与之逐项相等 | §2.1、§2.4 |
-| `fresh_receipt` | 该读数自带 commit 提交时间（2026-11-25T21:29:49+08:00）与采集时刻，可判定新鲜度；活投影自带 `generated_at=2026-11-29T01:00:48Z`；来源形态（origin URL）一并落进读数 | §2.1、§2.4 |
+| `live_canary` | 新采集器函数在**运行期真实克隆** `~/.local/share/zhixing-dashboard/code-main` 上求值，产出真实读数（HEAD `92183b493` / origin 为本地路径 / 落后 91 提交），不是夹具、不是 mock；并已从线上最新 revision 的 `data.json` **实读**确认活面读数与之逐项相等。合并后又取得第二条独立证据：publisher 平面在**官方 origin 的真实检出**（`origin_kind=official_github`）上产出 `debt_source.status=OBSERVED`，且 `provenance.collector_sha256` 与仓内合并版逐字节一致 | §2.1、§2.4、§2.6 |
+| `fresh_receipt` | 该读数自带 commit 提交时间（2026-11-25T21:29:49+08:00）与采集时刻，可判定新鲜度；活投影自带 `generated_at=2026-11-29T01:00:48Z`；来源形态（origin URL）一并落进读数；publisher 侧读数另带 `head_committed_at=2026-11-29T09:12:33+08:00` 与 `observed_at` | §2.1、§2.4、§2.6 |
 | `replay` | 同口径重测可复现：首测因口径不同（未走 `_debt_state`）得出 7/5/1，二测改为逐文件同口径后订正为 12/8/2，差异已逐项归因（口径 + 基准） | §2.1 注记、retro §2 |
 | `cleanup` | 本轮零机器级副作用：唯一落点是 broker 落地的债条 + `seed_items` 各一次，无临时产物、无发布、无待回滚面 | §1、§4 |
 
-**这条轴不覆盖的范围（必须同读）**：宿主运行面仍在跑旧采集器 ⇒ 活 `data.json`
-仍无 `source` / `hidden` 字段；`operational: PROVEN` 的含义是「读数路径已在运行期
+**这条轴不覆盖的范围（必须同读）**：dashboard 部署面仍跑 pre-BET 采集器 ⇒ 活 `data.json`
+仍无 `source` / `hidden` 字段（§2.6 平面 B）；`operational: PROVEN` 的含义是「读数路径已在运行期
 真实数据源上求值、可重放、无残留」，**不是**「运行面已切换到新采集器」。后者需要
-先重锚 `code-main` 再走发布链，属 principal 窗口（见 §5 与债条 `decision_needed`）。
+重新发布 + 恢复巡检排程 + 刷新陈旧检出，属 principal 窗口（见 §5 与债条 `decision_needed`）。
 
 ## 6. 预存失败（不在本 diff 阻断面内）
 
@@ -204,8 +261,12 @@ deadline** 内。
 - 三轴判定：`engineering=VERIFIED`（合并 commit 见页首 + 测试/差异/回滚四项）、
   `operational=PROVEN`（口径与边界见 §5.1）、`value=NOT_PROVEN`；
   `overall_state=delivery_accepted`。
-- 本次读出的陈旧总体本身已立案为可查的债（`PANORAMA-DEBT-POPULATION-SOURCE-STALE`），
-  机器级三选一（刷新重锚克隆 / 改读契约 / 采集前刷新）留待 principal 裁决。
+- 本次读出的陈旧总体本身已立案为可查的债（`PANORAMA-DEBT-POPULATION-SOURCE-STALE`）。
+  合并后复核把它的处置口径从「机器级三选一」收窄为三件具体动作（§5）：重新发布采集器到
+  dashboard 部署面、恢复漂移巡检的排程、刷新落后 25 个提交的 canonical 检出 —— 均属
+  principal 窗口，本轮未执行。
+- 顺带证伪了一条「已列门禁即当前缺陷」的读法：brief 列 A3/A9/RF0 红，A3 与 RF0 在 fresh
+  检出复测**已绿**，A9 与部署面陈旧**同源**（§2.7）—— 红门禁的判定源本身是陈旧平面的产物。
 - 收口腿的受管 run：`20261129T005839Z-project-doc-change-0e0a0270`
   （工作流 `project-doc-change`，锁范围 `docs` + `doc-ssot`，未取 `root-gate`）。
   台账写面 `docs/plans/3y-bet-ledger.yaml` 在本轮被同侪活 run
