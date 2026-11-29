@@ -87,4 +87,27 @@ history:
     本身**未接线**（只有登记条目, 无 workflow/gate 调用）, 它的 halt 目前无人可见 ——
     这与「判据不被任何 CI 路径跑 = 不存在」同族, 建议后续把它接成 advisory。
   actor: "governance-agent"
+
+- at: "2026-11-29T00:20:00+00:00"
+  action: update_description
+  note: >-
+    **逐条精化（三根实测 + 解析器/写方核对）**:
+    ① **落点**: 全部 9 条产物**只存在于 canonical 检出**（age 0~69 天不等;
+    anomaly_events / metrics_store 均 69 天, predictive_governance 19 天,
+    cross_domain_trend 15 天, 其余 0~2 天）; state 根除 memory_os 外**全空**;
+    安装根有 5 条的较旧副本（21~30 天）。
+    ② **没有一条 canonical 是写错的**: `legacy` 字段与消费者实际路径一致
+    （metrics_store / anomaly_events 的 legacy 就是消费者在用的路径;
+    health/system_health/governance_data/brief 的 legacy 由 `repo_root.projection_read()`
+    回退覆盖, 且该函数 docstring 明写「文件不存在不是错误」）。故这不是「声明错」,
+    是**迁移未完成**。
+    ③ 分类: 4 条由解析器回退覆盖（health/system_health/governance_data/brief）;
+    2 条有写方但无排班（cross_domain_trend / predictive_governance —— 生成器就在
+    本仓且是 DEFAULT_OUTPUT）; anomaly_events 写方存在但依赖 metrics_store 先有数据;
+    memory_os 唯一三根齐全。
+    ④ 在非 canonical 的检出（如 worktree）里 `.omo/state/runtime/` 是空的 ——
+    与「canonical 检出是事实写面」一致, 也说明换一台机器/换一个检出读到的东西不同。
+    **结论**: 处置仍是 owner 裁决（接线到状态根 / 改声明 / 退役）, 但判据已收紧 ——
+    不是路径写错, 也不是无人消费, 而是**写面没迁到声明的根**。
+  actor: "governance-agent"
   actor: "governance-agent"
