@@ -43,6 +43,12 @@ evidence_refs:
   stale=true'
 - '实测: 漂移巡检 com.omostation.zhixing-host-drift 已加载但 runs=1（已装 plist 无 StartCalendarInterval，仓内模板有），stdout
   最后写入 2026-11-21T18:17 ⇒ 该巡检自那以后未再运行'
+- '实测: 仓面盲区 —— .omo/cron/registry.yaml 的 zhixing-host-drift-hourly-active 声明 schedule
+  "23 * * * *" + reality=installed + status=active, 而 bin/scheduler-compile.py::check_launchd_plane
+  的 launchd 影子检查只覆盖 C1 label 差集 / C2 可解析性 / C3 目标存在 / C4 env 差集, 不比对已装 plist 的排程键
+  => 声明的 schedule 无机器检查背书'
+- '实测: 19 条 active launchd 登记逐条读已装 plist 的排程键 —— 18 条有 (StartCalendarInterval 或 StartInterval),
+  唯一例外是 com.omostation.zhixing-host-drift (两键皆 None) => 缺口是单点, 补排程比对判据不会变成满屏噪声'
 mitigation_refs:
 - bin/panorama/panorama-collect.py::collect_debt_source_observation (来源身份 + tracking
   ref 权威性 + 失败即 UNKNOWN)
@@ -52,6 +58,10 @@ mitigation_refs:
 - 'bin/gac/zhixing-host-sync.py::check (部署面漂移检测面: panorama-collect-main.py ↔ bin/panorama/assets/host/panorama-collect-main.py.asset)'
 - bin/ops/launchd/com.omostation.zhixing-host-drift.plist (仓内模板含 StartCalendarInterval;
   已装副本缺 → 巡检 runs=1 后停摆)
+- 'bin/scheduler-compile.py::check_launchd_plane (缺 C5: 已装 plist 排程键 vs registry schedule;
+  现有 C1-C4 均不涉排程)'
+- .omo/cron/registry.yaml::zhixing-host-drift-hourly-active (声明 schedule 23 * * *
+  * / reality=installed / status=active —— 声明面与已装排程不一致)
 opened_at: '2026-11-29'
 last_reviewed_at: '2026-11-29'
 next_review_at: '2026-12-13'
@@ -92,7 +102,13 @@ description: "**一句话：Dashboard 上「11 条 high 告警」读的不是当
   \ 部署面）：`~/.local/share/zhixing-dashboard/releases/8f43efed…/panorama-collect-main.py`\
   \ sha256 `45046a1a…`\n  仍是 pre-BET 副本（部署根副本 `2855f76e…` 同）→ 连续两个 revision（01:30:23Z\
   \ / 01:35:14Z）的 `data.json` 与 revision 内\n  `agent-brief.json` 均**无 `hidden`、无 `debt_source`**，债务/告警读数仍是\
-  \ `128 / 39 / 11` 的陈旧值。\n- 也就是说：**修复已到 publisher 平面，未到 dashboard 部署面**；面板上的静默截断在生产面上仍在发生。\n"
+  \ `128 / 39 / 11` 的陈旧值。\n- 也就是说：**修复已到 publisher 平面，未到 dashboard 部署面**；面板上的静默截断在生产面上仍在发生。\n\
+  **七、仓面盲区（2026-11-29 实测）：声明的排程没有任何机器检查背书。** `.omo/cron/registry.yaml` 的 `zhixing-host-drift-hourly-active`\
+  \ 声明 `schedule: \"23 * * * *\"` + `reality: installed` + `status: active`，而 `bin/scheduler-compile.py::check_launchd_plane`\
+  \ 的 launchd 影子检查只做四件事 —— C1 登记↔安装 label 差集、C2 plist 可解析性、C3 ProgramArguments 目标是否存在、C4\
+  \ env 差集 —— **从不比对已装 plist 的排程键**。于是「声明了排程」与「真的按排程跑」之间没有任何断言，漂移巡检停摆 8 天无人知。 逐条实测\
+  \ 19 条 active launchd 登记：18 条已装 plist 带 `StartCalendarInterval` 或 `StartInterval`，唯一例外正是\
+  \ `com.omostation.zhixing-host-drift`（两个键皆 None）⇒ 该缺口是单点而非普遍噪声，补「排程比对」判据的信号是干净的。\n"
 decision_needed: '**裁决属 principal（属机器级操作，代理不代做）。** 合并后实测把待裁决项收敛为两组：
 
 
@@ -120,7 +136,10 @@ decision_needed: '**裁决属 principal（属机器级操作，代理不代做�
 
   ② **恢复漂移巡检的排程** —— 已装 plist 缺 `StartCalendarInterval`（仓内模板有），launchd 显示 `runs=1`
 
-  后不再运行；检测能力本来是有的（`HOST_FILES` 含 `panorama-collect-main.py` ↔ 仓内 asset），
+  后不再运行；**仓面还需补一条「排程比对」判据** —— 现没有任何检查把 registry 的 `schedule` 与已装 plist 对起来，
+
+  同类停摆会再次静默（见 description 第七段实测）;检测能力本来是有的（`HOST_FILES` 含 `panorama-collect-main.py`
+  ↔ 仓内 asset），
 
   缺的是排程，于是这份漂移自 10 月起无人报告；
 
@@ -159,9 +178,13 @@ history:
   action: seen_again
   note: Observed debt PANORAMA-DEBT-POPULATION-SOURCE-STALE again (occurrence_count=2).
   actor: panorama-collector
+- at: '2026-11-29T01:44:48Z'
+  action: seen_again
+  note: Observed debt PANORAMA-DEBT-POPULATION-SOURCE-STALE again (occurrence_count=3).
+  actor: governance
 source_ref: bin/panorama/panorama-collect.py::collect_debt_source
 source: panorama-collector
 registered_at: '2026-11-29T00:31:55Z'
 first_seen_at: '2026-11-29T00:31:55Z'
-last_seen_at: '2026-11-29T01:39:26Z'
-occurrence_count: 2
+last_seen_at: '2026-11-29T01:44:48Z'
+occurrence_count: 3
