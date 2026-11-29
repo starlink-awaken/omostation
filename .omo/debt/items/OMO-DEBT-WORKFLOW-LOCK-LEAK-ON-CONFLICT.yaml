@@ -1,0 +1,97 @@
+id: OMO-DEBT-WORKFLOW-LOCK-LEAK-ON-CONFLICT
+title: start 遇锁冲突时已获取的锁不回滚 —— 泄漏的锁让该 BET 后续 start 永久被挡
+dimension: governance
+subdimension: tooling
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- 'projects/omo/src/omo/workflow/lifecycle_locks.py:275-280（acquire_locks 的 except
+  WorkflowError: raise 分支不回滚 acquired_paths，只有 except Exception 分支才 unlink）'
+- 2026-11-29 实测 ws-contract-selfcheck： 在 root-gate 被上一 run 持有时报 lock HELD 并退出，但 bet_BET-Y2Q4-T10-369.lock.yaml
+  已落盘（run_id=20261129T023525Z-bet-execution-236525dc），而该 run 的记录文件从未生成 ⇒ 下一次 start
+  同 BET 报『lock HELD (live) … holder is active』且因 live TTL 不肯接管，须人工删锁才能恢复
+mitigation_refs: []
+opened_at: '2026-11-29T03:38:05.400997+00:00'
+last_reviewed_at: '2026-11-29'
+next_review_at: '2026-12-13'
+gate_level: none
+history:
+- at: '2026-11-29T03:38:05.400997+00:00'
+  action: register
+  note: Registered debt item OMO-DEBT-WORKFLOW-LOCK-LEAK-ON-CONFLICT.
+  actor: governance-agent
+- at: '2026-11-29T03:38:09.065054+00:00'
+  action: update_description
+  note: 'Updated description from '''' to ''【单位口径】行号在 worktree projects/omo（projects/omo/src/omo/workflow/lifecycle_locks.py）上复核；时间
+    UTC。
+
+
+    【现象】agent-workflow start 在**部分锁已获取、后续锁冲突**时，把已获取的锁留在盘上，而 run 记录从未生成 —— 该 BET 的后续
+    start 被自己泄漏的锁永久挡住。
+
+
+    【根因】acquire_locks 逐 scope 取锁，把已写入的路径记在 acquired_paths；异常处理分成两支：except Exception
+    会 unlink(acquired_paths) 回滚，而 **except WorkflowError 直接 raise，不回滚**（lifecycle_locks.py:275-277）。锁冲突恰恰抛的是
+    WorkflowError ⇒ 恰好绕过回滚分支。start_run 里 acquire_locks 早于 run 文件落盘（lifecycle.py:1202
+    vs :1204-1210），所以「锁已写、run 未写」。
+
+
+    【实测】2026-11-29 ws-contract-selfcheck：起 BET-Y2Q4-T10-369 时 root-gate 被上一 run（T10-368）持有，start
+    报 lock HELD 并退出；但 bet_BET-Y2Q4-T10-369.lock.yaml 已落盘（run_id=20261129T023525Z-bet-execution-236525dc），而
+    .omo/_delivery/agent-workflows/runs/ 下**没有**该 run 的 yaml（全盘 find 只有锁文件）。紧接着第二次
+    start 报『lock HELD (live) for bet:BET-Y2Q4-T10-369 —— holder is active』—— 该锁 TTL
+    24h 未过期、holder 的 run 记录不存在，无法被 stale 分类接管 ⇒ 只能人工删锁才恢复。
+
+
+    【影响面】任何『多 scope 取锁 + 后续 scope 冲突』的 start 失败都会留下一把孤儿锁；同一 BET 在 TTL 内无法再 start。人工绕行是删掉那把锁文件（本次绕行已实测可用：把锁文件移出后
+    start 立即成功）。不涉及数据损坏，属可用性/可运维性缺陷。
+
+
+    【修法方向】acquire_locks 的 WorkflowError 分支同样回滚 acquired_paths 再抛（与 except Exception
+    同款）；另可考虑『锁的 holder run 记录不存在 ⇒ 该锁可判为孤儿』的分类，放进 _classify_existing_lock 的 stale
+    判定里。改动落在 projects/omo 子模块（不在主仓写面），需单独排期 + 指针事务。
+
+
+    【边界】未改动 projects/omo 的任何文件；本次仅登记缺陷，未在子模块上动刀。''.'
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【单位口径】行号在 worktree projects/omo（projects/omo/src/omo/workflow/lifecycle_locks.py）上复核；时间
+  UTC。
+
+
+  【现象】agent-workflow start 在**部分锁已获取、后续锁冲突**时，把已获取的锁留在盘上，而 run 记录从未生成 —— 该 BET 的后续
+  start 被自己泄漏的锁永久挡住。
+
+
+  【根因】acquire_locks 逐 scope 取锁，把已写入的路径记在 acquired_paths；异常处理分成两支：except Exception
+  会 unlink(acquired_paths) 回滚，而 **except WorkflowError 直接 raise，不回滚**（lifecycle_locks.py:275-277）。锁冲突恰恰抛的是
+  WorkflowError ⇒ 恰好绕过回滚分支。start_run 里 acquire_locks 早于 run 文件落盘（lifecycle.py:1202
+  vs :1204-1210），所以「锁已写、run 未写」。
+
+
+  【实测】2026-11-29 ws-contract-selfcheck：起 BET-Y2Q4-T10-369 时 root-gate 被上一 run（T10-368）持有，start
+  报 lock HELD 并退出；但 bet_BET-Y2Q4-T10-369.lock.yaml 已落盘（run_id=20261129T023525Z-bet-execution-236525dc），而
+  .omo/_delivery/agent-workflows/runs/ 下**没有**该 run 的 yaml（全盘 find 只有锁文件）。紧接着第二次 start
+  报『lock HELD (live) for bet:BET-Y2Q4-T10-369 —— holder is active』—— 该锁 TTL 24h 未过期、holder
+  的 run 记录不存在，无法被 stale 分类接管 ⇒ 只能人工删锁才恢复。
+
+
+  【影响面】任何『多 scope 取锁 + 后续 scope 冲突』的 start 失败都会留下一把孤儿锁；同一 BET 在 TTL 内无法再 start。人工绕行是删掉那把锁文件（本次绕行已实测可用：把锁文件移出后
+  start 立即成功）。不涉及数据损坏，属可用性/可运维性缺陷。
+
+
+  【修法方向】acquire_locks 的 WorkflowError 分支同样回滚 acquired_paths 再抛（与 except Exception
+  同款）；另可考虑『锁的 holder run 记录不存在 ⇒ 该锁可判为孤儿』的分类，放进 _classify_existing_lock 的 stale 判定里。改动落在
+  projects/omo 子模块（不在主仓写面），需单独排期 + 指针事务。
+
+
+  【边界】未改动 projects/omo 的任何文件；本次仅登记缺陷，未在子模块上动刀。'
