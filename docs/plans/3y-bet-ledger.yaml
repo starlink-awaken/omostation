@@ -50506,7 +50506,8 @@ bets:
     本身已输出同形状 JSON, --json 是想当然的旗标。bounded_probe() 捕获异常后返回错误标记 —— 不崩整轮刷新, 但 scheduler
     那一格永远「没测成」: 既不是 DEGRADED 也不是 OK。 对 bin/panorama/assets/**/*.asset 的机械扫描显示: 三处仓内脚本调用,
     一处坏。 问题是「资产里的命令串」与「目标脚本的 argparse 契约」之间没有任何机械连接, 下一次没人会再扫一遍。本轮修一处, 并加一条形状守卫用例。'
-  status: in_progress
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -50555,15 +50556,38 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@4452b514ed5a886331ccc8b90f6c2aab68d033f7
+          tests:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          diff:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          replay:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
       value:
         status: NOT_PROVEN
         evidence: {}
-    overall_state: evaluating
+    overall_state: delivery_accepted
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-11-29-host-probe-cli-shape.md
     spec_version: 1.0.0
