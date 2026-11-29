@@ -49858,7 +49858,8 @@ bets:
     8 条仓内为开放态，含 1 条 high），2 条仓内已终态的条目在镜像中仍记为开放（含 1 条 high 已闭条目）。本轮把源树身份写进读数：新增 collect_debt_source_observation()（沿用仓内字段出处约定），collect_debt
     / collect_alerts 携带 source，债务告警带 debt_id/debt_status/debt_path，alerts 与 debts
     各增 hidden（截断条数），agent brief 增 debt_source 且 triage-high-alerts 的 detail 带上总体出处与「跟踪引用是否自证」的判词。
-  status: pending
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -49929,15 +49930,38 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@58bc553a58b53ded09e8daad1be354a8a1f39ede
+          tests:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#2.2-判据
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+          diff:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#1-变更面
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#4-回滚
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#2.4-活投影读回2026-11-29T010048Z
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#5.1-operational-轴四键对照
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-370.md#4-教训
+            sha256: sha256:99ece80e90bfbf966ce5a7d94751a20213d4a3db43baf418ebbad42fcac3ee99
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#5-持久性边界诚实声明
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
       value:
         status: NOT_PROVEN
         evidence: {}
-    overall_state: evaluating
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
