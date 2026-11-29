@@ -44,3 +44,12 @@ history:
     2026-11-29 T363 落位实测 2 空格正确)。真 bug 收窄为: 工具对 entry
     缩进无校验/无归一 (进 2 空格出 3 空格不报错), 以及 value 轴
     evidence 键的准入-终态契约缝隙 (T362 实证)。
+- at: "2026-11-29T04:30:00+00:00"
+  action: resolve
+  note: >-
+    T370 修复: validate_entry 复刻 complete 的 COMPLETION_AXIS_EVIDENCE
+    最小集 (三轴 evidence 必须 mapping, 骨架写 evidence: {}), 准入即拦
+    T362 形态; 测试 test_skeleton_value_axis_without_evidence_key_is_rejected
+    钉住。复核再修正: dump 渲染 (f0a798243 起) 天然归一缩进, 原
+    「entry 缩进无归一」定性不成立; 3 空格之谜 (bets_item_indent edge
+    case) 未复现, 留档为疑点不阻塞。
