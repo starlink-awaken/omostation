@@ -321,6 +321,19 @@ jobs:
           #    1 != 0, #5486 改为从 now 派生)。实测 12 pass; 换回写死日期 ⇒ 当场红。
           # 两件均在 HOME=<空目录> + env -u OMOSTATION_* 且依赖由最小 venv 供给下复验:
           #   22 passed (不读 host profile)。
+          # 2026-11-29 追加: tests/unit/test_zhixing_host_probe_cli_shape 钉「宿主资产里的
+          #   命令串必须被目标脚本的 argparse 接受」—— bin/panorama/assets/host/refresh.py.asset
+          #   的 probe_scheduler 原调 `bin/scheduler-compile.py --check --json`, 而该脚本没有
+          #   `--json` (实测 error: unrecognized arguments: --json)。bounded_probe() 捕获异常后
+          #   返回错误标记 ⇒ 不崩整轮刷新, 但 scheduler 那一格永远「没测成」(量具缺席 ≠ 结论)。
+          #   补的正是 E2 在 CI 上的结构性失明面 —— 资产与目标脚本的 argparse 契约之间原本
+          #   **没有任何机械连接**, 下一次没人会再扫一遍 (同 §7「判据不被任何 CI 路径跑 = 不存在」)。
+          #   判据用 AST 扫 bin/panorama/assets/**/*.py.asset 的仓内脚本调用字面量, 逐条起真实
+          #   子进程跑目标脚本 --help, 用 usage 文本核对每个旗标 (不复用脚本自身的旗标表 ——
+          #   复制即漂移)。实测 5 pass; 变异对照: 把资产里的命令改回 `--check --json`
+          #   ⇒ 2 failed (usage 文本守卫 + 回归钉住), 复原 ⇒ 5 passed。
+          #   读宿主态的一条 (scheduler-compile --check 输出含 ok 键) 对无 PyYAML / 无 launchd
+          #   的检出自动 skip, 不断言具体门禁数 ⇒ 宿主态差异不得让用例变红。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -375,6 +388,7 @@ jobs:
             ../../tests/test_rotate_history.py \
             ../../tests/test_kb_tools.py \
             ../../tests/test_health_trend_chart.py \
+            ../../tests/unit/test_zhixing_host_probe_cli_shape.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
