@@ -50304,7 +50304,8 @@ bets:
     .omo/_knowledge/** 文件（mtime 与执行时刻一致）。这是「判据自身在撒谎」族缺陷 ——
     输出形态宣称未发生的事，实际发生了：本仓多处把 dry-run 当安全阀，而这个阀门是漏的。本轮让
     --batch 真正尊重 --dry-run，并以逐字节不变式 + 变异验证钉死。
-  status: candidate
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
