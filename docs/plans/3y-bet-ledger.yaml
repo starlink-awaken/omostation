@@ -50405,7 +50405,8 @@ bets:
     projection_code_root_not_current_main 前置失败 (precondition_blocked，不可测)。这类差异此前只能靠人手读
     三个来源的 JSON 再口头分诊，且分诊结论无落点。本轮交付只读诊断工具 bin/gac/gate-disparity-triage.py，
     把快照与物理实测的差异机械地分成四类并把「探针没跑成 ≠ 绿」钉成硬不变量。
-  status: in_progress
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -50464,16 +50465,39 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@89612bd608bb46207b534c572d77fa601563a80e
+          tests:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+          diff:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-373.md
+            sha256: sha256:f99de05beb919af773780254f2dce440f41756dfb6809221d883cc4f7228bc8d
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
       value:
         status: NOT_PROVEN
         evidence:
           note: '价值轴 NOT_PROVEN：治理类 BET 默认口径，value_indicator_policy 显式 false。'
-    overall_state: evaluating
+    overall_state: delivery_accepted
 
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
