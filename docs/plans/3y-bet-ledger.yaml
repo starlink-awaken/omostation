@@ -50202,6 +50202,7 @@ bets:
   - docs/superpowers/specs/2026-11-29-debt-anchor-drift-signal.md
   - docs/plans/3y-bet-ledger.yaml
   - docs/reports/2026-11-29-debt-anchor-drift-audit.md
+  - docs/reports/2026-11-29-debt-anchor-drift-closeout.md
   - .omo/_knowledge/retros/BET-Y2Q4-T10-371.md
   done_when:
   - check-debt-staleness.py 新增 anchor 段：逐条在册债条解析其引用的代码锚点，判定 dead_file（引用文件不存在）/ dead_line（引用行号超出当前文件行数）/
@@ -50249,15 +50250,49 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@0a0ea3c4c3b2e16d23e085f6b60b7ed739399453
+          diff:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          tests:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-371.md
+            sha256: sha256:aa2d4e03e80e1447828bd5c0d3a3554048195540ded76477964cf6d51a04de72
       value:
         status: NOT_PROVEN
-        evidence: {}
-    overall_state: evaluating
+        evidence:
+          note: '价值轴 NOT_PROVEN：本条消除的是「已修好的债条仍挂在待办队列里」这一族危害的**发现成本** ——
+            此前要靠人偶然翻到，现在每次跑 check-debt-staleness.py 都能机械点名；没有新增可度量业务收益，
+            value_indicator_policy 显式 false，与同族治理类 BET 同判。engineering 面：merged_reachable_commit
+            为 PR #5699 的 squash SHA；diff/tests/rollback 三项由收据的逐字节摘要承接。operational 面：
+            live_canary 是真机读数（在本仓 HEAD 上实跑 --json 得到 anchor 段：identified=46、有死锚点=3、
+            路径锚点 ok=177/dead_file=0/dead_line=1、片段共 32 仍在仓内 30 已查无此物 2、被拒 815 带理由分布、
+            运行时长约 5s），不是「脚本没报错即算跑过」；cleanup 指 3 条候选中 2 条经人工判读确认**不闭**
+            （主张仍成立），本轮未改动任何在册债条的 lifecycle_state/gate_level/severity/weight/evidence_refs ——
+            闭包是 principal 的权限；replay 指 retro。限制如实入账：本层只回答「引用的代码还在不在」，
+            不回答「债条是否还成立」—— 本仓有 4 条债条主张已被推翻但引用代码仍在，本层看不见，
+            该盲区写在审计报告与 spec §非目标里；该工具仍为 advisory、exit 0，不阻断门禁。'
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
