@@ -2,9 +2,13 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-11-28
+last-reviewed: 2026-11-29
 ---
 
+# 2026-11-29 复审 (governance-team):
+#   雷达 14d SLA 预先复审: 校验 surface 预算、doc-governance-check 全量扫描与雷达前瞻指标;
+#   确认 projects/agora/BOUNDARY.md 及 omo-governance-surfaces.yaml 保持同步更新。
+#
 # 2026-11-28 复审 (governance-team):
 #   `doc-governance-check.py --json --no-new-warnings --scope tracked`: files_scanned=4866, ok=true;
 #   修复 omo-truth-docs 通配符: 增加 excludes 排除 .omo/_truth/*/** 嵌套子目录,

@@ -61,6 +61,8 @@ def _git(*args: str, cwd: Path | None = None) -> str:
         text=True,
         check=False,
     )
+    if result.returncode != 0:
+        return ""
     return result.stdout.strip()
 
 
