@@ -153,3 +153,4 @@ seed_items:
 - .omo/debt/items/WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION.yaml
 - .omo/debt/items/LEDGER-SAFE-INSERT-INDENT-BUG.yaml
 - .omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml
+- .omo/debt/items/PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH.yaml
