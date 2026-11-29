@@ -49989,7 +49989,8 @@ bets:
     只做 C1 label 差集/C2 可解析性/C3 目标存在/C4 env 差集，probe_reality 只比 reality/status 与是否出现在某平面（A4
     门禁 「调度声明与安装态一致」实测 ok=true、drift=0、label_match=1.0）。本轮让采集读数按登记 label 寻址、把安装排程纳入 判定（声明排程但无重复触发形态
     ⇒ 不得判 PASS），并在 check_launchd_plane 增 C5 排程比对（shadow，只报告）。
-  status: pending
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
