@@ -50184,7 +50184,8 @@ bets:
     / 行号越界）。现状是很多债条描述的缺陷在 main 上早已修复，却仍挂在 identified，因为该工具只有「affected_roots 文件级被触碰 ⇒
     疑似陈旧」这一个粗信号，没有任何东西把债条引用的具体代码位置对回 main。本轮只出「可闭候选 + 判据命令 + 读数」，不替 principal 闭任何在册债条（不改他人
     lifecycle_state / gate_level / severity / weight / evidence_refs）。
-  status: candidate
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
