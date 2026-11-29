@@ -50089,7 +50089,8 @@ bets:
 - id: BET-Y2Q4-T10-369
   title: 契约与登记必须自洽 —— launchd 授权归属 + facet 契约常驻判据
   goal: 收口两处「声明与事实不自洽、且没有常驻判据」的面子。① .omo/cron/registry.yaml 里 resident-launchd-sediment/monitor/heartbeat 三条登记带 ssot_conflict，但 2026-09-30 那条 note 的结论（降级为 proposed）与两条更晚的仪器冲突：T10-359 (8007e954f) 已用 scheduler-compile --sync-reality 把三条对齐实测 (installed/active)，i2 不变式要求 installed ⇒ active，2026-11-29 probe-reality 实测 drift=False；且该 note 的事实前提（已安装 agent 不存在、兜底者 com.omostation.resident-daemon 承担）已过期 —— 本机 9 条 com.l4.resident.* 在跑，而 resident-daemon 的 plist 仍是 .disabled-wave5 未装载。真实矛盾形状是「机器实装面在跑、声明面 services.yaml 写 enabled=false」，属已登记的 E5 enabled 错位类，归债 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5（待全景 BET 重新物化清单）。本轮因此不动 status/reality（不推翻已合入裁定，不越权替 principal 裁「机器该卸载还是声明该放行」），只把三条的 ssot_conflict 订正为当前事实并指向该在册债条，再落一条常驻判据把「active 却未授权」这种静默矛盾钉住：未授权但在跑可以存在，但必须带 ssot_conflict 且引用一条在册债条（.omo/debt/items/ 下确有文件），即必须有人负责。② projects/cockpit 的 panorama_adapter 按 facet 名投影紧凑观测，投影函数对形态不符的 facet 返回 None（静默丢弃），面板上表现为「该板块永远没有数据」不报错不告警；已知一例 launchd_health 的生产端 schema (launchd-health-projection/v1) 与消费端期望 (launchd-health-observation/v1) 不一致 ⇒ 整块读数到不了面板，已登记债条 PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH（裁决属 principal，本轮不动契约本身）；2026-11-29 全 facet 实测显示 7 个 facet 里 6 个投影成功，launchd_health 是唯一静默丢弃项。落两条 hermetic 常驻判据：launchd 登记授权归属（只读 registry.yaml + services.yaml + 债条目录，授权只看 enabled，generate:false 不减授权）与 facet 生产/消费契约（AST 静态比对 facet 集合 与 schema 期望；生产端缺 schema 同样算漂移；漂移必须在册债条背书；契约修好后背书债条不得仍挂 identified），两条接入 governance-check.yml 的 governance-verify job (submodules=recursive)；tests/unit/test_scheduler_compile_launchd_plane.py（host 态用例，整体进不了 CI）里的两条旧口径授权用例改为委托 CI 可见判据本体 —— 同一实现，不留第二份规则。
-  status: pending
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -50145,15 +50146,38 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@3b21c13690873a09b7069b479c4f78f194c25fbd
+          tests:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#2-判据
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+          diff:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#1-变更面
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#4-回滚
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#3-实机读回2026-11-29本机-launchd只读
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#2-5-门禁侧可见性
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-369.md#4-教训
+            sha256: sha256:463a89fd17e0602f084aff26bca4213a3f64594a38986d3279709b7089d14747
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#5-持久性边界诚实声明
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
       value:
         status: NOT_PROVEN
         evidence: {}
-    overall_state: evaluating
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
