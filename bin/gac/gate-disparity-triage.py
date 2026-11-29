@@ -28,6 +28,13 @@
 只有底层探针真的产出了读数才可能判 PASS。探针缺失 / 超时 / 输出不可解析 /
 按契约拒绝执行, 一律不是绿。
 
+读面（第二轨的快照侧）按**候选链**解析, 不绑定单一路径: 写方由 launchd 带
+profile env 写出 `OMOSTATION_STATE_ROOT` 根下那份, 读方在交互 shell / 交付
+worktree 里没有那个 env —— 只认单一路径会把「仓根冻结副本」当成现场读数。
+候选链按**声明优先级**取第一个可读的（env → 服务注册表声明 → 仓根副本）,
+并把读到的是哪一份、有没有排班写方一并报出; 另有更新的读数时报
+``newer_candidate_exists``, 不把旧读数冒充最新。
+
 用法::
 
     python3 bin/gac/gate-disparity-triage.py --json
@@ -40,12 +47,25 @@ import argparse
 import ast
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 SCHEMA = "gate-disparity-triage/v1"
+
+# 物化 agent-brief 的读面。写方（materialize-agent-brief.py，由 launchd 带 profile env 拉起）
+# 与读方用同一条路径表达式，但读方在交互 shell / 交付 worktree 里没有那个 env ——
+# 落到的仓根副本没有排班写方（AGENTS.md §1.8），会冻结。
+BRIEF_RELATIVE = Path("runtime") / "dashboard" / "agent-brief.json"
+SERVICES_REGISTRY_RELATIVE = Path(".omo") / "_truth" / "registry" / "services.yaml"
+STATE_ROOT_ENV = "OMOSTATION_STATE_ROOT"
+
+SOURCE_EXPLICIT = "explicit"
+SOURCE_PROFILE_ENV = "profile_env"
+SOURCE_PROFILE_REGISTRY = "profile_registry"
+SOURCE_CODE_ROOT = "code_root"
 
 GATE_IDS = ("A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "RF0", "RC-DL")
 
@@ -110,18 +130,123 @@ def default_code_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def default_brief_path() -> Path:
-    """物化 brief 的读面 —— **调用时刻**解析（import 时冻结 profile 根是本仓
-    已登记的缺陷族: AGENTS.md §7「写路径要在调用时刻解析」）。"""
-    lib_dir = Path(__file__).resolve().parents[1] / "lib"
-    if str(lib_dir) not in sys.path:
-        sys.path.insert(0, str(lib_dir))
+def declared_profile_state_root(code_root: Path) -> Path | None:
+    """服务注册表里声明的运行态根 —— 出现多个不同声明时不猜。"""
+    registry = code_root / SERVICES_REGISTRY_RELATIVE
     try:
-        from repo_root import state_root  # noqa: PLC0415 — 按调用时刻导入
+        text = registry.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    values = {m.group(1).strip() for m in re.finditer(r"OMOSTATION_STATE_ROOT:\s*(\S+)", text)}
+    if len(values) != 1:
+        return None
+    return Path(next(iter(values))).expanduser()
 
-        return state_root() / "runtime" / "dashboard" / "agent-brief.json"
-    except Exception:  # noqa: BLE001 — 读不到根就退回仓根, 读不到 brief 由调用侧报
-        return default_code_root() / "runtime" / "dashboard" / "agent-brief.json"
+
+def brief_candidates(code_root: Path) -> list[dict]:
+    """物化 brief 的候选读面（调用时刻解析，不在 import 时冻结）。"""
+    candidates: list[dict] = []
+    seen: set[Path] = set()
+    env = os.environ.get(STATE_ROOT_ENV)
+    if env:
+        candidates.append(
+            {"kind": SOURCE_PROFILE_ENV, "path": Path(env).expanduser() / BRIEF_RELATIVE,
+             "has_scheduled_writer": True}
+        )
+    declared = declared_profile_state_root(code_root)
+    if declared is not None:
+        candidates.append(
+            {"kind": SOURCE_PROFILE_REGISTRY, "path": declared / BRIEF_RELATIVE,
+             "has_scheduled_writer": True}
+        )
+    candidates.append(
+        {"kind": SOURCE_CODE_ROOT, "path": code_root / BRIEF_RELATIVE, "has_scheduled_writer": False}
+    )
+    deduped: list[dict] = []
+    for cand in candidates:
+        if cand["path"] in seen:
+            continue
+        seen.add(cand["path"])
+        deduped.append(cand)
+    return deduped
+
+
+def _brief_reading_at(path: Path) -> str | None:
+    """brief 内嵌的读数时间 —— 判「哪份最新」用内容里的时间戳，不用文件 mtime。"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    health = data.get("health") if isinstance(data.get("health"), dict) else {}
+    snapshot = health.get("snapshot") if isinstance(health.get("snapshot"), dict) else {}
+    for value in (snapshot.get("snapshot_at"), health.get("generated_at"), data.get("generated_at")):
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+def _reading_sort_key(value: str) -> tuple[int, float, str]:
+    try:
+        return (1, datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp(), value)
+    except ValueError:
+        return (0, 0.0, value)
+
+
+def resolve_brief(code_root: Path, explicit: Path | None) -> dict:
+    """解析物化 brief 的读面：按**声明优先级**取第一个可读的候选。
+
+    优先级: env 声明 → 服务注册表声明 → 仓根副本。env 是运行者的显式指定,
+    优先于注册表的推断; 仓根副本没有排班写方(会冻结), 只在前两者都读不到时兜底。
+    若另有候选的读数更新, 如实报 ``newer_candidate_exists`` —— 不把旧读数当最新。
+    """
+    if explicit is not None:
+        return {
+            "path": explicit,
+            "kind": SOURCE_EXPLICIT,
+            "has_scheduled_writer": None,
+            "newer_candidate_exists": False,
+            "candidates": [],
+        }
+    candidates = brief_candidates(code_root)
+    infos: list[dict] = []
+    for cand in candidates:
+        reading_at = _brief_reading_at(cand["path"])
+        infos.append(
+            {
+                "kind": cand["kind"],
+                "path": str(cand["path"]),
+                "readable": reading_at is not None,
+                "reading_at": reading_at,
+                "has_scheduled_writer": cand["has_scheduled_writer"],
+            }
+        )
+    chosen: dict | None = None
+    for info in infos:
+        if info["readable"]:
+            chosen = info
+            break
+    if chosen is None:
+        fallback = infos[0]
+        return {
+            "path": Path(fallback["path"]),
+            "kind": fallback["kind"],
+            "has_scheduled_writer": fallback["has_scheduled_writer"],
+            "newer_candidate_exists": False,
+            "candidates": infos,
+        }
+    newest = max(
+        (i for i in infos if i["readable"]),
+        key=lambda i: _reading_sort_key(i["reading_at"]),
+    )
+    return {
+        "path": Path(chosen["path"]),
+        "kind": chosen["kind"],
+        "has_scheduled_writer": chosen["has_scheduled_writer"],
+        "newer_candidate_exists": newest["path"] != chosen["path"],
+        "candidates": infos,
+    }
 
 
 def _git_text(root: Path, *args: str) -> str:
@@ -205,18 +330,29 @@ def check_mapping_mirror(code_root: Path) -> dict:
     return {"checked": True, "reason": None, "drift": drift, "upstream": upstream}
 
 
-def load_snapshot(brief_path: Path) -> dict:
+def load_snapshot(brief: dict) -> dict:
     """读物化 brief 的快照轨。读不到就是读不到 —— 绝不静默说「无失败门禁」。"""
+    brief_path = brief["path"]
+    provenance = {
+        "source": str(brief_path),
+        "source_kind": brief.get("kind"),
+        "source_has_scheduled_writer": brief.get("has_scheduled_writer"),
+        "newer_candidate_exists": brief.get("newer_candidate_exists", False),
+        "candidates": brief.get("candidates", []),
+    }
     try:
         raw = brief_path.read_text(encoding="utf-8")
     except OSError as exc:
-        return {"available": False, "error": f"brief_unreadable:{type(exc).__name__}", "failing_gates": []}
+        return {"available": False, "error": f"brief_unreadable:{type(exc).__name__}",
+                "failing_gates": [], **provenance}
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
-        return {"available": False, "error": f"brief_unparsable:{exc}", "failing_gates": []}
+        return {"available": False, "error": f"brief_unparsable:{exc}", "failing_gates": [],
+                **provenance}
     if not isinstance(data, dict):
-        return {"available": False, "error": "brief_not_an_object", "failing_gates": []}
+        return {"available": False, "error": "brief_not_an_object", "failing_gates": [],
+                **provenance}
     health = data.get("health") if isinstance(data.get("health"), dict) else {}
     snapshot = health.get("snapshot") if isinstance(health.get("snapshot"), dict) else {}
     failing = snapshot.get("gates_failing")
@@ -226,12 +362,12 @@ def load_snapshot(brief_path: Path) -> dict:
     return {
         "available": True,
         "error": None,
-        "source": str(brief_path),
         "snapshot_at": snapshot.get("snapshot_at") or health.get("generated_at") or data.get("generated_at"),
         "gates_total": snapshot.get("gates_total", health.get("gates_total")),
         "gates_pass": snapshot.get("gates_pass", health.get("gates_pass")),
         "failing_gates": failing_list,
         "reading_alignment": health.get("reading_alignment"),
+        **provenance,
     }
 
 
@@ -546,10 +682,10 @@ def build_payload(
     gate_ids: list[str],
     root: Path,
     code_root: Path,
-    brief_path: Path,
+    brief: dict,
     allow_publish: bool,
 ) -> dict:
-    snapshot = load_snapshot(brief_path)
+    snapshot = load_snapshot(brief)
     failing = set(snapshot.get("failing_gates") or [])
     probes = run_probes(gate_ids, root, code_root, allow_publish)
 
@@ -605,6 +741,21 @@ def render_human(payload: dict) -> str:
         )
     else:
         lines.append(f"快照: 不可用 ({snap.get('error')}) —— 第二轨仍已跑完")
+    writer = snap.get("source_has_scheduled_writer")
+    writer_note = "有排班写方" if writer else ("无排班写方(会冻结)" if writer is False else "未知")
+    lines.append(f"读面: {snap.get('source_kind')} @ {snap.get('source')} [{writer_note}]")
+    if writer is False:
+        lines.append("        ⚠ 该副本没有排班写方 —— 读数可能滞后于现场")
+    if snap.get("newer_candidate_exists"):
+        newer = [
+            c for c in (snap.get("candidates") or [])
+            if c.get("readable") and c.get("path") != snap.get("source")
+        ]
+        newer.sort(key=lambda c: c.get("reading_at") or "", reverse=True)
+        if newer:
+            lines.append(
+                f"        ⚠ 另有更新读数: {newer[0]['kind']} @ {newer[0]['reading_at']}"
+            )
     lines.append("-" * 52)
     for g in payload["gates"]:
         flag = "*" if g["in_snapshot_failing"] else " "
@@ -631,7 +782,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--code-root", default=None, help="判据源所在根（默认本仓根）")
     parser.add_argument("--root", default=None, help="探针的工作根（默认同 --code-root）")
-    parser.add_argument("--brief", default=None, help="物化 agent-brief 路径（默认 state_root 下）")
+    parser.add_argument("--brief", default=None,
+                        help="物化 agent-brief 路径（默认按读面候选链解析：env → 服务注册表声明 → 仓根，取第一个可读的）")
     parser.add_argument("--gate", action="append", default=None, help="只复检指定门禁（可重复）")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     parser.add_argument("--plan", action="store_true", help="只打印判据源映射，不执行探针")
@@ -644,7 +796,9 @@ def main(argv: list[str] | None = None) -> int:
 
     code_root = Path(args.code_root).expanduser().resolve() if args.code_root else default_code_root()
     root = Path(args.root).expanduser().resolve() if args.root else code_root
-    brief_path = Path(args.brief).expanduser() if args.brief else default_brief_path()
+    brief = resolve_brief(
+        code_root, Path(args.brief).expanduser() if args.brief else None
+    )
 
     mirror = check_mapping_mirror(code_root)
     if mirror.get("drift"):
@@ -664,7 +818,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         gate_ids = list(GATE_IDS)
 
-    payload = build_payload(gate_ids, root, code_root, brief_path, args.allow_projection_publish)
+    payload = build_payload(gate_ids, root, code_root, brief, args.allow_projection_publish)
     payload["mapping_mirror"] = mirror
 
     if args.json:
@@ -676,7 +830,8 @@ def main(argv: list[str] | None = None) -> int:
         # 快照读不到是**显式失败**, 不是「无失败门禁」—— 静默返回绿是本仓反复踩的坑。
         print(
             f"[gate-disparity-triage] 快照不可用: {payload['snapshot'].get('error')}"
-            f" (brief={brief_path}); 第二轨实测结论已在上方输出",
+            f" (brief={payload['snapshot'].get('source')}, 候选="
+            f"{len(payload['snapshot'].get('candidates') or [])}); 第二轨实测结论已在上方输出",
             file=sys.stderr,
         )
         return 2
