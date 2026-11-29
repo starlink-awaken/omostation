@@ -50294,6 +50294,81 @@ bets:
             不回答「债条是否还成立」—— 本仓有 4 条债条主张已被推翻但引用代码仍在，本层看不见，
             该盲区写在审计报告与 spec §非目标里；该工具仍为 advisory、exit 0，不阻断门禁。'
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-372
+  title: fix-frontmatter --batch 忽略 --dry-run —— 让「只报告不写入」的契约真实成立
+  goal: >-
+    bin/gac/fix-frontmatter.py 的 docstring 声明「--dry-run 模式: 只报告不写入」，单文件模式兑现了，但
+    --batch 模式从不读 args.dry_run；_batch_fix() 调用的 _resolve_conflicts() / _fix_frontmatter_fields()
+    连 dry_run 形参都没有，内部直接 path.write_text()。2026-11-29 实测：执行
+    `python3 bin/gac/fix-frontmatter.py --dry-run --batch .` 后工作树多出 10 个被修改的
+    .omo/_knowledge/** 文件（mtime 与执行时刻一致）。这是「判据自身在撒谎」族缺陷 ——
+    输出形态宣称未发生的事，实际发生了：本仓多处把 dry-run 当安全阀，而这个阀门是漏的。本轮让
+    --batch 真正尊重 --dry-run，并以逐字节不变式 + 变异验证钉死。
+  status: candidate
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1.5 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/gac/fix-frontmatter.py
+  - tests/unit/gac/test_fix_frontmatter_batch_dryrun.py
+  - docs/superpowers/specs/2026-11-29-fix-frontmatter-batch-dry-run.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-372.md
+  done_when:
+  - _resolve_conflicts(path, dry_run=False) / _fix_frontmatter_fields(path, dry_run=False) / _batch_fix(root, dry_run=False) 三层都有
+    dry_run 形参且一路透传到 write_text 之前，写盘点在 dry_run 时被短路
+  - main() 的 --batch 分支读取 args.dry_run 并透传；dry-run 时打印带 DRY-RUN 前缀，与实际模式的输出形态可区分
+  - 不变式：对同一棵树执行 --dry-run --batch ROOT 之后，树内每个文件的字节内容与执行前完全一致（逐文件 sha256 全部不变）
+  - dry-run 仍报告将要发生的改动计数（不是静默 no-op），且退出码语义不变（有可改项 exit 0 / 无可改项 exit 1）
+  - 去掉 --dry-run 时 --batch 的写盘行为与改前逐字节一致（回归不破）
+  - 新增 tests/unit/gac/test_fix_frontmatter_batch_dryrun.py：起子进程跑真实 CLI（不是 import 函数体直接调），覆盖 dry-run 后树逐字节不变 /
+    dry-run 仍报计数 / 非 dry-run 确实落盘 / 单文件模式 dry-run 不写 四个面
+  - 变异验证：把 main() batch 分支的 dry_run 透传删掉（回到缺陷态），用例必须变红
+  - 单文件模式 fix_file() 行为不变（加回归护栏）
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_fix_frontmatter_batch_dryrun.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/ -q
+    expect: gac 单测目录全绿 (exit 0)，既有用例无回归。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/bin/test_auto_fix_loop_b11.py -q
+    expect: 既有 auto-fix-loop 用例全绿 (exit 0) —— 它真实调用 fix-frontmatter.py --batch .，写盘路径不能被本轮改动破坏。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红（预存错误另记）。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-fix-frontmatter-batch-dry-run.md
+    spec_version: 1.0.0
+    content_digest: sha256:c459875b64bbbb12299e851555383bdf75f3f3fc8ab79df4ce320edcf9395251
+    decision_ref: decision://accepted/BET-Y2Q4-T10-372
+  non_goals:
+  - 不改 fix-frontmatter.py 的退出码语义（有可改项 exit 0 / 无可改项 exit 1）—— auto-fix-loop 依赖该契约。
+  - 不改 --batch 的扫描面，不改 auto-fix-loop.py 的调用方式。
+  - 不改单文件模式 fix_file() 的既有语义（只加回归护栏）。
+  - 不闭任何在册债条，不动治理占比判据面，不动机器级状态，不执行真实发布/迁移。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
+
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50432,7 +50507,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 619
+  total_bets: 620
   windows:
   - Y1Q1
   - Y1Q2
