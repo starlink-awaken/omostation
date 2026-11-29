@@ -2011,6 +2011,12 @@ _OFFICIAL_ORIGIN_URLS = frozenset({
     "ssh://git@github.com/starlink-awaken/omostation.git",
 })
 
+# 健康观测的读预算: 单次子进程读一份, 整体再一份上限。
+# 二者合一（全部读共享一个 deadline）时, 负载高峰下前面的慢读会把预算耗尽,
+# 后面的远程观测被整段跳过 ⇒ verdict 从 STALE 退成 UNAVAILABLE。
+_HEALTH_READ_BUDGET_SECONDS = 10.0
+_HEALTH_TOTAL_BUDGET_SECONDS = 30.0
+
 
 def collect_code_root_health() -> dict:
     """Compare the managed checkout with one fresh official main observation.
@@ -2046,10 +2052,16 @@ def collect_code_root_health() -> dict:
 
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1",
                GIT_NO_REPLACE_OBJECTS="1", GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1")
-    deadline = time.monotonic() + 10
+    total_deadline = time.monotonic() + _HEALTH_TOTAL_BUDGET_SECONDS
 
     def read(command: list[str], maximum: int = 4096) -> tuple[int, str]:
-        """Bound time and stdout bytes; diagnostics never expose subprocess text."""
+        """Bound time and stdout bytes; diagnostics never expose subprocess text.
+
+        Each read gets its own budget: a shared budget lets one slow read starve
+        the later ones and the whole report degrades to UNAVAILABLE even though
+        every individual read would have succeeded.
+        """
+        deadline = min(total_deadline, time.monotonic() + _HEALTH_READ_BUDGET_SECONDS)
         process = None
         output = bytearray()
         try:
