@@ -28,12 +28,30 @@ evidence_refs:
   identified→resolved, OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE identified→closed/high)'
 - '实测: 活的 data.json 里 code_root_health.verdict=UNAVAILABLE / error=repository_identity_mismatch
   / behind_origin_main=null, 而 alerts 仍报 total=39 high=11, 未带任何来源与时效标记'
+- '实测: 平面 A 的 brief 顶层 debt_source = {status: OBSERVED, origin_kind: official_github,
+  tracking_ref_authoritative: true, tracking_ref_basis: upstream_main, code_root:
+  ~/.local/opt/omostation-publisher, head_oid: be17f2fe858dbb1483d18e79cc6efd4c7918da47}'
+- '实测: 平面 A 的采集器副本 sha256=0c3e1099457ea9ca08d1eb4f62f249f61bcfe71a15d3191f163b4cf223a96b2f
+  与 58bc553a 的仓内副本逐字节一致 (含 3 处 hidden 与 collect_debt_source_observation)'
+- '实测: 平面 B 的采集器副本 sha256=45046a1ad942f04490b7b688d94c379d560ad20824cdb0ca1882f35fd034f83a
+  (releases/8f43efed…/panorama-collect-main.py) 与部署根副本 2855f76eb26e3e97f4408aa965d714d1ce8b014affd93cdbdeb49218662e5c30
+  均无 hidden / collect_debt_source_observation'
+- '实测: 平面 B 连续两个 revision (generated_at 2026-11-29T01:30:23Z / 01:35:14Z) 的 data.json
+  均无 hidden / debt_source，/debt=total 128 open 39、/alerts=total 39 high 11'
+- '实测: bin/gac/zhixing-host-sync.py check (只读) rc=1 ok=false，漂移清单含 panorama-collect-main.py
+  (仓库 4a11535352a3156f ≠ 运行时 45046a1ad942f044) 与 workbench_ui.js；source_tree 读数 behind_origin_main=25
+  stale=true'
+- '实测: 漂移巡检 com.omostation.zhixing-host-drift 已加载但 runs=1（已装 plist 无 StartCalendarInterval，仓内模板有），stdout
+  最后写入 2026-11-21T18:17 ⇒ 该巡检自那以后未再运行'
 mitigation_refs:
 - bin/panorama/panorama-collect.py::collect_debt_source_observation (来源身份 + tracking
   ref 权威性 + 失败即 UNKNOWN)
 - bin/panorama/panorama-collect.py::collect_debt_source_phrase (brief 的 triage 动作逐条点明读的是哪棵树、货币性未证)
 - bin/panorama/panorama-collect.py::collect_alerts (告警带 debt_id / debt_status / debt_path,
   并报 hidden 截断数)
+- 'bin/gac/zhixing-host-sync.py::check (部署面漂移检测面: panorama-collect-main.py ↔ bin/panorama/assets/host/panorama-collect-main.py.asset)'
+- bin/ops/launchd/com.omostation.zhixing-host-drift.plist (仓内模板含 StartCalendarInterval;
+  已装副本缺 → 巡检 runs=1 后停摆)
 opened_at: '2026-11-29'
 last_reviewed_at: '2026-11-29'
 next_review_at: '2026-12-13'
@@ -66,22 +84,56 @@ description: "**一句话：Dashboard 上「11 条 high 告警」读的不是当
   \ 条。\n**五、本次已做（仓内，BET-Y2Q4-T10-370）。** 采集器改为**出处标注**而非**静默读数**： ① `collect_debt_source_observation()`\
   \ 实测来源树的 HEAD / commit 时间 / origin 性质 / tracking ref 是否权威，镜像自证时标 `tracking_ref_basis=local_mirror_only`，\
   \ git 读失败一律 UNKNOWN（不编数）；② 每条告警带 `debt_id` / `debt_status` / `debt_path`； ③ 告警与债务列表各报\
-  \ `hidden`（总体减截断上限）；④ Agent Brief 顶层与 triage 动作 逐条点明「读的是哪棵树、它的货币性未证」。**这让陈旧读面可见，但不能让镜像变新。**"
-decision_needed: '**裁决属 principal（属机器级操作，代理不代做）。** 三选一：
+  \ `hidden`（总体减截断上限）；④ Agent Brief 顶层与 triage 动作 逐条点明「读的是哪棵树、它的货币性未证」。**这让陈旧读面可见，但不能让镜像变新。**\n\
+  **六、合并后复核（2026-11-29T01:23–01:35Z 实测）：两个宿主平面执行的不是同一份采集器。**\n- 平面 A（publisher）：`~/.local/opt/omostation-publisher/bin/panorama/panorama-collect.py`\
+  \ sha256 `0c3e1099…`\n  （= 合并 `58bc553a` 的仓内副本，逐字节一致）→ state 根 brief 顶层已带 `debt_source`，`origin_kind=official_github`、\n\
+  \  `tracking_ref_authoritative=true`、`tracking_ref_basis=upstream_main`，code_root\
+  \ = publisher 检出，head_oid `be17f2fe8…`。\n  **本 BET 的出处标注已在真实数据源上生效。**\n- 平面 B（dashboard\
+  \ 部署面）：`~/.local/share/zhixing-dashboard/releases/8f43efed…/panorama-collect-main.py`\
+  \ sha256 `45046a1a…`\n  仍是 pre-BET 副本（部署根副本 `2855f76e…` 同）→ 连续两个 revision（01:30:23Z\
+  \ / 01:35:14Z）的 `data.json` 与 revision 内\n  `agent-brief.json` 均**无 `hidden`、无 `debt_source`**，债务/告警读数仍是\
+  \ `128 / 39 / 11` 的陈旧值。\n- 也就是说：**修复已到 publisher 平面，未到 dashboard 部署面**；面板上的静默截断在生产面上仍在发生。\n"
+decision_needed: '**裁决属 principal（属机器级操作，代理不代做）。** 合并后实测把待裁决项收敛为两组：
 
-  (1) **刷新/重锚镜像克隆**：把 `~/.local/share/zhixing-dashboard/code-main` 的 origin 改指官方 GitHub
-  仓并 fetch（`git -C <path> remote set-url origin https://github.com/starlink-awaken/omostation.git`
-  + fetch），让 `refs/remotes/origin/main` 真正代表官方 main；或直接重克隆。代价：机器级写操作， 且镜像体积与网络开销；收益：`collect_code_root_health`
-  的身份闸门会立刻转绿， `behind_origin_main` 从 null 变出真实数字，债务总体第一次可证。
 
-  (2) **改读契约**：让 `PANORAMA_CODE_ROOT` 指向主仓检出。代价：运行时读到的是**移动目标** （每次提交都会改变总体），且主仓受
-  worktree 隔离策略约束（只读可，采集器本来就只读）； 收益：不存在第二棵树，恒新。风险：采集口径会随并发提交抖动，且主仓检出可能被并发 agent 弄脏。
+  **(A) 读契约（原有三选一，选项 1 已部分兑现）。** publisher 侧的 code_root 已重锚到官方 origin
 
-  (3) **保持镜像，但让采集器在采集前刷新它**：代价：把网络与写操作塞进一个只读采集面， 与「采集器只读」的既有契约冲突；收益：总体始终新。
+  （`origin_kind=official_github`、`tracking_ref_authoritative=true`），故「刷新/重锚镜像克隆」在
+  publisher
 
-  **代理已把可判定的部分做完**：出处标注让上面三种方案都能被读者看见， 也让「镜像落后 91 提交」不再需要考古才能发现（见 `description` 与
-  `tests/unit/test_panorama_debt_source.py`）。**未做**：任何机器级写操作 （改 origin / 重克隆 / 改 PANORAMA_CODE_ROOT
-  / 装刷新任务）， 以及 `zhixing-host-sync.py publish` 的真实发布（另见本 BET 的 receipt 段）。'
+  平面已完成；dashboard 部署面仍读 `~/.local/share/zhixing-dashboard/code-main`（该克隆 HEAD `92183b493`，
+
+  落后官方 main 91 提交，origin 为本地路径 ⇒ 新鲜度自证）。三选一仍待裁决：
+
+  (1) 刷新/重锚该镜像克隆（改 origin 指向官方仓 + fetch，或直接重克隆）；
+
+  (2) 改读契约（`PANORAMA_CODE_ROOT` 指向主仓检出 —— 代价是读到移动目标，且并发提交会抖动口径）；
+
+  (3) 保持镜像但采集前刷新它（与「采集器只读」契约冲突）。
+
+
+  **(B) 部署面与巡检面（合并后新发现，本轮实测）。** 三件机器级动作：
+
+  ① **重新发布采集器到 dashboard 部署面** —— 不发布则面板继续跑 pre-BET 副本，静默截断继续发生
+
+  （`zhixing-host-sync.py publish`，需先让 canonical 检出新鲜）；
+
+  ② **恢复漂移巡检的排程** —— 已装 plist 缺 `StartCalendarInterval`（仓内模板有），launchd 显示 `runs=1`
+
+  后不再运行；检测能力本来是有的（`HOST_FILES` 含 `panorama-collect-main.py` ↔ 仓内 asset），
+
+  缺的是排程，于是这份漂移自 10 月起无人报告；
+
+  ③ **刷新落后 25 个提交的 canonical 检出** —— 发布源本身陈旧（`source_tree.behind_origin_main=25`）。
+
+
+  **代理已把可判定的部分做完**：出处标注（已生效于 publisher 平面）+ 复盘与回执里的实测读数 +
+
+  本债条的证据登记。**未做**：任何机器级写操作（改 origin / 重克隆 / 改 `PANORAMA_CODE_ROOT` /
+
+  装刷新任务 / 重新发布 / 改 launchd plist / 重新 bootstrap 巡检），以及 `zhixing-host-sync.py publish`
+
+  的真实发布（见本 BET 的 receipt §2.6–§2.7 与 §5）。'
 history:
 - at: '2026-11-29T00:00:00Z'
   action: identify
@@ -103,9 +155,13 @@ history:
   action: register
   note: Registered debt item PANORAMA-DEBT-POPULATION-SOURCE-STALE.
   actor: panorama-collector
+- at: '2026-11-29T01:39:26Z'
+  action: seen_again
+  note: Observed debt PANORAMA-DEBT-POPULATION-SOURCE-STALE again (occurrence_count=2).
+  actor: panorama-collector
 source_ref: bin/panorama/panorama-collect.py::collect_debt_source
 source: panorama-collector
 registered_at: '2026-11-29T00:31:55Z'
 first_seen_at: '2026-11-29T00:31:55Z'
-last_seen_at: '2026-11-29T00:31:55Z'
-occurrence_count: 1
+last_seen_at: '2026-11-29T01:39:26Z'
+occurrence_count: 2
