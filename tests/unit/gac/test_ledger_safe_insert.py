@@ -263,3 +263,25 @@ def test_workflow_compatibility_mode_accepts_minimal_bet_fixture() -> None:
     )
 
     assert parsed["bets"][0]["id"] == "BET-MINIMAL"
+
+def test_skeleton_value_axis_without_evidence_key_is_rejected(tmp_path: Path) -> None:
+    """准入-终态契约对齐 (LEDGER-SAFE-INSERT-INDENT-BUG 真缝): value 轴缺
+    evidence 键 (T362 实证形态: 只有 policy: false) 会在 complete 时炸
+    COMPLETION_AXIS_EVIDENCE —— 准入即拦 (T370 修复)。"""
+    ledger, entry = _write_case(tmp_path)
+    data = yaml.safe_load(entry.read_text(encoding="utf-8"))
+    data["completion_evidence"]["axes"]["value"] = {"status": "NOT_PROVEN", "policy": False}
+    entry.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+    result = subprocess.run(
+        [sys.executable, str(TOOL), "--file", str(entry), "--ledger", str(ledger), "--dry-run"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    combined = result.stdout + result.stderr
+    assert "value.evidence must be a mapping" in combined
+    # 台账未被触碰 (dry-run 无副作用)
+    assert "BET-NEW" not in ledger.read_text(encoding="utf-8")
