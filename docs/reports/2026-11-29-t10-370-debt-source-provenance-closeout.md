@@ -1,0 +1,163 @@
+---
+schema: md/v1
+status: completed
+lifecycle: evidence
+owner: governance-agent
+last-reviewed: 2026-11-29
+type: report
+bet_id: BET-Y2Q4-T10-370
+title: BET-Y2Q4-T10-370 收口回执 —— 告警总体读数自带源树出处
+---
+
+# BET-Y2Q4-T10-370 收口回执 —— 告警总体读数自带源树出处
+
+> 合并 SHA: `58bc553a58b53ded09e8daad1be354a8a1f39ede`（PR #5686，squash；3 个 lane 单 commit 合为 1 个 merge commit）
+> 规格: `docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md`（`spec_version 1.0.0`，digest `sha256:247b221950d232c8ee513fb241fc91a9b0a8e532f05bb36c1c6fee2a98f0da51`）
+
+## 1. 变更面
+
+| 路径 | 变更 | lane |
+|------|------|------|
+| `bin/panorama/panorama-collect.py` | 新增 `collect_debt_source_observation()` / `_origin_kind()` / `_debt_source_phrase()`；`collect_debt()` 与 `collect_alerts()` 携带 `source` 与 `hidden`；债务告警增 `debt_id`/`debt_status`/`debt_path`；`collect_agent_visibility()` 增顶层 `debt_source` 与 triage 动作出处措辞 | code |
+| `bin/panorama/assets/host/panorama-collect-main.py.asset` | 宿主采集器镜像同步（与仓内源逐字一致，sha256 `0c3e1099457ea9ca08d1eb4f62f249f61bcfe71a15d3191f163b4cf223a96b2f`） | other |
+| `tests/unit/test_panorama_debt_source.py` | 新增 7 条判据用例 | code |
+| `tests/unit/test_panorama_gate_projection.py` | `_health_fixture` 增加选取并执行 `_OFFICIAL_ORIGIN_URLS` 赋值节点（该夹具只 exec 指定节点，模块级常量被提出后必须显式选入） | code |
+| `.omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml` | 新增债条（经 `omo governance ingress-debt` 落地；`seed_items` 恰好登记一次） | governance_state |
+| `.omo/_truth/registry/debt.yaml` | `seed_items` 追加 1 条 | governance_state |
+| `docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md` | 规格（`spec_version 1.0.0`） | docs |
+| `docs/plans/3y-bet-ledger.yaml` | 台账条目（本 BET 插入一条；`total_bets 614 → 615`） | docs_data |
+| `.omo/_knowledge/retros/BET-Y2Q4-T10-370.md` | 复盘 | governance_state |
+| `docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md` | 本回执 | docs |
+
+## 2. 线上实测（读数归属与口径）
+
+### 2.1 缺陷的原始读数
+
+运行期 `PANORAMA_CODE_ROOT` 指向托管镜像克隆 `~/.local/share/zhixing-dashboard/code-main`：
+
+| 读数面 | 值 |
+|--------|-----|
+| 克隆 HEAD | `92183b493e010f3ec8fd30ce5e2b22b84d37f955`（committed 2026-11-25T21:29:49+08:00） |
+| 官方 main（本次基线） | `b2ef19eed78397d1eb0af67a93e2a2d551530876` |
+| 落后 | **91 个提交**（`git rev-list --count 92183b493..b2ef19eed` = 91） |
+| 克隆 `origin` | 本地路径 `/Users/xiamingxing/Workspace` ⇒ `HEAD == refs/remotes/origin/main` 恒成立（**自证**，非新鲜度） |
+
+逐文件按采集器自身的 `_debt_state` 口径比对：
+
+| 读数面 | 镜像 `code-main` | 规范检出 |
+|--------|------------------|----------|
+| 债务条目总数 | 128 | 140 |
+| 开放债务 | 39 | 45 |
+| 开放且 high | 11 | 11（**构成不同**） |
+| 仓内已终态却在镜像中仍记为开放 | 2（含 1 条 high 已闭：`OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE`） | 0 |
+| 仓内条目在镜像中缺失 | — | 12（其中 8 条仓内为开放态，含 1 条 high：`RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER`） |
+
+两侧「开放且 high」都是 11，是**两组不同条目凑成的同一个数**：镜像多一条已闭的 high（假阳性），
+少一条真开放的 high（假阴性）。只看聚合计数永远看不出这件事。
+
+> 同口径重测的记账（replay 的依据）：11-28 首测用「面板计数 vs 规范检出」得出
+> 「7 条缺失、5 条 high、1 条假阳性」；11-29 改用**逐文件 + `_debt_state` 口径**重测，
+> 数字变成 **12 / 8 / 2**。差因有二：口径不同（首测没走 `lifecycle_state` 映射）、
+> 基准不同（规范检出两天内前进）。⇒ 面板计数与规范检出计数**是两个量，必须同口径重算**；
+> 首测的数字已作废，本回执与台账一律用二测口径。
+
+### 2.2 判据（`tests/unit/test_panorama_debt_source.py`，7 条）
+
+```
+$ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
+    tests/unit/test_panorama_debt_source.py -q
+7 passed
+```
+
+| 用例 | 断言 |
+|------|------|
+| `test_debt_source_observation_reports_tree_identity` | 官方 origin 下 `origin_kind=official_github`、`tracking_ref_authoritative=True`、`tracking_ref_basis=upstream_main` |
+| `test_debt_source_marks_local_mirror_tracking_ref_as_unproven` | 本地路径 origin 下 `tracking_ref_authoritative=False`、`basis=local_mirror_only`，措辞含「currency is unproven」 |
+| `test_debt_source_stays_unknown_when_git_read_fails` | git 读失败 ⇒ `status=UNKNOWN` / `value=None` / `source_digest=None` / `error_class=debt_source_git_read_failed` |
+| `test_debt_alerts_carry_item_identity` | 债务告警带 `debt_id` / `debt_status` / `debt_path`，已闭条目不进告警 |
+| `test_alerts_report_truncation_and_carry_source` | 32 条总体 ⇒ 列表 30 条 + `hidden=2`，并携带 `source` |
+| `test_debt_report_flags_its_own_truncation` | 18 条总体 ⇒ `debts` 15 条 + `hidden=3` |
+| `test_agent_brief_names_the_alert_source_tree` | brief 顶层 `debt_source`；`triage-high-alerts` 的 detail 含树根 + HEAD 短哈希 + 「currency is unproven」 |
+
+### 2.3 回归
+
+```
+$ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
+    tests/unit/test_panorama_*.py tests/unit/test_zhixing_*.py -q
+389 passed in 53.53s
+```
+
+宿主镜像与仓内源逐字节一致（同一 sha256），镜像守卫 `tests/unit/test_panorama_collector_mirror.py` 不回归。
+
+## 3. 交付面与 lane 判据
+
+本 PR 拆 3 个 commit，每个 commit 单 lane（`bin/change-lane-check.py --staged` 逐次 PASS）：
+
+| commit | 内容 | lanes |
+|--------|------|-------|
+| `feat(panorama)` | 采集器 + 2 份测试 | `code` |
+| `chore(panorama)` | 宿主镜像 | `other` |
+| `docs(governance)` | spec + 台账 + 债条 + `seed_items` | `docs,docs_data,governance_state` |
+
+镜像与源分属 `code` / `other` 两 lane 且 `{code, other}` 不在允许组合内，只能拆开；
+最终树两者逐字节一致，squash 合并后 main 只见到一致的树。
+
+## 4. 回滚
+
+| 场景 | 处置 |
+|------|------|
+| 读数形状被判错 | 改动集中在 `collect_debt_source_observation()` 一族；回退 `bin/panorama/panorama-collect.py` 与宿主镜像两个文件即恢复原形状（本 PR 为 squash 合并，回滚即 revert 该 merge commit） |
+| 债条口径被判错 | `.omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml` 与 `.omo/_truth/registry/debt.yaml::seed_items` 一并 revert（两者是一个 broker 命令的两个落点） |
+| 台账条目被判错 | `docs/plans/3y-bet-ledger.yaml` 单条 revert，`total_bets` 同步减 1 |
+
+本 BET **不产生任何机器级副作用**（无 launchd 改写、无镜像刷新、无发布、无 sudo）⇒ 无运行面回滚面。
+
+## 5. 持久性边界（诚实声明）
+
+- 本次改动**尚未落到宿主运行面**：宿主安装位上的采集器副本未更新（发布链需先重锚
+  `code-main`，属 principal 窗口，见债条 `decision_needed`），所以活 `data.json` 仍无
+  `source` / `hidden` 字段。
+- 本轮**未执行任何一次真实发布**（`zhixing-host-sync.py publish` 未跑）。
+- 本轮**未做机器级重锚**（不刷 `code-main`、不改 launchd plist、不动运行期安装位）。
+- 因此 `value` 轴为 `NOT_PROVEN`（治理类交付：机器级三选一待 principal 裁决）。
+  `operational` 轴的判读口径见 §5.1 —— 「读数路径已在运行期真实数据源上求值」
+  与「运行面已切换到新采集器」是两件事，本回执不把后者说成已发生。
+
+### 5.1 operational 轴四键对照（判读口径）
+
+| 键 | 本 BET 的证据 | 出处 |
+|----|---------------|------|
+| `live_canary` | 新采集器函数在**运行期真实克隆** `~/.local/share/zhixing-dashboard/code-main` 上求值，产出真实读数（HEAD `92183b493` / origin 为本地路径 / 落后 91 提交），不是夹具、不是 mock | §2.1 |
+| `fresh_receipt` | 该读数自带 commit 提交时间（2026-11-25T21:29:49+08:00）与采集时刻，可判定新鲜度；来源形态（origin URL）一并落进读数 | §2.1 |
+| `replay` | 同口径重测可复现：首测因口径不同（未走 `_debt_state`）得出 7/5/1，二测改为逐文件同口径后订正为 12/8/2，差异已逐项归因（口径 + 基准） | §2.1 注记、retro §2 |
+| `cleanup` | 本轮零机器级副作用：唯一落点是 broker 落地的债条 + `seed_items` 各一次，无临时产物、无发布、无待回滚面 | §1、§4 |
+
+**这条轴不覆盖的范围（必须同读）**：宿主运行面仍在跑旧采集器 ⇒ 活 `data.json`
+仍无 `source` / `hidden` 字段；`operational: PROVEN` 的含义是「读数路径已在运行期
+真实数据源上求值、可重放、无残留」，**不是**「运行面已切换到新采集器」。后者需要
+先重锚 `code-main` 再走发布链，属 principal 窗口（见 §5 与债条 `decision_needed`）。
+
+## 6. 预存失败（不在本 diff 阻断面内）
+
+| 检查 | 读数 | 判定 |
+|------|------|------|
+| `make gac-local-gate` → `check-governance-ratio` | `ratio 48.1% > ceiling 40%`（160 run / 77 governance / 83 flex） | **预存**：读数来自 `.omo/_delivery/agent-workflows/runs/**`（被 gitignore），主仓检出上同读数同 FAIL；CI 干净检出里无 run 历史 ⇒ `measured=false`，不在 CI 阻断面内。禁止为消警改 `GOVERNANCE_CEILING` |
+| `make gac-local-gate` → `change-lane-check` | 交付前 `FAIL mixed lanes=code,docs,docs_data,governance_state,other` | 已在交付面消解：拆 3 个单 lane commit，提交后该检查 PASS |
+
+## 7. 结论
+
+- done_when 八条全部达成（仓面）：源树身份观测可自证且不编造；本地路径 origin 下
+  跟踪引用不自证；`collect_debt()` / `collect_alerts()` 携带 `source`；告警带条目身份；
+  两处截断量都报 `hidden`；brief 顶层带 `debt_source` 且 triage 措辞含出处；
+  宿主镜像与源逐字一致；7 条新用例 + 389 条回归全绿。
+- 三轴判定：`engineering=VERIFIED`（合并 commit 见页首 + 测试/差异/回滚四项）、
+  `operational=PROVEN`（口径与边界见 §5.1）、`value=NOT_PROVEN`；
+  `overall_state=delivery_accepted`。
+- 本次读出的陈旧总体本身已立案为可查的债（`PANORAMA-DEBT-POPULATION-SOURCE-STALE`），
+  机器级三选一（刷新重锚克隆 / 改读契约 / 采集前刷新）留待 principal 裁决。
+- 收口腿的受管 run：`20261129T005839Z-project-doc-change-0e0a0270`
+  （工作流 `project-doc-change`，锁范围 `docs` + `doc-ssot`，未取 `root-gate`）。
+  台账写面 `docs/plans/3y-bet-ledger.yaml` 在本轮被同侪活 run
+  `20261129T001250Z-bet-execution-4144efba` 的 A2A path lock 覆盖，
+  **未强抢**（他人 run 仍 active、其 PR #5684 仍 open）⇒ 台账证据矩阵的入账
+  待该锁释放后单独成腿，判据与本回执一致。
