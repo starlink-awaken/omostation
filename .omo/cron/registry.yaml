@@ -213,7 +213,14 @@ jobs:
     reality: installed
     status: active
     ssot_conflict: >-
-      2026-09-30 launchd 覆写事故后复核: 本条在 registry.yaml 标 status=active + planes 含 launchd, 隐含「应已安装」; 但 services.yaml(launchd 服务 SSOT) 中 services.yaml 声明 enabled=false (com.l4.resident.sediment), 且 runtime/cron 下无受控产物。受控产物与已安装 agent 均不存在, 故降级为 proposed。
+      2026-11-29 实测订正: services.yaml 对本条声明 enabled=false, 其 disabled_reason 说「单角色 job 未加载,
+      同职能由 com.omostation.resident-daemon 承担, 再启用会重复消费」(TASK-F54F176A, 2026-09-28); 但实测该
+      daemon 的 plist 仍是 .disabled-wave5 未装载(launchctl system 与 user 两域均查无此 service), 反而是
+      resident 家族 9 条单角色 job 实际在承担覆盖 —— disabled_reason 的前提已不成立。登记面按 BET-Y2Q4-T10-359
+      (8007e954f) 的 --sync-reality 对账结论保持 status=active / reality=installed (与 i2 不变式
+      installed ⇒ active 及 sync_reality 规范一致; 2026-11-29 probe-reality 实测 drift=False)。声明侧错位归债
+      SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 (E5 enabled 错位类); 何时把 services.yaml 改回
+      enabled=true 或卸载机器侧, 待全景 BET / principal 裁决 —— 本仓不改机器态。
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -231,7 +238,14 @@ jobs:
     reality: installed
     status: active
     ssot_conflict: >-
-      2026-09-30 launchd 覆写事故后复核: 本条在 registry.yaml 标 status=active + planes 含 launchd, 隐含「应已安装」; 但 services.yaml(launchd 服务 SSOT) 中 services.yaml 声明 enabled=false (com.l4.resident.monitor), 且 runtime/cron 下无受控产物。受控产物与已安装 agent 均不存在, 故降级为 proposed。
+      2026-11-29 实测订正: services.yaml 对本条声明 enabled=false, 其 disabled_reason 说「单角色 job 未加载,
+      同职能由 com.omostation.resident-daemon 承担, 再启用会重复消费」(TASK-F54F176A, 2026-09-28); 但实测该
+      daemon 的 plist 仍是 .disabled-wave5 未装载(launchctl system 与 user 两域均查无此 service), 反而是
+      resident 家族 9 条单角色 job 实际在承担覆盖 —— disabled_reason 的前提已不成立。登记面按 BET-Y2Q4-T10-359
+      (8007e954f) 的 --sync-reality 对账结论保持 status=active / reality=installed (与 i2 不变式
+      installed ⇒ active 及 sync_reality 规范一致; 2026-11-29 probe-reality 实测 drift=False)。声明侧错位归债
+      SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 (E5 enabled 错位类); 何时把 services.yaml 改回
+      enabled=true 或卸载机器侧, 待全景 BET / principal 裁决 —— 本仓不改机器态。
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -249,7 +263,14 @@ jobs:
     reality: installed
     status: active
     ssot_conflict: >-
-      2026-09-30 launchd 覆写事故后复核: 本条在 registry.yaml 标 status=active + planes 含 launchd, 隐含「应已安装」; 但 services.yaml(launchd 服务 SSOT) 中 services.yaml 声明 enabled=false (com.l4.resident.heartbeat), 且 runtime/cron 下无受控产物。受控产物与已安装 agent 均不存在, 故降级为 proposed。
+      2026-11-29 实测订正: services.yaml 对本条声明 enabled=false, 其 disabled_reason 说「单角色 job 未加载,
+      同职能由 com.omostation.resident-daemon 承担, 再启用会重复消费」(TASK-F54F176A, 2026-09-28); 但实测该
+      daemon 的 plist 仍是 .disabled-wave5 未装载(launchctl system 与 user 两域均查无此 service), 反而是
+      resident 家族 9 条单角色 job 实际在承担覆盖 —— disabled_reason 的前提已不成立。登记面按 BET-Y2Q4-T10-359
+      (8007e954f) 的 --sync-reality 对账结论保持 status=active / reality=installed (与 i2 不变式
+      installed ⇒ active 及 sync_reality 规范一致; 2026-11-29 probe-reality 实测 drift=False)。声明侧错位归债
+      SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 (E5 enabled 错位类); 何时把 services.yaml 改回
+      enabled=true 或卸载机器侧, 待全景 BET / principal 裁决 —— 本仓不改机器态。
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
