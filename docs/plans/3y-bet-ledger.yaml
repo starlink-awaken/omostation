@@ -50053,15 +50053,38 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d5187d80499c0c51340f46a4fd9ca432dd4e8195
+          tests:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#2-判据
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+          diff:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#1-变更面
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#4-回滚
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#3-实机读回2026-11-29本机-launchd
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#3.2-门禁侧C5
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-368.md#4-教训
+            sha256: sha256:f26a17da5817f61a065dffb90424f115e1325e254baa59be928b8866bdfccc0a
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#5-持久性边界诚实声明
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
       value:
         status: NOT_PROVEN
         evidence: {}
-    overall_state: evaluating
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
