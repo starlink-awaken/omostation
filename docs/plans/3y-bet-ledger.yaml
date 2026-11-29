@@ -50394,6 +50394,87 @@ bets:
         evidence:
           note: '价值轴 NOT_PROVEN：本条消除的是「干跑阀门是漏的」这一族危害 —— 此前 `fix-frontmatter.py --dry-run --batch .` 会真的改写 10 个 .omo/_knowledge/** 文件，而输出读数宣称「只报告不写入」；本仓多处把 dry-run 当安全阀，这个阀门当时是漏的。没有新增可度量业务收益，value_indicator_policy 显式 false，与同族治理类 BET 同判。engineering 面：merged_reachable_commit 为 PR #5701 的 squash SHA d791cb0ea24fed2270977e7fd235cdaeccd8a622；diff/tests/rollback 三项由收据承接。operational 面：live_canary 是真机 A/B 对照读数 —— 同一棵构造树上，BEFORE(04cb38bc3d) 的干跑改了 4 个文件、输出 ''Batch fix: 3 conflict-marked, 3 field-updated files''，AFTER(d791cb0ea) 的干跑改 0 个文件、输出 ''DRY-RUN Batch fix: 3 conflict-marked, 3 field-updated files''（计数同形 ⇒ 不是靠少算改动假装没改），不是「脚本没报错即算跑过」；cleanup 指未改退出码语义 / 未改 --batch 扫描面 / 未改单文件模式语义 / 未闭任何在册债条 / 未动门禁阈值与治理占比判据面 / 未动机器级状态 / 未执行真实发布或迁移；replay 指 retro。限制如实入账：本地唯一阻断门禁 check-governance-ratio 是预存超限（含本 run 78/167=46.7066%、剔除本 run 78/166=46.9880%，两者均 >40% 上限；本 run 分类为 flex、边际改善该比例），未豁免未自签；CI 侧该判据因缺 gitignore 面的事件账本而空绿 PASS，不代表治理占比达标；前缀断言对接线变异无鉴别力（实测每个变异体 1 failed/4 passed，唯一抓住的是逐字节不变式），本轮修的是接线与传播，不是「本文件不存在任何无保护写盘点」这一全称命题。'
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-373
+  title: "门禁快照与物理实测的差异分诊器 —— 把 gate-reading-alignment/v1 的第二轨真正执行起来"
+  goal: >-
+    bin/panorama/materialize-agent-brief.py 的 gate-reading-alignment/v1 契约写明「快照与物理实测双轨并列;
+    当快照滞后时以底层物理探针实测为准」，但第二轨至今没有执行面: 仓内只有 GATE_REVERIFY_SCRIPTS
+    (A6/A7/RF0/RC-DL 四个脚本路径) 与两段把脚本路径渲染成行动项文本的辅助函数，gate-health-check.py 只覆盖
+    11 个门禁中的 7 个 (A1..A5 + A1.3×2)，A8/A9 没有独立物理判据。2026-11-29 实测三例: A4 快照红而物理实测已绿
+    (self_healed)、A6 快照红且物理实测确实红 (real_failing, 主机侧 Orca 未启动)、A9 采集器直接抛
+    projection_code_root_not_current_main 前置失败 (precondition_blocked，不可测)。这类差异此前只能靠人手读
+    三个来源的 JSON 再口头分诊，且分诊结论无落点。本轮交付只读诊断工具 bin/gac/gate-disparity-triage.py，
+    把快照与物理实测的差异机械地分成四类并把「探针没跑成 ≠ 绿」钉成硬不变量。
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/gac/gate-disparity-triage.py
+  - tests/unit/gac/test_gate_disparity_triage.py
+  - bin/_registry/scripts/governance/gate-disparity-triage.yaml
+  - .omo/_truth/registry/governance-checks.yaml
+  - .omo/_truth/registry/ci-surfaces.yaml
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-11-29-gate-disparity-triage.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-373.md
+  - docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+  done_when:
+  - bin/gac/gate-disparity-triage.py 存在，支持 --json (机器可读) 与默认 (人类可读) 两种输出，退出码语义明确
+    (复检完成 ⇒ 0 advisory; 快照不可读 ⇒ 2 且仍输出物理轨实测结论; 判据源映射漂移或参数非法 ⇒ 3)
+  - 11 个门禁 (A1..A5 / A6 / A7 / A8 / A9 / RF0 / RC-DL) 每个都有唯一的判定来源映射，映射表不与实际调用脚本分家
+  - 每个门禁的实测结论只能是四类之一 — self_healed / real_failing / probe_unavailable / precondition_blocked；
+    「是否被快照标记」由 in_snapshot_failing 单独承载，不混入分类词表
+  - "硬不变量: 探针缺失 / 探针非零退出 / 输出不可解析时，结论只能是 probe_unavailable 或 precondition_blocked，绝不判为 pass"
+  - 快照源缺失时物理轨仍独立跑出全部 11 个门禁的实测结论，不因快照缺席而短路或整体跳过
+  - 判定来源映射与 panorama-collect.py 的 GATE_REVERIFY_SCRIPTS 一致 —— 由一条逐字镜像测试钉住，不允许两份表各自漂移
+  - "新增 tests/unit/gac/test_gate_disparity_triage.py: 起真实子进程跑 CLI (不 import 函数体直接调)，覆盖四类分类各一例 / 探针缺席不计绿 / 快照缺席仍出实测结论 / 镜像一致性 / 路径存在性"
+  - "变异验证: 把「探针未跑成」的处理改回判绿，用例必须变红"
+  - 不修改 panorama-collect.py 与 materialize-agent-brief.py 的既有输出形态
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_gate_disparity_triage.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/ -q
+    expect: gac 单测目录全绿 (exit 0)，既有用例无回归。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-gate-disparity-triage.md
+    spec_version: 1.0.0
+    content_digest: sha256:810926b569900b528f3ced4bf1f33b56ba5e0827229f429eee22daab028b89d5
+    decision_ref: decision://accepted/BET-Y2Q4-T10-373
+  non_goals:
+  - 不修 Orca 应用未启动这类主机侧原因 (A6 的 real_failing 只如实报出，不代为拉起应用)。
+  - 不重锚安装位、不动机器级 launchd、不改 code-main 检出 —— 那是宿主的账，本工具只报读数。
+  - 不闭任何在册债条，不改门禁阈值、治理占比判据面与任何既有门的退出码语义。
+  - 不改 panorama-collect.py 与 materialize-agent-brief.py 的既有输出形态与快照语义。
+  - 本轮不在本机执行任何一次真实发布或真实迁移。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: '价值轴 NOT_PROVEN：治理类 BET 默认口径，value_indicator_policy 显式 false。'
+    overall_state: evaluating
+
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50532,7 +50613,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 620
+  total_bets: 621
   windows:
   - Y1Q1
   - Y1Q2
