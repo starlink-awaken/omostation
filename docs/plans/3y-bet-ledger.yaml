@@ -49804,7 +49804,8 @@ bets:
   goal: 'T362 战役现形两个工具层缺陷趁热立案: (1) worktree claim 子模块 init 系统性污染 (三子模块 staged-D 批量假删除
     370/1261/301 + clone 版本 漂移 + 远端 EOF 对象缺失, 修复全手工无自动收敛); (2) ledger-safe-insert 骨架缩进错位
     (语法侥幸语义错位, lint 过但 complete 读不到轴)。修复本体 留后续 BET, decision_needed 已留选型。'
-  status: in_progress
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P3
@@ -49837,14 +49838,30 @@ bets:
     expect: YAML 解析通过。
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: blocked
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (纯登记面交付, done_when 三判据全过) + value NOT_PROVEN
     axes:
       engineering:
-        status: NOT_PROVEN
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@13c14a888a80794539fb8851d3864eb28c0cf5be
+          tests:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
       value:
         status: NOT_PROVEN
         evidence: {}
