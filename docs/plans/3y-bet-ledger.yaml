@@ -50086,6 +50086,90 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-369
+  title: 契约与登记必须自洽 —— launchd 授权降级 + facet 契约常驻判据
+  goal: 收口两处「声明与事实不自洽、且没有常驻判据」的面子。① .omo/cron/registry.yaml 里 resident-launchd-sediment/monitor/heartbeat
+    三条登记各自带 ssot_conflict（白纸黑字写明 services.yaml enabled=false 且无受控产物 ⇒ 应降级为 proposed），但
+    status 至今仍是 active ⇒ scheduler-compile 照旧编译 它们、panorama launchd 健康读数把它们算成活跃服务，T10-368
+    写下的 tests/unit/test_scheduler_compile_launchd_plane.py 两个用例因此红（2026-11-29 实测 2 failed,
+    12 passed），而该文件不在任何 CI 白名单 ⇒ 这处红一直只在本地可见。 ② projects/cockpit 的 panorama_adapter
+    按 facet 名投影紧凑观测，投影函数对形态不符的 facet 返回 None（静默丢弃）， 面板上表现为「该板块永远没有数据」不报错不告警；已知一例 launchd_health
+    的生产端 schema (launchd-health-projection/v1) 与消费端期望 (launchd-health-observation/v1)
+    不一致 ⇒ 整块读数到不了面板， 已登记债条 PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH（裁决属 principal，本轮不动契约本身）；2026-11-29
+    全 facet 实测（真实采集输出喂真实投影函数）显示 7 个 facet 里 6 个投影成功，launchd_health 是唯一静默丢弃项， 即该债条是这一类问题的单点；仓面没有任何判据守着这条契约
+    ⇒ 漂移可继续扩大而不被发现。本轮降级那 3 条登记 (status active → proposed，依据已在同条目 ssot_conflict 里)，并落两条
+    hermetic 常驻判据：launchd 登记授权 (只读 registry.yaml + services.yaml，授权只看 enabled，generate:false
+    不减授权) 与 facet 生产/消费契约 (AST 静态比对 facet 集合与 schema 期望；生产端缺 schema 同样算漂移；漂移必须在册债条背书；契约修好后背书债条
+    不得仍挂 identified)，两条接入 governance-check.yml 的 governance-verify job（submodules=recursive）。
+  status: pending
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1.5 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - .omo/cron/registry.yaml
+  - tests/unit/gac/test_scheduler_launchd_registry_authorization.py
+  - tests/unit/gac/test_panorama_facet_consumer_contract.py
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-11-29-panorama-contract-selfcheck.md
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-369.md
+  done_when:
+  - registry.yaml 里带 ssot_conflict 的 3 条 resident-launchd 登记 status 不再是 active（降级为 proposed），
+    且未改动其他字段
+  - tests/unit/gac/test_scheduler_launchd_registry_authorization.py 存在且全绿：active+launchd
+    登记必须在 services.yaml 里获授权（授权只看 enabled），带 ssot_conflict 的条目必须已非 active 且指明依据
+  - tests/unit/gac/test_panorama_facet_consumer_contract.py 存在且全绿：消费端要的 facet 生产端必须产出；
+    消费端声明 schema 期望的 facet 生产端 schema 必须一致（生产端缺 schema 同算漂移）；漂移必须在册债条背书； 契约修好后背书债条不得仍挂
+    identified
+  - 既有 tests/unit/test_scheduler_compile_launchd_plane.py 由 2 failed 转全绿
+  - 两条新判据接入 .github/workflows/governance-check.yml 的 governance-verify job（CI 可见）
+  - 变异对照验过：造新漂移判据转红；契约修好但债条未收口判据转红（判据有牙齿）
+  verify:
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/gac/test_scheduler_launchd_registry_authorization.py
+      tests/unit/gac/test_panorama_facet_consumer_contract.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_scheduler_compile_launchd_plane.py
+      -q
+    expect: 全部通过 (exit 0)（改前实测 2 failed, 12 passed）。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  - cmd: python3 bin/gac/debt-integrity-check.py
+    expect: ✅ All seed items exist on disk and every items/*.yaml is registered（exit
+      0）。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-panorama-contract-selfcheck.md
+    spec_version: 1.0.0
+    content_digest: sha256:e2456f4194e3d5e1bcb84c17976160ea7bca894f8d87e615500647d8bcedb43a
+    decision_ref: decision://accepted/BET-Y2Q4-T10-369
+  non_goals:
+  - 不改 facet 契约本身（producer/consumer 对齐属 principal 裁决，见 PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH
+    的 decision_needed）。
+  - 不动机器级 launchd 装卸，不执行真实发布/迁移。
+  - 不改 resident 角色的运行面（resident-daemon 承担这三个角色的职责）。
+  - 不改既有 tests/unit/test_scheduler_compile_launchd_plane.py（含 host 态用例，不适合进 CI）。
+  - 不动治理占比判据面（GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*）。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50224,7 +50308,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 617
+  total_bets: 618
   windows:
   - Y1Q1
   - Y1Q2
