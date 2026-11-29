@@ -286,13 +286,15 @@ print(result.stdout.split()[0] if result.stdout.strip() else "")
     monkeypatch.delenv("HEALTH_FIXTURE_REMOTE_MODE", raising=False)
     tree = ast.parse(source.read_text())
     function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "collect_code_root_health")
+    official_origins = next(n for n in tree.body if isinstance(n, ast.Assign) and any(
+        isinstance(t, ast.Name) and t.id == "_OFFICIAL_ORIGIN_URLS" for t in n.targets))
     def legacy_run(command, timeout=120):
         result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
         return result.returncode, result.stdout.strip()
     namespace = dict(datetime=datetime.datetime, UTC=datetime.timezone.utc, Path=Path,
                      CODE_ROOT=code, ROOT=tmp_path / "runtime", os=os, re=re,
                      subprocess=subprocess, time=time, run=legacy_run)
-    exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), "exec"), namespace)
+    exec(compile(ast.Module(body=[official_origins, function], type_ignores=[]), str(source), "exec"), namespace)
     return bare, seed, code, namespace
 
 
