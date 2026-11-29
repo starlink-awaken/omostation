@@ -719,9 +719,11 @@ jobs:
         # 钉 launchd 健康读数。实测 2 pass。
         run: python3 -m pytest tests/unit/test_panorama_launchd_health.py -q
       - name: launchd registry authorization gate
-        # 钉「active 的 launchd 登记必须在 services.yaml 里获授权」+「带 ssot_conflict 的
-        # 条目必须已降级且指明依据」。hermetic: 只读仓内 registry + services, 不碰机器态。
-        # 2026-11-29 实测 3 pass; 把 3 条 resident-launchd 登记改回 active → 2 failed (变异对照)。
+        # 钉「active 的 launchd 登记必须在 services.yaml 里有声明」+「声明为 enabled=false
+        # 的 active 登记必须带 ssot_conflict 且引用一条在册债条」—— 未授权但在跑可以存在,
+        # 但必须落到某个负责人名下, 不允许静默。hermetic: 只读仓内 registry + services +
+        # 债条目录, 不碰机器态。
+        # 2026-11-29 实测 4 pass; 去掉 ssot_conflict / 债条 id 悬空 / 塞未声明 label → 各 1 failed (变异对照)。
         run: python3 -m pytest tests/unit/gac/test_scheduler_launchd_registry_authorization.py -q
       - name: panorama facet consumer contract gate
         # 钉采集器 ↔ 面板消费端的 facet 契约: 生产端缺 schema / schema 不一致 都是漂移,

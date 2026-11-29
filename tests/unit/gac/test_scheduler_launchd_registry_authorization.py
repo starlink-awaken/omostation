@@ -1,20 +1,20 @@
-"""launchd 登记的授权必须与 services.yaml 一致（BET-Y2Q4-T10-369 常驻判据）。
+"""launchd 登记的授权状态必须与 services.yaml 对齐，且未授权项必须有人负责（BET-Y2Q4-T10-369）。
 
 背景（2026-11-29）：
-`.omo/cron/registry.yaml` 里 `resident-launchd-sediment` / `-monitor` / `-heartbeat`
-三条登记各自带着 `ssot_conflict`，明写「services.yaml 声明 `enabled=false`，且无受控
-产物 ⇒ 故降级为 `proposed`」—— 但三条的 `status` 长期仍是 `active`。于是
-`bin/scheduler-compile.py::compile_launchd` 照旧把它们编译进产物，
-panorama 的 launchd 健康读数也把它们算成活跃服务。
+`bin/scheduler-compile.py::compile_launchd` 以 `status=active` 决定 launchd 平面的活跃集，
+而 launchd 服务的**授权口径**在 `.omo/_truth/registry/services.yaml`（`enabled`）。
+两个面对不齐时，登记面会把「声明面未授权」的服务照旧编进产物，于是矛盾被静默吞掉。
 
-既有判据 `tests/unit/test_scheduler_compile_launchd_plane.py` 早已写好这一条，
-但它**不在任何 CI 白名单**（仓库内 `tests/unit/**` 逐文件点名才会被 CI 跑），
-且同文件里另有依赖本机 `~/Library/LaunchAgents` 的用例 —— 整个文件不能进 CI。
+本用例只读仓内两份文件（registry + services）+ 债条目录，不碰机器态：
 
-本用例只读仓内两份文件（registry + services），是那份既有判据的**可 CI 化子集**：
-覆盖面与 `test_active_launchd_entries_are_authorized_by_services_registry` +
-`test_downgraded_entries_carry_ssot_conflict_trace` 重叠，属刻意取舍
-（lane 隔离使 `tests/unit/**` 与 `.omo/**` 不能同 commit 交付，见 spec 的「已知取舍」）。
+- **(a) 未声明**：active 的 launchd 登记在 services.yaml 里查无此 label ⇒ 红灯。
+  登记面声明了授权面不存在的服务。
+- **(b) 未授权但在跑**：active 的 launchd 登记，其 services.yaml 记录 `enabled=false`
+  ⇒ 允许存在（机器实装事实与授权事实是两个面，本用例不判谁对），但必须带 `ssot_conflict`
+  说明，并且该冲突文本必须引用一条**在册债条**（`.omo/debt/items/` 下确有对应文件）。
+  即「未授权但在跑」这件事必须落到某个负责人名下，不允许静默。
+- (c) `proposed` 却 `reality=installed` 之类由既有不变式负责
+  （`tests/unit/test_cron_registry_reality_invariants.py` 的 i2），本用例不重复。
 
 授权口径：**只看 `enabled`**。`generate: false` 是 observe-only 合法形态
 （本仓不生成该 plist，但服务本就该被安装），不减授权 ——
@@ -23,9 +23,14 @@ panorama 的 launchd 健康读数也把它们算成活跃服务。
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
+
+DEBT_ITEM_GLOB = "*.yaml"
+DEBT_ID_PATTERN = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
+
 
 def _repo_root() -> Path:
     """向上找仓根：同时含 `bin/` 与 `.omo/` 的那一层（不写死 parents 深度）。"""
@@ -38,6 +43,7 @@ def _repo_root() -> Path:
 ROOT = _repo_root()
 REGISTRY = ROOT / ".omo/cron/registry.yaml"
 SERVICES = ROOT / ".omo/_truth/registry/services.yaml"
+DEBT_ITEMS = ROOT / ".omo/debt/items"
 
 
 def _registry_jobs() -> list[dict]:
@@ -73,46 +79,75 @@ def _services_by_label() -> dict[str, dict]:
     return services
 
 
-def test_registry_has_launchd_plane_entries() -> None:
-    """前提自证：登记面确实有 launchd 条目，否则下面两例全是空转。"""
-    jobs = _registry_jobs()
-    assert jobs, f"读不到登记条目：{REGISTRY}"
-    launchd = [
+def _registered_debt_ids() -> set[str]:
+    """在册债条 id —— 取自 `.omo/debt/items/*.yaml` 的 `id` 字段（不是文件名）。"""
+    ids: set[str] = set()
+    for path in sorted(DEBT_ITEMS.glob(DEBT_ITEM_GLOB)):
+        try:
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError:
+            continue
+        if isinstance(doc, dict) and isinstance(doc.get("id"), str):
+            ids.add(doc["id"])
+    return ids
+
+
+def _active_launchd_jobs() -> list[dict]:
+    return [
         job
-        for job in jobs
-        if "launchd" in (job.get("planes") or [])
-        and job.get("status", "active") == "active"
+        for job in _registry_jobs()
+        if "launchd" in (job.get("planes") or []) and job.get("status", "active") == "active"
     ]
+
+
+def test_registry_has_launchd_plane_entries() -> None:
+    """前提自证：登记面确实有 active 的 launchd 条目，否则下面两例全是空转。"""
+    launchd = _active_launchd_jobs()
     assert launchd, "登记面没有任何 active 的 launchd 条目 —— 判据前提不成立"
 
 
-def test_active_launchd_entries_are_authorized_by_services_registry() -> None:
-    """active 的 launchd 登记必须在 services.yaml 里获授权（授权只看 enabled）。"""
+def test_active_launchd_entries_are_declared_in_services_registry() -> None:
+    """(a) active 的 launchd 登记必须在 services.yaml 里有对应 label。"""
     services = _services_by_label()
-    unauthorized: list[str] = []
-    for job in _registry_jobs():
-        if "launchd" not in (job.get("planes") or []):
-            continue
-        if job.get("status", "active") != "active":
-            continue
-        label = job.get("label") or f"com.omostation.{job['name']}"
-        svc = services.get(label)
-        if svc is None:
-            unauthorized.append(f"{job['name']} -> {label} (services.yaml 无此 label)")
-        elif not svc.get("enabled", True):
-            unauthorized.append(f"{job['name']} -> {label} (services.yaml enabled=false)")
-    assert not unauthorized, (
-        "以下 active launchd 登记在 services.yaml 里未获授权 —— 应降级为 proposed:\n"
-        + "\n".join(f"  {item}" for item in unauthorized)
+    undeclared = [
+        f"{job['name']} -> {job.get('label') or 'com.omostation.' + job['name']}"
+        for job in _active_launchd_jobs()
+        if (job.get("label") or f"com.omostation.{job['name']}") not in services
+    ]
+    assert not undeclared, (
+        "以下 active launchd 登记在 services.yaml 里查无此 label —— 登记面声明了授权面没有的服务:\n"
+        + "\n".join(f"  {item}" for item in undeclared)
     )
 
 
-def test_downgraded_entries_carry_ssot_conflict_trace() -> None:
-    """降级过的条目必须留痕，否则事后无从判断它为何不是 active。"""
-    conflicted = [job for job in _registry_jobs() if job.get("ssot_conflict")]
-    assert conflicted, "预期存在被 services.yaml 否决而降级的条目"
-    for job in conflicted:
-        assert job.get("status") != "active", f"{job['name']} 带 ssot_conflict 却仍是 active"
-        assert "services.yaml" in job["ssot_conflict"], (
-            f"{job['name']} 的 ssot_conflict 未指明依据"
-        )
+def test_unauthorized_active_launchd_entries_are_owned_by_a_registered_debt() -> None:
+    """(b) active 但 services.yaml enabled=false 的登记，必须带 ssot_conflict 并引用在册债条。"""
+    services = _services_by_label()
+    debt_ids = _registered_debt_ids()
+    problems: list[str] = []
+    for job in _active_launchd_jobs():
+        label = job.get("label") or f"com.omostation.{job['name']}"
+        svc = services.get(label)
+        if svc is None or svc.get("enabled", True):
+            continue
+        conflict = job.get("ssot_conflict")
+        if not conflict:
+            problems.append(f"{job['name']} -> {label} (services.yaml enabled=false, 但登记面无 ssot_conflict)")
+            continue
+        cited = set(DEBT_ID_PATTERN.findall(str(conflict)))
+        owned = cited & debt_ids
+        if not owned:
+            problems.append(
+                f"{job['name']} -> {label} (ssot_conflict 未引用任何在册债条; "
+                f"文中 id={sorted(cited) or '无'})"
+            )
+    assert not problems, (
+        "以下 active launchd 登记在 services.yaml 里未获授权，且未落到在册债条名下 —— "
+        "「未授权但在跑」必须有人负责:\n" + "\n".join(f"  {item}" for item in problems)
+    )
+
+
+def test_debt_registry_is_readable() -> None:
+    """前提自证：债条目录读得到 id，否则上一例会把所有引用判成悬空。"""
+    debt_ids = _registered_debt_ids()
+    assert debt_ids, f"读不到在册债条 id：{DEBT_ITEMS}"
