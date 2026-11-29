@@ -18,9 +18,18 @@ try:
 except ImportError:
     yaml = None  # type: ignore[assignment]
 
-WORKSPACE = Path(__file__).resolve().parents[2]
-DEFAULT_REGISTRY = WORKSPACE / ".omo/_truth/registry/trend-fusion.yaml"
-DEFAULT_OUTPUT = WORKSPACE / ".omo/state/runtime/cross-domain-trend.json"
+CHECKOUT = Path(__file__).resolve().parents[2]
+DEFAULT_REGISTRY = CHECKOUT / ".omo/_truth/registry/trend-fusion.yaml"
+# 写面在**调用时刻**解析 (ADR-0456): 模块级常量会在 import 时把根冻结, 之后改
+# profile 声明也救不回来。声明 OMOSTATION_STATE_ROOT 时落 state 根, 未声明时
+# state_root() == code_root(), 与历史布局逐字节相同。
+DEFAULT_OUTPUT_REL = Path(".omo/state/runtime/cross-domain-trend.json")
+sys.path.insert(0, str(CHECKOUT / "bin" / "lib"))
+from repo_root import state_root as _state_root  # noqa: E402
+
+
+def default_output() -> str:
+    return str(_state_root() / DEFAULT_OUTPUT_REL)
 
 
 def _now_iso() -> str:
@@ -171,7 +180,7 @@ def analyze_cross_domain_trend(registry: dict, window: int = 30) -> dict:
         source = domain_cfg.get("source", "")
         if not source:
             continue
-        source_path = WORKSPACE / source
+        source_path = CHECKOUT / source
         entries = _load_metrics(source_path, window=window)
         if not entries:
             continue
@@ -196,7 +205,11 @@ def main() -> int:
         help="Trend fusion registry YAML path",
     )
     parser.add_argument("--window", type=int, default=30, help="Metrics window (days)")
-    parser.add_argument("--output", default=str(DEFAULT_OUTPUT), help="Output JSON path")
+    parser.add_argument(
+        "--output",
+        default=None,
+        help="Output JSON path (默认 <state_root()>" + str(DEFAULT_OUTPUT_REL) + ")",
+    )
     parser.add_argument("--domain", help="Filter to single domain")
     args = parser.parse_args()
 
@@ -213,7 +226,7 @@ def main() -> int:
             return 1
         source = domain_cfg.get("source", "")
         if source:
-            source_path = WORKSPACE / source
+            source_path = CHECKOUT / source
             entries = _load_metrics(source_path, window=args.window)
             by_day = _aggregate_by_day(entries)
             trend = _compute_trend(by_day)
@@ -223,7 +236,7 @@ def main() -> int:
     else:
         output = analyze_cross_domain_trend(registry, window=args.window)
 
-    out_path = Path(args.output)
+    out_path = Path(args.output) if args.output else Path(default_output())
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(output, indent=2, ensure_ascii=False))
