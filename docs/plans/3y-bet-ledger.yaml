@@ -50304,7 +50304,8 @@ bets:
     .omo/_knowledge/** 文件（mtime 与执行时刻一致）。这是「判据自身在撒谎」族缺陷 ——
     输出形态宣称未发生的事，实际发生了：本仓多处把 dry-run 当安全阀，而这个阀门是漏的。本轮让
     --batch 真正尊重 --dry-run，并以逐字节不变式 + 变异验证钉死。
-  status: candidate
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -50322,6 +50323,7 @@ bets:
   - docs/superpowers/specs/2026-11-29-fix-frontmatter-batch-dry-run.md
   - docs/plans/3y-bet-ledger.yaml
   - .omo/_knowledge/retros/BET-Y2Q4-T10-372.md
+  - docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
   done_when:
   - _resolve_conflicts(path, dry_run=False) / _fix_frontmatter_fields(path, dry_run=False) / _batch_fix(root, dry_run=False) 三层都有
     dry_run 形参且一路透传到 write_text 之前，写盘点在 dry_run 时被短路
@@ -50359,16 +50361,39 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d791cb0ea24fed2270977e7fd235cdaeccd8a622
+          diff:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          tests:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-372.md
+            sha256: sha256:e643bcf8cb1c529e18e287fc8e81cd9f9d40084c3d53abf0e8d864473bbd47e6
       value:
         status: NOT_PROVEN
-        evidence: {}
-    overall_state: evaluating
-
+        evidence:
+          note: '价值轴 NOT_PROVEN：本条消除的是「干跑阀门是漏的」这一族危害 —— 此前 `fix-frontmatter.py --dry-run --batch .` 会真的改写 10 个 .omo/_knowledge/** 文件，而输出读数宣称「只报告不写入」；本仓多处把 dry-run 当安全阀，这个阀门当时是漏的。没有新增可度量业务收益，value_indicator_policy 显式 false，与同族治理类 BET 同判。engineering 面：merged_reachable_commit 为 PR #5701 的 squash SHA d791cb0ea24fed2270977e7fd235cdaeccd8a622；diff/tests/rollback 三项由收据承接。operational 面：live_canary 是真机 A/B 对照读数 —— 同一棵构造树上，BEFORE(04cb38bc3d) 的干跑改了 4 个文件、输出 ''Batch fix: 3 conflict-marked, 3 field-updated files''，AFTER(d791cb0ea) 的干跑改 0 个文件、输出 ''DRY-RUN Batch fix: 3 conflict-marked, 3 field-updated files''（计数同形 ⇒ 不是靠少算改动假装没改），不是「脚本没报错即算跑过」；cleanup 指未改退出码语义 / 未改 --batch 扫描面 / 未改单文件模式语义 / 未闭任何在册债条 / 未动门禁阈值与治理占比判据面 / 未动机器级状态 / 未执行真实发布或迁移；replay 指 retro。限制如实入账：本地唯一阻断门禁 check-governance-ratio 是预存超限（含本 run 78/167=46.7066%、剔除本 run 78/166=46.9880%，两者均 >40% 上限；本 run 分类为 flex、边际改善该比例），未豁免未自签；CI 侧该判据因缺 gitignore 面的事件账本而空绿 PASS，不代表治理占比达标；前缀断言对接线变异无鉴别力（实测每个变异体 1 failed/4 passed，唯一抓住的是逐字节不变式），本轮修的是接线与传播，不是「本文件不存在任何无保护写盘点」这一全称命题。'
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
