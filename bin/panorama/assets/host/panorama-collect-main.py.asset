@@ -1876,12 +1876,58 @@ def _parse_launchctl_print(output: str) -> dict:
     }
 
 
+# 只有这三种触发形态才算「会被重复触发」—— 声明了排程却没有其中之一,
+# 意味着该作业装载后不会再被唤醒 (BET-Y2Q4-T10-368)。
+_LAUNCHD_REPEAT_KINDS = frozenset({"calendar", "interval", "keepalive"})
+
+
+def _launchd_schedule_kind(data: dict | None) -> str:
+    """把安装 plist 归类为触发形态。
+
+    `None` 表示读不到 plist —— 归 `unknown` 而不是 `none`:
+    读不到不等于「没有排程」, 未知不得臆断成缺失。
+    """
+    if data is None:
+        return "unknown"
+    if data.get("StartCalendarInterval"):
+        return "calendar"
+    if data.get("StartInterval"):
+        return "interval"
+    if data.get("KeepAlive"):
+        return "keepalive"
+    if data.get("RunAtLoad"):
+        return "run_at_load"
+    return "none"
+
+
+def _read_launchd_plist(label: str, reported_path: str | None) -> dict | None:
+    """读安装 plist: 优先用 `launchctl print` 报的 path, 回退 ~/Library/LaunchAgents。"""
+    import plistlib
+
+    candidates = []
+    if reported_path:
+        candidates.append(Path(reported_path))
+    candidates.append(Path.home() / "Library" / "LaunchAgents" / f"{label}.plist")
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return plistlib.loads(candidate.read_bytes())
+        except Exception:  # noqa: BLE001 — plist 损坏/无权限 ⇒ 未知, 不臆断
+            continue
+    return None
+
+
 def collect_launchd_health() -> dict:
     """Project live launchd state for active registry-owned scheduled jobs.
 
     This is observation only: Panorama never bootstraps, kicks, stops, or
     reloads launchd jobs.  A periodic job being idle is healthy; a non-zero
     last exit or unloaded job is a visible failure.
+
+    寻址口径 (BET-Y2Q4-T10-368): 与 `scheduler-compile.py::check_launchd_plane`
+    对齐 —— 显式 `label` 优先, 缺省才合成 `com.omostation.{name}`。
+    旧实现固定合成名寻址, 19 条登记里 12 条查的是机器上不存在的 label,
+    读数被压成 12 条假告警。
     """
     try:
         import yaml
@@ -1908,17 +1954,39 @@ def collect_launchd_health() -> dict:
     projections: list[dict] = []
     for job in selected:
         name = str(job.get("name") or "")
-        label = f"com.omostation.{name}"
+        explicit = job.get("label")
+        label = str(explicit) if explicit else f"com.omostation.{name}"
+        label_source = "registry" if explicit else "composed"
         code, output = run(["/bin/launchctl", "print", f"gui/{uid}/{label}"])
         parsed = _parse_launchctl_print(output if code == 0 else "")
         loaded = code == 0 and parsed.get("loaded") is True
         last_exit = parsed.get("last_exit_code")
         last_exit_ok = loaded and last_exit in {"0", "(never exited)"}
         state = parsed.get("state") or ("unloaded" if not loaded else "unknown")
+        schedule_declared = str(job.get("schedule") or "").strip()
+        plist_data = _read_launchd_plist(label, parsed.get("plist_path"))
+        schedule_installed_kind = _launchd_schedule_kind(plist_data)
+        # 声明了排程而安装侧没有重复触发形态 ⇒ 从此不再被唤醒。
+        # kind=unknown (plist 读不到) 不参与判定: 未知不臆断。
+        schedule_not_installed = bool(schedule_declared) \
+            and schedule_installed_kind not in _LAUNCHD_REPEAT_KINDS \
+            and schedule_installed_kind != "unknown"
+
+        failure_reason = None
+        if not loaded:
+            failure_reason = "not_loaded"
+        elif not last_exit_ok:
+            failure_reason = "nonzero_exit"
+        elif schedule_not_installed:
+            failure_reason = "schedule_not_installed"
+
         projections.append({
             "name": name,
             "label": label,
+            "label_source": label_source,
             "schedule": job.get("schedule", ""),
+            "schedule_declared": schedule_declared,
+            "schedule_installed_kind": schedule_installed_kind,
             "loaded": loaded,
             "state": state,
             "pid": parsed.get("pid"),
@@ -1927,10 +1995,16 @@ def collect_launchd_health() -> dict:
             "runs": parsed.get("runs"),
             "run_interval": parsed.get("run_interval"),
             "program": parsed.get("program"),
-            "verdict": "PASS" if loaded and last_exit_ok else "FAILED",
+            "schedule_not_installed": schedule_not_installed,
+            "failure_reason": failure_reason,
+            "verdict": "PASS" if failure_reason is None else "FAILED",
         })
 
     failed = [job for job in projections if job["verdict"] != "PASS"]
+    # 未装排程的作业独立统计 —— 不从 failure_reason 派生:
+    # 一个作业可能同时有「上次退出码非 0」与「装排程缺失」两个事实,
+    # 前者按优先级占住 failure_reason, 若据此统计就会把后者盖掉。
+    unscheduled = [job["name"] for job in projections if job["schedule_not_installed"]]
     try:
         registry_raw = (ROOT / ".omo/cron/registry.yaml").read_bytes()
     except OSError:
@@ -1947,6 +2021,8 @@ def collect_launchd_health() -> dict:
         "registry_sha256": hashlib.sha256(registry_raw).hexdigest(),
         "loaded": sum(1 for job in projections if job["loaded"]),
         "failed": len(failed),
+        "unscheduled_count": len(unscheduled),
+        "unscheduled": unscheduled,
         "jobs": projections,
     }
 
@@ -2004,6 +2080,20 @@ def collect_clash_health() -> dict:
     }
 
 
+_OFFICIAL_ORIGIN_URLS = frozenset({
+    "https://github.com/starlink-awaken/omostation.git",
+    "https://github.com/starlink-awaken/omostation",
+    "git@github.com:starlink-awaken/omostation.git",
+    "ssh://git@github.com/starlink-awaken/omostation.git",
+})
+
+# 健康观测的读预算: 单次子进程读一份, 整体再一份上限。
+# 二者合一（全部读共享一个 deadline）时, 负载高峰下前面的慢读会把预算耗尽,
+# 后面的远程观测被整段跳过 ⇒ verdict 从 STALE 退成 UNAVAILABLE。
+_HEALTH_READ_BUDGET_SECONDS = 10.0
+_HEALTH_TOTAL_BUDGET_SECONDS = 30.0
+
+
 def collect_code_root_health() -> dict:
     """Compare the managed checkout with one fresh official main observation.
 
@@ -2038,10 +2128,16 @@ def collect_code_root_health() -> dict:
 
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1",
                GIT_NO_REPLACE_OBJECTS="1", GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1")
-    deadline = time.monotonic() + 10
+    total_deadline = time.monotonic() + _HEALTH_TOTAL_BUDGET_SECONDS
 
     def read(command: list[str], maximum: int = 4096) -> tuple[int, str]:
-        """Bound time and stdout bytes; diagnostics never expose subprocess text."""
+        """Bound time and stdout bytes; diagnostics never expose subprocess text.
+
+        Each read gets its own budget: a shared budget lets one slow read starve
+        the later ones and the whole report degrades to UNAVAILABLE even though
+        every individual read would have succeeded.
+        """
+        deadline = min(total_deadline, time.monotonic() + _HEALTH_READ_BUDGET_SECONDS)
         process = None
         output = bytearray()
         try:
@@ -2082,12 +2178,7 @@ def collect_code_root_health() -> dict:
 
     top_code, top = git(["rev-parse", "--show-toplevel"])
     origin_code, origin = git(["remote", "get-url", "--all", "origin"])
-    official_origins = {
-        "https://github.com/starlink-awaken/omostation.git",
-        "https://github.com/starlink-awaken/omostation",
-        "git@github.com:starlink-awaken/omostation.git",
-        "ssh://git@github.com/starlink-awaken/omostation.git",
-    }
+    official_origins = _OFFICIAL_ORIGIN_URLS
     if (top_code or origin_code or Path(top).resolve() != CODE_ROOT.resolve()
             or origin not in official_origins):
         return {**report, "error": "repository_identity_mismatch"}
@@ -3313,6 +3404,139 @@ _DEBT_OPEN_STATES = frozenset({
 })
 
 
+_DEBT_SOURCE_CACHE: dict[str, dict] = {}
+
+
+def _origin_kind(url: str) -> str:
+    """Classify what a checkout's origin points at: upstream, another remote, or a local mirror."""
+    text = (url or "").strip()
+    if not text:
+        return "none"
+    if text in _OFFICIAL_ORIGIN_URLS:
+        return "official_github"
+    if text.startswith(("http://", "https://", "git@", "ssh://", "git://")):
+        return "remote_other"
+    return "local_path"
+
+
+def collect_debt_source_observation(*, code_root: Path | None = None) -> dict:
+    """Identify the tree the debt population is read from.
+
+    A mirror clone satisfies HEAD == refs/remotes/origin/main by construction, so
+    that agreement witnesses self-consistency, not currency. The observation
+    therefore records the tree and whether its tracking ref can witness upstream
+    main at all; it never reports freshness it cannot show.
+    """
+    root = Path(code_root or CODE_ROOT).expanduser()
+    cache_key = str(root)
+    cached = _DEBT_SOURCE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    started = time.monotonic()
+    collector_sha = _sha256_bytes(_read_regular_bytes(Path(__file__).resolve()))
+    try:
+        resolved = root.resolve(strict=True)
+    except OSError:
+        resolved = root
+
+    def git(*args: str) -> str:
+        completed = subprocess.run(
+            ["git", "--no-replace-objects", "-C", str(resolved), *args],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+            env=dict(
+                os.environ,
+                GIT_OPTIONAL_LOCKS="0",
+                GIT_NO_LAZY_FETCH="1",
+                GIT_NO_REPLACE_OBJECTS="1",
+            ),
+        )
+        if completed.returncode != 0:
+            raise RuntimeError("debt_source_git_read_failed")
+        return completed.stdout.strip()
+
+    try:
+        head = git("rev-parse", "--verify", "HEAD^{commit}")
+        if re.fullmatch(r"[0-9a-f]{40}", head) is None:
+            raise RuntimeError("debt_source_head_unreadable")
+        committed_at = git("log", "-1", "--format=%cI", "HEAD")
+        try:
+            origin_url = git("remote", "get-url", "origin")
+        except RuntimeError:
+            origin_url = ""
+        kind = _origin_kind(origin_url)
+        try:
+            tracking = git("rev-parse", "--verify", "refs/remotes/origin/main")
+        except RuntimeError:
+            tracking = ""
+        authoritative = kind == "official_github" and bool(re.fullmatch(r"[0-9a-f]{40}", tracking))
+        value = {
+            "root": str(resolved),
+            "head_oid": head,
+            "head_committed_at": committed_at,
+            "origin_url": origin_url or None,
+            "origin_kind": kind,
+            "local_origin_main_oid": tracking or None,
+            "tracking_ref_authoritative": authoritative,
+            "tracking_ref_basis": (
+                "upstream_main" if authoritative
+                else "local_mirror_only" if kind == "local_path"
+                else "absent" if not tracking
+                else "other_remote"
+            ),
+        }
+        observed_at = datetime.now(UTC).isoformat()
+        source_digest = _sha256_bytes(_canonical_json_bytes(value))
+        status = "OBSERVED"
+        error_class = None
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        value = None
+        observed_at = None
+        source_digest = None
+        status = "UNKNOWN"
+        error_class = (
+            str(exc) if str(exc).startswith("debt_source_") else "debt_source_unavailable"
+        )
+
+    observation = {
+        "schema": "panorama-debt-source-observation/v1",
+        "status": status,
+        "observation_status": status,
+        "value": value,
+        "source_digest": source_digest,
+        "observed_at": observed_at,
+        "last_attempt_at": datetime.now(UTC).isoformat(),
+        "last_success_at": observed_at,
+        "error_class": error_class,
+        "duration_ms": max(0, round((time.monotonic() - started) * 1000)),
+        "provenance": {
+            "kind": "direct-read",
+            "source_ref": "bin/panorama/panorama-collect.py::collect_debt_source",
+            "collector_sha256": collector_sha,
+            "scope": {"code_root": str(resolved)},
+        },
+    }
+    _DEBT_SOURCE_CACHE[cache_key] = observation
+    return observation
+
+
+def _debt_source_phrase(source: dict | None) -> str:
+    """Name the tree an alert population came from, and what its tracking ref can prove."""
+    value = source.get("value") if isinstance(source, dict) else None
+    if not isinstance(value, dict):
+        return "whose source tree is unknown"
+    head = str(value.get("head_oid") or "")[:12]
+    root = str(value.get("root") or "unknown")
+    committed = str(value.get("head_committed_at") or "")[:10]
+    phrase = f"read from {root}@{head} (committed {committed})"
+    if value.get("tracking_ref_basis") == "local_mirror_only":
+        phrase += "; that tree's tracking ref only mirrors itself, so its currency is unproven"
+    return phrase
+
+
 def collect_debt() -> dict:
     """债务与决策。"""
     import yaml
@@ -3337,7 +3561,14 @@ def collect_debt() -> dict:
         path.stem
         for path in (sorted(retro_dir.glob("BET-*.md"))[-8:] if retro_dir.is_dir() else [])
     ]
-    return {"total": len(debts), "open": len(open_d), "debts": debts[:15], "recent_retros": closeout}
+    return {
+        "total": len(debts),
+        "open": len(open_d),
+        "debts": debts[:15],
+        "hidden": max(0, len(debts) - 15),
+        "recent_retros": closeout,
+        "source": collect_debt_source_observation(),
+    }
 
 
 def collect_workflows() -> list[dict]:
@@ -3378,11 +3609,20 @@ def collect_alerts(ci: dict | None = None) -> dict:
             d = yaml.safe_load(Path(f).read_text()) or {}
             if isinstance(d, dict) and _debt_state(d) in _DEBT_OPEN_STATES:
                 alerts.append({"severity": d.get("severity", "medium"), "source": "debt",
-                               "msg": f"开放债务: {d.get('title', d.get('id',''))[:50]}"})
+                               "msg": f"开放债务: {d.get('title', d.get('id',''))[:50]}",
+                               "debt_id": str(d.get("id") or Path(f).stem)[:80],
+                               "debt_status": _debt_state(d),
+                               "debt_path": str(f.relative_to(CODE_ROOT))[:200]})
     except Exception:  # noqa: BLE001
         pass
     high = sum(1 for a in alerts if a["severity"] == "high")
-    return {"alerts": alerts[:30], "high": high, "total": len(alerts)}
+    return {
+        "alerts": alerts[:30],
+        "high": high,
+        "total": len(alerts),
+        "hidden": max(0, len(alerts) - 30),
+        "source": collect_debt_source_observation(),
+    }
 
 
 def collect_deployments() -> dict:
@@ -5031,6 +5271,7 @@ def collect_agent_visibility(payload: dict, *, bound_value_readiness: dict | Non
     services = payload.get("service_lifecycle") if isinstance(payload.get("service_lifecycle"), dict) else {}
     alerts = payload.get("alerts") if isinstance(payload.get("alerts"), dict) else {}
     recent_alerts = [item for item in alerts.get("alerts", []) if isinstance(item, dict)][:10]
+    debt_source = alerts.get("source") if isinstance(alerts.get("source"), dict) else None
     panel_value = payload.get("panel_value") if isinstance(payload.get("panel_value"), dict) else {}
     value_samples = panel_value.get("samples") if isinstance(panel_value.get("samples"), dict) else {}
     value_thresholds = [
@@ -5194,6 +5435,7 @@ def collect_agent_visibility(payload: dict, *, bound_value_readiness: dict | Non
         "generated_at": payload.get("generated_at", ""),
         "objective_coverage": payload.get("objective_coverage") if isinstance(payload.get("objective_coverage"), dict) else {"schema": "panorama-objective-coverage/v1", "available": False},
         "role_registry": payload.get("role_registry") if isinstance(payload.get("role_registry"), dict) else {"schema": "panorama-role-registry/v1", "available": False, "verdict": "UNAVAILABLE"},
+        "debt_source": debt_source,
         "authority": {
             "control_plane": "OMO",
             "single_dispatcher": True,
@@ -5301,7 +5543,9 @@ def collect_agent_visibility(payload: dict, *, bound_value_readiness: dict | Non
             "alerts": {
                 "total": alerts.get("total", 0),
                 "high": alerts.get("high", 0),
+                "hidden": alerts.get("hidden", 0),
                 "recent": recent_alerts,
+                "source": alerts.get("source") if isinstance(alerts.get("source"), dict) else None,
             },
         },
         "next_actions": [
@@ -5343,7 +5587,7 @@ def collect_agent_visibility(payload: dict, *, bound_value_readiness: dict | Non
             ] if bets.get("counts", {}).get("candidate", 0) else []),
             *([
                 {"id": "triage-high-alerts", "state": "required",
-                 "detail": f"Triage {alerts.get('high', 0)} high-severity alert(s); classify real debt separately from stale fixtures.",
+                 "detail": f"Triage {alerts.get('high', 0)} high-severity alert(s) {_debt_source_phrase(alerts.get('source'))}; classify real debt separately from stale fixtures.",
                  "source": "panorama.alerts"}
             ] if alerts.get("high", 0) else []),
             *([

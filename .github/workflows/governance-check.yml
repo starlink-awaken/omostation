@@ -321,6 +321,19 @@ jobs:
           #    1 != 0, #5486 改为从 now 派生)。实测 12 pass; 换回写死日期 ⇒ 当场红。
           # 两件均在 HOME=<空目录> + env -u OMOSTATION_* 且依赖由最小 venv 供给下复验:
           #   22 passed (不读 host profile)。
+          # 2026-11-29 追加: tests/unit/test_zhixing_host_probe_cli_shape 钉「宿主资产里的
+          #   命令串必须被目标脚本的 argparse 接受」—— bin/panorama/assets/host/refresh.py.asset
+          #   的 probe_scheduler 原调 `bin/scheduler-compile.py --check --json`, 而该脚本没有
+          #   `--json` (实测 error: unrecognized arguments: --json)。bounded_probe() 捕获异常后
+          #   返回错误标记 ⇒ 不崩整轮刷新, 但 scheduler 那一格永远「没测成」(量具缺席 ≠ 结论)。
+          #   补的正是 E2 在 CI 上的结构性失明面 —— 资产与目标脚本的 argparse 契约之间原本
+          #   **没有任何机械连接**, 下一次没人会再扫一遍 (同 §7「判据不被任何 CI 路径跑 = 不存在」)。
+          #   判据用 AST 扫 bin/panorama/assets/**/*.py.asset 的仓内脚本调用字面量, 逐条起真实
+          #   子进程跑目标脚本 --help, 用 usage 文本核对每个旗标 (不复用脚本自身的旗标表 ——
+          #   复制即漂移)。实测 5 pass; 变异对照: 把资产里的命令改回 `--check --json`
+          #   ⇒ 2 failed (usage 文本守卫 + 回归钉住), 复原 ⇒ 5 passed。
+          #   读宿主态的一条 (scheduler-compile --check 输出含 ok 键) 对无 PyYAML / 无 launchd
+          #   的检出自动 skip, 不断言具体门禁数 ⇒ 宿主态差异不得让用例变红。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -375,6 +388,7 @@ jobs:
             ../../tests/test_rotate_history.py \
             ../../tests/test_kb_tools.py \
             ../../tests/test_health_trend_chart.py \
+            ../../tests/unit/test_zhixing_host_probe_cli_shape.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
@@ -532,6 +546,11 @@ jobs:
       - name: gate health roots contract gate
         # 钉门禁健康检查的根集合 —— 读根被换掉时门禁会静默指向别的树。实测 2 pass。
         run: python3 -m pytest tests/unit/test_gate_health_roots.py -q
+      - name: gate disparity triage contract gate
+        # 钉门禁快照 vs 物理实测的四类分诊 (BET-Y2Q4-T10-373)。硬不变量「探针没跑成 ≠ 绿」
+        # 只能靠「缺陷态会红」的用例钉住 —— 直接调分类函数的用例会放过接线错, 所以
+        # 这些用例一律起子进程跑真实 CLI。实测 14 pass。
+        run: python3 -m pytest tests/unit/gac/test_gate_disparity_triage.py -q
       - name: gate timeout budget gate
         # 钉各门禁的超时预算不被悄悄放大 (超时是挂起兜底, 放大等于关掉它)。实测 8 pass。
         run: python3 -m pytest tests/unit/test_gate_timeout_budget.py -q
@@ -718,6 +737,18 @@ jobs:
       - name: panorama launchd health gate
         # 钉 launchd 健康读数。实测 2 pass。
         run: python3 -m pytest tests/unit/test_panorama_launchd_health.py -q
+      - name: launchd registry authorization gate
+        # 钉「active 的 launchd 登记必须在 services.yaml 里有声明」+「声明为 enabled=false
+        # 的 active 登记必须带 ssot_conflict 且引用一条在册债条」—— 未授权但在跑可以存在,
+        # 但必须落到某个负责人名下, 不允许静默。hermetic: 只读仓内 registry + services +
+        # 债条目录, 不碰机器态。
+        # 2026-11-29 实测 4 pass; 去掉 ssot_conflict / 债条 id 悬空 / 塞未声明 label → 各 1 failed (变异对照)。
+        run: python3 -m pytest tests/unit/gac/test_scheduler_launchd_registry_authorization.py -q
+      - name: panorama facet consumer contract gate
+        # 钉采集器 ↔ 面板消费端的 facet 契约: 生产端缺 schema / schema 不一致 都是漂移,
+        # 漂移必须在册债条背书, 契约修好时背书债条不得仍挂 identified。
+        # 2026-11-29 实测 4 pass; 造新漂移 / 契约修好但债条未收口 → 当场红 (变异对照)。
+        run: python3 -m pytest tests/unit/gac/test_panorama_facet_consumer_contract.py -q
       - name: panorama pending authorizations gate
         # 钉待授权清单口径。实测 5 pass。
         run: python3 -m pytest tests/unit/test_panorama_pending_authorizations.py -q
