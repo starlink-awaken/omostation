@@ -49799,6 +49799,55 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-363
+  title: BET-Y2Q4-T10-363 双债立案 —— claim 子模块污染 + safe-insert 缩进错位
+  goal: 'T362 战役现形两个工具层缺陷趁热立案: (1) worktree claim 子模块 init 系统性污染 (三子模块 staged-D 批量假删除
+    370/1261/301 + clone 版本 漂移 + 远端 EOF 对象缺失, 修复全手工无自动收敛); (2) ledger-safe-insert 骨架缩进错位
+    (语法侥幸语义错位, lint 过但 complete 读不到轴)。修复本体 留后续 BET, decision_needed 已留选型。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 30 minutes
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/debt/items/WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION.yaml
+  - .omo/debt/items/LEDGER-SAFE-INSERT-INDENT-BUG.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-debt-filing-bet-t10-363.md
+    spec_version: 1.0.0
+    content_digest: sha256:a39c0462e9c9fb39f3c5c869b337e46492aa250a17b17f0a895ff543f0e68792
+    decision_ref: decision://accepted/BET-Y2Q4-T10-363
+  non_goals:
+  - 不修 claim 脚本与 safe-insert 本体 (债条 decision_needed 留选型)。
+  done_when:
+  - 两债条 YAML 在档且解析通过, evidence_refs 指向真实文件
+  - 台账 T363 由 ledger-safe-insert 落位, meta == len(bets)
+  - debt-staleness / gac 检查对新债条零红
+  verify:
+  - cmd: python3 -c "import yaml; yaml.safe_load(open('docs/plans/3y-bet-ledger.yaml'))"
+    expect: YAML 解析通过。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: blocked
+    axes:
+      engineering:
+        status: NOT_PROVEN
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 - id: BET-Y2Q4-T10-370
   title: 告警总体读数自带源树出处 —— 让 high 告警可判定真伪
   goal: 面板与 agent brief 的债务/告警总体读数不带源树身份，下游无法判定这批告警是当前真相还是陈旧夹具。 本机实测（2026-11-29，基线官方
@@ -50027,7 +50076,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 615
+  total_bets: 616
   windows:
   - Y1Q1
   - Y1Q2

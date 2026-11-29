@@ -1,0 +1,46 @@
+id: "LEDGER-SAFE-INSERT-INDENT-BUG"
+title: "ledger-safe-insert 骨架 3 空格缩进错位 —— 挂 verify 项下语法侥幸语义错位, complete 读不到轴"
+dimension: "tooling"
+subdimension: "ledger-contract"
+domain: "governance-tooling"
+scope: "workspace"
+severity: "medium"
+weight: 0.15
+entropy_class: "low"
+lifecycle_state: "identified"
+owner: "gac-team"
+affected_roots: []
+evidence_refs:
+- .omo/_knowledge/retros/BET-Y2Q4-T10-362.md  # §3 记录 + 行号手术修正过程
+- docs/plans/3y-bet-ledger.yaml  # T362 条目 completion_evidence 区 (修正后为 2 空格体系)
+opened_at: "2026-11-28"
+last_reviewed_at: "2026-11-28"
+next_review_at: "2026-12-12"
+gate_level: none
+x1_policy_ref: ""
+x3_tier: "Code"
+description: >-
+  bin/gac/ledger-safe-insert.py 落位的 completion_evidence 骨架用 3 空格
+  缩进 (   completion_evidence:), 与 BET 条目键体系 (2 空格) 不齐 ——
+  YAML 把骨架解析进前一个 verify 列表项的嵌套 mapping 里: yaml.safe_load
+  通过 (语法侥幸), lint 通过, 但 bet-ledger complete 读 T362 的轴时报
+  "value.evidence must be a mapping" + "derived state is blocked"
+  (语义错位 —— 骨架 value 轴只有 policy: false 无 evidence 键, 且整体
+  挂错了层级)。T362 收尾时用行号手术整块左移一级修正 (49666-49694)。
+  工具修复: 落位骨架应按条目键体系 2 空格缩进 + value 轴带
+  "evidence: {}" 键 (与 complete 的三轴校验契约对齐)。另: 骨架准入
+  (dry-run) 与 complete 终态校验之间存在契约缝隙 —— 骨架形态过准入
+  但不满足 complete, 中间无 lint 拦截。
+decision_needed: "修 safe-insert 缩进 + 骨架契约一步到位, 或准入时即要求终态形态"
+history:
+- at: "2026-11-28T15:30:00+00:00"
+  action: identify
+  note: T362 done-transition 撞上; 行号手术修正 + #5683 入库
+- at: "2026-11-29T02:30:00+00:00"
+  action: review
+  note: >-
+    复核修正: 工具给 entry 正文统一加固定前缀; T362 的 3 空格一半源于
+    entry 内 completion_evidence 写了 2 空格缩进 (顶格写法可完全绕开,
+    2026-11-29 T363 落位实测 2 空格正确)。真 bug 收窄为: 工具对 entry
+    缩进无校验/无归一 (进 2 空格出 3 空格不报错), 以及 value 轴
+    evidence 键的准入-终态契约缝隙 (T362 实证)。

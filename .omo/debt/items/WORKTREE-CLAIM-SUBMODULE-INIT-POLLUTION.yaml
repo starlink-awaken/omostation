@@ -1,0 +1,41 @@
+id: "WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION"
+title: "worktree claim 子模块 init 系统性污染 —— staged-D 批量假删除 + clone 版本漂移 + 对象缺失三连"
+dimension: "tooling"
+subdimension: "worktree-lifecycle"
+domain: "submodule-code"
+scope: "workspace"
+severity: "medium"
+weight: 0.2
+entropy_class: "low"
+lifecycle_state: "identified"
+owner: "gac-team"
+affected_roots: []
+evidence_refs:
+- .omo/_knowledge/retros/BET-Y2Q4-T10-362.md  # §3.2 完整记录
+- projects/omlxc  # 370 文件 staged-D, reflog 单条 clone
+- projects/omo    # 1261 文件 staged-D + HEAD 522764f ≠ 父仓 pin 523537ef
+- projects/runtime  # 301 文件 staged-D + HEAD ≠ pin + pin 对象缺失 (远端 EOF)
+opened_at: "2026-11-28"
+last_reviewed_at: "2026-11-28"
+next_review_at: "2026-12-12"
+gate_level: none
+x1_policy_ref: ""
+x3_tier: "Code"
+description: >-
+  gac-worktree.sh claim 的子模块 init 环节产出残废态 (2026-11-28 t362 worktree
+  实测三子模块全中): ① gitdir 活着但工作区未检出, 且 index 被 stage 成批量
+  假删除 (omlxc 370 / omo 1261 / runtime 301 文件, 纯删零增); ② clone 版本
+  落后父仓 gitlink pin (omo/runtime HEAD ≠ pin); ③ 远端 EOF 断流导致 pin
+  对象缺失 (runtime/l4-kernel reset 报 could not parse object)。
+  修复全靠手工三步: reset --hard 到父仓 pin (需用户过权限门) + 本地 URL
+  hack init (远端挂时) + fetch 主仓对象库/origin 补视野。claim 无自检、
+  无自动收敛路径, 污染发现要等 pre-commit submodule-guard 拦 commit 时。
+  连带假红: submodule-reachability 在无远端 tracking refs 的本地 clone 上
+  误判 "not an ancestor of any mainline ref" (fa111df3 实为远端 HEAD);
+  remote-hygiene 拦本地路径 origin。2026-11-29 t363 worktree 未复现
+  (网络正常时 init 干净), 说明触发与远端可达性相关。
+decision_needed: "修复路径选型: claim 后自动 submodule update + 健康自检 (rc≠0 即重试/报告), 或接受手工修复但 claim 输出加污染警告"
+history:
+- at: "2026-11-28T13:00:00+00:00"
+  action: identify
+  note: t362 worktree 三子模块实测; 修复经用户确认 reset --hard 执行
