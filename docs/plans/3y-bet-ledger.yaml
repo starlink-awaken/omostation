@@ -50499,6 +50499,77 @@ bets:
           note: '价值轴 NOT_PROVEN：治理类 BET 默认口径，value_indicator_policy 显式 false。'
     overall_state: delivery_accepted
 
+- id: BET-Y2Q4-T10-374
+  title: 宿主探针命令形状守卫 —— 让资产里的 CLI 调用真的能被目标脚本接受
+  goal: 'bin/panorama/assets/host/refresh.py.asset:513 的 probe_scheduler 调用 bin/scheduler-compile.py
+    --check --json, 而该脚本的 argparse 没有 --json (实测: error: unrecognized arguments: --json)。--check
+    本身已输出同形状 JSON, --json 是想当然的旗标。bounded_probe() 捕获异常后返回错误标记 —— 不崩整轮刷新, 但 scheduler
+    那一格永远「没测成」: 既不是 DEGRADED 也不是 OK。 对 bin/panorama/assets/**/*.asset 的机械扫描显示: 三处仓内脚本调用,
+    一处坏。 问题是「资产里的命令串」与「目标脚本的 argparse 契约」之间没有任何机械连接, 下一次没人会再扫一遍。本轮修一处, 并加一条形状守卫用例。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1 hour
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/panorama/assets/host/refresh.py.asset
+  - tests/unit/test_zhixing_host_probe_cli_shape.py
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-11-29-host-probe-cli-shape.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-374.md
+  - docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+  done_when:
+  - bin/panorama/assets/host/refresh.py.asset 的 scheduler 探针不再传 --json; --check 的读数形态不变
+    (JSON 含 ok 键)
+  - '新增 tests/unit/test_zhixing_host_probe_cli_shape.py: 机械扫 bin/panorama/assets/**/*.asset
+    对仓内脚本的调用, 逐条用目标脚本 --help 的 usage 文本核对旗标'
+  - 守卫用例只读 usage 文本, 不执行目标脚本的业务逻辑 —— 不读宿主态 (scheduler-compile --check 会读 launchd 面,
+    不得进测试断言)
+  - 显式断言 scheduler 探针的命令串不含 --json (防止有人顺手加回来)
+  - '变异验证: 把资产里的命令改成一个不存在的旗标, 用例必须变红'
+  - 不改任何探针语义 (超时/重试/缓存), 不给 bin/scheduler-compile.py 新增 --json 旗标
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/test_zhixing_host_probe_cli_shape.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/test_zhixing_gantt_brief_asset_contract.py -q
+    expect: 既有资产契约用例无回归 (exit 0)。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  non_goals:
+  - '不改任何探针的语义: 不动超时、不动重试、不动缓存策略。'
+  - 不给 bin/scheduler-compile.py 新增 --json 旗标 (--check 已输出等价 JSON)。
+  - '不下发到宿主: 不动安装位 (~/.local/opt/omostation)、不动 launchd、不执行真实发布或迁移。'
+  - 不改 .asset 的物化机制, 不碰 bin/gac/zhixing-host-sync.py。
+  - 守卫只覆盖仓内脚本; 资产里的外部目标 (/opt/homebrew/bin/* 等) 不在本轮判据内。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-host-probe-cli-shape.md
+    spec_version: 1.0.0
+    content_digest: sha256:bb5962023a01bd7e2d5c8a817cc5ee3f1549eac801e4c18d641a86238a5a80bb
+    decision_ref: decision://accepted/BET-Y2Q4-T10-374
+
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50637,7 +50708,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 621
+  total_bets: 622
   windows:
   - Y1Q1
   - Y1Q2
