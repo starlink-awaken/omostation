@@ -50669,7 +50669,8 @@ bets:
   goal: 'LEDGER-SAFE-INSERT-INDENT-BUG 债修复: validate_entry 复刻 complete 的 COMPLETION_AXIS_EVIDENCE
     最小集, 三轴 evidence 必须 mapping (骨架写 evidence: {})。T362 实证形态 (value 只有 policy: false)
     从「过准入 complete 炸」变为「dry-run 即拦」。债条同步收态 (缩进之谜留档)。'
-  status: in_progress
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P3
@@ -50704,14 +50705,30 @@ bets:
     expect: 21 passed。
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: blocked
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (纯工具修复, done_when 三判据全过) + value NOT_PROVEN
     axes:
       engineering:
-        status: NOT_PROVEN
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@f5eb9f4fd4f2e81275999f278a9058588a658069
+          tests:
+            ref: receipt://tests/unit/gac/test_ledger_safe_insert.py
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+          replay:
+            ref: receipt://tests/unit/gac/test_ledger_safe_insert.py
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
       value:
         status: NOT_PROVEN
         evidence: {}
