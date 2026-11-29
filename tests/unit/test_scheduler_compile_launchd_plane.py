@@ -272,3 +272,100 @@ def test_known_orphan_count_counts_lines_not_truncated_keys() -> None:
     assert res.get("known_orphan_count") == 5, f"已知债按整行计数: {res}"
 
 
+# --- BET-Y2Q4-T10-368: C5 声明排程 vs 安装排程 (shadow) -------------------
+
+
+def _launchd_registry_entry(**overrides) -> dict:
+    entry = {
+        "name": "demo",
+        "label": "com.omostation.demo",
+        "schedule": "23 * * * *",
+        "planes": ["launchd"],
+        "status": "active",
+        "reality": "installed",
+        "command": "/bin/demo",
+    }
+    entry.update(overrides)
+    return entry
+
+
+def _install_launchd_plist(home: Path, label: str, payload: dict) -> None:
+    import plistlib
+
+    agents = home / "Library" / "LaunchAgents"
+    agents.mkdir(parents=True, exist_ok=True)
+    (agents / f"{label}.plist").write_bytes(plistlib.dumps(payload))
+
+
+def test_c5_reports_declared_schedule_without_repeat_trigger(tmp_path, monkeypatch) -> None:
+    """声明了排程而安装侧只有 RunAtLoad ⇒ 必须被 C5 报出来。
+
+    前四项判据 (C1 label 差集 / C2 可解析性 / C3 目标存在 / C4 env 差集)
+    都不比对排程, 于是「声明了排程但从此不再被触发」能长期静默 ——
+    本机实测 com.omostation.zhixing-host-drift 正是这一形状。
+    """
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: tmp_path))
+    _install_launchd_plist(tmp_path, "com.omostation.demo", {
+        "Label": "com.omostation.demo",
+        "RunAtLoad": True,
+        "ProgramArguments": ["/bin/demo"],
+    })
+
+    res = sc.check_launchd_plane([_launchd_registry_entry()])
+    assert res["schedule_not_installed_count"] == 1, f"C5 未报出排程差: {res}"
+    entry = res["schedule_not_installed"][0]
+    assert entry["label"] == "com.omostation.demo"
+    assert entry["declared"] == "23 * * * *"
+    assert entry["installed_kind"] == "run_at_load"
+    # C5 留在 shadow 面: 只报告, 不参与 ok 判定 (ADR-0457 三段式)
+    assert res["blocks_gate"] is False
+    assert res["mode"] == "shadow"
+
+
+def test_c5_ignores_jobs_with_installed_repeat_trigger(tmp_path, monkeypatch) -> None:
+    """安装侧有重复触发形态的作业不得被 C5 误报。"""
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: tmp_path))
+    _install_launchd_plist(tmp_path, "com.omostation.demo", {
+        "Label": "com.omostation.demo",
+        "StartInterval": 3600,
+        "ProgramArguments": ["/bin/demo"],
+    })
+
+    res = sc.check_launchd_plane([_launchd_registry_entry()])
+    assert res["schedule_not_installed_count"] == 0, f"误报排程差: {res}"
+
+
+def test_c5_ignores_entries_without_declared_schedule(tmp_path, monkeypatch) -> None:
+    """登记没声明排程的作业不参与排程判定。"""
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: tmp_path))
+    _install_launchd_plist(tmp_path, "com.omostation.demo", {
+        "Label": "com.omostation.demo",
+        "RunAtLoad": True,
+        "ProgramArguments": ["/bin/demo"],
+    })
+
+    res = sc.check_launchd_plane([_launchd_registry_entry(schedule="")])
+    assert res["schedule_not_installed_count"] == 0, f"无声明排程却进了差集: {res}"
+
+
+def test_c5_does_not_invent_drift_for_unreadable_plist(tmp_path, monkeypatch) -> None:
+    """plist 读不到 ⇒ 未知, 不臆断成「没有排程」。"""
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: tmp_path))
+    # 不安装任何 plist
+
+    res = sc.check_launchd_plane([_launchd_registry_entry()])
+    assert res["schedule_not_installed_count"] == 0, f"读不到被当成没有排程: {res}"
+
+
+def test_c5_criterion_is_absent_before_the_change() -> None:
+    """判据自证: C5 判据必须真的在跑, 而不是「查不到就绿」。
+
+    旧实现没有 C5, `schedule_not_installed_count` 这个键根本不存在 ——
+    若某天有人把 C5 的循环删空, 键仍会存在但恒为 0, 那才是静默失效。
+    """
+    res = sc.check_launchd_plane([_launchd_registry_entry()])
+    assert "schedule_not_installed" in res, "C5 判据键缺失"
+    assert isinstance(res["schedule_not_installed"], list)
+    assert res["schedule_not_installed_count"] == len(res["schedule_not_installed"])
+
+
