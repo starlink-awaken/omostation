@@ -18,10 +18,10 @@ title: BET-Y2Q4-T10-370 收口回执 —— 告警总体读数自带源树出处
 
 | 路径 | 变更 | lane |
 |------|------|------|
-| `bin/panorama/panorama-collect.py` | 新增 `collect_debt_source_observation()` / `_origin_kind()` / `_debt_source_phrase()`；`collect_debt()` 与 `collect_alerts()` 携带 `source` 与 `hidden`；债务告警增 `debt_id`/`debt_status`/`debt_path`；`collect_agent_visibility()` 增顶层 `debt_source` 与 triage 动作出处措辞 | code |
-| `bin/panorama/assets/host/panorama-collect-main.py.asset` | 宿主采集器镜像同步（与仓内源逐字一致，sha256 `0c3e1099457ea9ca08d1eb4f62f249f61bcfe71a15d3191f163b4cf223a96b2f`） | other |
+| `bin/panorama/panorama-collect.py` | 新增 `collect_debt_source_observation()` / `_origin_kind()` / `_debt_source_phrase()`；`collect_debt()` 与 `collect_alerts()` 携带 `source` 与 `hidden`；债务告警增 `debt_id`/`debt_status`/`debt_path`；`collect_agent_visibility()` 增顶层 `debt_source` 与 triage 动作出处措辞。**追加**：`collect_code_root_health()` 的读预算由「全部读共享一个 10s deadline」改为「单读 10s + 整体 30s 上限」（见 §2.5） | code |
+| `bin/panorama/assets/host/panorama-collect-main.py.asset` | 宿主采集器镜像同步（与仓内源逐字一致；本轮追加修复后 sha256 `1c71ee1faa430032c65d30963ebb7c66ec0729ba7eac0ff3efb76f6deeb4fd3a`） | other |
 | `tests/unit/test_panorama_debt_source.py` | 新增 7 条判据用例 | code |
-| `tests/unit/test_panorama_gate_projection.py` | `_health_fixture` 增加选取并执行 `_OFFICIAL_ORIGIN_URLS` 赋值节点（该夹具只 exec 指定节点，模块级常量被提出后必须显式选入） | code |
+| `tests/unit/test_panorama_gate_projection.py` | `_health_fixture` 增加选取并执行 `_OFFICIAL_ORIGIN_URLS` 赋值节点（该夹具只 exec 指定节点，模块级常量被提出后必须显式选入）；**追加**：夹具新增 `git` 慢读 shim 与两个预算常量的选取，新增 1 条 per-read 预算判据（见 §2.5） | code |
 | `.omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml` | 新增债条（经 `omo governance ingress-debt` 落地；`seed_items` 恰好登记一次） | governance_state |
 | `.omo/_truth/registry/debt.yaml` | `seed_items` 追加 1 条 | governance_state |
 | `docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md` | 规格（`spec_version 1.0.0`） | docs |
@@ -84,7 +84,8 @@ $ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
 ```
 $ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
     tests/unit/test_panorama_*.py tests/unit/test_zhixing_*.py -q
-389 passed in 53.53s
+389 passed in 53.53s        # 源树出处改动后
+391 passed in 86.99s       # 追加读预算修复后（+2 条参数化判据）
 ```
 
 宿主镜像与仓内源逐字节一致（同一 sha256），镜像守卫 `tests/unit/test_panorama_collector_mirror.py` 不回归。
@@ -105,6 +106,36 @@ $ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
 ⇒ 本 BET 要修的「静默降级」在生产面上正在发生（这不是夹具读数）。
 同时确认运行面仍跑旧采集器（无 `hidden` / `debt_source`）⇒ §5 的边界声明由推断升级为实测。
 
+### 2.5 附：健康观测读预算修复（预存 flake 收口）
+
+§2.1 之外，本轮还把复盘里登记为「未闭合并移交」的预存 flake 收口了 —— 即
+`collect_code_root_health()` 把全部 git 读与远程 `gh` 观测压在一个 **10 秒共享
+deadline** 内。
+
+| 项 | 内容 |
+|----|------|
+| 缺陷 | 负载高峰下前面的慢读耗尽共享预算 ⇒ 后面的读被整段跳过 ⇒ `verdict` 从 `STALE` 退成 `UNAVAILABLE`（方向 fail-closed，但读数丢失） |
+| 修复 | 读预算按读计：单读 `_HEALTH_READ_BUDGET_SECONDS = 10.0`，整体再由 `_HEALTH_TOTAL_BUDGET_SECONDS = 30.0` 封顶；每次 `read()` 取 `min(整体上限, 本次读起点 + 单读预算)` |
+| 语义边界 | **身份闸门语义未改**：origin 校验、remote-first 取证、fail-closed 全部保留；只改预算分配 |
+| 代价 | 最坏耗时由 10s 变为 30s（正常负载下不变） |
+| 判据 | `tests/unit/test_panorama_gate_projection.py::test_code_root_health_read_budget_is_per_read_not_shared`（collector 与 host-asset 两路） |
+
+判据自证（同一用例，两种实现）：
+
+| 实现 | 读数 |
+|------|------|
+| 旧（共享 10s） | `AssertionError: assert 'UNAVAILABLE' == 'PASS'` —— **2 failed**（collector / host-asset） |
+| 新（单读 10s + 整体 30s） | `2 passed` |
+
+判据用真实预算构造慢读（每次 git 读 2.1s，5 次本地读累计 10.5s > 旧共享预算），
+**没有**靠改小预算常量来制造差异 —— 旧实现里根本没有这两个常量，patch 预算会让判据
+在旧实现上仍然绿，等于没钉住。
+
+**交付面**：本项是**追加交付**，不属页首 PR #5686 的合并内容（页首 SHA 只覆盖 §2.1–§2.4
+的源树出处改动）。它随独立 PR 交付，按 lane 纪律拆为 `fix(panorama)`（采集器 + 判据，
+`code`）与 `chore(panorama)`（宿主镜像，`other`）两个 commit；其合并 SHA 在该 PR 合并后
+回填本节，本回执其余各节不因这次追加而失效（§2.1–§2.4 的读数与合并 SHA 均未改动）。
+
 ## 3. 交付面与 lane 判据
 
 本 PR 拆 3 个 commit，每个 commit 单 lane（`bin/change-lane-check.py --staged` 逐次 PASS）：
@@ -118,6 +149,9 @@ $ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
 镜像与源分属 `code` / `other` 两 lane 且 `{code, other}` 不在允许组合内，只能拆开；
 最终树两者逐字节一致，squash 合并后 main 只见到一致的树。
 
+追加的读预算修复按同样纪律拆开：`fix(panorama)`（采集器 + 判据，`code`）与
+`chore(panorama)`（宿主镜像，`other`）；镜像与源仍逐字节一致。
+
 ## 4. 回滚
 
 | 场景 | 处置 |
@@ -125,6 +159,7 @@ $ uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest \
 | 读数形状被判错 | 改动集中在 `collect_debt_source_observation()` 一族；回退 `bin/panorama/panorama-collect.py` 与宿主镜像两个文件即恢复原形状（本 PR 为 squash 合并，回滚即 revert 该 merge commit） |
 | 债条口径被判错 | `.omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml` 与 `.omo/_truth/registry/debt.yaml::seed_items` 一并 revert（两者是一个 broker 命令的两个落点） |
 | 台账条目被判错 | `docs/plans/3y-bet-ledger.yaml` 单条 revert，`total_bets` 同步减 1 |
+| 读预算分配被判错 | 改动集中在 `collect_code_root_health()` 内的 `read()` 预算分配与两个模块级常量；回退采集器与宿主镜像两个文件即恢复「共享 10s」旧行为（语义闸门不受影响） |
 
 本 BET **不产生任何机器级副作用**（无 launchd 改写、无镜像刷新、无发布、无 sudo）⇒ 无运行面回滚面。
 
