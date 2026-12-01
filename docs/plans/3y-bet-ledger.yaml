@@ -50737,7 +50737,8 @@ bets:
   goal: 'WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION 债修复 (选 A): claim init 成功后 三查 (staged-D
     / HEAD vs pin / 污染指纹), 指纹匹配自动恢复到 pin, 非指纹红字报告, 纯指针漂 checkout, 缺对象给 fetch 指引。t362
     的 「污染潜伏到 pre-commit 才炸」终结于 claim 时刻即见即修。'
-  status: in_progress
+  status: done
+  done_at: 2026-12-01
   window: Y2Q4
   track: T10-TOOLING
   priority: P3
@@ -50772,14 +50773,30 @@ bets:
     expect: 15 passed。
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: blocked
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (工具修复+测试钉住, done_when 三判据全过) + value NOT_PROVEN
     axes:
       engineering:
-        status: NOT_PROVEN
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@6f2b5e4fed895c07b4c7310966943e314e24c7f7
+          tests:
+            ref: receipt://tests/test_gac_worktree_claim_pasw.py
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+          replay:
+            ref: receipt://tests/test_gac_worktree_claim_pasw.py
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
       value:
         status: NOT_PROVEN
         evidence: {}
