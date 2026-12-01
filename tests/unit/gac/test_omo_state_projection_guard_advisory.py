@@ -41,3 +41,36 @@ def test_strict_mode_still_fails_on_halt() -> None:
     if '"ok": true' in report.stdout:
         return  # 平面已干净时无从对照
     assert report.returncode != 0
+
+
+def test_probe_uses_state_write_plane(monkeypatch, tmp_path: Path) -> None:
+    """canonical 的落点是 state 写面 (ADR-0456), 不是检出。
+
+    旧实现探 `WORKSPACE / path` ⇒ 写方按 ADR-0456 落 state 根后, 守卫仍报
+    canonical_missing（2026-12-01 实测两条写手已落 state 根仍被报）。
+    """
+    _run("--advisory")  # 冒烟: 守卫本身要能跑
+    import importlib.util
+    import os
+
+    spec = importlib.util.spec_from_file_location("guard_probe", TOOL)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["guard_probe"] = mod
+    spec.loader.exec_module(mod)
+
+    target = tmp_path / ".omo/state/runtime/demo.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text('{"ok": true}\n', encoding="utf-8")
+
+    monkeypatch.setenv("OMOSTATION_STATE_ROOT", str(tmp_path))
+    assert mod.probe(".omo/state/runtime/demo.json")["exists"] is True
+
+    # 只在检出里存在的文件, 按 canonical 语义不算存在（它在旧布局/legacy 面）
+    checkout_only = Path(mod.WORKSPACE) / ".omo/state/runtime/checkout-only.json"
+    checkout_only.parent.mkdir(parents=True, exist_ok=True)
+    checkout_only.write_text("{}\n", encoding="utf-8")
+    try:
+        assert mod.probe(".omo/state/runtime/checkout-only.json")["exists"] is False
+    finally:
+        checkout_only.unlink(missing_ok=True)
