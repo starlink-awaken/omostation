@@ -39,3 +39,11 @@ history:
 - at: "2026-11-28T13:00:00+00:00"
   action: identify
   note: t362 worktree 三子模块实测; 修复经用户确认 reset --hard 执行
+- at: "2026-12-01T03:30:00+00:00"
+  action: mitigate
+  note: >-
+    T377 修复 (选 A 健康自检): claim init 成功后三查, 污染指纹 (浅
+    reflog + 纯删零增 + pin 可达) 自动恢复到 pin, 非指纹红字报告,
+    纯指针漂 checkout, 缺对象给 fetch 指引。测试 heals + 安全边界
+    两 case 钉住 (15 全绿)。根因 (远端 EOF 网络层) 不在工具面,
+    债保持 identified-mitigated: 污染仍可能出现但 claim 时刻即见即修。
