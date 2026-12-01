@@ -49,6 +49,15 @@
         <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
         <key>no_proxy</key>
         <string>github.com,api.github.com,localhost,127.0.0.1</string>
+        <!--
+          2026-12-01: 补写面声明。`omo state sync` 本身按 OMOSTATION_STATE_ROOT 解析
+          写面（实测: 设了它就把 health/brief/governance-data 写进 state 根; 不设则
+          state_root()==code_root(), 全部落回检出 —— 这正是 health.yaml 在检出里
+          「看着新鲜」、state 根却一份都没有的原因, 也是 omo-state-projection-guard
+          对 health/governance_data/brief 三条报 canonical_missing 的原因）。
+        -->
+        <key>OMOSTATION_STATE_ROOT</key>
+        <string>/Users/xiamingxing/.local/state/omostation/prod</string>
     </dict>
     <key>StartCalendarInterval</key>
     <array>
