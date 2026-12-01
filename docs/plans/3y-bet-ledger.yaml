@@ -50601,8 +50601,9 @@ bets:
     实测: 交付 worktree 里该文件不存在 ⇒ 快照不可用、exit 2; 规范检出里读到仓根副本, snapshot_at 停在
     2026-11-23T07:45:03Z (落后 6 天, 且该副本没有排班写方)。工具的招牌能力(快照 vs 物理实测差异分诊)在交付
     工作树里默认不可用, 且既有测试全部显式传 --brief ⇒ 默认解析路径零覆盖。本轮修读面解析: 候选链(profile env
-    → 服务注册表声明 → 仓根), 取读数时间最新的一份, 并把源与时效随结果报出。'
-  status: in_progress
+    → 服务注册表声明 → 仓根), 按声明优先级取第一个可读的, 并把源、是否有排班写方与时效随结果报出。'
+  status: done
+  done_at: 2026-11-29
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -50617,7 +50618,6 @@ bets:
   write_surfaces:
   - bin/gac/gate-disparity-triage.py
   - tests/unit/gac/test_gate_disparity_triage.py
-  - .github/workflows/governance-check.yml
   - docs/superpowers/specs/2026-11-29-triage-snapshot-read-plane.md
   - docs/plans/3y-bet-ledger.yaml
   - .omo/_knowledge/retros/BET-Y2Q4-T10-375.md
@@ -50649,15 +50649,38 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@f9fc7252666b1f65ffe449985fb369401c20d41b
+          tests:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          diff:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          replay:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
       value:
         status: NOT_PROVEN
         evidence: {}
-    overall_state: evaluating
+    overall_state: delivery_accepted
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-11-29-triage-snapshot-read-plane.md
     spec_version: 1.0.0
