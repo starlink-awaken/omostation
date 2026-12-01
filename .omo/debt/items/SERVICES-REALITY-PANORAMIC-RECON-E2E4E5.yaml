@@ -42,3 +42,13 @@ history:
     T359「全部推进」轮立案 (BET-Y2Q4-T10-359)。同日连带: cron registry
     三条 resident drift 经 --sync-reality 原子回写修复 (该面独立于本债
     的 services 面); fullrefresh 复活 (host 侧)。
+- at: "2026-12-01T09:30:00+00:00"
+  action: review
+  note: >-
+    T378 重物化 (债条铁律践行): E2=4 (agora-sse/cockpit-dashboard/
+    scene-signal-poller/qwythos-1m-auxiliary, 成员较立案移动) /
+    E4=78/78 (schema 层缺口实锤, 分区字段不存在) / E5=3
+    (resident-daemon .disabled-wave5 同 fullrefresh 前形态 /
+    lmstudio 按需不跑 / lms-pin 待查)。口径方法论: launchctl 全量
+    label + 声明面前缀集反推治理域 —— 窄 grep 词表会产生 16 条假 E5
+    (实测踩坑留档)。详见 docs/reports/2026-12-01-services-reality-rematerialized.md。
