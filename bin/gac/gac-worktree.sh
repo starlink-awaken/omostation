@@ -415,6 +415,66 @@ gac_run_with_timeout() {
 # advisory: 恒 exit 0; --fix 仅做本地无网络子模块对齐 (不改根指针/URL).
 # 事故实证: ① worktree 创建后未 init → 陈旧 gitlink 被提交 → 指针回退;
 # ② origin URL 被并发会话改写成子仓 URL → 一切 origin/main 验证静默失效.
+# T10-377: 子模块 init 后健康自检 (债 WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION).
+# init rc=0 不等于产出干净: 2026-11-28 t362 worktree 实测三子模块
+# 「gitdir 活/工作区未检出/index 批量 staged-D」(370/1261/301 文件) 且
+# clone 版本落后父仓 pin。此处在 claim 时刻三查, 污染不再潜伏到
+# pre-commit submodule-guard 才炸 (那时已搭上排障时间).
+worktree_submodule_health_check() {
+  local wt="$1" unhealthy=0 repaired=0
+  local sub pin sub_head staged_d staged_other reflog_cnt
+  while IFS= read -r sub; do
+    [ -z "$sub" ] && continue
+    [ ! -e "$wt/$sub/.git" ] && continue  # 未 init 的不查 (claim 允许按需)
+    pin=$(git -C "$wt" ls-files -s -- "$sub" 2>/dev/null | awk '$1==160000{print $2; exit}')
+    # 查 1: staged 批量删除 (污染主形态)
+    staged_d=$(git -C "$wt/$sub" status --short 2>/dev/null | grep -c '^D ' || true)
+    staged_d=${staged_d:-0}
+    if [ "$staged_d" -gt 0 ]; then
+      staged_other=$(git -C "$wt/$sub" status --short 2>/dev/null | grep -vc '^D ' || true)
+      reflog_cnt=$(git -C "$wt/$sub" reflog 2>/dev/null | wc -l | tr -d ' ')
+      if [ "${reflog_cnt:-99}" -le 2 ] && [ "${staged_other:-1}" -eq 0 ] && [ -n "$pin" ] \
+         && git -C "$wt/$sub" cat-file -e "$pin^{commit}" 2>/dev/null; then
+        # 污染指纹匹配 (reflog 单条 clone + 纯删零增 + pin 可达): 初始化事故
+        # 专属形态, 不可能匹配真实工作 → 自动恢复到 pin (输出明细可审计).
+        if git -C "$wt/$sub" reset --hard -q "$pin" 2>/dev/null; then
+          echo "   🔧 [健康自检] $sub: 初始化污染指纹匹配 (staged-D ${staged_d}), 已恢复到 pin ${pin:0:10}"
+          repaired=$((repaired+1))
+        else
+          echo "   ❌ [健康自检] $sub: 指纹匹配但 reset 失败 (pin ${pin:0:10})" >&2
+          unhealthy=$((unhealthy+1))
+        fi
+      else
+        echo "   ❌ [健康自检] $sub: ${staged_d} 个 staged 删除不匹配安全指纹 — 可能是真实工作, 未动" >&2
+        echo "      人工核验: git -C $wt/$sub reflog | head -3; git -C $wt/$sub status --short | head -5" >&2
+        unhealthy=$((unhealthy+1))
+      fi
+    fi
+    # 查 2: HEAD vs gitlink pin (纯指针漂移, 无 staged-D 时)
+    sub_head=$(git -C "$wt/$sub" rev-parse HEAD 2>/dev/null || true)
+    if [ -n "$pin" ] && [ -n "$sub_head" ] && [ "$pin" != "$sub_head" ] && [ "$staged_d" -eq 0 ]; then
+      if git -C "$wt/$sub" cat-file -e "$pin^{commit}" 2>/dev/null; then
+        if git -C "$wt/$sub" checkout -q "$pin" 2>/dev/null; then
+          echo "   🔧 [健康自检] $sub: HEAD≠pin 纯指针漂移, 已 checkout 到 pin ${pin:0:10}"
+          repaired=$((repaired+1))
+        else
+          echo "   ❌ [健康自检] $sub: HEAD≠pin 且 checkout 失败" >&2
+          unhealthy=$((unhealthy+1))
+        fi
+      else
+        echo "   ⚠️ [健康自检] $sub: 本地缺 pin 对象 ${pin:0:10}" >&2
+        echo "      修复: git -C $wt/$sub fetch <主仓同仓路径> $pin && git -C $wt/$sub reset --hard $pin" >&2
+        unhealthy=$((unhealthy+1))
+      fi
+    fi
+  done < <(git -C "$wt" submodule status 2>/dev/null | awk '{print $2}')
+  if [ "$unhealthy" -gt 0 ]; then
+    echo "   ⚠️ [健康自检] ${unhealthy} 个子模块需人工处理 (见上); pre-commit submodule-guard 会再拦" >&2
+  elif [ "$repaired" -gt 0 ]; then
+    echo "   ✅ [健康自检] 全部子模块健康 (自动恢复 ${repaired} 个)"
+  fi
+}
+
 guard_submodules() {
   local fix="${1:-}"
   local root="$WS_ROOT"
@@ -949,6 +1009,7 @@ case "$cmd" in
         exit 1
       fi
       echo "   ✅ 全部 init (${init_cnt} 子模块, $((t1-t0))s)"
+      worktree_submodule_health_check "$wt"
       if ! pasw_create "$wt" "$session"; then
         echo "❌ PASW isolation 未完整建立; 保留现有 worktree 供诊断/重试: $wt" >&2
         exit 1

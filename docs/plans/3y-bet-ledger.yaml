@@ -50732,6 +50732,57 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-377
+  title: BET-Y2Q4-T10-377 claim 子模块健康自检 —— 污染指纹自动恢复 + 非指纹红字报告
+  goal: 'WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION 债修复 (选 A): claim init 成功后 三查 (staged-D
+    / HEAD vs pin / 污染指纹), 指纹匹配自动恢复到 pin, 非指纹红字报告, 纯指针漂 checkout, 缺对象给 fetch 指引。t362
+    的 「污染潜伏到 pre-commit 才炸」终结于 claim 时刻即见即修。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 1 hour
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - bin/gac/gac-worktree.sh
+  - tests/test_gac_worktree_claim_pasw.py
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/debt/items/WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-01-claim-health-bet-t10-377.md
+    spec_version: 1.0.0
+    content_digest: sha256:564ed6c2942a866cb6691a703e9cfff45f303b2b3cd312bf68f5590cfa64335b
+    decision_ref: decision://accepted/BET-Y2Q4-T10-377
+  non_goals:
+  - 不修 claim 的 init 污染根因 (远端 EOF 网络层, 不在工具面)。
+  done_when:
+  - tests/test_gac_worktree_claim_pasw.py 全绿 (含 heals + 安全边界两 case)
+  - 污染指纹 (纯 D 行) claim 时刻自动恢复, staged 清零
+  - 混工作区变更的 staged-D 只报告不恢复 (安全边界)
+  verify:
+  - cmd: uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest tests/test_gac_worktree_claim_pasw.py
+      -q
+    expect: 15 passed。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: blocked
+    axes:
+      engineering:
+        status: NOT_PROVEN
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50870,7 +50921,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 624
+  total_bets: 625
   windows:
   - Y1Q1
   - Y1Q2
