@@ -17,17 +17,19 @@ last-reviewed: 2026-12-01
 
 本仓根仓的 `tests/unit/**` **不构成** CI 面：`ci-python-coverage.yml` 只跑
 `projects/{omo,model-driven,l4-kernel,aetherforge,bus-foundation}`，其余 CI 面全部通过
-`.github/workflows/governance-check.yml` 里的**逐文件显式白名单**接入（当前 106 条
+`.github/workflows/governance-check.yml` 里的**逐文件显式白名单**接入（**交付前** 106 条
 `python3 -m pytest ...`），另有 4 个文件分别被 `hook-regression.yml` /
 `integration.yml` / `worktree-hygiene.yml` 以路径触发器引用。
 
-实测盘点（2026-12-01，根仓 `tests/unit/`）：
+实测盘点（2026-12-01，**交付前基线** `main@0ac652670`，根仓 `tests/unit/`）：
 
 | 项 | 数量 |
 |---|---|
 | `tests/unit/**/test_*.py` 总数 | **274** |
 | 被任一 CI 路径引用 | 131 |
 | **未被任何 CI 路径引用** | **143** |
+
+> 上表是**交付前基线读数**，本 BET 落地后的读数见文末「交付后实测」。
 
 「未被任何 CI 路径引用」的判据 = 在 `.github/workflows/*.yml` 全文里搜不到该文件路径。
 这 143 个文件里有相当一部分是**该跑在 CI 里却只在本地跑**的判据。
@@ -79,7 +81,7 @@ last-reviewed: 2026-12-01
 
 沿用该 workflow 既有形态：**一个文件一个 step**，每步带
 `- name: <语义> gate` + 一行注释（钉什么 + 实测 pass 数）+ `run: python3 -m pytest <path> -q`。
-不合并成一条多路径命令 —— 该 workflow 现有 103 条全部是单文件形态，混用会让
+不合并成一条多路径命令 —— 该 workflow 现有 106 条全部是单文件形态，混用会让
 「某个判据是否在 CI 里」难以逐条审阅。
 
 ### 接线自证（新增判据）
@@ -96,7 +98,7 @@ last-reviewed: 2026-12-01
 
 ## 明确不做
 
-- **不做 143 个孤儿的一次性接入。** 宿主态断言、macOS 专属、长耗时三类不在本轮判据面内。
+- **不做交付前基线那 143 个孤儿的一次性接入。** 宿主态断言、macOS 专属、长耗时三类不在本轮判据面内。
 - **不改任何被接线判据文件的内容。** 本轮是接线，不是修判据。
 - **不改 `bin/gac/check-ci-surfaces.py` 的口径**，不改 `ci-surfaces.yaml` 的任何条目。
 - **不改门禁阈值**（`GOVERNANCE_CEILING` / `WARN_THRESHOLD` / `GOVERNANCE_*`）。
@@ -112,3 +114,25 @@ last-reviewed: 2026-12-01
 4. `bin/gac/check-ci-surfaces.py` 在改动后无新增红（登记面口径未被本轮改动影响）。
 5. `make gac-local-gate` 无新增红（预存失败另记）。
 6. CI 上 PR 的 `gac-gate` / `governance-verify` 等 job 全绿。
+
+## 交付后实测
+
+合并 commit：`9cfef2969b3070e7131f7d41098b3b9772881b7d`（PR #5721 squash）。
+基线 `main@0ac652670` → 交付后 `main@9cfef2969`，同一测量口径（文件路径出现在
+`.github/workflows/*.yml` 全文即算「被引用」）：
+
+| 项 | 交付前基线 | 交付后 |
+|---|---|---|
+| `tests/unit/**/test_*.py` 总数 | 274 | 275（+1 = 新增接线判据本身） |
+| 被任一 CI 路径引用 | 131 | **144**（+13 = 12 个既有判据 + 新接线判据） |
+| **未被任何 CI 路径引用** | 143 | **131**（−12） |
+| `governance-check.yml` 可执行 pytest step 数 | 106 | **119**（+13） |
+
+**仍未接入的 131 个孤儿**：宿主态断言、macOS 工具链、长耗时三类未在本轮判据面内，
+按族逐批评估（见「明确不做」）。
+
+## 规格修订记录
+
+| 日期 | 修订 | 原因 |
+|---|---|---|
+| 2026-12-01 | 交付后读数补入「交付后实测」；基线数字显式标注为 `main@0ac652670`；「现有 103 条」订正为 **106 条** | 原文「当前 106 条」在本 BET 落地后即失效；「103 条」与同文「106 条」自相矛盾，且与实测（106 条可执行 pytest step）不符。修订后台账 `accepted_specifications.content_digest` 已同步指向修订后字节的 sha256。 |
