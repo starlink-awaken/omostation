@@ -50828,7 +50828,8 @@ bets:
   goal: '债 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 铁律第一步: launchctl 全量 × services.yaml
     78 条声明, 治理域前缀集过滤三向差集。现势: E2=4 / E4=78/78 (schema 层缺口实锤, 分区字段不存在) / E5=3 (含 resident-daemon
     .disabled-wave5 同 fullrefresh 前形态)。口径方法论: 全量 label + 前缀反推, 窄 grep 会产 16 条假 E5 (实测踩坑留档)。'
-  status: in_progress
+  status: done
+  done_at: 2026-12-01
   window: Y2Q4
   track: T10-TOOLING
   priority: P3
@@ -50862,14 +50863,30 @@ bets:
     expect: 命中。
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: blocked
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (纯对账文档交付, done_when 三判据全过) + value NOT_PROVEN
     axes:
       engineering:
-        status: NOT_PROVEN
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@0ac652670d4f14d8a17504a6401423f3db5dadad
+          tests:
+            ref: receipt://docs/reports/2026-12-01-services-reality-rematerialized.md
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-378.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-378.md
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-378.md
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-01-services-reality-rematerialized.md
+          replay:
+            ref: receipt://docs/reports/2026-12-01-services-reality-rematerialized.md
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-378.md
       value:
         status: NOT_PROVEN
         evidence: {}
