@@ -50823,6 +50823,56 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-378
+  title: BET-Y2Q4-T10-378 services↔launchd 全景对账重物化 —— 现势清单 + 口径方法论
+  goal: '债 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 铁律第一步: launchctl 全量 × services.yaml
+    78 条声明, 治理域前缀集过滤三向差集。现势: E2=4 / E4=78/78 (schema 层缺口实锤, 分区字段不存在) / E5=3 (含 resident-daemon
+    .disabled-wave5 同 fullrefresh 前形态)。口径方法论: 全量 label + 前缀反推, 窄 grep 会产 16 条假 E5 (实测踩坑留档)。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 1 hour
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - docs/reports/2026-12-01-services-reality-rematerialized.md
+  - .omo/debt/items/SERVICES-REALITY-PANORAMIC-RECON-E2E4E5.yaml
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-378.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-01-services-remat-bet-t10-378.md
+    spec_version: 1.0.0
+    content_digest: sha256:a2e44b4364aa33fd7d54282b0caef9ec48d95e4e196d699d8ff8bf9998822879
+    decision_ref: decision://accepted/BET-Y2Q4-T10-378
+  non_goals:
+  - 不修 E2/E5 任何一条 (留后续满上下文 BET 按分档执行)。
+  - 不设计 E4 schema (裁定面)。
+  done_when:
+  - 报告在档, 含现势三类计数与成员、口径方法论、复现命令
+  - 债条 history 记录重物化计数 (不沿用旧数)
+  - E4 schema 缺口结论明确 (分区字段不存在, 修复需裁定)
+  verify:
+  - cmd: rg -c "rematerialized" docs/reports/2026-12-01-services-reality-rematerialized.md
+    expect: 命中。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: blocked
+    axes:
+      engineering:
+        status: NOT_PROVEN
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -50961,7 +51011,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 625
+  total_bets: 626
   windows:
   - Y1Q1
   - Y1Q2
