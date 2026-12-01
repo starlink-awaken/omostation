@@ -51,9 +51,20 @@ def load_projection_registry() -> dict[str, dict[str, str]]:
 
 
 def probe(path_str: str) -> dict[str, object]:
+    """探测 canonical 落点 —— **state 写面** (ADR-0456), 不是检出。
+
+    registry 里 `canonical` 声明的是 state 写面 (`state_root()/.omo/state/runtime/**`),
+    与 `repo_root.projection_read()` 的读侧语义一致; 旧实现探 `WORKSPACE / path`
+    (检出), 于是即便写方按 ADR-0456 落在 state 根, 本守卫也永远看不见 ——
+    2026-12-01 实测: 两条写手已落 state 根, 守卫仍报 canonical_missing。
+    未声明 profile 时 `state_root() == code_root()`, 读数与旧实现逐字节相同。
+    """
     if not path_str:
         return {"path": "", "exists": False, "kind": "missing", "size": 0}
-    path = WORKSPACE / path_str
+    sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
+    from repo_root import state_root  # noqa: E402
+
+    path = Path(state_root()) / path_str
     if not path.exists():
         return {"path": path_str, "exists": False, "kind": "missing", "size": 0}
     size = path.stat().st_size
