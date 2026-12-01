@@ -6469,7 +6469,7 @@ services:
   enabled: true
   generate: false
   config_source: bin/ops/launchd/com.omostation.omo-state-sync.plist
-  content_digest: sha256:191b69e2647d3032b7243da0181bf2e104c4801184189edcd8211a3fdcf5bff2
+  content_digest: sha256:60ffaf9a0dd6afdc2a9d35bb8d78ea2f59bec843f0ebd7c28d0974b3aa9d77c6
   scheduler: launchd
   trigger: calendar
   calendar:
@@ -6492,7 +6492,9 @@ services:
     文件 mtime 07:35:46Z。本仓注册表仍不生成 (generate: false) —— plist 含 WorkingDirectory 而 gen_launchd_plist 从不输出该键,
     改 generate: true 会立即产生 E1 漂移, 且本轮不动本机 launchd。调度 StartCalendarInterval Minute 27 加 RunAtLoad; 登记时
     (2026-10-19) launchctl print 可读到该 job, job state exited / last exit code 0。program 与 outputs 里的 Workspace 字面量按现状登记,
-    改道属 ADR-0456 B4b 另一批。'
+    改道属 ADR-0456 B4b 另一批。2026-12-01: EnvironmentVariables 补
+    OMOSTATION_STATE_ROOT（写面声明; 命令本身早已按它解析, 缺的只是这个环境变量 ——
+    实测不设时 health/brief/governance-data 全部落回检出, state 根一份都没有）。'
   depends_on: []
 
 # ── launchd 命名空间分区 (BET-Y2Q4-T10-206) ─────────────────────────────────
