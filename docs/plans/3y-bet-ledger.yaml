@@ -50890,6 +50890,80 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-379
+  title: CI 接线语义判据的 CI 可见性 —— 把「元规则那一组」接进 CI 白名单
+  goal: '根仓 tests/unit/** 不构成 CI 面: ci-python-coverage.yml 只跑 projects/* 的 5 个子模块, 根仓测试面全部靠
+    .github/workflows/governance-check.yml 里 106 条显式 pytest 白名单接入。 实测盘点 (2026-12-01,
+    base main@0ac652670): tests/unit/**/test_*.py 共 274 个, 被任一 CI 路径引用 131 个, 未被引用 143
+    个 —— 这些判据只在本机存在一次运行, PR 上看不出回归。 其中 12 个守的正是「登记面声明 vs 执行面」「测没测成必须显式」这类元规则 —— 元规则自己
+    从不被 CI 跑。本轮把这 12 个 (合计 46 例, 全部 hermetic) 接入 CI 白名单, 并新增一个判据 钉住这层接线。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1 hour
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - .github/workflows/governance-check.yml
+  - tests/unit/gac/test_ci_surface_judges_wired.py
+  - docs/superpowers/specs/2026-12-01-ci-surface-judges-in-ci.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-379.md
+  - docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+  done_when:
+  - 12 个既有判据文件各有一条 pytest step 进 .github/workflows/governance-check.yml (逐条可核)
+  - '新增 tests/unit/gac/test_ci_surface_judges_wired.py: 逐条断言 13 个路径 (12 个既有 + 它自己) 出现在该
+    workflow 文本里'
+  - '变异验证: 从 workflow 文本里删掉其中任一 pytest 路径, 新判据必须变红; 复原后转绿'
+  - 12 个既有判据文件在干净检出里全部通过 (实测 46 例)
+  - bin/gac/check-ci-surfaces.py 在改动后无新增红
+  - 不改任何被接线判据文件的内容, 不改 ci-surfaces.yaml 的任何条目, 不改门禁阈值
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_ci_surface_judges_wired.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/test_ci_surfaces_check_tool_scope.py tests/unit/test_ci_surfaces_false_wiring_invocation.py
+      tests/unit/test_ci_surfaces_wired_count_note.py tests/unit/test_ci_surfaces_wired_semantics.py
+      tests/unit/test_gate_broken_skip_report.py tests/unit/gac/test_not_measured_reason_vocabulary.py
+      tests/unit/gac/test_check_evidence_honest_closure_not_measured.py tests/unit/gac/test_check_severity_registry_not_measured.py
+      tests/unit/gac/test_check_work_landed_not_measured.py tests/unit/gac/test_gac_local_gate_not_measured.py
+      tests/unit/gac/test_dependency_baseline_not_measured.py tests/unit/test_doc_link_check_not_measured.py
+      -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  non_goals:
+  - '不做 143 个孤儿的一次性接入: 断言宿主运行态的 (如读 ~/Library/LaunchAgents, CI 是 ubuntu-latest ⇒ 接入即红)、需要
+    macOS 工具链的、长耗时的三类不在本轮判据面内。'
+  - 不改任何被接线判据文件的内容 —— 本轮是接线, 不是修判据。
+  - 不改 bin/gac/check-ci-surfaces.py 的口径, 不改 .omo/_truth/registry/ci-surfaces.yaml 的任何条目。
+  - 不改门禁阈值 (GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*)。
+  - 不动机器级 launchd / crontab, 不执行任何真实发布或真实迁移。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-01-ci-surface-judges-in-ci.md
+    spec_version: 1.0.0
+    content_digest: sha256:997197f09ec9d7dec82c14dbd0214366de1458227267db5dc6d8055dfbba1715
+    decision_ref: decision://accepted/BET-Y2Q4-T10-379
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51028,7 +51102,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 626
+  total_bets: 627
   windows:
   - Y1Q1
   - Y1Q2

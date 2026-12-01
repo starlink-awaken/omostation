@@ -857,6 +857,64 @@ jobs:
         # compliance_check 的 interface_check 恒 false (路径全错一层 + 工具名写错)。
         # 实测 3 pass; 把 REPO 改回 parents[1] ⇒ 2 条当场红。
         run: python3 -m pytest tests/unit/gac/test_governance_orchestrator_paths.py -q
+      - name: ci-surfaces tool-scope gate
+        # 钉 `check-ci-surfaces.py` 的 `_is_check_tool` 认得根级 check 工具（不只认前缀列表）。
+        # 2026-11-11 自证缺陷：只按 CHECK_PREFIX 判 ⇒ 根级工具被漏出登记面。
+        # tests/unit/** 不在任何 CI 白名单里, 不点名则「CI 绿」不构成这条门禁的证据。实测 4 pass。
+        run: python3 -m pytest tests/unit/test_ci_surfaces_check_tool_scope.py -q
+      - name: ci-surfaces false-wiring invocation gate
+        # 钉「被 workflow 执行」= 出现**调用**形态, 不是「文本里提过」。
+        # 2026-11-11 自证缺陷：用 `tool in text` ⇒ 路径过滤器 / ruff 参数表 / 注释里的
+        # 同路径提及都被当成执行。实测 5 pass。
+        run: python3 -m pytest tests/unit/test_ci_surfaces_false_wiring_invocation.py -q
+      - name: ci-surfaces wired-count note gate
+        # 钉 `wired_tools` 计数偏低时必须说明原因（缺子模块可见性）。
+        # 2026-11-11 自证缺陷：计数来自 workflow 文本 + sgf-policy, 子模块未 init ⇒ 计数
+        # 偏低却无人解释。实测 4 pass。
+        run: python3 -m pytest tests/unit/test_ci_surfaces_wired_count_note.py -q
+      - name: ci-surfaces wired-semantics gate
+        # 钉 `wired_tools` 的口径 = **已登记面**里有多少有执行面（不是 `len(wiring)`）。
+        # 2026-11-11 自证缺陷：旧口径把「扫到的文本命中」当接线 ⇒ 数字无判据意义。实测 3 pass。
+        run: python3 -m pytest tests/unit/test_ci_surfaces_wired_semantics.py -q
+      - name: gate broken-skip report gate
+        # 钉门禁汇总只能报**实际被跳过**的 broken 检查。
+        # 2026-11-11 自证缺陷：`gac-local-gate.py` 无条件打印 len(BROKEN_CHECKS) 条
+        # 「skipped」⇒ 报出并未跳过的检查。实测 3 pass。
+        run: python3 -m pytest tests/unit/test_gate_broken_skip_report.py -q
+      - name: not-measured reason vocabulary gate
+        # 钉「没测成」的原因必须出自显式词汇表 —— 新原因是一次显式动作。
+        # 未登记的原因无声漂进来 ⇒ 「探针没跑成」被读成绿。实测 4 pass。
+        run: python3 -m pytest tests/unit/gac/test_not_measured_reason_vocabulary.py -q
+      - name: check-evidence honest-closure not-measured gate
+        # 钉 check-evidence-honest-closure 在 runs 目录缺席（gitignore 面）时自报「没测成」。
+        # 旧实现在那里返回 ok:true「no runs directory」⇒ 对该检查无条件放行（空绿）。实测 2 pass。
+        run: python3 -m pytest tests/unit/gac/test_check_evidence_honest_closure_not_measured.py -q
+      - name: check-severity registry not-measured gate
+        # 钉 check-severity-registry 在参考面（未检出的子模块 sgf-policy.yaml）缺席时
+        # 自报「没测成」, 而不是把它当空基准 {} ⇒ 每个 primary lock 都报 not declared。实测 2 pass。
+        run: python3 -m pytest tests/unit/gac/test_check_severity_registry_not_measured.py -q
+      - name: check-work-landed not-measured gate
+        # 钉 check-work-landed 在 runs 目录缺席时自报「没测成」。
+        # 旧实现返回 ok:true, summary.closed=0 ⇒ 与「扫了 170+ 个 run 且全部已落地」同形。实测 2 pass。
+        run: python3 -m pytest tests/unit/gac/test_check_work_landed_not_measured.py -q
+      - name: gac-local-gate not-measured gate
+        # 钉门禁把「check 自报没测成」与「测了但有问题」分开（契约来源: 债
+        # GATE-CLEAN-CHECKOUT-NOISE (a)）—— 两者同形时必须能区分。实测 9 pass。
+        run: python3 -m pytest tests/unit/gac/test_gac_local_gate_not_measured.py -q
+      - name: dependency-baseline not-measured gate
+        # 钉 dependency-baseline-drift：扫描面不完整时不得把 STALE/MISSING 当结论。
+        # 子模块未检出 ⇒ projects/**/pyproject.toml 不在本检出里 ⇒ 全量 baseline 被算成
+        # 「已移除」。实测 5 pass。
+        run: python3 -m pytest tests/unit/gac/test_dependency_baseline_not_measured.py -q
+      - name: doc-link-check not-measured gate
+        # 钉 doc-link-check 在断链目标全属「输入没备齐」时自报未判定。
+        # 旧实现把这些一律计成 FAIL ⇒ 干净检出上刷出一片与 PR 无关的红。实测 3 pass。
+        run: python3 -m pytest tests/unit/test_doc_link_check_not_measured.py -q
+      - name: ci-surface judges wiring gate
+        # 钉「接线」这件事本身：上面 12 个判据 + 本判据自身, 每个都必须有一行可执行的
+        # `python3 -m pytest <path>`。没有它, 删掉任一 step 无人察觉 ⇒ 回归静默。
+        # 实测 1 pass; 删掉任一 pytest 路径 ⇒ 本条当场红。
+        run: python3 -m pytest tests/unit/gac/test_ci_surface_judges_wired.py -q
       - name: Run full governance verification
         run: make governance-verify
       - name: Submodule pointer drift check
