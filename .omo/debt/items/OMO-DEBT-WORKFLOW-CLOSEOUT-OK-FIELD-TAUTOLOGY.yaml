@@ -17,7 +17,7 @@ evidence_refs:
 - "实测：closeout --status blocked 已落盘并 released_locks=5，进程仍 rc=1，与「被门禁拒绝」不可区分"
 - "projects/omo/src/omo/workflow/lifecycle.py:1715 与 :1739：\"ok\": status == \"ok\"（恒等式，不含 applied/verify 信息）"
 - "projects/omo/src/omo/workflow/lifecycle.py:1716：\"error\": verify_report.get(\"reason\") or \"\" ⇒ ok=False 时常配空串"
-- "projects/omo/src/omo/cli.py:516（close 无条件 return 0）对照 cli.py:535（closeout return 0 if report[\"ok\"]）"
+- "projects/omo/src/omo/cli.py 原引用的 516 与 535 两行（**2026-12-02 订正: 已随重构失效** —— omo 的 close 动词迁到 src/omo/omo_debt_cli.py::cmd_debt_close, 成功路径仍无条件 return 0; cli.py 现 502 行且无 closeout 动词。恒等式本体仍在 projects/omo/src/omo/workflow/lifecycle.py:1715/:1739）（closeout return 0 if report[\"ok\"]）"
 - "run 记录 .omo/_delivery/agent-workflows/runs/20261124T115722Z-governance-state-mutation-ff161d99.yaml：status=blocked、closed_at 已写、5 把锁已释放，事件字段仍复刻同一恒等式（lifecycle.py:1750-1752）"
 mitigation_refs: []
 opened_at: '2026-11-24T23:39:23.348257+00:00'
@@ -48,7 +48,7 @@ history:
 
 
     【机制：rc 由恒等式决定】cli.py:535 return 0 if report["ok"] else 1 ⇒ 任何 --status 非 ok 的收尾都返回
-    1。对照同一 CLI 的 close 分支：cli.py:516 无条件 return 0。即 close 与 closeout 两个动词对「以非 ok 状态完成收尾」给出相反的退出码，而二者写的是同一类记录。另
+    1。对照 omo 的 close 动词（现为 src/omo/omo_debt_cli.py::cmd_debt_close）：成功路径无条件 return 0。即 close 与 closeout 两个动词对「以非 ok 状态完成收尾」给出相反的退出码，而二者写的是同一类记录。另
     :1704-1707 的 verify/observe 拦截只对 status == "ok" 生效，blocked 路径既不跑 verify 也不跑 observe
     校验，因此 rc=1 也不可能是「校验未过」的信号。
 
@@ -68,7 +68,7 @@ history:
 
     【边界与未实测项（如实声明）】
 
-    - 我没有实测 close --status blocked 的 rc（代码路径为 cli.py:516 return 0，属推断）：实测需要再造一个探针
+    - 我没有实测 close --status blocked 的 rc（代码路径为 cmd_debt_close 的 return 0，属推断）：实测需要再造一个探针
     run 并写入共享 state 平面，而 run 记录一旦转终态不可修正，故只做代码级对照。
 
     - 我没有改动任何已落盘记录来「修正」rc 表现；本次批次19 的 run 就按真实读数留档为 blocked。
@@ -94,6 +94,16 @@ history:
 
     【自检】rc=1 与盘上记录状态为同一次命令的前后两次实测（先 closeout 读 rc，再读 yaml 确认 status/closed_at/released_locks/evidence）；行号逐条按
     origin/main 内容复核；本条不含任何对受管面的手工修改。''.'
+- at: "2026-12-02T04:10:00+00:00"
+  action: update_description
+  note: >-
+    **行号漂移订正**（check-debt-staleness 的 dead_line 告警）: 原证据引用
+    `projects/omo/src/omo/cli.py` 原引用的 516/535 两行已失效 —— omo 的 close 动词迁到
+    `src/omo/omo_debt_cli.py::cmd_debt_close`（成功路径仍无条件 return 0）,
+    `cli.py` 现 502 行且无 closeout 动词。**核心主张仍在**:
+    `projects/omo/src/omo/workflow/lifecycle.py:1715/:1739` 的 `"ok": status == "ok"`
+    恒等式未变（2026-12-02 于子模块当前检出复核）。description 内其余 cli.py 行号对照
+    改为符号名。
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -115,7 +125,7 @@ description: '【单位口径】rc=进程退出码；行号在 origin/main@5dbaf
 
 
   【机制：rc 由恒等式决定】cli.py:535 return 0 if report["ok"] else 1 ⇒ 任何 --status 非 ok 的收尾都返回
-  1。对照同一 CLI 的 close 分支：cli.py:516 无条件 return 0。即 close 与 closeout 两个动词对「以非 ok 状态完成收尾」给出相反的退出码，而二者写的是同一类记录。另
+  1。对照 omo 的 close 动词（现为 src/omo/omo_debt_cli.py::cmd_debt_close）：成功路径无条件 return 0。即 close 与 closeout 两个动词对「以非 ok 状态完成收尾」给出相反的退出码，而二者写的是同一类记录。另
   :1704-1707 的 verify/observe 拦截只对 status == "ok" 生效，blocked 路径既不跑 verify 也不跑 observe
   校验，因此 rc=1 也不可能是「校验未过」的信号。
 
@@ -135,7 +145,7 @@ description: '【单位口径】rc=进程退出码；行号在 origin/main@5dbaf
 
   【边界与未实测项（如实声明）】
 
-  - 我没有实测 close --status blocked 的 rc（代码路径为 cli.py:516 return 0，属推断）：实测需要再造一个探针 run
+  - 我没有实测 close --status blocked 的 rc（代码路径为 cmd_debt_close 的 return 0，属推断）：实测需要再造一个探针 run
   并写入共享 state 平面，而 run 记录一旦转终态不可修正，故只做代码级对照。
 
   - 我没有改动任何已落盘记录来「修正」rc 表现；本次批次19 的 run 就按真实读数留档为 blocked。
