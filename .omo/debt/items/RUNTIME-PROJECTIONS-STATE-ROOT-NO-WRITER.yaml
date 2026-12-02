@@ -167,4 +167,16 @@ history:
     **处置**: 需要 owner 先定「governance-scanner 的指标/告警该进哪个面、用什么 schema」,
     再决定改路径还是退役; 在此之前不动它（并库会污染, 不改则维持现状）。
   actor: "governance-agent"
+
+- at: "2026-12-02T05:00:00+00:00"
+  action: update_description
+  note: >-
+    **订正上一条「待办命令」**: 那条建议「canonical 前进后跑 `--write` 安装」是对的;
+    但**不要**给生成器加 `--root`/`--registry` 让它指向工作树 —— `gen-service-configs.py`
+    的 `workspace()` 刻意锚定 `canonical_root()`, docstring 记着 2026-08-08 事故: 在 worktree
+    里跑会把 plist 的程序路径写成那个临时 worktree, 多个 agent 触发后 7 个 plist 全失效。
+    实测确认 `--registry` 只喂 `--validate`/`--reality-check`, `--check`/`--write` 恒读 canonical,
+    而入口脚本从**脚本所在树**解析 —— 这正是「登记在 A、码面在 B」的错位, 但它的正确解法是
+    **让 canonical 前进**, 不是给工具开后门。故两条写手的 plist 安装仍待 canonical 前进
+    (当前落后 60+ 且带他人未提交改动, 不得 reset)。
   actor: "governance-agent"
