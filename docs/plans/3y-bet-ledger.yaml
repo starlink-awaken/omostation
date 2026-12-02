@@ -51070,7 +51070,8 @@ bets:
     ci-surfaces.yaml 同步), 执行面把 131 个判据批量接进 CI (先 shadow 后阻断), 新增可见性不变量判据把「每个根仓判据都在某个
     CI pytest 调用里」变成会红的不变量。交付态全树复测 (批量目标 tests/unit): 3277 passed / 63 skipped / 390.63
     秒 / 0 真红。'
-  status: in_progress
+  status: done
+  done_at: 2026-12-02
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -51129,17 +51130,42 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@0eefa2c11fe10eba0b2dd149b4de92257b602696
+          tests:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+          diff:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+          rollback:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-381.md
+            sha256: sha256:6398a8abb15b3abf1e5134e23ac58f3b79f0dc8655a71af5187067f4ed6e6da4
+          cleanup:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
       value:
         status: NOT_PROVEN
         evidence:
-          note: 价值轴 NOT_PROVEN：value_indicator_policy 显式 false —— 本 BET 是治理接线类任务，不产生可度量业务收益。工程轴待
-            PR 合并后转 VERIFIED，运营轴待 CI 绿灯后转 PROVEN。
-    overall_state: evaluating
+          note: '价值轴 NOT_PROVEN：value_indicator_policy 显式 false —— 本 BET 是治理接线类任务，不产生可度量业务收益。工程轴以
+            合并可达 commit 0eefa2c11fe 为证；运营轴以真 CI 读数为证：PR #5728 的 26 个 checks = 23 pass + 3 skipping + 0 failure，
+            ubuntu shadow 批量 51 failed / 3228 passed / 64 skipped / 259.62 秒（红名单 10 个文件），本地全树 3277 passed / 63
+            skipped / 390.63 秒。'
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
