@@ -180,3 +180,19 @@ history:
     **让 canonical 前进**, 不是给工具开后门。故两条写手的 plist 安装仍待 canonical 前进
     (当前落后 60+ 且带他人未提交改动, 不得 reset)。
   actor: "governance-agent"
+
+- at: "2026-12-02T08:22:00+00:00"
+  action: mitigate
+  note: >-
+    **全机写面扫描收尾**: 逐条核实 `~/Library/LaunchAgents/*.plist` 的 env 与入口脚本,
+    确认「缺 `OMOSTATION_STATE_ROOT` 且写投影」的排程**只有两条**, 均已修:
+    `omo-state-sync`(#5719) 与 `omo-health-refresh`(本轮, 守卫 halt 3→2)。
+    其余不带该变量的 5 条逐个读入口脚本后排除: `codex-skills-sync` / `magpie-refresh-cycle` /
+    `localbrain.backup-sync` 全无 `.omo` 引用; `dotfiles sync-drift.py` 是只读 drift 检查;
+    `zhixing-projection-fullrefresh` 的 driver 在调 `panorama-collect.py` 前**自己**
+    `env["OMOSTATION_STATE_ROOT"]=task_root`(它自身的 ledger 解析在 plist 未声明时落到
+    canonical —— 与今日实际权威一致, B4b 批次 2+ 未执行, 见 AGENTS.md 「XDG 状态根上已有
+    两份 ledger 产物」条)。
+    **纪律**: 判断一条 launchd 排程是否写投影, 读 `ProgramArguments` 指向的脚本 grep
+    `.omo/state`, 不看 label 名。剩余 halt 仍是 metrics_store / anomaly_events(性质见上条)。
+  actor: "governance-agent"
