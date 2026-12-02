@@ -18,6 +18,7 @@ on:
       - "projects/omo"
       - "projects/omo/tests/**"
       - "projects/ecos/scripts/contract_gatekeeper.py"
+      - "tests/unit/**"
       - "tests/unit/test_writeplane_root_pin.py"
       - "tests/unit/test_resident_write_plane_split.py"
       - "CLAUDE.md"
@@ -39,6 +40,7 @@ on:
       - "projects/omo"
       - "projects/omo/tests/**"
       - "projects/ecos/scripts/contract_gatekeeper.py"
+      - "tests/unit/**"
       - "tests/unit/test_writeplane_root_pin.py"
       - "tests/unit/test_resident_write_plane_split.py"
       - "CLAUDE.md"
@@ -915,6 +917,17 @@ jobs:
         # `python3 -m pytest <path>`。没有它, 删掉任一 step 无人察觉 ⇒ 回归静默。
         # 实测 1 pass; 删掉任一 pytest 路径 ⇒ 本条当场红。
         run: python3 -m pytest tests/unit/gac/test_ci_surface_judges_wired.py -q
+      - name: Root judge batch (shadow tier)
+        # 根仓判据的**执行面**: 一次目录级 pytest 调用覆盖 tests/unit 下全部判据。
+        # 逐文件白名单只覆盖 119/275 个判据 (BET-Y2Q4-T10-381 实测, 口径 = 「某个
+        # 可执行 pytest 调用的目标是它或它的祖先目录」; 宽口径「路径出现在 workflow
+        # 全文」是 144/275, 宽口径把注释里提到的路径也算接上了), 剩下的 156 个在 CI
+        # 上从不被跑 —— 「存在于仓库」不等于「在 CI 上被跑」。
+        # 本步先以 shadow 态接入 (continue-on-error): ubuntu 上未知的红先收集名单,
+        # 名单稳定后再升级为阻断步 (第二腿)。可见性不变量见
+        # tests/unit/gac/test_root_judges_ci_visible.py: 删掉本步 ⇒ 该判据当场红。
+        continue-on-error: true
+        run: python3 -m pytest tests/unit -q --timeout=600
       - name: Run full governance verification
         run: make governance-verify
       - name: Submodule pointer drift check
