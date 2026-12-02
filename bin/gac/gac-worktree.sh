@@ -1257,36 +1257,39 @@ except Exception: print('')" 2>/dev/null || true)"
     [ -z "$session" ] && echo "用法: release <session>" >&2 && exit 1
     validate_session "$session"
     wt="$WS_PARENT/ws-$session"
+    # 分支名必须在占用锁释放**之前**解析: branch-release 会删掉 claim JSON,
+    # 之后再 resolve_branch_for 只能回退 work/<session> ⇒ 分支剪枝永远空转。
+    branch="$(resolve_branch_for "$session")"
     # G-CONV.7 D2: release branch occupancy lock (even if worktree already gone)
     if [ -f "$WS_ROOT/bin/gac/swarm-discipline-cli.py" ]; then
       python3 "$WS_ROOT/bin/gac/swarm-discipline-cli.py" branch-release --session "$session" >/dev/null 2>&1 || true
     fi
-    if [ ! -d "$wt" ]; then
+    if [ -d "$wt" ]; then
+      # 检查未提交
+      cd "$wt"
+      if ! git diff --quiet || ! git diff --cached --quiet; then
+        echo "⚠️  worktree 有未提交改动, 先 submit 或 stash" >&2
+        git status --short | head -5
+        print_dirty_worktree_hints "$wt"
+        exit 1
+      fi
+      cd "$WS_ROOT"
+      # Fail-closed: verify root untracked + submodules clean before --force removal
+      # (plain git worktree remove returns 128 on worktrees with initialized submodules)
+      verify_clean_for_force_removal "$wt" || exit 1
+      # PASW: only remove verified Git worktrees; no filesystem fallback.
+      remove_verified_pasw "$wt" || exit 1
+      # BET-Y2Q4-T10-209: delivery-state merge-rescue (best-effort, 永不阻断移除)
+      rescue_delivery_state "$wt" || true
+      git worktree remove --force "$wt" 2>&1
+      echo "✅ worktree 释放: $wt"
+      # PASW: 清理 claim 记录
+      pasw_claim_clean "$session"
+    else
+      # worktree 已没了, 但分支可能还在 (janitor 清理过 worktree 的场景) —— 剪枝照走.
       echo "⚠️  worktree 不存在: $wt (已释放?)"
-      exit 0
     fi
-    # 检查未提交
-    cd "$wt"
-    if ! git diff --quiet || ! git diff --cached --quiet; then
-      echo "⚠️  worktree 有未提交改动, 先 submit 或 stash" >&2
-      git status --short | head -5
-      print_dirty_worktree_hints "$wt"
-      exit 1
-    fi
-    cd "$WS_ROOT"
-    # Fail-closed: verify root untracked + submodules clean before --force removal
-    # (plain git worktree remove returns 128 on worktrees with initialized submodules)
-    verify_clean_for_force_removal "$wt" || exit 1
-    # PASW: only remove verified Git worktrees; no filesystem fallback.
-    remove_verified_pasw "$wt" || exit 1
-    # BET-Y2Q4-T10-209: delivery-state merge-rescue (best-effort, 永不阻断移除)
-    rescue_delivery_state "$wt" || true
-    git worktree remove --force "$wt" 2>&1
-    echo "✅ worktree 释放: $wt"
-    # PASW: 清理 claim 记录
-    pasw_claim_clean "$session"
     # 分支清理: 已合并到 main → 删; 否则保留. 口径与 merge 收尾共用 prune_local_branch.
-    branch="$(resolve_branch_for "$session")"
     prune_local_branch "$branch" || true
     ;;
 
