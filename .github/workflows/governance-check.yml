@@ -336,6 +336,16 @@ jobs:
           #   ⇒ 2 failed (usage 文本守卫 + 回归钉住), 复原 ⇒ 5 passed。
           #   读宿主态的一条 (scheduler-compile --check 输出含 ok 键) 对无 PyYAML / 无 launchd
           #   的检出自动 skip, 不断言具体门禁数 ⇒ 宿主态差异不得让用例变红。
+          # 2026-12-02 追加: test_gac_worktree_release_prune 钉「gac-worktree.sh release 的分支
+          #   剪枝不是空转」—— release 臂原先在 branch-release 删掉 claim JSON **之后** 才解析
+          #   分支名, 于是 prune_local_branch 拿到的永远是回退值 work/<session> ⇒ 分支剪枝从未
+          #   生效过 (主仓常年残留 agent/governance-agent/* 残枝)。本用例走**真实 CLI 入口**
+          #   (bash gac-worktree.sh release <session>; 用 WS_ROOT/WS_PARENT 注入隔离到临时仓),
+          #   断言三件事: 已登记分支被剪 / worktree 已不在时仍剪 / 有未推送提交时保留 (安全网)。
+          #   实测 4 pass; 变异对照: 把分支名解析挪回剪枝点之后 ⇒ 2 failed, 复原 ⇒ 4 passed。
+          #   为什么必须是真实入口而不是抽函数体: 仓内先例 (PR #4513) 是「派发 case 的分支被
+          #   替换掉, 而用例从生产脚本抽函数体直接调 ⇒ 派发死了它全程绿, 空转 7 周」——
+          #   抽函数体的用例钉不住接线顺序, 而本缺陷恰恰只在接线顺序上。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -390,6 +400,7 @@ jobs:
             ../../tests/test_rotate_history.py \
             ../../tests/test_kb_tools.py \
             ../../tests/test_health_trend_chart.py \
+            ../../tests/test_gac_worktree_release_prune.py \
             ../../tests/unit/test_zhixing_host_probe_cli_shape.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
