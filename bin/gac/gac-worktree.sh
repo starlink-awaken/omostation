@@ -1257,12 +1257,17 @@ except Exception: print('')" 2>/dev/null || true)"
     [ -z "$session" ] && echo "用法: release <session>" >&2 && exit 1
     validate_session "$session"
     wt="$WS_PARENT/ws-$session"
+    # 分支名必须在占用锁释放**之前**解析: branch-release 会删掉 claim JSON,
+    # 之后再 resolve_branch_for 只能回退 work/<session> ⇒ 分支剪枝永远空转。
+    branch="$(resolve_branch_for "$session")"
     # G-CONV.7 D2: release branch occupancy lock (even if worktree already gone)
     if [ -f "$WS_ROOT/bin/gac/swarm-discipline-cli.py" ]; then
       python3 "$WS_ROOT/bin/gac/swarm-discipline-cli.py" branch-release --session "$session" >/dev/null 2>&1 || true
     fi
     if [ ! -d "$wt" ]; then
       echo "⚠️  worktree 不存在: $wt (已释放?)"
+      # worktree 已没了但分支可能还在 —— 同一个剪枝口径 (未推送提交一律保留).
+      prune_local_branch "$branch" || true
       exit 0
     fi
     # 检查未提交
@@ -1286,7 +1291,6 @@ except Exception: print('')" 2>/dev/null || true)"
     # PASW: 清理 claim 记录
     pasw_claim_clean "$session"
     # 分支清理: 已合并到 main → 删; 否则保留. 口径与 merge 收尾共用 prune_local_branch.
-    branch="$(resolve_branch_for "$session")"
     prune_local_branch "$branch" || true
     ;;
 
