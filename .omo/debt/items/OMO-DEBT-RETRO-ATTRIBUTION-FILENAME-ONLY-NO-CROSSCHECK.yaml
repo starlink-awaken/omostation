@@ -24,8 +24,7 @@ evidence_refs:
 - 'population 实测 2026-11-25 (ws-t10351 tracked): BET-*.md retro 共 608; frontmatter
   无 bet_id 键 267; 无可解析 frontmatter 起始分隔符 1 (BET-Y2Q4-T10-350.md); bet_id != 文件名 0
   —— 即当前样本内部一致，但没有任何判据保证它保持为 0'
-- 'chain 侧唯一核对项是 retros/<BET-ID>.md 是否存在 (bin/plan/chain_bind.py:110-111 `if retro_required
-  and not retro_present: reasons.append(''missing_retro'')`)，retro 内容与 BET 归属从不被读取，无检查项'
+- 'chain 侧唯一核对项是 retros/<BET-ID>.md 是否存在 (bin/plan/chain_bind.py:113-114 `if retro_required and not retro_present:` / `    reasons.append("missing_retro")`（两行, 2026-12-02 复核仍在）)，retro 内容与 BET 归属从不被读取，无检查项'
 mitigation_refs: []
 opened_at: '2026-11-25T01:36:20.448654+00:00'
 last_reviewed_at: '2026-11-25'
@@ -37,7 +36,7 @@ history:
   note: Registered debt item OMO-DEBT-RETRO-ATTRIBUTION-FILENAME-ONLY-NO-CROSSCHECK.
 - at: '2026-11-25T01:38:27.764500+00:00'
   action: update_description
-  note: 'Updated description from '''' to ''【机制缺陷】done 链条对 retro 的唯一核对项是文件存在：bin/plan/chain_bind.py:110-111
+  note: 'Updated description from '''' to ''【机制缺陷】done 链条对 retro 的唯一核对项是文件存在：bin/plan/chain_bind.py:113-114
     `if retro_required and not retro_present: reasons.append(''missing_retro'')`，retro
     正文与 frontmatter 从不被读取。于是「这份 retro 属于哪条 BET」只有文件名一个信号，没有任何判据把「交付提交」与「被完成的 BET」对齐。
 
@@ -75,7 +74,7 @@ history:
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
-description: '【机制缺陷】done 链条对 retro 的唯一核对项是文件存在：bin/plan/chain_bind.py:110-111 `if
+description: '【机制缺陷】done 链条对 retro 的唯一核对项是文件存在：bin/plan/chain_bind.py:113-114 `if
   retro_required and not retro_present: reasons.append(''missing_retro'')`，retro 正文与
   frontmatter 从不被读取。于是「这份 retro 属于哪条 BET」只有文件名一个信号，没有任何判据把「交付提交」与「被完成的 BET」对齐。
 
