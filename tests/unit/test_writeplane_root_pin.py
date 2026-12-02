@@ -120,8 +120,9 @@ SPEC_MARKER_READINGS = {
     #   agent-cell-semantic-smoke.py 与 scene-signal-poller.py 改为调用时刻 state_root()
     #   (⇒ .omo/state -1, .omo/_delivery -2)。门禁三读数 167/158/107 → 160/152/106。
     ".omo/_truth": 162,
-    ".omo/state": 95,  # 2026-11-29: cross-domain-trend / predictive-governance 的默认输出改经
+    ".omo/state": 94,  # 2026-11-29: cross-domain-trend / predictive-governance 的默认输出改经
     # state_root() 调用时刻解析（.pr 5710），两处站点离开「钉检出根」集合 ⇒ 97→95。
+    # 2026-12-02: debt-predictor 的 metrics 默认读面改经 projection_read ⇒ 95→94。
     ".omo/_delivery": 71,
     "runtime": 45,
     ".omo/_knowledge": 60,
@@ -134,9 +135,9 @@ SPEC_MARKER_READINGS = {
 # 差额 3 站点 / 2 对全在 `bin/panorama/panorama-collect.py`，即 OUT_DIR 与 collect_alerts
 # 第二读点（`ROOT / "runtime/dashboard/data.json"` 两处）—— 它们此前钉检出根，现在跟随
 # OUTPUT_ROOT/DATA_JSON。文件数不变（该文件另有 3 处仍钉检出根）。
-SPEC_GATED_SITES = 158   # 2026-11-29: 同上, 160→158（两处站点改走 state_root() 缝）
-SPEC_GATED_PAIRS = 150    # 152→150
-SPEC_GATED_FILES = 105    # 106→105（两个文件各剩 0 处钉住站点）
+SPEC_GATED_SITES = 157   # 2026-11-29: 160→158; 2026-12-02: debt-predictor 改走 projection_read ⇒ 158→157
+SPEC_GATED_PAIRS = 149    # 152→150; 2026-12-02 →149
+SPEC_GATED_FILES = 105    # 106→105（2026-12-02 debt-predictor 改走 projection_read 但仍有其他钉住站点, 文件数不变）
 
 # 2026-10-13 由 BET-Y2Q4-T10-250 的扫描生成的登记面（(文件, 拼出的相对路径) 去重）。
 # 还掉一处债 = 从这份名单里删掉那一行，且必须同时改掉那个脚本；名单只减不增。
@@ -190,7 +191,6 @@ BASELINE_WRITESPANE_PAIRS = frozenset(
         ('bin/gac/convergence-pulse.py', '.omo/state/pipeline-supervisor-state.json'),
         ('bin/gac/convergence-pulse.py', '.omo/state/tailscale-heartbeat.json'),
         ('bin/gac/debt-predictor.py', '.omo/state/governance-predictions.yaml'),
-        ('bin/gac/debt-predictor.py', '.omo/state/metrics-store.jsonl'),
         ('bin/gac/decision-inbox-sla.py', '.omo/state/decision-inbox.json'),
         ('bin/gac/decision-inbox-sla.py', '.omo/state/decision-sla-metrics.json'),
         ('bin/gac/devil-chaos-runner.py', 'runtime/omo/architecture_graph.sqlite3'),
@@ -971,7 +971,8 @@ def test_family_table_is_load_bearing_and_single_sourced(monkeypatch):
     after = gated_pairs(sites)
     assert after < before, "族表清空后门禁集合没变 —— 说明那 18 处不是族表带来的"
     # 2026-11-29: (134, 152) → (132, 150) —— before 少了上述两处站点。
-    assert (len(after), len(before)) == (132, 150), (len(after), len(before))
+    # 2026-12-02: debt-predictor 改走 projection_read ⇒ (132, 150) → (131, 149)。
+    assert (len(after), len(before)) == (131, 149), (len(after), len(before))
 
 
 
