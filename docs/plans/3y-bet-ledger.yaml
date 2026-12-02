@@ -50994,7 +50994,8 @@ bets:
     CR-2 收紧后 systemd unit (LB_WORKER_HOST= 100.99.19.109 tailscale0 专属) 入仓 ops/compute-i9-01/lb-worker/
     + README (运行态/回滚/登记面关联)。同日先行完成: CR-2 远程收紧 (*:8080 → tailscale0, 备份在 /root/, health
     验通) + CR-5 前置 D-5 查清 (无活跃 8443 出站)。'
-  status: in_progress
+  status: done
+  done_at: 2026-12-02
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -51029,14 +51030,30 @@ bets:
     expect: 编译通过。
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: blocked
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (生产文件镜像入仓+远程实测, done_when 三判据全过) + value NOT_PROVEN
     axes:
       engineering:
-        status: NOT_PROVEN
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@c96a8b67d83040186869cb3d5a690b1a2a547d02
+          tests:
+            ref: receipt://ops/compute-i9-01/lb-worker/app.py
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-380.md
+          rollback:
+            ref: receipt://ops/compute-i9-01/lb-worker/README.md
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://ops/compute-i9-01/lb-worker/README.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-380.md
+          replay:
+            ref: receipt://ops/compute-i9-01/lb-worker/lb-worker.service
+          cleanup:
+            ref: receipt://ops/compute-i9-01/lb-worker/README.md
       value:
         status: NOT_PROVEN
         evidence: {}
