@@ -1,0 +1,31 @@
+# compute-i9-01 · lb-worker (CR-1a 入仓镜像)
+
+> T279 授权记录 2026-11-25 CR-1(a): 取回 app.py 入仓登记为服务面,
+> Phase 2 按 TaskEnvelope/Claim/Lease 契约改造。
+
+## 文件
+
+| 文件 | 说明 |
+|------|------|
+| `app.py` | 2026-12-02 从 `/opt/lb-worker/app.py` 原样取回 (981 行, lb-task/0.1 协议) |
+| `lb-worker.service` | systemd unit **含 CR-2 收紧后的形态**: `Environment=LB_WORKER_HOST=100.99.19.109` (tailscale0 专属) |
+
+## 运行态 (2026-12-02 实测)
+
+- 服务: `systemctl status lb-worker` active, root 运行 (rootless 迁移 = CR-3, 授权在手待执行)
+- 监听: `100.99.19.109:8080` (CR-2 前为 `*:8080` 全接口; 备份 `/root/lb-worker.service.bak-20261202`)
+- health: `curl http://100.99.19.109:8080/health` → ok=true, guards 全景 (auth/lease/concurrency=true)
+- 资源守卫: cgroups 28 核/26G (unit 内置)
+
+## 部署/回滚
+
+```bash
+# 部署 (节点上 unit 与本镜像同步时): scp 本目录 → /opt/lb-worker/, cp unit → /etc/systemd/system/
+# CR-2 回滚: cp /root/lb-worker.service.bak-20261202 /etc/systemd/system/lb-worker.service && systemctl daemon-reload && systemctl restart lb-worker
+```
+
+## 登记面关联
+
+- 节点: `.omo/_truth/registry/compute/nodes.yaml::compute-i9-01` (CR-4)
+- worker: `.omo/_truth/registry/workers.yaml` (ln)
+- 协议: lb-task/0.1 · Phase 2 契约改造指针: `docs/superpowers/specs/2026-10-29-compute-i9-01-integration.md` §Phase 2
