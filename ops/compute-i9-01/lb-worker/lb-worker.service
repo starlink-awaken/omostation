@@ -1,0 +1,33 @@
+[Unit]
+Description=LocalBrain lb-task/0.1 Worker Daemon (compute-i9-01)
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/lb-worker
+Environment=LB_WORKER_HOST=100.99.19.109
+ExecStart=/usr/bin/python3 /opt/lb-worker/app.py
+Restart=always
+RestartSec=5s
+
+# Resource Guards (cgroups) — 32T 高性能 CPU 节点：28核上限 / 26G内存 / 预留4核5G给系统
+CPUQuota=2800%
+MemoryMax=26G
+MemoryHigh=24G
+TasksMax=2000
+LimitNOFILE=65535
+
+# Environment
+Environment=LB_WORKER_PORT=8080
+Environment=LB_GUARD_AUTH=1
+Environment=LB_GUARD_LEASE=1
+Environment=LB_GUARD_CONCURRENCY=1
+Environment=LB_MAX_CONCURRENCY=24
+Environment=LB_QUEUE_MAX=64
+Environment=LB_AUTH_KEY_FILE=/etc/lb-worker/auth-key
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
