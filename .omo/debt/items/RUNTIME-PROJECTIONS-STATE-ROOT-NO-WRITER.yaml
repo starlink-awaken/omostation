@@ -149,4 +149,22 @@ history:
     —— 单方面移写者会让读者读到空, 必须写者与读者同批迁; `system_health` 的写者
     与落点待查。三者均保持 guard 的 halt 可见, 不在本轮单方面改动。
   actor: "governance-agent"
+
+- at: "2026-12-02T03:40:00+00:00"
+  action: update_description
+  note: >-
+    **剩余 3 条的性质已查清, 结论是「不可单点修」**（2026-12-02 逐点核对）:
+    ① **同一个逻辑库有 3 条路径**: `.omo/state/metrics-store.jsonl`（11 个脚本读）、
+    `.omo/_log/metrics-store.jsonl`（`governance-scanner` 写）、以及 registry 声明的
+    canonical `.omo/state/runtime/metrics-store.jsonl`（无人读写）。
+    ② **格式不兼容, 直接并库会污染**: scanner 写 `{"ts","metric","value","tags"}`,
+    共享库存的是 `{"timestamp","check","ok","duration_ms","reason"}` —— 消费者按后者解析,
+    混写会产出无 `check`/`ok` 的记录。故「把 scanner 的路径改成共享库」是**错的修法**。
+    ③ `governance-scanner` 是**孤儿写者**: 它只写 `METRICS_FILE` 与 `ALERTS_FILE`
+    （`.omo/_log/{metrics-store,alerts}.jsonl`）, 两者**全仓零读者**（实测 grep）。
+    METRICS-STORE-PIPELINE-UNWIRED 把它列为「消费者」是不准确的 —— 它既不读也不该被当作
+    共享库的写入方。
+    **处置**: 需要 owner 先定「governance-scanner 的指标/告警该进哪个面、用什么 schema」,
+    再决定改路径还是退役; 在此之前不动它（并库会污染, 不改则维持现状）。
+  actor: "governance-agent"
   actor: "governance-agent"
