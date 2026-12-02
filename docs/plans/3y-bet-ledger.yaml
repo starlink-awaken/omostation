@@ -50988,6 +50988,58 @@ bets:
     spec_version: 1.0.0
     content_digest: sha256:8db55417cfd45a6a67419697887c431edaf417e74770e18763d4be9aaaa62588
     decision_ref: decision://accepted/BET-Y2Q4-T10-379
+- id: BET-Y2Q4-T10-380
+  title: BET-Y2Q4-T10-380 lb-worker 入仓登记 (CR-1a) + CR-2 收紧形态同步入册
+  goal: 'T279 CR-1(a) 授权执行 (2026-12-02 节点恢复可达): app.py 原样取回 (981 行, py_compile 过) +
+    CR-2 收紧后 systemd unit (LB_WORKER_HOST= 100.99.19.109 tailscale0 专属) 入仓 ops/compute-i9-01/lb-worker/
+    + README (运行态/回滚/登记面关联)。同日先行完成: CR-2 远程收紧 (*:8080 → tailscale0, 备份在 /root/, health
+    验通) + CR-5 前置 D-5 查清 (无活跃 8443 出站)。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1 hour
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - ops/compute-i9-01/lb-worker/app.py
+  - ops/compute-i9-01/lb-worker/lb-worker.service
+  - ops/compute-i9-01/lb-worker/README.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-380.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-02-lbworker-ingest-bet-t10-380.md
+    spec_version: 1.0.0
+    content_digest: sha256:d8fe1b36b9c1b22962eeb6ad73fcda482af920cc03f01971570a9af64b1da595
+    decision_ref: decision://accepted/BET-Y2Q4-T10-380
+  non_goals:
+  - 不做 Phase 2 契约改造 (TaskEnvelope/Claim/Lease)。
+  - 不做 CR-3 rootless 迁移 (授权在手, 独立执行)。
+  done_when:
+  - 三文件在档, python3 -m py_compile app.py 通过
+  - README 含 CR-2 回滚命令与登记面关联
+  - 台账 T380 由 safe-insert 落位
+  verify:
+  - cmd: python3 -m py_compile ops/compute-i9-01/lb-worker/app.py
+    expect: 编译通过。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: blocked
+    axes:
+      engineering:
+        status: NOT_PROVEN
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51126,7 +51178,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 627
+  total_bets: 628
   windows:
   - Y1Q1
   - Y1Q2
