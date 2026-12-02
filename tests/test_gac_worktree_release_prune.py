@@ -100,17 +100,15 @@ def _reverted_script(tmp_path: Path) -> Path:
     arm = src[start:end]
 
     early = '    branch="$(resolve_branch_for "$session")"'
-    early_exit_prune = '      prune_local_branch "$branch" || true'
     late = '    prune_local_branch "$branch" || true'
 
     lines = arm.split("\n")
     assert lines.count(early) == 1, "早期解析点定位失败 —— 变异体失真"
-    assert lines.count(early_exit_prune) == 1, "worktree 缺席分支的剪枝点定位失败"
     assert lines.count(late) == 1, "尾部剪枝点定位失败"
 
     reverted: list[str] = []
     for line in lines:
-        if line in (early, early_exit_prune):
+        if line == early:
             continue
         if line == late:
             reverted.append(early)
