@@ -1619,6 +1619,7 @@ workflow_triggers:
   - projects/omo
   - projects/ecos/scripts/contract_gatekeeper.py
   - projects/omo/tests/**
+  - tests/unit/**
   - tests/unit/test_resident_write_plane_split.py
   - tests/unit/test_writeplane_root_pin.py
 - workflow: integration.yml

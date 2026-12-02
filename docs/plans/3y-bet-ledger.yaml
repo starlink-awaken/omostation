@@ -51057,6 +51057,89 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-381
+  title: 根仓判据 CI 可见性第二期 —— 剩余 131 个判据的触发面补齐 + 批量执行面 + 可见性不变量
+  goal: '上期 T10-379 把 12 个元规则判据接进 CI 白名单后, 根仓 tests/unit/** 仍有 131 个判据不被任何 CI 路径引用 (实测
+    2026-12-02, base main@015a240eb, 宽口径「路径出现在 workflow 全文」: 总数 275 / 被引用 144 / 未被引用
+    131; 严口径「被某个可执行 pytest 调用的目标覆盖」为 156, 见规格「口径必须分清」一节)。上期规格把大部分归因为「宿主态断言 / macOS 工具链
+    / 长耗时」而排除, 该归因没有实测支撑 —— 本轮先补测量: 131 个在 CI 等价环境 (有 .git + 子模块已初始化 + pydantic + 非临时根路径)
+    全跑一遍, 结果 129 全绿 / 2 恒跳过 / 0 真红, 单次批量调用 1047 passed + 63 skipped / 147 秒 ⇒ 旧的「不可接入」前提不成立,
+    真正的障碍是测量口径。更关键的是接线还缺两层: ①触发面 —— governance-check.yml 的 on.pull_request.paths 不含
+    tests/unit/**, 只改根仓判据的 PR 根本不触发这个 workflow, 新执行面形同虚设; ②可见性不是不变量 —— T10-379 的自证判据只钉
+    13 个硬编码路径, 往 tests/unit/ 新增判据而忘了接线 没有任何东西会红。本轮补齐: 触发面加 tests/unit/** (workflow 与
+    ci-surfaces.yaml 同步), 执行面把 131 个判据批量接进 CI (先 shadow 后阻断), 新增可见性不变量判据把「每个根仓判据都在某个
+    CI pytest 调用里」变成会红的不变量。交付态全树复测 (批量目标 tests/unit): 3277 passed / 63 skipped / 390.63
+    秒 / 0 真红。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - .github/workflows/governance-check.yml
+  - .omo/_truth/registry/ci-surfaces.yaml
+  - tests/unit/gac/test_root_judges_ci_visible.py
+  - docs/superpowers/specs/2026-12-02-root-judges-ci-visible-phase2.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-381.md
+  - docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+  done_when:
+  - governance-check.yml 的 on.pull_request.paths 与 on.push.paths 均含 tests/unit/** (只改根仓判据的
+    PR 能触发)
+  - .omo/_truth/registry/ci-surfaces.yaml 的 workflow_triggers[governance-check.yml].paths
+    与 workflow 实际 paths 集合相等 (check-ci-surfaces.py 无 trigger-drift)
+  - '新增 tests/unit/gac/test_root_judges_ci_visible.py: 断言每个 tests/unit/**/test_*.py
+    都被某个 workflow 里可执行 pytest 调用的目标覆盖 (目标 = 该文件本身 / 其祖先目录 / 匹配它的 glob), 且 on: 块无重复事件键,
+    且本文件自身也被覆盖'
+  - '变异验证三条全部变红: ① 删掉批量 pytest step ⇒ 红 ② 从 on.pull_request.paths 删掉 tests/unit/** ⇒
+    红 ③ 复制 push: 块造成重复事件键 ⇒ 红; 复原 ⇒ 绿'
+  - 严口径下未接入的 156 个判据在批量目标 tests/unit 接入后归零; 全树在 CI 等价环境复测 3277 passed / 63 skipped /
+    390.63 秒 / 0 真红
+  - 不改任何被接线判据文件的内容, 不改门禁阈值, 不新增 CI workflow
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_root_judges_ci_visible.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python bin/gac/check-ci-surfaces.py --json
+    expect: 无新增 error / trigger-drift。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  non_goals:
+  - 不改任何被接线判据文件的内容 —— 本轮是接线, 不是修判据。test_codex_worker_adapter.py 把 unsafe-codex-receipt-*.json
+    写进检出根、test_omp_worker_adapter.py 依赖本机 ~/.bun/bin/omp 这两个真缺陷单独开 BET。
+  - 不改门禁阈值 (GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*)。
+  - 不动 check-governance-ratio.py 的判定口径 —— 「治理占比在 CI 里恒为 measured:false」是独立缺陷 (ADR-0249
+    的 40% 上限从未在 CI 被执行), 修法涉及「这面是否该入库」的政策判断, 另开 BET。
+  - 不新增 CI workflow, 不新增第二个 dispatcher。
+  - 不改 projects/omo / projects/ecos 子模块。
+  - 不动机器级 launchd / crontab, 不执行任何真实发布或真实迁移。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-02-root-judges-ci-visible-phase2.md
+    spec_version: 1.0.0
+    content_digest: sha256:93f126c0837231c99af4eec6c0683514d2bfba579994e82aa1d6becf95672d0d
+    decision_ref: decision://accepted/BET-Y2Q4-T10-381
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: 价值轴 NOT_PROVEN：value_indicator_policy 显式 false —— 本 BET 是治理接线类任务，不产生可度量业务收益。工程轴待
+            PR 合并后转 VERIFIED，运营轴待 CI 绿灯后转 PROVEN。
+    overall_state: evaluating
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51195,7 +51278,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 628
+  total_bets: 629
   windows:
   - Y1Q1
   - Y1Q2
