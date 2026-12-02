@@ -30,3 +30,21 @@
 
 - 授权: `reports/COMPUTE-I9-01-PHASE0-PHASE1-20261029.md` §CR-3
 - 服务面: `ops/compute-i9-01/lb-worker/README.md` · 作业面: `ops/compute-i9-01/WORKER-ACCOUNTING.md`
+
+
+## 执行完成 (2026-12-02, 同日接续前置后执行)
+
+七步序列按设计走完, 时间线与读数:
+
+| 步 | 结果 |
+|----|------|
+| 1 目标用户 | ops (uid 1000, principal 节点账号; subuid/subgid 100000:65536 已在) |
+| 2 剥 ops sudo | `deluser ops sudo` ✓ (groups 复核无 sudo; root SSH 通道独立不受影响) |
+| 3 rootless 安装 | uidmap 补装后 setuptool install ✓; `systemctl --user enable --now docker` + linger; daemon **29.9.2** |
+| 4 数据迁移 | rootful→rootless 管道 (alpine tar; alpine 需 save/load 补——rootless 拉 docker.io 超时, 单位网不走 hub) |
+| 5 compose 迁移 | `/root/respire-deploy` → `/home/ops/respire-deploy` (ops:ops); 双镜像 save/load (respire-server:local 213MB + postgres:16-bookworm 622MB) |
+| 6 验证 | **双容器 healthy** (server 127.0.0.1:8787→8787, db 5432); server HTTP **401** (鉴权挡未认证请求=服务活); `pg_isready` accepting; rootful `docker ps` 空 (迁净) |
+| 7 回滚面 | **全保留**: 旧 compose 目录 /root/respire-deploy + 快照 /root/respire-pg-snapshot-20261202.tar.gz + 旧卷 (down 不删卷) + rootful dockerd 保持 active (观察期后按需停) |
+
+执行环境锚点: rootless DOCKER_HOST=unix:///run/user/1000/docker.sock;
+compose 操作 `sudo -u ops XDG_RUNTIME_DIR=/run/user/1000 DOCKER_HOST=... docker compose`。
