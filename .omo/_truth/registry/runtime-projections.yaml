@@ -46,6 +46,10 @@ projections:
     description: Append-only governance metrics time series (JSONL) for adaptive threshold and trend analysis
     canonical: .omo/state/runtime/metrics-store.jsonl
     legacy: .omo/state/metrics-store.jsonl
+    # 2026-12-03 owner 裁决 (选项 1): canonical 按设计为空 (真身在 legacy, 11 个消费者直读
+    # legacy 路径), 单方面移写者会让读者读到空 —— 故标 pending, 守卫报 info 不报 halt,
+    # 迁移目标见债 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER (复核 2026-12-08)。
+    state: pending
     generator: gac-local-gate --metrics / metrics-store.py
     lane: runtime_snapshot
 
@@ -53,6 +57,10 @@ projections:
     description: Anomaly events JSONL emitted by anomaly-detector from metrics-store.jsonl
     canonical: .omo/state/runtime/anomaly-events.jsonl
     legacy: .omo/state/anomaly-events.jsonl
+    # 2026-12-03 owner 裁决 (选项 1): 同 metrics_store —— 写者 anomaly-detector 与读者
+    # alert-router 都走 legacy, canonical 无人读写; 标 pending, 迁移目标见
+    # RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER (复核 2026-12-08)。
+    state: pending
     generator: anomaly-detector.py
     lane: runtime_snapshot
 

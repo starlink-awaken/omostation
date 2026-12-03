@@ -196,3 +196,21 @@ history:
     **纪律**: 判断一条 launchd 排程是否写投影, 读 `ProgramArguments` 指向的脚本 grep
     `.omo/state`, 不看 label 名。剩余 halt 仍是 metrics_store / anomaly_events(性质见上条)。
   actor: "governance-agent"
+
+- at: "2026-12-03T01:50:00+00:00"
+  action: mitigate
+  note: >-
+    **owner 裁决落地 (选项 1: 标 pending 止血)**: `runtime-projections.yaml` 的
+    `metrics_store` / `anomaly_events` 加 `state: pending`, 守卫不再报 halt, 改报
+    `canonical_pending` (info) —— 实测 `[OK] 9 projections, 2 findings` (halt 2→0)。
+    理由: 这两条的 canonical **按设计就是空的** (无人读写), 真身在 legacy ——
+    `metrics_store` 的 11 个消费者直读 `.omo/state/metrics-store.jsonl`,
+    `anomaly_events` 的写者 anomaly-detector 与读者 alert-router 都走
+    `.omo/state/anomaly-events.jsonl`。单方面把写者移到 canonical 会让读者读到空,
+    所以「接线到 state 根」必须写者+读者同批改 (11 个消费者 + 告警链), 属独立工程。
+    **目标不变 (选项 2)**: 由后续批次把默认输出改经 `state_root()` 并同批改读者;
+    在此之前 pending + 复核点 (下次复核 2026-12-08) 保证它不会无声消失。
+    **未做**: 没有收窄守卫判据 (只用了 registry 自带的 `state` 字段), 也没有动
+    `governance-scanner` 的孤儿产物 (`.omo/_log/{metrics-store,alerts}.jsonl`,
+    零读者) —— 后者单独走退役评估。
+  actor: "governance-agent"
