@@ -951,7 +951,6 @@ SPLIT_EXACT: dict[str, set[tuple[str, str]]] = {
         ("bin/ssot/evolution-agent.py", "CHECKOUT"),
         ("bin/ssot/gen-external-channels-inventory.py", "CHECKOUT"),
         ("bin/ssot/gen-knowledge-index.py", "CHECKOUT"),
-        ("bin/ssot/governance-scanner.py", "CHECKOUT"),
         ("bin/ssot/journey-runner.py", "CHECKOUT"),
         ("bin/ssot/journey-state-store.py", "CALLER"),
         ("bin/ssot/knowledge-sediment.py", "CHECKOUT"),
