@@ -51366,6 +51366,74 @@ bets:
             全绿, 新判据 4 passed (CI 调用方式复现), 变异对照 2 failed → 复原 4 passed, bash tests/run-shell-suites.sh
             22/22。'
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-386
+  title: GAC-BOOTSTRAP 债第二批 —— 层3 入口判据三类豁免修正 + 层6 第七平面 Makefile (violations 清零)
+  goal: "GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE 债第二批 (T385 第一批后续, 11-24 review\
+    \ 裁定的判据修正本体)。实测 6 个层3 判死工具逐一定性 (2026-12-03 实证): convergence-pulse-verify.py 3 个顶层\
+    \ Expr 调用 (顶层可执行脚本, 模块级执行 不写 __main__ 字面); documents_domain_jobs.py / gac_severity.py\
+    \ 各有 2 个 bin/ 内生产 import 方 (库); rule-vitality-tracker.py / zhixing_host_sync.py\
+    \ 带 __all__ 导出声明 (库形态); test_agent_clone.py 为测试夹具 (test_ 前缀)。 判据修正三件 (与 :61 处理 __init__.py\
+    \ 的文件名先例对称): (1) GAC_TOOLS 剔除 test_*.py (测试夹具不是 GaC 工具); (2) 判死候选先做库豁免探测: 带 __all__\
+    \ 导出 或 被 bin/ 内其它工具 import\n    → 库, 不以 __main__ 论生死 (import 探测仅对判死候选做, 不全量扫);\n\
+    (3) AST 顶层执行识别: 模块体存在顶层 Expr/Call (非函数/类体内) → 活。 层6 第七平面「Makefile」: Makefile 是本仓真实执行编排面\
+    \ (ADR-0407 的 make ci-local-fast 委托白纸黑字), 扫 Makefile 文本 .py token 同构接入 (_norm_hit),\
+    \ ci-local-fast 最后一条 violation 自然消解。 预期交付态: 层3 dead 6→0 (真死仍判: 语法错/读失败), plane_coverage\
+    \ violations 1→0 —— GAC-BOOTSTRAP 债的层3/层6 本体面清零, 债可评估收口 (收口另批)。"
+  status: in_progress
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-386.md
+    spec_version: 1.0.0
+    content_digest: sha256:c4fcf34852a38ade80a697682ed2624942e698fc4be312593b37a56424da265b
+    decision_ref: decision://accepted/BET-Y2Q4-T10-386
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: IN_PROGRESS
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  write_surfaces:
+  - bin/gac/gac-bootstrap.py
+  - tests/unit/test_gac_bootstrap_layers.py
+  - docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-386.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-386.md
+  - .omo/debt/items/GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE.yaml
+  done_when:
+  - check_tools_alive dead 清单为空 (历史 6 误判全收编) 且 GAC_TOOLS 不含 test_*.py 且 instrument_dead
+    恒 False (total 不锁基线数, 分母随工具增减浮动)
+  - gac-bootstrap.py --json plane_coverage.violations_count == 0 (层6 Makefile 平面消解 ci-local-fast)
+  - 层3 三类豁免与层6 Makefile 平面各有单元测试 + 变异钉 (拆掉任一接线对应测试转红)
+  - tests/unit/test_gac_bootstrap_layers.py 全套绿 + check-ci-surfaces 无新红
+  - PR merge 入 main
+  verify:
+  - cmd: uv run --with pyyaml python bin/gac/gac-bootstrap.py --json
+    expect: tools.dead 为空 且 plane_coverage.violations_count == 0
+  - cmd: uv run --with pyyaml --with pytest-timeout pytest tests/unit/test_gac_bootstrap_layers.py
+      -q
+    expect: pass
+  non_goals:
+  - 不做 GAC-BOOTSTRAP 债的收口/关闭 (violations 清零后债的生命周期裁定另批)
+  - 不动层4 (indexed integrity) 与层6 其它平面口径
+  - 不把 Makefile 平面泛化到任意 make 目标 (只按 Makefile 文本 token 匹配, 与 hooks 平面同构)
+  - 不处理全景 E2/E4/E5 (SERVICES-REALITY-PANORAMIC-RECON 债, 全景 BET 执行时重物化)
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51504,7 +51572,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 631
+  total_bets: 632
   windows:
   - Y1Q1
   - Y1Q2
