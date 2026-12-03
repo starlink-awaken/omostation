@@ -37,7 +37,7 @@
         "CI-1",
         "RA-1"
       ],
-      "consequence": "SC-1 由「红（rc=1，3 条 drift）」翻为「绿（rc=0，0 drift）」。但绿不是修复：--check 的 0 drift 来自 `generate: false` 把三条服务整条排除出字节比较面（bin/mof/gen-service-configs.py:1099-1101 `if not svc.get(\"generate\", True): continue`），机制仍在 ⇒ SC-1 分类由 A（真债·当前红）改为 B（真债·当前绿），依据见 SC-1 各 check。CI-1 的本机红项集合随之由 3 条变为 4 条（service-config-drift 转绿，新增 check-evidence-freshness 与 debt-integrity-check 转红）。"
+      "consequence": "SC-1 由「红（rc=1，3 条 drift）」翻为「绿（rc=0，0 drift）」。但绿不是修复：--check 的 0 drift 来自 `generate: false` 把三条服务整条排除出字节比较面（bin/mof/gen-service-configs.py:1101-1102 `if not svc.get(\"generate\", True): continue`），机制仍在 ⇒ SC-1 分类由 A（真债·当前红）改为 B（真债·当前绿），依据见 SC-1 各 check。CI-1 的本机红项集合随之由 3 条变为 4 条（service-config-drift 转绿，新增 check-evidence-freshness 与 debt-integrity-check 转红）。"
     }
   ],
   "checks": [
@@ -184,7 +184,7 @@
     {
       "id": "SC-1",
       "check": "绿从哪来：`generate: false` 排除出比较面（机制证据）",
-      "command": "python3 读 bin/mof/gen-service-configs.py:1099-1101 `if not svc.get(\"generate\", True): continue`；统计注册表内 generate:false 的 launchd 条目数",
+      "command": "python3 读 bin/mof/gen-service-configs.py:1101-1102 `if not svc.get(\"generate\", True): continue`；统计注册表内 generate:false 的 launchd 条目数",
       "reading": "#5764 给 resident.sediment/monitor/heartbeat 三条加了 `generate: false`（services.yaml:648/740/763）⇒ 该 continue 分支把三条整条排除出字节比较面。注册表内 generate:false 的 launchd 条目共 61 条；enabled+launchd 共 58 条，其中 40 条被排除 ⇒ **实际进入 --check 字节比较的只有 18 条**，而门禁打印的分母是「82 launchd services」（gen-service-configs.py:1189 `launchd_count = sum(1 for s in services if s.get(\"scheduler\") == \"launchd\")`，统计全部 launchd 条目而非实际比较对象）⇒ 读数报的「0 drift (82 services)」与实比 18 条不符",
       "observed_at": "2026-12-03T08:46:00Z"
     },
@@ -390,6 +390,7 @@
     {
       "id": "PM-1",
       "check": "code-main clone freshness",
+      "command": "git -C ~/.local/share/zhixing-dashboard/code-main rev-parse HEAD origin/main; git -C ~/.local/share/zhixing-dashboard/code-main rev-list --count HEAD..origin/main; git -C ~/.local/share/zhixing-dashboard/code-main remote get-url origin; stat ~/.local/share/zhixing-dashboard/code-main/.git/FETCH_HEAD",
       "reading": "commits_behind=160 FETCH_HEAD_age_h=185.8",
       "observed_at": "2026-12-03T07:20:00.941410Z",
       "superseded_by": "第 2 轮：commits_behind=166 FETCH_HEAD_age_h=186.3（方向不变）"
@@ -397,6 +398,7 @@
     {
       "id": "GR-1",
       "check": "governance ratio gate",
+      "command": "python3 bin/gac/check-governance-ratio.py",
       "reading": "total=188 governance=83 flex=105 ratio=44.1%",
       "observed_at": "2026-12-03T07:18:22.575250Z",
       "superseded_by": "第 2 轮：total=189 governance=83 flex=106 ratio=43.9%（方向不变，仍 FAIL）"
@@ -472,6 +474,14 @@
       "reading": "rc=1；FAIL (blocking) window=30d total=189 governance=83 collab=0 flex=106 ratio=43.9% > ceiling 40%",
       "observed_at": "2026-12-03T07:54:09Z",
       "superseded_by": "第 3 轮：rc=1；total=190 ratio=43.68% > ceiling 40% —— 方向不变，仍 FAIL"
+    },
+    {
+      "id": "SC-1",
+      "check": "citation line range",
+      "command": "sed -n '1097,1102p' bin/mof/gen-service-configs.py  # 行号在 72595d6f4 / 92b6bf8f3 / origin/main 三基座上实测一致",
+      "reading": "`if not svc.get(\"generate\", True): continue` 实际位于 1101-1102；报告与证据面原引 `:1099-1101` 偏 2 行",
+      "observed_at": "2026-12-03T09:44:19Z",
+      "superseded_by": "全文（报告 §3/§4.4、证据面 SC-1 命令与改判记录、本 retro）已订正为 `:1101-1102`；机制结论、`generate: false` 排除杠杆与 A/B 分类均不变。"
     }
   ]
 }
