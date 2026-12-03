@@ -119,7 +119,11 @@ SPEC_MARKER_READINGS = {
     #   .omo/_knowledge -2);
     #   agent-cell-semantic-smoke.py 与 scene-signal-poller.py 改为调用时刻 state_root()
     #   (⇒ .omo/state -1, .omo/_delivery -2)。门禁三读数 167/158/107 → 160/152/106。
-    ".omo/_truth": 162,
+    # 2026-12-02 BET-Y2Q4-T10-385 (#5736): gac-bootstrap 层6 接入 launchd 平面新增
+    # SERVICES_REGISTRY = WORKSPACE / ".omo" / "_truth" / "registry" / "services.yaml"
+    # 一处新钉检出根站点 ⇒ `.omo/_truth` 162 -> 163 (与 2026-11-11 T10-347 加
+    # CI_SURFACES 常量同机制)。
+    ".omo/_truth": 163,
     ".omo/state": 94,  # 2026-11-29: cross-domain-trend / predictive-governance 的默认输出改经
     # state_root() 调用时刻解析（.pr 5710），两处站点离开「钉检出根」集合 ⇒ 97→95。
     # 2026-12-02: debt-predictor 的 metrics 默认读面改经 projection_read ⇒ 95→94。
