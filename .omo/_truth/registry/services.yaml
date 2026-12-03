@@ -5835,6 +5835,7 @@ services:
   enabled: true
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.omo-health-refresh.plist
+  content_digest: sha256:6b4522ecf012dbd7cd52e3d95a8240ee9bf7b8ecc154a3b40648bbbb46cb2c6f
   scheduler: launchd
   trigger: calendar
   label: com.omostation.omo-health-refresh
@@ -5852,7 +5853,12 @@ services:
     stale_beat 根因而注册到 launchd(每小时 :17), 但此前只有 .omo/cron/registry.yaml
     登记、services.yaml 无对应条目, 导致 #4585 的「services.yaml 为 SSOT」判据把它
     误判为未授权并降级。observe-only 形态(generate: false): plist 由本机侧维护,
-    本仓不生成 —— 与同批 T10-206 回填一致。
+    本仓不生成 —— 与同批 T10-206 回填一致。2026-12-02: EnvironmentVariables 补
+    OMOSTATION_STATE_ROOT（写面声明）—— `omo state refresh` 对 canonical 与 legacy 双写,
+    但 canonical 挂 state_root(), 缺该变量时 state_root()==code_root() 会把检出也写脏
+    (实测 15:17 排程跑过, 检出 `.omo/state/runtime/system_health.yaml` 被写), 而投影守卫
+    读 state 根 ⇒ 该投影一直报 canonical_missing。同 #5719 的 omo-state-sync; content_digest
+    同步为 6b4522ec…。
 - id: omostation.omo-debt-refresh
   enabled: true
   # 2026-11-09: generate false -> true。原值 (T10-206 observe-only 回填) 的前提是
