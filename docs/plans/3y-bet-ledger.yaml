@@ -51758,6 +51758,82 @@ bets:
   - 不动 launchd_namespace 前缀集与 exempt_labels 语义
   - 不在宿主装载/卸载任何 plist (本批只动声明面; 唯一现实面例外: 无)
   - 债收口 (resolved) 留重批完成后
+- id: BET-Y2Q4-T10-391
+  title: 12 条高危告警分诊 —— 五类口径与逐条分类结论
+  goal: Panorama 的 Agent Brief 给出待办「Triage 11 high-severity alert(s); classify real
+    debt separately from stale fixtures」。权威面（主仓 .omo/debt/items/，HEAD 92b6bf8f3）实测是
+    50 条开放债务、其中 12 条 severity=high； 11 来自告警总体所读的那棵冻结镜像克隆。这 12 条 high 债务里混着五类不同东西 ——
+    真缺陷且此刻正红、 真缺陷但此刻读数为绿、陈旧装置（装置已退役而登记面还在）、依赖硬件/挂载窗口因而无法判定、只等一个人裁决 —— 混在一张清单里既不能决定优先级，也不能决定
+    「谁该动手、动哪个面」。本 BET 定义一套 5 类分诊口径（A 真债·当前红 / B 真债·当前绿 / C 陈旧装置 / D 硬件窗口 / E 裁决窗口；硬约束是不得以「测不了」记绿、不得以「门禁绿」记绿、每条分类必须挂
+    ≥1 条 可复跑 check），对这 12 条逐条定案（分类 + 证据 + 处置归属），并额外识别出告警面自身的两个陈旧装置 —— M1 是 orchestrator
+    的 BASE_KEYS 不含 ci/alerts 且无采集器产出这两个键，导致 current.json 的 ci/alerts 从 previous 逐字节骑forward
+    再重打新鲜时间戳，产生假红「Submodule Freshness Gatekeeper (2/3)」而 live gh run list 实测 0 失败；M2
+    是告警总体读自落后 166 提交、FETCH_HEAD 已 187.2h 未更新、origin 指向本地路径 故「已是最新」自证的镜像克隆，导致 39/11 对
+    50/12，且恰好漏掉两条当前 high（含「描述这份陈旧总体的那条债」 本身）、多出一条已消解的 high。交付面为口径规格 + 分类结论报告 + 48 条可复跑
+    check 的机器可读证据面。 写面不含 .omo/** —— .omo scope 被活 run 20261203T034508Z-governance-state-mutation-d36c3a2c
+    持有且其 objective 触碰 debt items，故登记面订正、新债登记与 retro 落盘延后到该 scope 空闲的收口腿。
+  status: pending
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: project-doc-change
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-high-alert-triage.md
+    spec_version: 1.0.0
+    content_digest: sha256:5774a0d4a1ef9025409474a42793254636b87ee37a28e5e7383be32c57d4cfec
+    decision_ref: decision://accepted/BET-Y2Q4-T10-391
+  write_surfaces:
+  - docs/superpowers/specs/2026-12-03-high-alert-triage.md
+  - docs/reports/2026-12-03-high-alert-triage.md
+  - docs/reports/2026-12-03-high-alert-triage-evidence.json
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-391.md
+  done_when:
+  - 12 条 high 债务逐条有分类（5 类之一）、处置归属与至少一条可复跑 check，全部 check 落在 docs/reports/2026-12-03-high-alert-triage-evidence.json。
+  - 5 类分诊口径写进规格，含三条硬约束（不得以「测不了」记绿、不得以「门禁绿」记绿、每条分类必须挂可复跑 check），可被后续同类分诊直接复用。
+  - 告警面自身的两个陈旧装置（M1 —— current.json 的 ci/alerts 孤儿键；M2 —— 冻结镜像克隆的总体读数）被显式记录，含机制、后果与归属面，且不挂靠这
+    12 条中的任何一条。
+  - 延后项逐条写明原因、延后到的面与「为什么现在不能动」，其中包含 .omo/debt/** 登记面的订正与新债登记。
+  - 证据面可被第三方按每条 check 自带的命令复跑核对。
+  verify:
+  - cmd: python3 bin/plan/bet-ledger.py lint
+    expect: 台账 lint 通过；BET-Y2Q4-T10-391 必填字段与 spec binding 齐备，无重复 id、无非法枚举。
+  - cmd: python3 bin/ssot/doc-ssot-lint.py --json
+    expect: 文档 SSOT lint 通过；新规格与报告的指针与 frontmatter 有效。
+  - cmd: python3 -c "import json;d=json.load(open('docs/reports/2026-12-03-high-alert-triage-evidence.json'));assert
+      len(d['checks'])>=30;assert all(c.get('command') and c.get('reading') for c in
+      d['checks'])"
+    expect: 证据面可解析、check 条数达标、每条带 command 与 reading。
+  - cmd: make gac-local-gate
+    expect: 本地治理门禁通过；若为预存红则如实记入 evidence 并在报告里点明。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
+  non_goals:
+  - 不改 .omo/debt/** 登记面 —— .omo scope 被活 run 持有；订正 STORAGE-MINI-INTERNAL-NO-RECURRING-BACKUP
+    的 decision_needed 与新登记 M1/M2 两条债均延后。
+  - 不改 dashboard collector / orchestrator 的 BASE_KEYS / 不重锚 code-main 镜像克隆。
+  - 不改 launchd 排班、不动 mini 的 crontab 与 TCC 权限、不执行任何真实发布或真实迁移。
+  - 不 force-take 他人活锁 —— .omo 与 root-gate 两个 scope 当前都被活 run 持有。
+  - 不新增 CI workflow、不新增第二个 dispatcher。
+  - 不改 projects/omo / projects/ecos 子模块内容。
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51896,7 +51972,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 635
+  total_bets: 636
   windows:
   - Y1Q1
   - Y1Q2
