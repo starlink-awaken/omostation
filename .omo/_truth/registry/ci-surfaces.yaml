@@ -73,6 +73,28 @@ surfaces:
     表达 advisory, 改 runner 语义会把那 8 条静默变成不阻断）, 故本条用既有的 `args`
     机制传 `--advisory`（只报告不阻断）, 而不是新建 job 或改 runner。
     处置属 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER 的 owner 裁决范围。
+- id: bin-gac-contract-gatekeeper-copies-py
+  tool: bin/gac/contract-gatekeeper-copies.py
+  workflow: governance-check.yml
+  gate: false
+  args:
+  - --advisory
+  - --self-test
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    direct-IO 契约的跨副本判定等价性守卫（DIRECT-IO-GATE-TWO-TREES-TWO-COPIES）。
+    同一份契约在 projects/**/scripts/contract_gatekeeper.py 有多份实现; root 门禁用 ecos 份,
+    各子仓 CI 用自己那份 —— 2026-11 的 PR #122 因此「子仓绿、root 红」。本条不裁决收敛
+    (该债 decision_needed 第 (1) 问属 principal), 只把判定面钉住 —— 8 个样本各自的
+    「命中行号集合」去重后必须等于脚本内 REVIEWED_AGREEMENT, 任何变化(收敛或进一步分叉)
+    即红。2026-12-02 实测 9 份副本 / 5 个分歧样本(assign_path_name, mutation_write_text,
+    os_makedirs, helper_write_yaml, benign_read); 两份判定面是 ecos 的变更语义 vs 其余副本的
+    字面量前缀语义。`--advisory` 使其只报告; `--self-test` 每次运行先自证检测器不是空转。
+    升级为阻断须与副本收敛裁决同批 —— 收敛后 REVIEWED_AGREEMENT 应收成单值。
 - id: bin-gac-check-pitfalls-index-py
   tool: bin/gac/check-pitfalls-index.py
   workflow: gac-gate.yml
