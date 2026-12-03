@@ -54,8 +54,8 @@ class TaskCheck:
 #
 # 2026-09-19 收敛 (本项原扫 `.omo/debt/gap-items/`): 该目录**从未入过 git**
 # (`git log --all --diff-filter=A -- .omo/debt/gap-items/*` 无结果) —— 不是丢失,
-# 而是从未创建。3 个脚本却引用它 (verify.py / autoloop-controller.py /
-# governance-scanner.py), 且 verify.py 扫得 0 对象后仍报
+# 而是从未创建。3 个脚本曾引用它 (verify.py / autoloop-controller.py /
+# governance-scanner.py —— 后者已于 2026-12-03 退役, 现剩 2 个), 且 verify.py 扫得 0 对象后仍报
 # "✅ 门禁通过: 所有 completed 任务都有 evidence." —— **真空合格**:
 # docstring 声称检测 "resolved but no evidence fraud", 实际什么都没扫。
 #
