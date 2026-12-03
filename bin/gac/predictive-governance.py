@@ -20,7 +20,13 @@ except ImportError:
 
 CHECKOUT = Path(__file__).resolve().parents[2]
 DEFAULT_REGISTRY = CHECKOUT / ".omo/_truth/registry/predictive-governance.yaml"
-DEFAULT_METRICS = CHECKOUT / ".omo/state/metrics-store.jsonl"
+
+
+def default_metrics_file() -> Path:
+    """读面: canonical 优先、legacy 兜底 (ADR-0456); 每次调用重新解析, 不冻结成常量。"""
+    return projection_read(
+        CHECKOUT, "metrics_store", registry_root=CHECKOUT, state_root=_state_root()
+    )[0]
 # 写面在**调用时刻**解析 (ADR-0456): 见 cross-domain-trend.py 同条注释。
 DEFAULT_OUTPUT_REL = Path(".omo/state/runtime/predictive-governance.json")
 sys.path.insert(0, str(CHECKOUT / "bin" / "lib"))
@@ -216,7 +222,7 @@ def main() -> int:
         default=str(DEFAULT_REGISTRY),
         help="Predictive governance registry YAML",
     )
-    parser.add_argument("--metrics-file", default=str(DEFAULT_METRICS), help="Metrics JSONL path")
+    parser.add_argument("--metrics-file", default=None, help="Metrics JSONL path")
     parser.add_argument(
         "--output",
         default=None,
@@ -227,7 +233,7 @@ def main() -> int:
     args = parser.parse_args()
 
     registry = _load_registry(Path(args.registry))
-    metrics_file = Path(args.metrics_file)
+    metrics_file = Path(args.metrics_file) if args.metrics_file else default_metrics_file()
 
     if args.simulate_threshold is not None:
         check = args.check or "check-submodule-rewind"

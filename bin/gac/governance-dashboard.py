@@ -29,6 +29,9 @@ import sys
 from datetime import UTC, datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bin" / "lib"))
+from repo_root import projection_read, state_root as runtime_state_root  # noqa: E402
+
 # 工具注册表: (id, 描述, 默认参数列表)
 TOOL_REGISTRY: list[tuple[str, str, str, list[str]]] = [
     # (id, 描述, bin_path, args)
@@ -922,7 +925,11 @@ def main() -> int:
     if args.metrics_dashboard:
         fmt = "html" if args.output and args.output.endswith(".html") else "json"
         metrics_path = (
-            Path(args.metrics_file) if args.metrics_file else workspace / ".omo" / "state" / "metrics-store.jsonl"
+            Path(args.metrics_file)
+            if args.metrics_file
+            else projection_read(
+                workspace, "metrics_store", registry_root=workspace, state_root=runtime_state_root()
+            )[0]
         )
         return _cmd_metrics_dashboard(workspace, metrics_path, output=args.output, fmt=fmt)
 
