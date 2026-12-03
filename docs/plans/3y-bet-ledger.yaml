@@ -51566,6 +51566,84 @@ bets:
             PR #5746 CI 20 passed / 0 failed, 其 shadow 档批量 pytest 3240 passed 且本轮 9 条新用例不在失败名单内;
             子模块锁套件 69 passed。'
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-388
+  title: 运行记录先于锁落盘 —— 关闭「活锁无主」窗口（生产者侧收敛）
+  goal: 上一轮 BET-Y2Q4-T10-386 的规格在「不做」小节显式留了两项另立：(1) 不改 `start_run` 里「先加锁、后写 run 记录」的顺序；(2)
+    不做 run 记录的原子写改造。本轮把它们收掉，并补上误归档活锁的自愈通道。 残留实测（2026-12-03 收口后审计）：归档面 21 把锁里 4 把 TTL
+    仍有效（T382/T383/T385/T387），逐把核对后确认它们**不是**活锁被误归档 —— run 记录与 start 事件都不存在 ⇒ 是失败 start
+    留下的无主锁（缺陷 2 的旧形态，被旧判据顺带清掉）；今天没有发生 「活锁被归档 ⇒ 两 run 同域并行」。 但**窗口本身仍在**：`projects/omo/src/omo/workflow/lifecycle.py:1202`
+    先建锁、 `:1206` 才写 run 记录（且非原子）、`:1224` 才写 start 事件 ⇒ 窗口内读侧看不到持有者，旧判据清扫器（陈旧工作树里仍有 5
+    棵带 90 行版本）会把活锁当孤儿归档；同时 9 棵工作树里 5 棵的 `projects/omo` 检出仍停在旧 pin ⇒ 缺陷 2 的旧形态仍在 生产，今日
+    4 把无主锁就是它的产物。 跨树修不动：改 `bin/**` 会把 `make gac-local-gate`（required，当前红）、 改 `projects/**`
+    会把 `check-submodule-hygiene.py --strict`（required）拉进并发会话的 verify 判定面 ⇒ 直接打断其 closeout。
+    修法：把 run 记录改成**先于锁**原子落盘（临时文件 + os.replace），使「锁存在 ⇒ 持有者可见」成为生产者 的不变量 —— 任何判据（旧的、新的）都不会再把活锁当孤儿，同时关掉旧判据的误伤通道，不依赖对方工作树是否收敛；加锁失败
+    时回收刚落盘的记录（不留无锁幽灵 run）；`write_run` 改原子写。主仓侧增量补「误归档检测 + 显式恢复」（只读报告列出 持有者仍 active 的归档锁，显式开关可放回活锁面，且不覆盖已被他人占用的
+    scope 路径），不动 386 已落地的归档判据。
+  status: candidate
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 3 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-run-record-before-lock.md
+    spec_version: 1.0.0
+    content_digest: sha256:3c047fe17a632d71122201ce9d75d31280b8dce1cb7c53fd390598befb924c5a
+    decision_ref: decision://accepted/BET-Y2Q4-T10-388
+  write_surfaces:
+  - bin/gac/fix-orphan-locks.py
+  - tests/unit/test_fix_orphan_locks.py
+  - bin/_registry/scripts/governance/fix-orphan-locks.yaml
+  - projects/omo
+  - docs/superpowers/specs/2026-12-03-run-record-before-lock.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-388.md
+  - docs/reports/2026-12-03-run-record-before-lock-closeout.md
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_PROVEN
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
+  non_goals:
+  - 不改 claim 路径（claim_run）的「先加锁、后写记录」顺序 —— lock_scope_object_present 的不变量依赖它
+  - 不改 acquire_locks 的活锁判定、僵尸接管与续期语义
+  - 不改 386 已落地的清扫器归档判据（只读检测与显式恢复是增量职责）
+  - 不清理 .archive/ 里的历史归档锁（21 把是历史证据，不在本 BET 写面内）
+  - 不写并发会话的工作树（会污染其 verify 判定面、打断其 closeout）
+  - 不新增 CI workflow，不新增第二个 dispatcher
+  - 不动 projects/ecos 子模块，不动机器级 launchd/crontab
+  done_when:
+  - 子模块侧：start 过程中锁被创建的那一刻，run 记录文件已存在且可解析
+  - 子模块侧：start 撞活锁失败后，盘面无 run 记录残留、无本次新建的锁残留，对方锁不受影响
+  - 子模块侧：write_run 后目录内无临时文件残留，记录可解析；既有锁套件 69 条保持绿
+  - 主仓侧：清扫器对「锁存在 + run 记录可见且 active」判为非孤儿
+  - 主仓侧：归档面里持有者 run 仍 active 的锁被只读报告列出；显式恢复开关可放回活锁面且不覆盖他人占用的 scope 路径
+  - 主仓侧：--dry-run JSON 结构只增量不破坏，--apply 归档行为不变
+  - 变异对照：去掉「记录先于锁」则顺序用例红；去掉失败回收则残迹用例红；去掉原子写则原子性用例红
+  - 子模块 PR 与主仓 PR 均 CI 全绿并 squash 合并
+  - 台账 done + completion_evidence 齐备、retro 五问齐全、workflow closeout 留痕
+  verify:
+  - cmd: cd projects/omo && PYTHONPATH="$PWD/src:$PWD" uv run --no-project --with pytest
+      --with pyyaml --with pydantic pytest tests/test_workflow_start_publication.py
+      tests/test_workflow_locks.py -q
+    expect: 全部用例通过（含新增的顺序/残迹/原子性用例）。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest tests/unit/test_fix_orphan_locks.py
+      -q
+    expect: 全部用例通过（含误归档检测与显式恢复用例）。
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51704,7 +51782,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 633
+  total_bets: 634
   windows:
   - Y1Q1
   - Y1Q2

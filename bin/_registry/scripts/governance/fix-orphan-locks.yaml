@@ -12,6 +12,10 @@ description: >-
   没有 run_id 的不可归属锁一律归档 (活的持有者写出的锁必带 run_id)。本脚本被
   projects/omo 的 diagnostics.compliance_report() 以 --apply 自动调用, 所以它的判据必须
   比锁引擎本身更保守: 归档别人的锁 = 接管 scope。
+  第二项职责 (BET-Y2Q4-T10-388): 误归档检测与显式恢复 —— 归档面 locks/.archive/ 里若存在
+  「持有者 run 仍 active」的锁, 只读报告会把它列出 (misarchived 段); 显式开关
+  --restore-misarchived --apply 把它放回活锁面, 两道护栏: 只恢复 TTL 仍有效的锁、
+  且不覆盖已被他人占用的 scope 路径。
 inputs: []
 outputs:
   - type: exit_code
@@ -20,5 +24,6 @@ dependencies: []
 triggers: []
 related:
   - projects/omo/src/omo/workflow/lifecycle_locks.py
+  - projects/omo/src/omo/workflow/lifecycle.py
 maturity: draft
 last_reviewed: "2026-12-03"
