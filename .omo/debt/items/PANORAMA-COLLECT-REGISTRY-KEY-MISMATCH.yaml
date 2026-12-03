@@ -13,7 +13,7 @@ affected_roots:
 - .omo/_truth/registry/predictive-governance.yaml
 - bin/panorama/panorama-collect.py
 evidence_refs:
-- "bin/panorama/panorama-collect.py:4594 collect_predictive() —— `docs = yaml.safe_load_all(predictive-governance.yaml)` 后只取 `d.get("metrics", [])` 与 `d.get("horizons", {})`"
+- 'bin/panorama/panorama-collect.py:4594 collect_predictive() —— docs = yaml.safe_load_all(predictive-governance.yaml) 之后只取 d.get(metrics, []) 与 d.get(horizons, {})'
 - ".omo/_truth/registry/predictive-governance.yaml 实际键集 (2026-12-03 实测): version / description / model / features / recommendations / simulation —— **无 metrics, 无 horizons**"
 - "bin/panorama/panorama-collect.py:5824 `\"predictive\": collect_predictive()` —— 进大屏 payload, 故该面板这两个字段恒空"
 - "两个实现都不读 simulation: bin/gac/predictive-governance.py 只读 model / recommendations; bin/ssot/predictive-governance.py 只读 model.confidence_threshold / model.window / recommendations"
