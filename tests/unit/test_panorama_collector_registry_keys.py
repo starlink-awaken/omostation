@@ -34,10 +34,6 @@ REGISTRY_DIR = ROOT / ".omo" / "_truth" / "registry"
 # 看过眼的「读了但声明里没有」清单: (函数, registry 文件名) -> (键, 理由)。
 # 新增一条必须写理由; 还掉一条就删掉那行 (shrink_only)。
 REVIEWED_MISMATCH: dict[tuple[str, str], list[tuple[str, str]]] = {
-    ("collect_predictive", "predictive-governance.yaml"): [
-        ("metrics", "见债 PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH —— 待裁决改读者还是补段"),
-        ("horizons", "同上"),
-    ],
     ("collect_doc_governance", "document-governance.yaml"): [
         ("id", "旧形态回退: registry 早年是逐 surface 的文档, 现已收成 surfaces 一段; 该分支不再触发"),
     ],
@@ -168,10 +164,22 @@ def test_collector_registry_key_mismatch_equals_reviewed_list():
     assert _as_pairs(measure()) == _reviewed()
 
 
-def test_detector_is_not_a_no_op():
-    """自证: 拿一个真实函数改一个键名, 检测器必须点名它。"""
-    fn = next(n for n in ast.walk(ast.parse(COLLECTOR.read_text(encoding="utf-8")))
-              if isinstance(n, ast.FunctionDef) and n.name == "collect_predictive")
+def test_detector_is_not_a_no_op(tmp_path):
+    """自证: 合成一个「读了不存在的顶层键」的函数, 检测器必须点名它。
+
+    直接拿源码里的真实函数改键名会动到被测文件; 这里用 tmp 检出一个最小复现,
+    验的是检测器的匹配规则本身。
+    """
+    src = (
+        "import yaml\n"
+        "def collect_x():\n"
+        "    docs = list(yaml.safe_load_all(open('.omo/_truth/registry/x.yaml')))\n"
+        "    return [d.get('nope') for d in docs]\n"
+    )
+    fn = ast.parse(src).body[1]
+    assert isinstance(fn, ast.FunctionDef)
+    names = _doc_names(fn)
+    assert names == {"docs", "d"}, names
     keys = {
         node.args[0].value
         for node in ast.walk(fn)
@@ -179,7 +187,7 @@ def test_detector_is_not_a_no_op():
         and node.func.attr == "get" and node.args
         and isinstance(node.args[0], ast.Constant)
     }
-    assert {"metrics", "horizons"} <= keys, keys
+    assert keys == {"nope"}, keys
 
 
 def test_detector_ignores_nested_get():
