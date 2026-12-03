@@ -63,6 +63,7 @@ fusion:
   min_history_days: 3
   smoothing_alpha: 0.3
 
-output:
-  format: json
-  path: .omo/state/runtime/cross-domain-trend.json
+# 落点不在此声明: runtime-projections.yaml 的 canonical/legacy 才是写面唯一真源,
+# 代码经 repo_root.projection_write_path / projection_read 解析。
+# 本段曾有一个无人读取的 `output: {format, path}` (两个实现都不读它), 已删除 ——
+# 留着会让人以为改这里就能改落点。
