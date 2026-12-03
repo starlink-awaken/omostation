@@ -63,3 +63,42 @@ def test_snapshot_absent_plane_is_empty_not_an_error(tmp_path):
     """缺席即诚实: 干净检出里没有运行态面时返回空, 不抛。"""
     module = _load()
     assert module._snapshot_roots([tmp_path]) == {}
+
+
+def test_canonical_root_reports_creations_but_not_modifications(tmp_path):
+    """主工作区只报新增/删除, 不报修改。
+
+    依据 (2026-12-03 实测): `~/Workspace/.omo/state` 下 128 个文件只有 1 个被
+    services.yaml / cron registry 的 outputs 覆盖 ⇒ 修改几乎都来自未登记的后台
+    写者, 报修改必然假阳性; 而全量 tests/unit 跑完该面**零新增**, 报新增是干净的。
+    """
+    module = _load()
+    live = tmp_path / "live"
+    state = live / ".omo" / "state"
+    state.mkdir(parents=True)
+    existing = state / "rule-vitality.jsonl"
+    existing.write_text("a", encoding="utf-8")
+    key = f"{live}:{existing.relative_to(live)}"
+
+    before = {key: "a"}
+    existing.write_text("b", encoding="utf-8")  # 后台写者改一下
+    # 策略 "created": 修改不报 (后台写者主导)
+    changed, created, removed = module._drift(before, {key: "b"}, {live: "created"})
+    assert (changed, created, removed) == ([], [], [])
+
+    # 策略 "created": 删除也不报 (SQLite -wal/-shm 这类瞬时文件会自己来去)
+    changed, created, removed = module._drift(
+        {**before, f"{live}:.omo/state/task-queue.sqlite3-wal": "x"},
+        before,
+        {live: "created"},
+    )
+    assert (changed, created, removed) == ([], [], [])
+
+    # 策略 "all": 修改与删除都报 (检出侧, 确定性强)
+    changed, created, removed = module._drift(before, {key: "b"}, {live: "all"})
+    assert changed == [key]
+
+    (state / "new.json").write_text("{}", encoding="utf-8")
+    after = {key: "b", f"{live}:.omo/state/new.json": "c"}
+    changed, created, removed = module._drift(before, after, {live: "created"})
+    assert created and not changed
