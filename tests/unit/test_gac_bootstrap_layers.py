@@ -293,7 +293,7 @@ def test_l6_real_population_is_measured_with_denominators() -> None:
     for v in r["violations"]:
         assert v["tool"].endswith(".py")
         if v.get("verdict") == "declared_no_execution_plane":
-            assert "六平面全缺席" in v["reason"]
+            assert "七平面全缺席" in v["reason"]
         elif v.get("verdict") == "dead_tool_registered_as_executed":
             assert v["tool"].split("/")[-1] in dead, "点名了不在层3 死清单里的工具 = 判定与事实脱钩"
         else:
