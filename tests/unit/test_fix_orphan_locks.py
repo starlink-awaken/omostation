@@ -86,12 +86,12 @@ def _write_lock(
     return path
 
 
-def _write_run(runs: Path, run_id: str, *, corrupt: bool = False) -> Path:
+def _write_run(runs: Path, run_id: str, *, corrupt: bool = False, status: str = "active") -> Path:
     path = runs / f"{run_id}.yaml"
     if corrupt:
         path.write_text("run_id: [unclosed\n  bad: : :\n", encoding="utf-8")
     else:
-        path.write_text(f"run_id: {run_id}\nstatus: active\n", encoding="utf-8")
+        path.write_text(f"run_id: {run_id}\nstatus: {status}\n", encoding="utf-8")
     return path
 
 
@@ -250,6 +250,179 @@ def test_mutation_removing_filename_stem_fallback_is_detected(tmp_path: Path) ->
 
     assert _orphans(tmp_path) == []  # 生产实现: 半写 run 记录护住自己的锁
     assert mutant.scan_orphan_locks(tmp_path, now=NOW) != []  # 变异体: 锁变孤儿
+
+
+# ── 误归档检测与显式恢复 (BET-Y2Q4-T10-388) ────────────────────────────────
+#
+# 归档 = 撤走别人的锁 = 接管 scope。清扫器一旦把活锁归档, 隔离就失效了。
+# 本段钉住三件事: ① 归档面里「持有者 run 仍 active」的锁要能被**读出来**;
+# ② 显式开关能把它放回活锁面; ③ 恢复不得覆盖已被他人占用的 scope 路径。
+
+
+def _archive_dir(locks: Path) -> Path:
+    archive = locks / ".archive"
+    archive.mkdir(parents=True, exist_ok=True)
+    return archive
+
+
+def test_misarchived_lock_with_active_holder_is_detected(tmp_path: Path) -> None:
+    """A6①: 归档面里「持有者 run 仍 active」的锁 ⇒ 只读报告列出来。"""
+    locks, runs = _workspace(tmp_path)
+    _write_lock(_archive_dir(locks), "held", run_id="held-run", expires_at=NOW + timedelta(hours=2))
+    _write_run(runs, "held-run")
+
+    misarchived = MODULE.scan_misarchived_locks(tmp_path, now=NOW)
+    assert len(misarchived) == 1
+    assert misarchived[0]["run_id"] == "held-run"
+    assert misarchived[0]["reason"] == "holder_run_active"
+    assert misarchived[0]["restorable"] is True
+
+
+def test_archived_lock_without_live_holder_is_not_misarchived(tmp_path: Path) -> None:
+    """A6① 的反向: 持有者已结束 / 记录不存在 ⇒ 不是误归档 (证明不了就不认)。"""
+    locks, runs = _workspace(tmp_path)
+    _write_lock(_archive_dir(locks), "closed_holder", run_id="closed-run", expires_at=NOW + timedelta(hours=2))
+    _write_run(runs, "closed-run", status="closed")
+    _write_lock(_archive_dir(locks), "no_holder", run_id="gone-run", expires_at=NOW + timedelta(hours=2))
+
+    assert MODULE.scan_misarchived_locks(tmp_path, now=NOW) == []
+
+
+def test_restore_returns_live_lock_to_the_active_face(tmp_path: Path) -> None:
+    """A6②: 显式恢复把活锁放回活锁面。"""
+    locks, runs = _workspace(tmp_path)
+    archived = _write_lock(
+        _archive_dir(locks), "held", run_id="held-run", expires_at=NOW + timedelta(hours=2)
+    )
+    _write_run(runs, "held-run")
+
+    misarchived = MODULE.scan_misarchived_locks(tmp_path, now=NOW)
+    restored, skipped = MODULE.restore_misarchived_locks(tmp_path, misarchived)
+
+    assert restored == [str(locks / "held.lock.yaml")]
+    assert skipped == []
+    assert not archived.exists()
+    assert (locks / "held.lock.yaml").exists()
+
+
+def test_restore_never_overwrites_an_occupied_scope_path(tmp_path: Path) -> None:
+    """A6③: 目标路径已被他人占用 ⇒ 跳过并如实报告, 不制造第二次误伤。"""
+    locks, runs = _workspace(tmp_path)
+    _write_lock(_archive_dir(locks), "held", run_id="held-run", expires_at=NOW + timedelta(hours=2))
+    _write_run(runs, "held-run")
+    occupied = _write_lock(locks, "held", run_id="other-run", expires_at=NOW + timedelta(hours=2))
+    occupied_before = occupied.read_bytes()
+
+    misarchived = MODULE.scan_misarchived_locks(tmp_path, now=NOW)
+    restored, skipped = MODULE.restore_misarchived_locks(tmp_path, misarchived)
+
+    assert restored == []
+    assert [item["reason"] for item in skipped] == ["scope_path_occupied"]
+    assert occupied.read_bytes() == occupied_before
+
+
+def test_restore_skips_expired_lock(tmp_path: Path) -> None:
+    """A6② 的护栏: TTL 已过的锁放回去也挡不住任何人 ⇒ 不恢复。"""
+    locks, runs = _workspace(tmp_path)
+    _write_lock(
+        _archive_dir(locks),
+        "held",
+        run_id="held-run",
+        expires_at=NOW - timedelta(hours=1),
+        last_heartbeat=NOW - timedelta(minutes=1),
+    )
+    _write_run(runs, "held-run")
+
+    misarchived = MODULE.scan_misarchived_locks(tmp_path, now=NOW)
+    assert misarchived[0]["restorable"] is False
+
+    restored, skipped = MODULE.restore_misarchived_locks(tmp_path, misarchived)
+    assert restored == []
+    assert [item["reason"] for item in skipped] == ["lock_expired"]
+    assert (locks / ".archive" / "held.lock.yaml").exists()
+
+
+def test_main_reports_misarchived_without_moving_anything(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A6① + A7: JSON 只增量; 只读报告不搬任何文件。"""
+    locks, runs = _workspace(tmp_path)
+    _write_lock(_archive_dir(locks), "held", run_id="held-run", expires_at=NOW + timedelta(hours=2))
+    _write_run(runs, "held-run")
+    monkeypatch.setattr(MODULE, "WORKSPACE", tmp_path)
+
+    assert MODULE.main(["--dry-run"]) == 0
+    report = json.loads(capsys.readouterr().out)
+
+    assert set(report) >= {
+        "orphan_count",
+        "orphans",
+        "applied",
+        "misarchived_count",
+        "misarchived",
+        "restored",
+        "restore_skipped",
+    }
+    assert report["misarchived_count"] == 1
+    assert report["restored"] == []
+    assert (locks / ".archive" / "held.lock.yaml").exists()
+
+
+def test_main_restore_requires_apply(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A6②: 恢复是显式动作 —— 没有 --apply 就只报候选, 不搬文件。"""
+    locks, runs = _workspace(tmp_path)
+    _write_lock(_archive_dir(locks), "held", run_id="held-run", expires_at=NOW + timedelta(hours=2))
+    _write_run(runs, "held-run")
+    monkeypatch.setattr(MODULE, "WORKSPACE", tmp_path)
+
+    assert MODULE.main(["--restore-misarchived"]) == 0
+    planned = json.loads(capsys.readouterr().out)
+    assert planned["restore_candidates"] == [str(locks / ".archive" / "held.lock.yaml")]
+    assert (locks / ".archive" / "held.lock.yaml").exists()
+
+    assert MODULE.main(["--restore-misarchived", "--apply"]) == 0
+    applied = json.loads(capsys.readouterr().out)
+    assert applied["restored"] == [str(locks / "held.lock.yaml")]
+    assert (locks / "held.lock.yaml").exists()
+
+
+def test_mutation_removing_restore_guards_is_detected(tmp_path: Path) -> None:
+    """A8 变异对照: 抽掉两道护栏 ⇒ 用例必须看出差别。
+
+    变异体: ① 不看 TTL 是否仍有效 (过期锁也放回去); ② 不看目标路径是否已被占用
+    (直接覆盖别人的锁) —— 两处都是「恢复动作制造第二次误伤」的形状。
+    """
+    mutant = _mutated_module(
+        tmp_path,
+        """        if not item.get("restorable"):
+            skipped.append({"path": str(source), "reason": "lock_expired"})
+            continue
+        target = locks_dir / source.name
+        if target.exists():
+            skipped.append({"path": str(source), "reason": "scope_path_occupied"})
+            continue
+""",
+        """        target = locks_dir / source.name
+""",
+        "restorer_without_guards",
+    )
+    locks, runs = _workspace(tmp_path)
+    _write_lock(
+        _archive_dir(locks),
+        "held",
+        run_id="held-run",
+        expires_at=NOW - timedelta(hours=1),
+        last_heartbeat=NOW - timedelta(minutes=1),
+    )
+    _write_run(runs, "held-run")
+    occupied = _write_lock(locks, "held", run_id="other-run", expires_at=NOW + timedelta(hours=2))
+
+    misarchived = MODULE.scan_misarchived_locks(tmp_path, now=NOW)
+    restored, skipped = MODULE.restore_misarchived_locks(tmp_path, misarchived)
+    assert restored == []  # 生产实现: 过期 + 路径被占 ⇒ 不恢复
+    assert [item["reason"] for item in skipped] == ["lock_expired"]
+
+    mutant_restored, _mutant_skipped = mutant.restore_misarchived_locks(tmp_path, misarchived)
+    assert mutant_restored != []  # 变异体: 照样恢复 ⇒ 覆盖了别人的锁
+    assert occupied.exists()
 
 
 if __name__ == "__main__":  # pragma: no cover
