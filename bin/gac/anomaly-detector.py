@@ -14,8 +14,24 @@ from datetime import UTC, datetime, timezone
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-DEFAULT_METRICS_FILE = WORKSPACE / ".omo" / "state" / "metrics-store.jsonl"
-DEFAULT_ANOMALY_FILE = WORKSPACE / ".omo" / "state" / "anomaly-events.jsonl"
+sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
+from repo_root import projection_read, projection_write_path  # noqa: E402
+from repo_root import state_root as runtime_state_root  # noqa: E402
+
+
+def default_metrics_file() -> Path:
+    """读面: canonical 优先、legacy 兜底 (ADR-0456)。
+
+    旧实现把 `.omo/state/metrics-store.jsonl` 写死在模块常量里 —— 那是 legacy 路径,
+    写者落 canonical 之后会读到空的。映射单源在 runtime-projections.yaml。
+    """
+    path, _source = projection_read(WORKSPACE, "metrics_store", state_root=runtime_state_root())
+    return path
+
+
+def default_anomaly_file() -> Path:
+    """写面: 只写 canonical (挂 state 写面); canonical 缺席时从 legacy 种子一次。"""
+    return projection_write_path(WORKSPACE, "anomaly_events", state_root=runtime_state_root())
 
 
 def now_iso() -> str:
@@ -95,10 +111,10 @@ def append_anomaly_events(anomaly_file: Path, anomalies: list[dict]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Anomaly Detector")
-    parser.add_argument("--metrics-file", default=str(DEFAULT_METRICS_FILE), help="Metrics JSONL path")
+    parser.add_argument("--metrics-file", default=None, help="Metrics JSONL path")
     parser.add_argument(
         "--anomaly-file",
-        default=str(DEFAULT_ANOMALY_FILE),
+        default=None,
         help="Anomaly events JSONL path",
     )
     parser.add_argument("--window", type=int, default=50, help="Sliding window size")
@@ -106,8 +122,8 @@ def main() -> int:
     parser.add_argument("--check", help="Filter by check name")
     args = parser.parse_args()
 
-    metrics_file = Path(args.metrics_file)
-    anomaly_file = Path(args.anomaly_file)
+    metrics_file = Path(args.metrics_file) if args.metrics_file else default_metrics_file()
+    anomaly_file = Path(args.anomaly_file) if args.anomaly_file else default_anomaly_file()
     entries = _load_metrics(metrics_file, check=args.check, window=args.window)
     anomalies = detect_anomalies(entries, z_threshold=args.z_threshold)
     append_anomaly_events(anomaly_file, anomalies)

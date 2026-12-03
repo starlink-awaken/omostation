@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adaptive Gate Engine — derive check-specific thresholds and anomalies from metrics history.
 
-Reads .omo/state/metrics-store.jsonl and produces:
+Reads the metrics_store projection (canonical, legacy 兜底) and produces:
 - recommended warn-threshold for a given check
 - anomaly list for recent execution pattern changes
 
@@ -17,7 +17,15 @@ import sys
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-DEFAULT_METRICS_FILE = WORKSPACE / ".omo" / "state" / "metrics-store.jsonl"
+sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
+from repo_root import projection_read, state_root as runtime_state_root  # noqa: E402
+
+
+def default_metrics_file() -> Path:
+    """读面: canonical 优先、legacy 兜底 (ADR-0456); 每次调用重新解析, 不冻结成常量。"""
+    return projection_read(
+        WORKSPACE, "metrics_store", registry_root=WORKSPACE, state_root=runtime_state_root()
+    )[0]
 
 
 def _query_metrics(metrics_file: Path, check: str | None = None, window: int = 50) -> list[dict]:
@@ -111,7 +119,7 @@ def summarize_all(metrics_file: Path, window: int = 50) -> list[dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Adaptive Gate Engine")
-    parser.add_argument("--file", default=str(DEFAULT_METRICS_FILE), help="Metrics JSONL path")
+    parser.add_argument("--file", default=None, help="Metrics JSONL path")
     parser.add_argument("--check", default="", help="Check name for single-check mode")
     parser.add_argument("--window", type=int, default=50, help="Sliding window size")
     parser.add_argument(
@@ -121,7 +129,7 @@ def main() -> int:
     )
     parser.add_argument("--summary", action="store_true", help="Summarize all checks")
     args = parser.parse_args()
-    metrics_file = Path(args.file)
+    metrics_file = Path(args.file) if args.file else default_metrics_file()
 
     if args.summary:
         data = summarize_all(metrics_file, window=args.window)

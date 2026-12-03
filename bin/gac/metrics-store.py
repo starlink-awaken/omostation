@@ -2,7 +2,7 @@
 """Governance Metrics Store — append-only time series for GaC check results.
 
 Persists check execution metrics to a JSONL file for later adaptive analysis.
-Default path: .omo/state/metrics-store.jsonl
+Default path: metrics_store 投影的 canonical (legacy 兜底)
 
 Usage:
     python3 bin/gac/metrics-store.py append --check check-name --ok true --duration-ms 123
@@ -18,7 +18,23 @@ from datetime import UTC, datetime, timezone
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-DEFAULT_METRICS_FILE = WORKSPACE / ".omo" / "state" / "metrics-store.jsonl"
+sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
+from repo_root import projection_read, projection_write_path  # noqa: E402
+from repo_root import state_root as runtime_state_root  # noqa: E402
+
+
+def default_metrics_file() -> Path:
+    """读面: canonical 优先、legacy 兜底 (ADR-0456); 每次调用重新解析, 不冻结成常量。"""
+    return projection_read(
+        WORKSPACE, "metrics_store", registry_root=WORKSPACE, state_root=runtime_state_root()
+    )[0]
+
+
+def write_metrics_file() -> Path:
+    """写面: 只写 canonical; 缺席时从 legacy 种子一次, 历史不断成两截。"""
+    return projection_write_path(
+        WORKSPACE, "metrics_store", registry_root=WORKSPACE, state_root=runtime_state_root()
+    )
 
 
 def now_iso() -> str:
@@ -108,7 +124,7 @@ def main() -> int:
 
     # append
     ap = sub.add_parser("append")
-    ap.add_argument("--file", default=str(DEFAULT_METRICS_FILE), help="Metrics JSONL path")
+    ap.add_argument("--file", default=None, help="Metrics JSONL path")
     ap.add_argument("--check", required=True)
     ap.add_argument("--ok", required=True, choices=["true", "false"])
     ap.add_argument("--duration-ms", type=int, default=0)
@@ -117,24 +133,29 @@ def main() -> int:
 
     # query
     qp = sub.add_parser("query")
-    qp.add_argument("--file", default=str(DEFAULT_METRICS_FILE), help="Metrics JSONL path")
+    qp.add_argument("--file", default=None, help="Metrics JSONL path")
     qp.add_argument("--check", default=None)
     qp.add_argument("--window", type=int, default=50)
     qp.add_argument("--since", default=None)
 
     # stats
     sp = sub.add_parser("stats")
-    sp.add_argument("--file", default=str(DEFAULT_METRICS_FILE), help="Metrics JSONL path")
+    sp.add_argument("--file", default=None, help="Metrics JSONL path")
     sp.add_argument("--check", required=True)
     sp.add_argument("--window", type=int, default=50)
 
     # tail
     tp = sub.add_parser("tail")
-    tp.add_argument("--file", default=str(DEFAULT_METRICS_FILE), help="Metrics JSONL path")
+    tp.add_argument("--file", default=None, help="Metrics JSONL path")
     tp.add_argument("--n", type=int, default=20)
 
     args = parser.parse_args()
-    metrics_file = Path(args.file)
+    if args.file:
+        metrics_file = Path(args.file)
+    elif args.command == "append":
+        metrics_file = write_metrics_file()
+    else:
+        metrics_file = default_metrics_file()
 
     if args.command == "append":
         meta = {}
