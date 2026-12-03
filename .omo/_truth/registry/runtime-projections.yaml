@@ -46,9 +46,11 @@ projections:
     description: Append-only governance metrics time series (JSONL) for adaptive threshold and trend analysis
     canonical: .omo/state/runtime/metrics-store.jsonl
     legacy: .omo/state/metrics-store.jsonl
-    # 2026-12-03 owner 裁决 (选项 1): canonical 按设计为空 (真身在 legacy, 11 个消费者直读
-    # legacy 路径), 单方面移写者会让读者读到空 —— 故标 pending, 守卫报 info 不报 halt,
-    # 迁移目标见债 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER (复核 2026-12-08)。
+    # 2026-12-03: 写读面已迁移 —— 3 个写者 (gac-local-gate / metrics-store /
+    # observability-events) 与全部读者均改经 repo_root.projection_write_path /
+    # projection_read (显式 state_root)。仍标 pending: 本机 canonical 存着一份与 legacy
+    # 同字节的陈旧副本, 写者下次运行才真正落到 canonical; 落地后转 active。
+    # 见 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER。
     state: pending
     generator: gac-local-gate --metrics / metrics-store.py
     lane: runtime_snapshot
@@ -57,9 +59,11 @@ projections:
     description: Anomaly events JSONL emitted by anomaly-detector from metrics-store.jsonl
     canonical: .omo/state/runtime/anomaly-events.jsonl
     legacy: .omo/state/anomaly-events.jsonl
-    # 2026-12-03 owner 裁决 (选项 1): 同 metrics_store —— 写者 anomaly-detector 与读者
-    # alert-router 都走 legacy, canonical 无人读写; 标 pending, 迁移目标见
-    # RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER (复核 2026-12-08)。
+    # 2026-12-03: 写者 anomaly-detector 与读者 alert-router 均已改经
+    # repo_root.projection_write_path / projection_read(显式 state_root), 映射单源即本表。
+    # 仍标 pending —— canonical 要等写者下次运行才落地 (cron 每日 08:45); 落地后转 active,
+    # 复核点 2026-12-08。metrics_store 未迁 (canonical 存着一份与 legacy 同字节的陈旧副本,
+    # 单方面改读面会让读者切到陈旧面), 见 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER。
     state: pending
     generator: anomaly-detector.py
     lane: runtime_snapshot
