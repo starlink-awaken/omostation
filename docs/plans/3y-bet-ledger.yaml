@@ -51682,7 +51682,8 @@ bets:
     镜像回填新条目 (qwythos 照 lmstudio 外部服务登记形态); (5) resident-daemon 镜像修 enabled=false + disabled_reason
     记替代关系; (6)(7) lmstudio/lms-pin 机械修 enabled=false + note 记 disabled/ 子目录既成形态。 E4
     (顶层 host 键 schema 演进) 留重批 BET#2。'
-  status: in_progress
+  status: done
+  done_at: 2026-12-03
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-03-e2e5-light-bet-t10-390.md
     spec_version: 1.0.0
@@ -51701,14 +51702,37 @@ bets:
   value_indicator_policy: false
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: IN_PROGRESS
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#fresh_receipt
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          merged_reachable_commit:
+            ref: git://origin/main@b54f6b1549b608412d5c7856d0ad665bf94aa5b1
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#cleanup
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          tests:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#replay
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#live_canary
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#fresh_receipt
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#cleanup
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          replay:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#replay
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
       value:
         status: NOT_PROVEN
         evidence: {}
