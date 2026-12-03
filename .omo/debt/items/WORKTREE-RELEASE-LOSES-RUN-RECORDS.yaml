@@ -7,7 +7,7 @@ scope: "workspace"
 severity: "medium"
 weight: 0.1
 entropy_class: "low"
-lifecycle_state: "identified"
+lifecycle_state: "resolved"
 owner: "governance-team"
 affected_roots: []
 evidence_refs:
@@ -17,6 +17,12 @@ evidence_refs:
 opened_at: "2026-12-03"
 last_reviewed_at: "2026-12-03"
 next_review_at: "2026-12-17"
+close_reason: "归因订正后收口: 立案假设「worktree 释放丢 run 记录」不成立 —— 真凶是 start 写序缺陷 (旧序: 锁先落/记录后落且失败静默, 留「活锁无主」窗口), 已由并发会话修复 (omo 子仓 5e53ac3 T386 失败回收锁 / 3979924 T388 记录先于锁落盘, 2026-12-03 双双 done)。修复后 run 记录经 symlink 落全机锚, worktree 释放不再接触记录面, 「释放丢记录」路径不存在。本债立案时的两次 force 实证 (T385/T387) 均为旧写序产物, 修复后该形态不可复现。"
+closed_at: "2026-12-03"
+resolution_evidence:
+- git://projects/omo@5e53ac3  # BET-Y2Q4-T10-386: acquire_locks 失败回收新建锁
+- git://projects/omo@3979924  # BET-Y2Q4-T10-388: run 记录先于锁落盘, 关闭活锁无主窗口
+- receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md  # 本债立案实证链 (fb455d6d 无主锁为 T386/T388 之间窗口期产物)
 gate_level: none
 x1_policy_ref: ""
 x3_tier: "Tool"
@@ -44,3 +50,14 @@ history:
     claim 半初始化 (projects/omo / projects/ecos 空目录, gitlink 认为已 init) —
     手动 checkout pin 后 agent-workflow 的 work packet 编译器与 chain_bind 的
     锚定位才恢复。两缺陷叠加放大了收口摩擦。
+- at: "2026-12-03T04:30:00+00:00"
+  action: resolve
+  note: >-
+    收口 (governance-state-mutation), 含归因订正。立案 7 小时后取证反转:
+    (1) run 记录实际经 .omo/_delivery/agent-workflows symlink 落全机锚,
+    worktree 释放不接触该面 —— 立案假设的丢失路径不存在;
+    (2) 实测真凶为 start 写序缺陷: 2026-12-03 10:56 实证「bet 锁写入成功 +
+    run 记录未落盘」(fb455d6d, 恰处 T386 与 T388 两修复之间窗口);
+    (3) 写入侧由并发会话双 BET 修复 (T386/T388, 均已 done 并入 main);
+    (4) 原始 description 保留立案时观察不改, 订正以本条 history + close_reason
+    为准。decision_needed 的 (a)(b)(c) 三选项随之失去对象。
