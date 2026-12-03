@@ -51366,7 +51366,7 @@ bets:
             全绿, 新判据 4 passed (CI 调用方式复现), 变异对照 2 failed → 复原 4 passed, bash tests/run-shell-suites.sh
             22/22。'
     overall_state: delivery_accepted
-- id: BET-Y2Q4-T10-386
+- id: BET-Y2Q4-T10-387
   title: GAC-BOOTSTRAP 债第二批 —— 层3 入口判据三类豁免修正 + 层6 第七平面 Makefile (violations 清零)
   goal: "GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE 债第二批 (T385 第一批后续, 11-24 review\
     \ 裁定的判据修正本体)。实测 6 个层3 判死工具逐一定性 (2026-12-03 实证): convergence-pulse-verify.py 3 个顶层\
@@ -51381,10 +51381,10 @@ bets:
     \ violations 1→0 —— GAC-BOOTSTRAP 债的层3/层6 本体面清零, 债可评估收口 (收口另批)。"
   status: in_progress
   accepted_specifications:
-  - spec_ref: repo://docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-386.md
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-387.md
     spec_version: 1.0.0
-    content_digest: sha256:c4fcf34852a38ade80a697682ed2624942e698fc4be312593b37a56424da265b
-    decision_ref: decision://accepted/BET-Y2Q4-T10-386
+    content_digest: sha256:f334ce9f80f7ca5c2414d66bb045c4056cd76c7d28dd52f85ec885df49ffff57
+    decision_ref: decision://accepted/BET-Y2Q4-T10-387
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -51412,9 +51412,9 @@ bets:
   write_surfaces:
   - bin/gac/gac-bootstrap.py
   - tests/unit/test_gac_bootstrap_layers.py
-  - docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-386.md
+  - docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-387.md
   - docs/plans/3y-bet-ledger.yaml
-  - .omo/_knowledge/retros/BET-Y2Q4-T10-386.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-387.md
   - .omo/debt/items/GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE.yaml
   done_when:
   - check_tools_alive dead 清单为空 (历史 6 误判全收编) 且 GAC_TOOLS 不含 test_*.py 且 instrument_dead
@@ -51434,6 +51434,83 @@ bets:
   - 不动层4 (indexed integrity) 与层6 其它平面口径
   - 不把 Makefile 平面泛化到任意 make 目标 (只按 Makefile 文本 token 匹配, 与 hooks 平面同构)
   - 不处理全景 E2/E4/E5 (SERVICES-REALITY-PANORAMIC-RECON 债, 全景 BET 执行时重物化)
+- id: BET-Y2Q4-T10-386
+  title: 锁生命周期收敛 —— start 写序竞态 + acquire_locks 失败泄漏（活锁被误归档 / 无主锁残留）
+  goal: '上一轮 BET-Y2Q4-T10-383 收口实测到两个耦合的治理缺陷，本轮一起收敛。 缺陷 1（防线侧，主仓）：`projects/omo/src/omo/workflow/lifecycle.py:1202`
+    先写 scope 锁、 `:1206` 才写 run 记录，且写入非原子 ⇒ 半写/未落盘的 run 记录对读侧不可见；而 `bin/gac/fix-orphan-locks.py:47`
+    的孤儿判据正是「lock.run_id 不在 runs 面可见集合」， 该脚本又被 `diagnostics.py:460-482` 的 `compliance_report()`
+    以 `--apply` 自动调用 ⇒ 任何一次 `agent-workflow.py compliance` 都能把活锁 `shutil.move` 进 `locks/.archive/`，
+    同 scope 的第二个 run 得以进入 ⇒ 两条 run 同时在同一路径上工作。 缺陷 2（根因侧，子模块）：`lifecycle_locks.py` 的
+    `except WorkflowError: raise` 跳过了 `except Exception` 分支里对已写锁的 `unlink` ⇒ 撞活锁时本次已建的锁留在盘上，
+    而失败的 start 压根没有 run 记录 ⇒ 无主锁；它能挡住后续同 scope 的 run 直到 TTL（24h）。 实证不是一次性事故：`.omo/_delivery/agent-workflows/locks/.archive/`
+    里现存 12 把 `bet_BET-Y2Q4-T10-*.lock.yaml`（231/249/253/348/349/357/364/370/372/382/383/385），
+    最后一把是本轮开工前 20 分钟由并发会话留下的。 两者必须一起收敛：只修其一都不闭环（只修清扫器 ⇒ 无主锁仍滞留；只修 acquire_locks ⇒ 清扫器仍能归档真实活锁）。修法：子模块侧回滚集合在任何失败路径上统一回收本次新建的锁
+    （续期分支的锁不受影响，既有契约不动）；主仓侧孤儿判据收紧为「run 记录不可见 **且** 锁可证明已死」——可见 run 集合回退到文件名主干（run 文件名即
+    `<run_id>.yaml`，半写文件不再让 自己的锁变孤儿），并引入锁自身的活性证据（`expires_at` 未过期 **或** `last_heartbeat`
+    未陈旧 （默认 4h，对齐 omo 侧 `_HEARTBEAT_STALE_SECONDS`）⇒ 持有者此刻仍可能活着 ⇒ 不归档）。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 3 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-lock-lifecycle-convergence.md
+    spec_version: 1.0.1
+    content_digest: sha256:b35e1421fc9180c31693ed4fd731d43780d0982b64cbc28821e1217ec740cecb
+    decision_ref: decision://accepted/BET-Y2Q4-T10-386
+  write_surfaces:
+  - bin/gac/fix-orphan-locks.py
+  - tests/unit/test_fix_orphan_locks.py
+  - bin/_registry/scripts/governance/fix-orphan-locks.yaml
+  - projects/omo
+  - docs/superpowers/specs/2026-12-03-lock-lifecycle-convergence.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-387.md
+  - docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md
+  non_goals:
+  - 不改 start_run 里「先加锁、后写 run 记录」的顺序（lock_scope_object_present 的不变量依赖它）
+  - 不改 acquire_locks 的活锁判定、僵尸接管与续期语义
+  - 不做 run 记录的原子写改造
+  - 不清理 .archive/ 里的历史归档锁
+  - 不新增 CI workflow，不新增第二个 dispatcher
+  - 不动 projects/ecos 子模块，不动机器级 launchd/crontab
+  done_when:
+  - 子模块侧：acquire_locks 在第二个 scope 撞活锁时，第一个 scope 本次新建的锁被回收；对方的锁不受影响
+  - 子模块侧：既有契约 test_acquire_partial_failure_keeps_same_run_existing_lock 保持绿
+  - 主仓侧：run 记录文件损坏（半写）时其锁不被判成孤儿（文件名主干回退）
+  - 主仓侧：run 记录不存在但锁未过期时，其锁不被判成孤儿
+  - 主仓侧：run 记录不存在、锁已过期但心跳未陈旧时，其锁不被判成孤儿（TTL 过期 ≠ 持有者已死）
+  - 主仓侧：run 记录不存在、锁已过期且心跳陈旧时仍被判成孤儿并归档；不可归属（无 run_id）的锁照旧归档
+  - 变异对照：去掉活性判据则「活锁保护」用例红；去掉文件名主干回退则「半写保护」用例红
+  - 子模块 PR 与主仓 PR 均 CI 全绿并 squash 合并
+  - 台账 done + completion_evidence 齐备、retro 五问齐全、workflow closeout 留痕
+  verify:
+  - cmd: cd projects/omo && PYTHONPATH="$PWD/src:$PWD" uv run --no-project --with pytest
+      --with pyyaml --with pydantic pytest tests/test_workflow_locks.py -q
+    expect: 全部用例通过（含新增的活锁回收用例）。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest tests/unit/test_fix_orphan_locks.py
+      -q
+    expect: 全部用例通过（含三条孤儿判据用例与两条变异对照）。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: evaluating
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2

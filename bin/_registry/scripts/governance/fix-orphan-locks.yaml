@@ -3,13 +3,22 @@ id: bin/gac/fix-orphan-locks.py
 name: Fix Orphan Locks
 category: governance
 owner: governance-team
-description: "fix-orphan-locks.py — 清理无对应 run 的孤儿锁."
+description: >-
+  fix-orphan-locks.py — 清理无对应 run 的孤儿锁。判据 (BET-Y2Q4-T10-386): 孤儿 ⇔「run 记录不可见」
+  且「锁可证明已死」。run 记录不可见 = run_id 既不在可解析的 run 记录集合里、也不在 run 记录
+  文件名主干集合里 (run 文件名即 <run_id>.yaml ⇒ 半写/损坏的 run 文件护得住自己的锁);
+  锁可证明已死 = expires_at 已过期 且 心跳缺失或陈旧 (默认 4h, 对齐 omo 侧
+  _HEARTBEAT_STALE_SECONDS) —— 只看 expires_at 会误杀 TTL 到期但仍在心跳的长跑 run。
+  没有 run_id 的不可归属锁一律归档 (活的持有者写出的锁必带 run_id)。本脚本被
+  projects/omo 的 diagnostics.compliance_report() 以 --apply 自动调用, 所以它的判据必须
+  比锁引擎本身更保守: 归档别人的锁 = 接管 scope。
 inputs: []
 outputs:
   - type: exit_code
   - type: json
 dependencies: []
 triggers: []
-related: []
+related:
+  - projects/omo/src/omo/workflow/lifecycle_locks.py
 maturity: draft
-last_reviewed: "2026-08-24"
+last_reviewed: "2026-12-03"
