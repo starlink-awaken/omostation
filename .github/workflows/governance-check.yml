@@ -664,6 +664,10 @@ jobs:
       - name: projection reader resolution gate
         # 钉投影读取器的优先级 (canonical 优先、legacy 回退、缺失要报)。实测 18 pass。
         run: python3 -m pytest tests/unit/test_projection_reader_resolution.py -q
+      - name: collector vs registry keys gate
+        # 钉 collector 从 registry 取的顶层键真实存在 (读者找错名字 ⇒ 面板恒空)。
+        # 实测 3 pass; 变异 (清单少一条) ⇒ rc=1。见债 PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH。
+        run: python3 -m pytest tests/unit/test_panorama_collector_registry_keys.py -q
       - name: reporting reads ledger gate
         # 钉报表读的是 ledger 而不是本地快照。实测 6 pass。
         run: python3 -m pytest tests/unit/test_reporting_reads_ledger.py -q
