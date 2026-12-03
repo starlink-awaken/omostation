@@ -198,8 +198,8 @@
     {
       "id": "SC-1",
       "check": "对照：同批兄弟条目拿到的是真修复",
-      "command": "python3 对 resident.decision / resident.execute / resident.event_ingest 走同一比对",
-      "reading": "三条 generate=True、runtime_root=install、environment 带 PATH + OMOSTATION_STATE_ROOT、outputs 为安装根绝对路径 ⇒ equivalent=True。三条是「把注册表补成实装真相、从而可比较且绿」；residual 三条是「声明不比较、从而绿」⇒ 同一批里有两种绿法",
+      "command": "python3 对 resident.decision / resident.execute / resident.event_ingest / resident.signals / resident.inbox / resident.promote 走同一比对",
+      "reading": "六条 generate=True、runtime_root=install、environment 带 PATH + OMOSTATION_STATE_ROOT、outputs 为安装根绝对路径 ⇒ 全部 equivalent=True。六条是「把注册表补成实装真相、从而可比较且绿」；residual 三条是「声明不比较、从而绿」⇒ 同一批里有两种绿法（runtime_root=install 的条目共 15 条，其中这 6 条 resident.* 与 residual 三条形状完全同构）",
       "observed_at": "2026-12-03T08:46:00Z"
     },
     {
@@ -220,7 +220,7 @@
       "id": "SC-1",
       "check": "liveness 声明指向的信号是否真在写（机制证据）",
       "command": "python3 读注册表 resident.sediment 的 outputs/liveness；stat 两个日志",
-      "reading": "注册表声明 liveness.signal=runtime/logs/resident-sediment-stdout.log（检出根），max_stale_hours=2；而实装写的是 /Users/xiamingxing/.local/log/omostation/com.l4.resident.sediment.log（安装根，mtime 2026-12-03T08:43:11Z，44.5MB，在写）。检出根那个 runtime/logs/resident-sediment-stdout.log 存在但 mtime=2026-10-04T19:00:00Z、age=1429.7h、size=0 ⇒ **声明的 liveness 信号已 59 天无更新，早已超 max_stale_hours=2**，而实际在跑的那份日志不在声明面内",
+      "reading": "注册表声明 liveness.signal=runtime/logs/resident-sediment-stdout.log（检出根），max_stale_hours=2；而实装写的是 /Users/xiamingxing/.local/log/omostation/com.l4.resident.sediment.log（安装根，mtime 2026-12-03T08:43:11Z，44.5MB，在写）。检出根那个 runtime/logs/resident-sediment-stdout.log 存在但 mtime=2026-10-04T19:00:00Z、age=1429.7h、size=0 ⇒ **声明的 liveness 信号已 59 天无更新，早已超 max_stale_hours=2**，而实际在跑的那份日志不在声明面内。登记面内部自相指：同条目声明的 outputs.stdout 相对路径与 liveness.signal **逐字相同**（都是 runtime/logs/resident-sediment-stdout.log）⇒ 输出面与存活信号面同指那个 0 字节死文件",
       "observed_at": "2026-12-03T08:46:00Z"
     },
     {

@@ -101,9 +101,9 @@ title: 12 条高危告警分诊 —— 逐条分类结论与处置归属
 - 当前读数：`python3 bin/mof/gen-service-configs.py --check` → rc=0，`✅ 0 drift (82 launchd services)`；注册表重复键 0（`#5764` 清掉了重复段）。
 - 绿从哪来（机制证据）：生成器 `bin/mof/gen-service-configs.py:1099-1101` 有 `if not svc.get("generate", True): continue` ⇒ `#5764` 给 `com.l4.resident.sediment/monitor/heartbeat` 三条加了 `generate: false`（注册表注释自陈「plist 源头是 11-25 手写部署（.local/opt 安装根），本条目为记录面 —— 缺此键曾致 --check 假 drift」）⇒ 这三条**整条不进入字节比较面**。
 - 漂移是否真消失（机制证据）：把这三条的 `generate` 强制改回 `true`，再用生成器自己的 `_plist_equivalent` / `_plist_field_diffs` 直测 ⇒ 三条全部 `equivalent=False`，`field_diffs = ['EnvironmentVariables','ProgramArguments','StandardErrorPath','StandardOutPath']` ⇒ **漂移仍在**。绿是排除的结果。
-- 对照（同批兄弟条目拿到的是真修复）：`resident.decision` / `resident.execute` / `resident.event_ingest` 三条带 `generate=True` + `runtime_root: install` + `environment{PATH, OMOSTATION_STATE_ROOT}` + 绝对 `outputs` ⇒ 直测 `equivalent=True` ⇒ **真修复在同一个注册表里已有现成写法**，不需要靠排除。
+- 对照（同批兄弟条目拿到的是真修复）：`resident.decision` / `resident.execute` / `resident.event_ingest` / `resident.signals` / `resident.inbox` / `resident.promote` **六条**带 `generate=True` + `runtime_root: install` + `environment{PATH, OMOSTATION_STATE_ROOT}` + 绝对 `outputs` ⇒ 直测 `equivalent=True` ⇒ **真修复在同一个注册表里已有现成写法**，不需要靠排除。（`runtime_root: install` 的条目共 15 条，但那 6 条 `resident.*` 与本组三条形状完全同构 —— 同样带 `PATH` + `OMOSTATION_STATE_ROOT` 两项环境、同样用安装根下的绝对 `outputs`。）
 - 声明面与实装真相分离：注册表三条缺 `runtime_root` / `environment` / 绝对 `outputs`，而实装（11-25 手写部署，`.local/opt` 安装根）是正确的；两份 `resident-role-tick.sh` 逐字节相同 ⇒ **服务本身没坏，漂的是登记面**。生成器注释里指向的替代源头 `~/omlx-orchestration/launchd/` **不存在**。
-- liveness 声明面同样分离：注册表声明 `liveness.signal = runtime/logs/resident-sediment-stdout.log`（仓根路径），该文件 mtime 2026-10-04T19:00:00Z、age **1429.7h**、size **0 字节**；实际在写的是 `~/.local/log/omostation/com.l4.resident.sediment.log`（44.5 MB，mtime 2026-12-03T08:43:11Z）⇒ 声明的信号面不在真实写面。**但当前未被消费成红/绿**：两个消费者（`bin/gac/gac-executor.py:204-265` 只覆盖 `scheduler: gha`；`bin/ops/slo_tracker.py:63-104` 无 `::` 信号且 `runtime/pids/resident.*.pid` 不存在）对三条都给 `{'status': 'unknown', 'healthy': None}` ⇒ 属**潜在缺陷**，不是当前误判。
+- liveness 声明面同样分离：注册表声明 `liveness.signal = runtime/logs/resident-sediment-stdout.log`（仓根路径），该文件 mtime 2026-10-04T19:00:00Z、age **1429.7h**、size **0 字节**；实际在写的是 `~/.local/log/omostation/com.l4.resident.sediment.log`（44.5 MB，mtime 2026-12-03T08:43:11Z）⇒ 声明的信号面不在真实写面。**登记面内部自相指**：同一条目声明的 `outputs.stdout` 相对路径 `runtime/logs/resident-sediment-stdout.log` 与 `liveness.signal` **逐字相同** ⇒ 它声明的输出面与它声明的存活信号面是同一个 0 字节死文件，两处声明一起指向一个不再被写的信号源。**但当前未被消费成红/绿**：两个消费者（`bin/gac/gac-executor.py:204-265` 只覆盖 `scheduler: gha`；`bin/ops/slo_tracker.py:63-104` 无 `::` 信号且 `runtime/pids/resident.*.pid` 不存在）对三条都给 `{'status': 'unknown', 'healthy': None}` ⇒ 属**潜在缺陷**，不是当前误判。
 - 处置：补正 `services.yaml` 三条的登记面（对齐兄弟条目的 `runtime_root` / `environment` / 绝对 `outputs`，去掉 `generate: false`）即完成真修复；**机器级重装不需要**，因为实装 plist 已经是正确的那份。注册表写面在本 BET 之外（§6）。
 - 登记面已陈旧：债原文点名的两项（"读数无出处"、"drift 只报 label 不报字段"）**均已不成立** —— 出处（文件路径 + mtime）与字段级差异都在输出里。
 
@@ -181,7 +181,7 @@ HOME=<无 LaunchAgents 的临时 HOME> OMOSTATION_ROOT=<canonical> \
 
 ⇒ `✅ 0 drift (82 launchd services)` 把比较面夸大了 **4.5 倍**；被排除的 40 条（其中就包括本次的 3 条）无论漂移与否都不会出现在读数里。
 
-**与 §1 改判记录二的关系**：SC-1 由红翻绿、正是靠这个杠杆。而强制 `generate=True` 直测证明漂移仍在（字段差异 4 项全在）⇒ 这不是"修好了"，是"不看了"。同批兄弟条目 `resident.decision` / `resident.execute` / `resident.event_ingest` 证明真修复有现成写法（`runtime_root: install` + `environment` + 绝对 `outputs` ⇒ `equivalent=True`）。
+**与 §1 改判记录二的关系**：SC-1 由红翻绿、正是靠这个杠杆。而强制 `generate=True` 直测证明漂移仍在（字段差异 4 项全在）⇒ 这不是"修好了"，是"不看了"。同批兄弟条目 `resident.decision` / `resident.execute` / `resident.event_ingest` / `resident.signals` / `resident.inbox` / `resident.promote` **六条**证明真修复有现成写法（`runtime_root: install` + `environment{PATH, OMOSTATION_STATE_ROOT}` + 绝对 `outputs` ⇒ 全部 `equivalent=True`）。
 
 **判定纪律**：门禁输出里的任何"0 drift / N services"都必须问一句 **N 是分母还是比较面**；两者不等时，"0"是自证。
 
