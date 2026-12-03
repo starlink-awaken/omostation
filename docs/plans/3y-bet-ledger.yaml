@@ -51770,8 +51770,9 @@ bets:
     再重打新鲜时间戳，产生假红「Submodule Freshness Gatekeeper (2/3)」而 live gh run list 实测 0 失败；M2
     是告警总体读自落后 166 提交、FETCH_HEAD 已 187.2h 未更新、origin 指向本地路径 故「已是最新」自证的镜像克隆，导致 39/11 对
     50/12，且恰好漏掉两条当前 high（含「描述这份陈旧总体的那条债」 本身）、多出一条已消解的 high。交付面为口径规格 + 分类结论报告 + 48 条可复跑
-    check 的机器可读证据面。 写面不含 .omo/** —— .omo scope 被活 run 20261203T034508Z-governance-state-mutation-d36c3a2c
-    持有且其 objective 触碰 debt items，故登记面订正、新债登记与 retro 落盘延后到该 scope 空闲的收口腿。
+    check 的机器可读证据面。 .omo scope 已于 2026-12-03T07:52:41Z 由前持有者释放给本会话（前 run
+    20261203T034508Z-governance-state-mutation-d36c3a2c 关闭时移交）⇒ retro 与收口回执在收口腿落盘；
+    .omo/debt/** 登记面的订正与新债登记仍留在延后清单 —— 该目录不在本 BET 写面内。
   status: pending
   window: Y2Q4
   track: T10-TOOLING
@@ -51793,6 +51794,7 @@ bets:
   - docs/superpowers/specs/2026-12-03-high-alert-triage.md
   - docs/reports/2026-12-03-high-alert-triage.md
   - docs/reports/2026-12-03-high-alert-triage-evidence.json
+  - docs/reports/2026-12-03-high-alert-triage-closeout.md
   - docs/plans/3y-bet-ledger.yaml
   - .omo/_knowledge/retros/BET-Y2Q4-T10-391.md
   done_when:
@@ -51827,11 +51829,11 @@ bets:
         evidence: {}
     overall_state: evaluating
   non_goals:
-  - 不改 .omo/debt/** 登记面 —— .omo scope 被活 run 持有；订正 STORAGE-MINI-INTERNAL-NO-RECURRING-BACKUP
+  - 不改 .omo/debt/** 登记面 —— 该目录不在本 BET 写面内；订正 STORAGE-MINI-INTERNAL-NO-RECURRING-BACKUP
     的 decision_needed 与新登记 M1/M2 两条债均延后。
   - 不改 dashboard collector / orchestrator 的 BASE_KEYS / 不重锚 code-main 镜像克隆。
   - 不改 launchd 排班、不动 mini 的 crontab 与 TCC 权限、不执行任何真实发布或真实迁移。
-  - 不 force-take 他人活锁 —— .omo 与 root-gate 两个 scope 当前都被活 run 持有。
+  - 不 force-take 他人活锁 —— root-gate scope 被活 run 持有；.omo scope 已释放给本会话，只取 retro 单路径。
   - 不新增 CI workflow、不新增第二个 dispatcher。
   - 不改 projects/omo / projects/ecos 子模块内容。
 campaigns:
