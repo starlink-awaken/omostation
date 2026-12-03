@@ -97,22 +97,43 @@ def self_enforcement() -> tuple[bool, str]:
     return False, ""
 
 
-def _bin_importers_of(tool_path: Path) -> int:
-    """数 bin/ 内 import 该模块的其它 .py (库豁免证据; 只对判死候选调用, 闭包小)."""
-    import subprocess
+_BIN_IMPORT_INDEX: dict[str, set[str]] | None = None
 
-    stem = tool_path.stem
-    try:
-        r = subprocess.run(
-            ["rg", "-l", "--glob", "*.py", f"(import {stem}\\b|from {stem}\\b)", str(WORKSPACE / "bin")],
-            capture_output=True, text=True, timeout=30,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return 0
-    if r.returncode not in (0, 1):
-        return 0  # rg 不可用/出错: 探测失败不算证据, 判据退回保守 (判死)
-    files = {ln for ln in r.stdout.splitlines() if ln.strip() and ln.strip() != str(tool_path)}
-    return len(files)
+
+def _bin_import_index() -> dict[str, set[str]]:
+    """bin/ 内全部 .py 的 import 侧索引: {模块 stem: {import 方文件路径}}.
+
+    纯 Python 扫描 (不依赖 rg —— CI runner 无 ripgrep, 2026-12-03 实测判死候选
+    的 import 证据在 CI 全部退保守, 库豁免失效). 首次构建后模块级缓存;
+    判死候选通常 <=6 个, 全量只扫一次.
+    """
+    global _BIN_IMPORT_INDEX
+    if _BIN_IMPORT_INDEX is not None:
+        return _BIN_IMPORT_INDEX
+    import re as _re
+
+    idx: dict[str, set[str]] = {}
+    pat = _re.compile(r"^\s*(?:import|from)\s+([\w.]+)")
+    for py in (WORKSPACE / "bin").rglob("*.py"):
+        try:
+            text = py.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            m = pat.match(line)
+            if not m:
+                continue
+            for part in m.group(1).split("."):
+                if part:
+                    idx.setdefault(part, set()).add(str(py))
+    _BIN_IMPORT_INDEX = idx
+    return idx
+
+
+def _bin_importers_of(tool_path: Path) -> int:
+    """数 bin/ 内 import 该模块的其它 .py (库豁免证据; 只对判死候选调用)."""
+    idx = _bin_import_index()
+    return len(idx.get(tool_path.stem, set()) - {str(tool_path)})
 
 
 def _has_toplevel_call(source: str) -> bool:
