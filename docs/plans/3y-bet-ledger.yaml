@@ -51166,6 +51166,81 @@ bets:
             ubuntu shadow 批量 51 failed / 3228 passed / 64 skipped / 259.62 秒（红名单 10 个文件），本地全树 3277 passed / 63
             skipped / 390.63 秒。'
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-385
+  title: GAC-BOOTSTRAP 债推进第一批 —— 层6 接入 launchd 执行平面 + ci-surfaces 清 4 条零执行登记 + ci-local-fast
+    撤虚 push
+  goal: 'GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE 债 (in_progress, next_review 12-08)
+    的第一批推进。实机复跑 (2026-12-02, origin/main@3076a5591, canonical 完整检出): plane_coverage
+    7 violations = 6 declared_no_execution_plane + 1 dead_tool_registered_as_executed。三组定性处置
+    (用户 2026-12-02 会话 AskUserQuestion 双裁定「装(组A)」+「C 修 + B 撤」): (1) 组A cross-domain-trend/predictive-governance:
+    #5710 (11-29) 已在 services.yaml 声明 launchd 6h 排班 (generate: true, notes 自述「此前无任何
+    调用方」) 但宿主 plist 未装。本轮 host 侧补装 (gen-service-configs --write --only 两标签 + launchctl
+    bootstrap + kickstart 首跑), --check 已 0 drift (80 services), 首跑日志双落 (insufficient_data/insufficient_history
+    诚实报数)。但层6「cron 已装机作业」平面只读 .omo/cron/registry.yaml, 看不见 services.yaml 的 launchd 装机
+    —— 判据口径缺口, 本轮给层6 接入 launchd 平面 (services.yaml enabled:true 且宿主 plist 存在的工具视为已执行),
+    两 violations 随之消解。 (2) 组B anomaly-detector/alert-router/observability-events: Phase
+    6/9 时代 声明, 2026-08-17 后零接线零排期, 撤 ci-surfaces 登记 (owner 拍板)。 (3) 组C documents_domain_jobs
+    (被 check-ci-surfaces.py 等 3 脚本 import 的库, 误挂 gate surface) 撤登记; ci-local-fast (ADR-0407
+    Makefile 委托 runner, make ci-local-fast 真实存在) 撤虚 push trigger (.githooks/CI 两平面均无
+    接线, push 声明与事实不符)。 层3 入口判据修正 (无 __main__ ≠ 死工具的库/顶层执行/测试夹具三类豁免) 不在本批。另: 本 BET 原拟用
+    T10-384 号, 因并发会话在 main@c4c90c8e1 已 登记 T384 (completion-evidence 豁免) 改号 T385。'
+  status: in_progress
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-02-gac-plane-bet-t10-385.md
+    spec_version: 1.0.0
+    content_digest: sha256:c03dac158f55dff665f5cbdea0457505c05a03abae55ce18964e0fa35bb2f86b
+    decision_ref: decision://accepted/BET-Y2Q4-T10-385
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: IN_PROGRESS
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  write_surfaces:
+  - bin/gac/gac-bootstrap.py
+  - .omo/_truth/registry/ci-surfaces.yaml
+  - tests/unit/test_gac_bootstrap_layers.py
+  - docs/superpowers/specs/2026-12-02-gac-plane-bet-t10-385.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-385.md
+  - .omo/debt/items/GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE.yaml
+  done_when:
+  - gac-bootstrap.py --json 的 plane_coverage.violations_count 从 7 降至 ≤1 (组A 两条经 launchd
+    平面消解; 组B 三条 + documents_domain_jobs 撤登记后不再入判; 余 ci-local-fast 待 manual 豁免机制另批)
+  - gen-service-configs.py --check 仍 0 drift (80 services); launchctl list 两服务可见
+  - 层6 新增 launchd 平面判定有单元测试且含变异钉 (拆掉 services.yaml 读取接线后测试转红)
+  - check-ci-surfaces.py 无新增 trigger-drift 红
+  - PR merge 入 main
+  verify:
+  - cmd: uv run --with pyyaml python bin/gac/gac-bootstrap.py --json
+    expect: plane_coverage.violations_count <= 1
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --check
+    expect: 0 drift
+  - cmd: uv run pytest tests/unit/test_gac_bootstrap_layers.py -q
+    expect: pass
+  non_goals:
+  - 不动层3 入口判据修正 (库豁免/顶层执行识别/test_* 剔除, 债内后续批次)
+  - 不撤 ci-local-fast 登记本体 (仅撤 push trigger; manual 豁免机制另批)
+  - 不处理 work-landed 2 run 的 sha 引用订正 (并发会话地盘)
+  - 不改 services.yaml 声明面 (组A 排班声明
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51304,7 +51379,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 629
+  total_bets: 630
   windows:
   - Y1Q1
   - Y1Q2
