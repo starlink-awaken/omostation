@@ -189,7 +189,7 @@ HOME=<无 LaunchAgents 的临时 HOME> OMOSTATION_ROOT=<canonical> \
 
 ## 5. 登记面陈旧清单（6 条债的文本与实测不符）
 
-以下订正都写 `.omo/debt/items/**`，属 `.omo` 写面，被活 run `20261203T034508Z-governance-state-mutation-d36c3a2c` 持有 ⇒ **延后**（§6）。
+以下订正都写 `.omo/debt/items/**`，该目录**不在本 BET 的台账写面内**（write_surfaces 只声明了 spec / 报告 / 证据面 / 台账 / retro）⇒ 契约上 claim 不了该路径 ⇒ **延后**（§6）。原写的理由「`.omo` scope 被活 run `20261203T034508Z-governance-state-mutation-d36c3a2c` 持有」已于 2026-12-03T07:52:41Z 失效 —— 该 scope 已释放给本会话，本批不再以锁状态当延后理由。
 
 | 债 id | 登记面原文 | 实测 | 订正方向 |
 |---|---|---|---|
@@ -204,10 +204,10 @@ HOME=<无 LaunchAgents 的临时 HOME> OMOSTATION_ROOT=<canonical> \
 
 | 延后项 | 延后到的面 | 为什么现在不能动 |
 |---|---|---|
-| 订正 6 条债的登记面文本（§5） | `.omo/debt/items/**` | `.omo` scope 锁被活 run `20261203T034508Z-governance-state-mutation-d36c3a2c` 持有（`expires_at 2026-12-04T03:45:08Z`），并发写会产生"谁对谁错"的不可判读局面 |
-| 为 M1 / M2 新登记两条债 | `.omo/debt/items/**` | 同上；且两条均无既有条目可挂靠 |
-| 为「`generate: false` 把条目移出 `--check` 比较面、且输出分母未随排除面扣减」新登记一条债（§4.4） | `.omo/debt/items/**` | 同上；这是门禁自身的覆盖面缺陷，不是任何一条已有债的内容 |
-| 为「`services.yaml` 三条 l4 resident 的 `liveness.signal` 指向 1429.7h 未更新、0 字节、且不在真实写面」新登记一条债（§3 B4） | `.omo/debt/items/**` | 同上 |
+| 订正 6 条债的登记面文本（§5） | `.omo/debt/items/**` | 该目录不在本 BET 的台账写面内 ⇒ work packet 的 scope 校验（`WORK_PACKET_SCOPE_MISMATCH`）claim 不了它；`.omo` scope 锁已释放给本会话，故延后理由是**写面未声明**而非锁冲突 |
+| 为 M1 / M2 新登记两条债 | `.omo/debt/items/**` | 同上（写面未声明）；且两条均无既有条目可挂靠 |
+| 为「`generate: false` 把条目移出 `--check` 比较面、且输出分母未随排除面扣减」新登记一条债（§4.4） | `.omo/debt/items/**` | 同上（写面未声明）；这是门禁自身的覆盖面缺陷，不是任何一条已有债的内容 |
+| 为「`services.yaml` 三条 l4 resident 的 `liveness.signal` 指向 1429.7h 未更新、0 字节、且不在真实写面」新登记一条债（§3 B4） | `.omo/debt/items/**` | 同上（写面未声明） |
 | 补正 `services.yaml` 三条 l4 resident 的登记面（补 `runtime_root: install` + `environment` + 绝对 `outputs`，去掉 `generate: false`） | `.omo/_truth/registry/services.yaml` | 注册表写面在本 BET 写面之外；**机器级重装不需要**（实装 plist 已是正确的 11-25 手写部署，漂的是登记面） |
 | mini 备份的登记面订正 + 权限/目的地修复 | `.omo` 登记面 + mini 机器级 | 登记面同上；机器级需 principal |
 | 重锚 `code-main` 镜像克隆 / 重新发布采集器到 dashboard 部署面 | 机器级（`~/.local/share/zhixing-dashboard`） | 债内 `decision_needed` 明写"裁决属 principal，代理不代做" |
@@ -232,6 +232,6 @@ HOME=<无 LaunchAgents 的临时 HOME> OMOSTATION_ROOT=<canonical> \
 
 ## 8. 本 BET 自身的边界声明
 
-本次交付只写 4 个面：规格、报告、证据面、台账条目。明确**没有**做：改 `.omo/**` 任何文件（含债登记面与 retro）、改 `projects/omo`/`projects/ecos` 子模块内容、动机器级 launchd / sudo / mini 的 cron 与 TCC 权限、跑真实发布或迁移、新增 CI workflow、加第二个 dispatcher、force-take 他人活锁（`.omo` 与 `root-gate` 两个 scope 均由他人活 run 持有）。
+工程腿只写 4 个面：规格、报告、证据面、台账条目；收口腿另加 retro 与收口回执两个面（台账 write_surfaces 已声明）。明确**没有**做：改 `.omo/debt/**` 任何登记面文件、改 `projects/omo`/`projects/ecos` 子模块内容、动机器级 launchd / sudo / mini 的 cron 与 TCC 权限、跑真实发布或迁移、新增 CI workflow、加第二个 dispatcher、force-take 他人活锁（`root-gate` scope 由他人活 run 持有；`.omo` scope 已于 2026-12-03T07:52:41Z 释放给本会话，本批只取 `retro` 单路径，未取 `.omo` 整体）。
 
 交付面的门禁预期：本 diff 只碰 `docs/**` 与台账，命中 `doc-ssot-lint` / `doc-claims-check` / `gac-local-gate` 三条差分检查。实测：`doc-ssot-lint` 绿（`ok: true`，0 findings）、证据面断言绿（48 条 check 全部带 `command` 与 `reading`）；`gac-local-gate` 在**本机检出**红 3 条（§4.3 表前三行），三条都是检出级预存问题、与本 diff 无关 —— 共享主工作树另有第 4 条 `debt-integrity-check`，由并发 agent 的 staged 删除造成（干净检出与 `origin/main` 内容均为绿）；`bet-ledger.py lint` 的唯一 ERROR 落在**他人**条目 `BET-Y2Q4-T10-390` 的 `non_goals[2]`（未加引号的冒号，`origin/main` 上已存在），与本 diff 无关。
