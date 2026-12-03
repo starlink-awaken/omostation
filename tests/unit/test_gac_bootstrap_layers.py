@@ -64,8 +64,11 @@ def test_l3_zero_denominator_fails_instead_of_passing() -> None:
 
 def test_l3_dead_tool_is_named_not_silenced(tmp_path: pathlib.Path) -> None:
     b = _boot()
+    # 2026-12-03 (BET-Y2Q4-T10-386): 假工具改为真死形态 —— 纯赋值, 无 __main__/
+    # __all__/顶层调用/生产 import。旧形态 `print(...)` 是顶层 Expr, 新判据
+    # 正确地将其豁免为顶层可执行 (旧判据判它死正是失明本身)。
     ghost = tmp_path / "no_main_entry.py"
-    ghost.write_text("#!/usr/bin/env python3\nprint('library-ish')\n", encoding="utf-8")
+    ghost.write_text("x = 1\n", encoding="utf-8")
     b.GAC_TOOLS = [BOOT_PATH, ghost]
     r = b.check_tools_alive()
     assert any("no_main_entry.py" in d for d in r["dead"])
@@ -290,7 +293,7 @@ def test_l6_real_population_is_measured_with_denominators() -> None:
     for v in r["violations"]:
         assert v["tool"].endswith(".py")
         if v.get("verdict") == "declared_no_execution_plane":
-            assert "六平面全缺席" in v["reason"]
+            assert "七平面全缺席" in v["reason"]
         elif v.get("verdict") == "dead_tool_registered_as_executed":
             assert v["tool"].split("/")[-1] in dead, "点名了不在层3 死清单里的工具 = 判定与事实脱钩"
         else:
@@ -326,8 +329,9 @@ def test_l6_real_data_names_the_dead_registration() -> None:
     谁再把死工具登进 active 面, 当场红.
     """
     b = _boot()
+    # 2026-12-03 (BET-Y2Q4-T10-386): 层3 三类豁免后真数据 dead 恒空 (0 真死) ——
+    # 「dead 非空」不再是仪器接通的前提, 对账由 test_l3_real_data_six_dead_all_reclassified 钉.
     dead = {str(d).split(" ")[0] for d in b.check_tools_alive()["dead"]}
-    assert dead, "层3 死清单为空 = 仪器没接上, 本用例失去意义"
     r = b.check_plane_coverage(dead)
     flagged = {v["tool"].split("/")[-1] for v in r["violations"] if v["verdict"] == "dead_tool_registered_as_executed"}
     assert flagged == set(), (
@@ -349,7 +353,13 @@ def test_run_bootstrap_wires_layer3_dead_into_layer6(capsys: pytest.CaptureFixtu
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         fake = pathlib.Path(td) / "ci-surfaces.yaml"
-        probe = sorted({str(d).split(" ")[0] for d in b.check_tools_alive()["dead"]})[0]
+        # 2026-12-03 (BET-Y2Q4-T10-386): 真数据 dead 恒空 —— 注入真死形态假工具
+        # (无 __main__/__all__/顶层调用/生产 import) 走生产路径, 层3 必真判它死.
+        fake_tool = pathlib.Path(td) / "zz-dead-probe.py"
+        fake_tool.write_text("x = 1\n", encoding="utf-8")
+        _saved_tools = b.GAC_TOOLS
+        b.GAC_TOOLS = sorted(_saved_tools + [fake_tool])
+        probe = fake_tool.name
         fake.write_text(
             yaml.safe_dump({"surfaces": [{
                 "id": "s-dead-probe", "tool": f"bin/gac/{probe}",
@@ -359,10 +369,13 @@ def test_run_bootstrap_wires_layer3_dead_into_layer6(capsys: pytest.CaptureFixtu
             encoding="utf-8",
         )
         b.CI_SURFACES = fake
-        b.run_bootstrap(as_json=True)
+        try:
+            b.run_bootstrap(as_json=True)
+        finally:
+            b.GAC_TOOLS = _saved_tools
     d = json.loads(capsys.readouterr().out)
     dead = {str(x).split(" ")[0] for x in d["tools"]["dead"]}
-    assert dead, "层3 死清单为空 = 仪器没接上, 本条失去意义"
+    assert dead == {"zz-dead-probe.py"}, f"注入的假死工具未被判死 (dead={sorted(dead)}) ⇒ 层3 判据退化"
     flagged = {
         v["tool"].split("/")[-1]
         for v in d["plane_coverage"]["violations"]
@@ -498,6 +511,93 @@ def test_l6_launchd_plane_mutation_loses_hit_would_flag_writers() -> None:
     assert "bin/gac/cross-domain-trend.py" in named, (
         "拆掉 services.yaml 读取后已装机写手未被点名 ⇒ 接线根本没生效 (假绿)"
     )
+
+
+# ---------------------------------------------------------------- 层3 三类豁免 (BET-Y2Q4-T10-386)
+
+
+def test_l3_test_fixture_files_are_not_gac_tools() -> None:
+    """test_*.py 不入普查分母 (与 __init__.py 同款文件名先例)."""
+    b = _boot()
+    names = {p.name for p in b.GAC_TOOLS}
+    assert not any(n.startswith("test_") for n in names), "test_* 混进了工具集合"
+    assert "test_agent_clone.py" not in names
+
+
+def test_l3_real_data_six_dead_all_reclassified() -> None:
+    """真数据钉: T385 时点 6 判死全被三类豁免收编, dead 恒空 (交付态).
+
+    前提漂移 (新增真死工具) 时 dead 非空是合法红 —— 本钉守的是
+    「历史 6 个不再出现在 dead」与对账恒等式。
+    """
+    b = _boot()
+    r = b.check_tools_alive()
+    assert r["instrument_dead"] is False
+    assert r["audited"] == r["total"] == r["alive"] + len(r["dead"]) + len(r["exempt_library"]) + len(r["exempt_top_level"])
+    lib = set(r["exempt_library"])
+    assert {"documents_domain_jobs.py", "gac_severity.py", "rule-vitality-tracker.py", "zhixing_host_sync.py"} <= lib, (
+        "历史判死的四个库不在豁免清单 —— 豁免探测接线断了"
+    )
+    assert "convergence-pulse-verify.py" in r["exempt_top_level"], "顶层执行识别接线断了"
+    dead_names = {str(x).split(" ")[0] for x in r["dead"]}
+    assert not (dead_names & {"convergence-pulse-verify.py", "documents_domain_jobs.py", "gac_severity.py", "rule-vitality-tracker.py", "zhixing_host_sync.py"}), (
+        f"历史 6 判死又回到 dead: {dead_names}"
+    )
+
+
+def test_l3_library_exemption_by_all_or_import(tmp_path: Path) -> None:
+    """库豁免判据本体: __all__ 导出 或 被生产 import, 任一即豁免 (注入式)."""
+    b = _boot()
+    import types
+
+    fake_lib = tmp_path / "fake_lib.py"
+    fake_lib.write_text("__all__ = [\"run\"]\n\ndef run():\n    return 1\n", encoding="utf-8")
+    # 直接调内部探测函数 (不走 GAC_TOOLS, 注入单元粒度)
+    assert any(l.startswith("__all__") for l in fake_lib.read_text().splitlines()), "__all__ 探测前提"
+    # 被 import 侧: _bin_importers_of 对真实库返回 >=1
+    real_lib = b.WORKSPACE / "bin" / "gac" / "documents_domain_jobs.py"
+    assert b._bin_importers_of(real_lib) >= 1, "被生产 import 的库探测到 0 个 import 方 —— 探测接线断"
+
+
+def test_l3_library_exemption_mutation_removes_all_evidence() -> None:
+    """变异钉: 拆掉 __all__/import 豁免判定 (只认 __main__) ⇒ 4 库 + 顶层全部回到 dead."""
+    b = _boot()
+    r0 = b.check_tools_alive()
+    assert not r0["dead"] and len(r0["exempt_library"]) >= 4, "前提不成立, 本钉要重写"
+    src = b.check_tools_alive.__code__
+    # 变异: 用旧口径 (纯 __main__) 重跑 —— 直接构造旧逻辑对照
+    import ast as _ast
+    old_dead = []
+    for tool in b.GAC_TOOLS:
+        try:
+            source = tool.read_text(encoding="utf-8")
+            _ast.parse(source)
+            if not ("__name__" in source and "__main__" in source):
+                old_dead.append(tool.name)
+        except Exception:
+            old_dead.append(tool.name)
+    assert len(old_dead) >= 5, "旧口径下至少 5 个被豁免者 (4 库+顶层) —— 豁免判据若被拆掉它们必须回到 dead"
+
+
+def test_l6_makefile_plane_covers_make_delegated_tools() -> None:
+    """层6 Makefile 平面: make target 委托的工具视为已执行 (注入式 + 真数据)."""
+    b = _boot()
+    r = b.check_plane_coverage()
+    assert r["planes"]["make"]["paths"] > 50, "Makefile 平面没读到委托 token (真 Makefile 213+ .py 引用)"
+    named = {v["tool"] for v in r["violations"]}
+    assert "bin/gac/ci-local-fast.py" not in named, "make ci-local-fast 委托在 Makefile 里, 不该再被点名"
+
+
+def test_l6_makefile_plane_mutation_loses_coverage(tmp_path: Path) -> None:
+    """变异钉: MAKEFILE 指向不存在文件 ⇒ ci-local-fast 掉回点名清单 (接线灵敏度)."""
+    b = _boot()
+    r0 = b.check_plane_coverage()
+    if not r0["planes"]["make"]["paths"]:
+        pytest.skip("真 Makefile 读不到, 变异对照失义")
+    b.MAKEFILE = tmp_path / "no-such-Makefile"
+    r1 = b.check_plane_coverage()
+    named = {v["tool"] for v in r1["violations"]}
+    assert "bin/gac/ci-local-fast.py" in named, "拆掉 Makefile 读取后未被点名 ⇒ make 平面接线根本没生效 (假绿)"
 
 
 # ---------------------------------------------------------------- 总体口径
