@@ -65,6 +65,7 @@ def test_zero_diff_safeguard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(vec, "DPO_PAIRS_LOG", tmp_path / "dpo.jsonl")
     monkeypatch.setattr(vec, "PREFERENCES_LOG", tmp_path / "pref.jsonl")
     monkeypatch.setattr(vec, "LORA_REPLAY_LOG", tmp_path / "replay.jsonl")
+    monkeypatch.setattr(vec, "VALUE_LOG", tmp_path / "value.json")
 
     text = "此为最终无修改内容，无需任何润色。"
     analysis = analyze_signature_diff(text, text)
@@ -99,6 +100,8 @@ def test_record_signature_diff_pipeline(tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(vec, "DPO_PAIRS_LOG", dpo_file)
     monkeypatch.setattr(vec, "PREFERENCES_LOG", pref_file)
     monkeypatch.setattr(vec, "LORA_REPLAY_LOG", replay_file)
+    # 价值执行落盘面也要重定向 —— 漏了它就把合成记录写进仓库的 value-executions.json
+    monkeypatch.setattr(vec, "VALUE_LOG", test_state_dir / "value-executions.json")
 
     original = "尊敬的处长：现就有关公文草稿特此汇报，请您审阅。"
     signed = "关于公文办理进展的汇报\n处长：相关事宜已按计划推进完毕。"
@@ -161,6 +164,7 @@ def test_cli_invocation_json(tmp_path: Path) -> None:
         "OMO_DPO_PAIRS_LOG": str(tmp_path / "dpo.jsonl"),
         "OMO_PREFERENCES_LOG": str(tmp_path / "pref.jsonl"),
         "OMO_LORA_REPLAY_LOG": str(tmp_path / "replay.jsonl"),
+        "OMO_VALUE_LOG": str(tmp_path / "value.json"),
     }
     res = subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
     assert res.returncode == 0, f"CLI failed: {res.stderr}"
