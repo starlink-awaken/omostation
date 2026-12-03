@@ -51379,7 +51379,8 @@ bets:
     \ (ADR-0407 的 make ci-local-fast 委托白纸黑字), 扫 Makefile 文本 .py token 同构接入 (_norm_hit),\
     \ ci-local-fast 最后一条 violation 自然消解。 预期交付态: 层3 dead 6→0 (真死仍判: 语法错/读失败), plane_coverage\
     \ violations 1→0 —— GAC-BOOTSTRAP 债的层3/层6 本体面清零, 债可评估收口 (收口另批)。"
-  status: in_progress
+  status: done
+  done_at: 2026-12-03
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-387.md
     spec_version: 1.0.0
@@ -51398,17 +51399,42 @@ bets:
   value_indicator_policy: false
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: IN_PROGRESS
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#fresh_receipt
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          merged_reachable_commit:
+            ref: git://origin/main@04fbb679ae09a87b41e90d31a3f61943aa25d8cb
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#cleanup
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          tests:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#replay
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#live_canary
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#fresh_receipt
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#cleanup
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          replay:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#replay
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
       value:
         status: NOT_PROVEN
-        evidence: {}
+        evidence:
+          note: "价值轴 NOT_PROVEN: 治理债清偿 (GAC-BOOTSTRAP 第二批), 判据失明修正与平面补全, 无新增可度量业务收益; value_indicator_policy 显式 false, 与 T10-216/219/277/279/385 同判。"
   write_surfaces:
   - bin/gac/gac-bootstrap.py
   - tests/unit/test_gac_bootstrap_layers.py
