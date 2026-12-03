@@ -51380,7 +51380,8 @@ bets:
     （续期分支的锁不受影响，既有契约不动）；主仓侧孤儿判据收紧为「run 记录不可见 **且** 锁可证明已死」——可见 run 集合回退到文件名主干（run 文件名即
     `<run_id>.yaml`，半写文件不再让 自己的锁变孤儿），并引入锁自身的活性证据（`expires_at` 未过期 **或** `last_heartbeat`
     未陈旧 （默认 4h，对齐 omo 侧 `_HEARTBEAT_STALE_SECONDS`）⇒ 持有者此刻仍可能活着 ⇒ 不归档）。'
-  status: in_progress
+  status: done
+  done_at: 2026-12-03
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -51434,15 +51435,43 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@39b6e169a936c8d6fb9bb4254e1513dfd7044d49
+          tests:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#tests
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+          diff:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#diff
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#rollback
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#live_canary
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#fresh_receipt
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-386.md
+            sha256: sha256:41ca4be259ccb6d1faf1ed9d8eeb183bf84d9f885fed60853bd43dc98bdaae00
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#cleanup
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
       value:
         status: NOT_PROVEN
-        evidence: {}
-    overall_state: evaluating
+        evidence:
+          note: '价值轴 NOT_PROVEN: value_indicator_policy 显式 false —— 本 BET 是治理工具缺陷修复,
+            不产生可度量业务收益。工程轴以合并可达 commit 39b6e169a936 (PR #5746 squash) 为证; 运营轴以真读数为证:
+            旧清扫器在 fixture 树上判出 3 把孤儿（其中 2 把是活锁）vs 新清扫器只判 1 把（真死锁）;
+            PR #5746 CI 20 passed / 0 failed, 其 shadow 档批量 pytest 3240 passed 且本轮 9 条新用例不在失败名单内;
+            子模块锁套件 69 passed。'
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
