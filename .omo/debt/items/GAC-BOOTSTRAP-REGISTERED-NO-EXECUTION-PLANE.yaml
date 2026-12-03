@@ -7,7 +7,7 @@ scope: "workspace"
 severity: "medium"
 weight: 0.1
 entropy_class: "low"
-lifecycle_state: "in_progress"
+lifecycle_state: "resolved"
 owner: "governance-team"
 bet_ref: "BET-Y2Q4-T10-347"
 affected_roots: []
@@ -25,6 +25,11 @@ mitigation_refs:
 opened_at: "2026-11-11"
 last_reviewed_at: "2026-12-03"
 next_review_at: "2026-12-08"
+close_reason: "两批推进后全部登记问题落地并三层实测全绿: 层3 判据失明修正 (三类豁免, dead 6→0, 0 真死与 11-24 定性闭环) + 层6 七平面口径 (launchd/Makefile 补全, violations 8→0) + 组A 宿主装机 (service-config-drift 2→0)。收口时点实测 (main@565a9a62d): dead=0 / 层4 missing=0 (69 checked) / violations=0 / overall ok=true。"
+closed_at: "2026-12-03"
+resolution_evidence:
+- receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md  # 第一批 (PR #5736/#5742)
+- receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md  # 第二批 (PR #5747)
 gate_level: none
 x1_policy_ref: ""
 x3_tier: "Tool"
@@ -193,3 +198,13 @@ history:
     层6 新增第七平面「Makefile」(真实执行编排面, ADR-0407 的 make ci-local-fast
     委托), ci-local-fast 最后一条 violation 消解 —— plane_coverage 7→1→0。
     层3/层6 本体面清零; 债的生命周期收口裁定 (层4 等残留核查) 另批。
+- at: "2026-12-03T03:30:00+00:00"
+  action: resolve
+  note: >-
+    收口 (governance-state-mutation)。立案 22 天 (2026-11-11 → 12-03), 两批 BET
+    (T385 launchd 平面+登记面瘦身 / T387 判据形态识别+Makefile 平面) 落地全部
+    裁定; 收口实测 main@565a9a62d 三层全绿 (dead=0 / missing=0 / violations=0)。
+    遗留分流: ① WORKTREE-RELEASE-LOSES-RUN-RECORDS 债 (独立立案) 承接 run 记录
+    结构病; ② start 写序「拿锁不落盘」与 prune-locks 误判 live —— #5746 邻接,
+    记于 T387 收据建议跟进; ③ 全景 E2/E4/E5 —— SERVICES-REALITY-PANORAMIC-RECON
+    债独立承接。
