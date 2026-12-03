@@ -205,8 +205,12 @@ def test_generate_health_briefing_stats(health_agent):
 
 
 @pytest.fixture(scope="module")
-def mail_agent():
-    return _load("ssot_mail_agent", "mail_agent.py")
+def mail_agent(tmp_path_factory):
+    """分类历史必须落 tmp —— 模块常量 HISTORY 默认指向仓库的
+    `.omo/state/mail-classification-history.jsonl`, 不重定向就跑一次写一次。"""
+    module = _load("ssot_mail_agent", "mail_agent.py")
+    module.HISTORY = tmp_path_factory.mktemp("mail-history") / "mail-classification-history.jsonl"
+    return module
 
 
 def test_classify_mail_llm_down_fallback(mail_agent, monkeypatch):
