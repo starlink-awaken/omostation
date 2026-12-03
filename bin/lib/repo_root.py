@@ -436,12 +436,16 @@ def projection_write_path(
     """写侧解析: 该写哪个文件 —— canonical, 挂 state 写面 (ADR-0456)。
 
     与 `projection_read` 成对: 读侧 canonical 优先、legacy 兜底; 写侧只写 canonical,
-    并在 canonical 缺席而 legacy 已有数据时先**种子**(复制一次), 否则「新 canonical
-    从零起、legacy 被读侧永久让位」会把历史断成两截。种子幂等 —— canonical 一存在
-    就什么都不做。
+    并在 canonical 缺席、或 legacy 比它更新时**补齐** —— 否则「新 canonical 从零起、
+    legacy 被读侧永久让位」会把历史断成两截。
 
-    这是**写者**侧的解析器, 不是定位器: 它允许 materialize(建父目录 + 复制种子),
-    因为"写之前先保证落点存在"是写者的本分。纯定位请用 `projection_rels`。
+    补齐的语义是**追加缺行, 不是覆盖** (2026-12-03 实证): 本机 `anomaly_events` 的
+    canonical 是 legacy 的严格前缀 (11 vs 25 行, 共同前缀 11) —— 只复制会在 canonical
+    已有新行时把它们冲掉, 只在校验「缺席」又会把 legacy 的 14 行新数据永远挡在读者
+    之外。故按行内容去重后按 legacy 顺序追加, 保持 canonical 已有行不动。
+
+    这是**写者**侧的解析器, 不是定位器: 它允许 materialize(建父目录 + 补齐), 因为
+    "写之前先保证落点存在" 是写者的本分。纯定位请用 `projection_rels`。
 
     `state_root=None` 时 canonical 挂 root(检出), 与 `projection_read` 同口径, 不读
     环境变量; 要 profile 感知必须显式传 `state_root=state_root()`。
@@ -449,11 +453,28 @@ def projection_write_path(
     base = Path(root)
     canonical_rel, legacy_rel = projection_rels(name, registry_root=registry_root)
     canonical = Path(state_root) / canonical_rel if state_root is not None else base / canonical_rel
-    if seed and not canonical.is_file():
-        legacy = base / legacy_rel
-        if legacy.is_file():
-            canonical.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(legacy, canonical)
+    if not seed:
+        return canonical
+    legacy = base / legacy_rel
+    if not legacy.is_file():
+        return canonical
+    if not canonical.is_file():
+        canonical.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(legacy, canonical)
+        return canonical
+    if legacy.stat().st_mtime <= canonical.stat().st_mtime:
+        return canonical
+    have = set(canonical.read_text(encoding="utf-8").splitlines())
+    missing = [
+        line
+        for line in legacy.read_text(encoding="utf-8").splitlines()
+        if line not in have
+    ]
+    if missing:
+        canonical.parent.mkdir(parents=True, exist_ok=True)
+        with canonical.open("a", encoding="utf-8") as handle:
+            for line in missing:
+                handle.write(line + "\n")
     return canonical
 
 
