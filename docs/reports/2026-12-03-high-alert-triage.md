@@ -99,7 +99,7 @@ title: 12 条高危告警分诊 —— 逐条分类结论与处置归属
 
 **B4 · `OMO-DEBT-GATE-SERVICE-CONFIG-DRIFT-HOST-STATE-INPUT-NO-PROVENANCE`** —— **本轮最重要的一条：门禁绿来自排除，不是来自修复。**
 - 当前读数：`python3 bin/mof/gen-service-configs.py --check` → rc=0，`✅ 0 drift (82 launchd services)`；注册表重复键 0（`#5764` 清掉了重复段）。
-- 绿从哪来（机制证据）：生成器 `bin/mof/gen-service-configs.py:1099-1101` 有 `if not svc.get("generate", True): continue` ⇒ `#5764` 给 `com.l4.resident.sediment/monitor/heartbeat` 三条加了 `generate: false`（注册表注释自陈「plist 源头是 11-25 手写部署（.local/opt 安装根），本条目为记录面 —— 缺此键曾致 --check 假 drift」）⇒ 这三条**整条不进入字节比较面**。
+- 绿从哪来（机制证据）：生成器 `bin/mof/gen-service-configs.py:1101-1102` 有 `if not svc.get("generate", True): continue` ⇒ `#5764` 给 `com.l4.resident.sediment/monitor/heartbeat` 三条加了 `generate: false`（注册表注释自陈「plist 源头是 11-25 手写部署（.local/opt 安装根），本条目为记录面 —— 缺此键曾致 --check 假 drift」）⇒ 这三条**整条不进入字节比较面**。
 - 漂移是否真消失（机制证据）：把这三条的 `generate` 强制改回 `true`，再用生成器自己的 `_plist_equivalent` / `_plist_field_diffs` 直测 ⇒ 三条全部 `equivalent=False`，`field_diffs = ['EnvironmentVariables','ProgramArguments','StandardErrorPath','StandardOutPath']` ⇒ **漂移仍在**。绿是排除的结果。
 - 对照（同批兄弟条目拿到的是真修复）：`resident.decision` / `resident.execute` / `resident.event_ingest` / `resident.signals` / `resident.inbox` / `resident.promote` **六条**带 `generate=True` + `runtime_root: install` + `environment{PATH, OMOSTATION_STATE_ROOT}` + 绝对 `outputs` ⇒ 直测 `equivalent=True` ⇒ **真修复在同一个注册表里已有现成写法**，不需要靠排除。（`runtime_root: install` 的条目共 15 条，但那 6 条 `resident.*` 与本组三条形状完全同构 —— 同样带 `PATH` + `OMOSTATION_STATE_ROOT` 两项环境、同样用安装根下的绝对 `outputs`。）
 - 声明面与实装真相分离：注册表三条缺 `runtime_root` / `environment` / 绝对 `outputs`，而实装（11-25 手写部署，`.local/opt` 安装根）是正确的；两份 `resident-role-tick.sh` 逐字节相同 ⇒ **服务本身没坏，漂的是登记面**。生成器注释里指向的替代源头 `~/omlx-orchestration/launchd/` **不存在**。
@@ -168,7 +168,7 @@ HOME=<无 LaunchAgents 的临时 HOME> OMOSTATION_ROOT=<canonical> \
 
 上一族是"**输入**不在检出里"；这一族是"**被检对象**被移出比较面"。两者都会让门禁报绿，但后者发生在**本机**、不需要 CI 参与。
 
-**机制**：`bin/mof/gen-service-configs.py:1099-1101` 的 `if not svc.get("generate", True): continue`。`generate: false` 的本义是"这个 plist 不由本生成器写"（注册表注释即如此自陈），语义成立；但副作用是这条服务**不进入 `--check` 的字节比较面**，而输出的分母没有相应扣减。
+**机制**：`bin/mof/gen-service-configs.py:1101-1102` 的 `if not svc.get("generate", True): continue`。`generate: false` 的本义是"这个 plist 不由本生成器写"（注册表注释即如此自陈），语义成立；但副作用是这条服务**不进入 `--check` 的字节比较面**，而输出的分母没有相应扣减。
 
 **读数**：
 
@@ -222,7 +222,7 @@ HOME=<无 LaunchAgents 的临时 HOME> OMOSTATION_ROOT=<canonical> \
 证据面文件：`docs/reports/2026-12-03-high-alert-triage-evidence.json`（`schema_version: triage-evidence/v1`）。
 每条 check 自带 `command` 与 `reading`，第三方按命令复跑即可核对；文件顶层 `base` 字段声明读数采集时的源树身份（canonical HEAD / origin/main / 镜像 HEAD），`revisions` 记录基座前移造成的改判，`superseded_readings` 保留被取代的旧读数（不删除，便于比对）。
 
-> 规格的交付表写的「37 条 check」是**铸规格时**的计数；本轮重测后证据面为 **48 条 check + 12 条 superseded_readings**（新增的是两次基座改判所需的机制证据、被取代读数的留痕、§4.3 的 CI 缺席输入、§4.4 的排除即绿，以及 liveness 声明面的消费方核查）。规格为 digest 绑定的契约件，本轮未改它，故计数差异在此说明。
+> 规格的交付表写的「37 条 check」是**铸规格时**的计数；本轮重测后证据面为 **48 条 check + 13 条 superseded_readings**（新增的是两次基座改判所需的机制证据、被取代读数的留痕、§4.3 的 CI 缺席输入、§4.4 的排除即绿，以及 liveness 声明面的消费方核查；第 13 条是收口腿对 `gen-service-configs.py` 跳行号引用的订正记录 —— 原写 `:1099-1101`，三个基座（`72595d6f4` / `92b6bf8f3` / `origin/main`）实测该跳行为 `:1101-1102`，行号已订正，机制结论与分类不变）。规格为 digest 绑定的契约件，本轮未改它，故计数差异在此说明。
 
 判定纪律三条（供后续同类分诊直接复用）：
 

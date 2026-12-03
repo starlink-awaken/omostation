@@ -51773,7 +51773,8 @@ bets:
     check 的机器可读证据面。 .omo scope 已于 2026-12-03T07:52:41Z 由前持有者释放给本会话（前 run
     20261203T034508Z-governance-state-mutation-d36c3a2c 关闭时移交）⇒ retro 与收口回执在收口腿落盘；
     .omo/debt/** 登记面的订正与新债登记仍留在延后清单 —— 该目录不在本 BET 写面内。
-  status: pending
+  status: done
+  done_at: 2026-12-03
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -51819,15 +51820,38 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d0fff917706ec8db520ea9f222ed0d9a74680bd3
+          tests:
+            ref: repo://docs/reports/2026-12-03-high-alert-triage-evidence.json#checks
+            sha256: sha256:85d8b57bad2997105fa5f8338f80f6802e0e7b9e530b76626edeb972a13294b1
+          diff:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#diff
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#rollback
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#live_canary
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#fresh_receipt
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          replay:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#replay
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#cleanup
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
       value:
         status: NOT_PROVEN
         evidence: {}
-    overall_state: evaluating
+    overall_state: delivery_accepted
   non_goals:
   - 不改 .omo/debt/** 登记面 —— 该目录不在本 BET 写面内；订正 STORAGE-MINI-INTERNAL-NO-RECURRING-BACKUP
     的 decision_needed 与新登记 M1/M2 两条债均延后。
