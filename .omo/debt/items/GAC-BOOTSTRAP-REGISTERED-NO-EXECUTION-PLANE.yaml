@@ -23,7 +23,7 @@ mitigation_refs:
 - tests/unit/test_gac_bootstrap_layers.py —— 17 条，含 4 条变异钉（文本正则口径 / 零分母 / indexed-only / 拆掉层3→层6 接线，各自当场转红）
 - docs/pitfalls.md ——「DEFAULT_POLICY 不是执行平面」「判据口径要与契约名同源」「文本字面量冒充执行平面」
 opened_at: "2026-11-11"
-last_reviewed_at: "2026-12-02"
+last_reviewed_at: "2026-12-03"
 next_review_at: "2026-12-08"
 gate_level: none
 x1_policy_ref: ""
@@ -182,3 +182,14 @@ history:
     make ci-local-fast, ADR-0407)。交付态 violations 7→1 (余 ci-local-fast 待
     层6 manual 豁免机制, 见 non_goals)。层3 入口判据修正 (:115 库豁免/顶层执行/
     test_* 剔除) 与层6 manual 豁免为后续批次, 本债维持 in_progress。
+- at: "2026-12-03T02:40:00+00:00"
+  action: update
+  note: >-
+    T386 第二批推进 (BET-Y2Q4-T10-386)。11-24 review 裁定的层3 判据修正本体落地:
+    (a) GAC_TOOLS 剔除 test_*.py (与 :61 __init__.py 文件名先例对称);
+    (b) 库豁免 —— __all__ 导出声明 或 被 bin/ 生产 import (探测仅对判死候选做);
+    (c) AST 顶层执行识别 (模块体 Expr/Call)。实测 6 判死全收编: 4 库 + 1 顶层
+    可执行 + 1 测试夹具剔除, dead 6→0 (0 真死, 与 11-24 定性一致)。
+    层6 新增第七平面「Makefile」(真实执行编排面, ADR-0407 的 make ci-local-fast
+    委托), ci-local-fast 最后一条 violation 消解 —— plane_coverage 7→1→0。
+    层3/层6 本体面清零; 债的生命周期收口裁定 (层4 等残留核查) 另批。
