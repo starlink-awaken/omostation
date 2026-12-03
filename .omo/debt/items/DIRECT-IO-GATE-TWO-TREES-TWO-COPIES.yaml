@@ -131,3 +131,15 @@ history:
     ③ 裁决项 (2)（freshness job 的 verify 腿按哪棵树评）本轮**未复测**：`.github/workflows/submodule-freshness-gatekeeper.yml:63`
     `if: env.CHANGED == 'true'` 的跳过条件要在 CI 里读，不在本地可复算；且近 10 天该 job 无红（11-22 结论「红链因漂移条件
     消失而停、不是被修」仍适用）。此项保持待裁，本轮不代为判定。
+
+- at: "2026-12-03T01:40:00+00:00"
+  action: mitigate
+  note: >-
+    **同类面普扫收尾 —— 新守卫的覆盖面证明（PR #5738）**: 全仓 `projects/**/scripts/**/*.py`
+    按 (文件名, sha256) 分组, 21 组同名脚本里**内容分叉只有 1 组**, 就是
+    `contract_gatekeeper.py`（6 变体 / 8 份; kairon-security 那份本机未检出）。
+    ⇒ `bin/gac/contract-gatekeeper-copies.py` 钉住的是这个镜像面上的**全部已知分叉**,
+    不是只修一个特例。另一条实测纪律: 把同名分组扩到 `projects/**` 会淹在噪声里
+    （`__init__.py` 286 个变体等 —— 跨无关包的同名文件本就该不同）, 故判据的扫描面
+    必须写死 `scripts/`, 不可扩面。
+  actor: "governance-agent"
