@@ -228,3 +228,19 @@ history:
     剩下的就是上面那条 pending 裁决 (选项 2 迁移)。同批同步两处失效注释
     (task-inventory.py:16 的消费者、verify.py:58 的「3 个脚本」)。
   actor: "governance-agent"
+
+- at: "2026-12-03T02:57:00+00:00"
+  action: mitigate
+  note: >-
+    **写读面迁移完成（PR #5745 已合并 a7a831b81）**: `anomaly_events` 与 `metrics_store`
+    的**全部**写者与读者都改经 `repo_root.projection_write_path` / `projection_read`
+    （显式传 `state_root=state_root()`）—— 写者只写 canonical（挂 state 写面）且缺副本时
+    从 legacy 种子一次（幂等），读者 canonical 优先、legacy 兜底。新 helper 补的是**写侧**
+    解析: 此前只有读侧 `projection_read`, 每个写者各自拼路径。
+    **为什么必须写读同批**: `metrics_store` 的 canonical 存着一份与 legacy **同字节同
+    mtime** 的陈旧副本 (`dc397dd9…`, 均 Sep 21) —— 只改读面会让读者切到陈旧面, 写者
+    落 canonical 后 legacy 的新行会看不见。
+    **状态**: 两条仍标 `pending` —— canonical 要等写者下次运行（cron 每日 08:45）才落地,
+    落地后转 `active`（复核点 2026-12-08）。写plane 基线按 shrink-only 同步
+    （删 8 行 / 分桶 `.omo/state` 94→85 / 门禁 157·149·105 → 148·141·99）。
+  actor: "governance-agent"
