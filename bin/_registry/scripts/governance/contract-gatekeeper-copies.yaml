@@ -1,0 +1,16 @@
+schema: script-registry/v1
+id: bin/gac/contract-gatekeeper-copies.py
+name: Contract Gatekeeper Copies
+category: governance
+owner: governance-team
+description: "跨副本判定等价性守卫: 对固定样本钉住各 contract_gatekeeper.py 副本的命中面, 分歧即红 (DIRECT-IO-GATE-TWO-TREES-TWO-COPIES)."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related:
+  - .omo/debt/items/DIRECT-IO-GATE-TWO-TREES-TWO-COPIES.yaml
+maturity: draft
+last_reviewed: "2026-12-02"
