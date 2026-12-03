@@ -645,6 +645,7 @@ services:
   disabled_reason: "manual 能力注册项, 非守护进程 (BET-Y1Q4-T14)"
 - id: resident.sediment
   enabled: true
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -667,31 +668,7 @@ services:
   liveness:
     signal: runtime/logs/resident-sediment-stdout.log
     max_stale_hours: 2
-  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。- id: resident.sediment
-  enabled: true
-  scheduler: launchd
-  trigger: interval
-  interval_sec: 120
-  label: com.l4.resident.sediment
-  program:
-    interpreter: /bin/bash
-    entrypoint: lib/resident-role-tick.sh
-    args:
-    - sediment
-  resilience:
-    keepalive: crashed
-    throttle_interval: 120
-  run_at_load: true
-  depends_on:
-  - resident.orchestrator
-  outputs:
-    stdout: runtime/logs/resident-sediment-stdout.log
-    stderr: runtime/logs/resident-sediment-stderr.log
-  notes: Resident 记忆沉淀 — 成功/关闭事件→知识草稿 (2min)
-  liveness:
-    signal: runtime/logs/resident-sediment-stdout.log
-    max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.decision
   enabled: true
   scheduler: launchd
@@ -756,6 +733,7 @@ services:
     max_stale_hours: 2
 - id: resident.monitor
   enabled: true
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -775,30 +753,10 @@ services:
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.monitor.plist
     max_stale_hours: 2
-  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。- id: resident.monitor
-  enabled: true
-  scheduler: launchd
-  trigger: interval
-  interval_sec: 120
-  label: com.l4.resident.monitor
-  program:
-    interpreter: /bin/bash
-    entrypoint: lib/resident-role-tick.sh
-    args:
-    - monitor
-  resilience:
-    keepalive: crashed
-    throttle_interval: 120
-  run_at_load: true
-  depends_on:
-  - resident.orchestrator
-  notes: Resident 眼睛监控 — 可观测/告警事件→告警通道 (2min)
-  liveness:
-    signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.monitor.plist
-    max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.heartbeat
   enabled: true
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -818,28 +776,7 @@ services:
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.heartbeat.plist
     max_stale_hours: 2
-  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。- id: resident.heartbeat
-  enabled: true
-  scheduler: launchd
-  trigger: interval
-  interval_sec: 120
-  label: com.l4.resident.heartbeat
-  program:
-    interpreter: /bin/bash
-    entrypoint: lib/resident-role-tick.sh
-    args:
-    - heartbeat
-  resilience:
-    keepalive: crashed
-    throttle_interval: 120
-  run_at_load: true
-  depends_on:
-  - resident.orchestrator
-  notes: Resident 心脏心跳 — 存活/心跳事件→活性台账 (2min)
-  liveness:
-    signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.heartbeat.plist
-    max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.event_ingest
   enabled: true
   scheduler: launchd
