@@ -214,3 +214,17 @@ history:
     `governance-scanner` 的孤儿产物 (`.omo/_log/{metrics-store,alerts}.jsonl`,
     零读者) —— 后者单独走退役评估。
   actor: "governance-agent"
+
+- at: "2026-12-03T02:06:00+00:00"
+  action: mitigate
+  note: >-
+    **孤儿写者退役**: `bin/ssot/governance-scanner.py` 与它的登记条目
+    (`bin/_registry/scripts/governance/governance-scanner.yaml`) 已删。判据: 它**没有任何
+    执行面** —— services.yaml / .omo/cron/registry.yaml / ci-surfaces / 本机
+    ~/Library/LaunchAgents / crontab 全零命中, 全仓非归档提及只剩 verify.py 与
+    task-inventory.py 的两句注释; 它的两个产物 `.omo/_log/{metrics-store,alerts}.jsonl`
+    在非归档代码里零读者, schema 还与共享库不兼容; 它引用的 `.omo/debt/gap-items/`
+    更是从未入过 git。故本条从「3 条路径」塌缩成 **2 条** (真身 legacy + 空 canonical),
+    剩下的就是上面那条 pending 裁决 (选项 2 迁移)。同批同步两处失效注释
+    (task-inventory.py:16 的消费者、verify.py:58 的「3 个脚本」)。
+  actor: "governance-agent"

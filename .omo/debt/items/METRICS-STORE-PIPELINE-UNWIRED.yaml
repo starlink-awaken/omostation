@@ -24,11 +24,12 @@ gate_level: none
 x1_policy_ref: ""
 x3_tier: "Tool"
 description: >-
-  `.omo/state/metrics-store.jsonl` 是 **11 个脚本**的共同输入（`adaptive-gate` /
+  `.omo/state/metrics-store.jsonl` 是 **10 个脚本**的共同输入（`adaptive-gate` /
   `anomaly-detector` / `cross-domain-trend` / `predictive-governance` /
-  `governance-dashboard` / `governance-scanner` / `observability-events` /
-  `debt-predictor` / `metrics-store` / `ssot/predictive-governance` /
-  `gac-local-gate` 自身）。但它的**唯一写者**从不执行：
+  `governance-dashboard` / `observability-events` / `debt-predictor` /
+  `metrics-store` / `ssot/predictive-governance` / `gac-local-gate` 自身；
+  原第 11 个 `governance-scanner` 已于 2026-12-03 退役, 见
+  RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER）。但它的**唯一写者**从不执行：
 
   - `bin/gac/gac-local-gate.py` 的 `append_metrics()` 只在 `if args.metrics:` 里调
     （`:1547`），而 `--metrics` 是 `store_true`（`:1482`）⇒ **默认不写**；
