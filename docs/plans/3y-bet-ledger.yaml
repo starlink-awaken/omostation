@@ -51166,6 +51166,103 @@ bets:
             ubuntu shadow 批量 51 failed / 3228 passed / 64 skipped / 259.62 秒（红名单 10 个文件），本地全树 3277 passed / 63
             skipped / 390.63 秒。'
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-383
+  title: gac-worktree.sh release 的分支剪枝空转 —— 占用锁释放前解析分支名 + 真实入口回归判据
+  goal: 'release 臂的分支剪枝从未生效: 原实现先调 branch-release 删掉 claim JSON (分支名的唯一登记处), 之后才 resolve_branch_for
+    解析分支名 ⇒ 只能回退 work/<session> ⇒ prune_local_branch 拿到的对象 从来就是错的, 于是每次 release 都在主仓留一个残枝
+    (清理前实测: 本地 6 个 + 远端 3 个, 其中 2 个 远端已被上游删除)。本轮把分支名解析提到占用锁释放之前, 并把 worktree 存在/不存在两条路径收拢到
+    同一个剪枝调用点 (既有两处调用点的契约不得放宽); 另补一条走真实 CLI 入口的回归判据, 并把它接进 CI 顶层判据白名单 —— 判据不被任何 CI 路径跑等于不存在。治理腿实际执行的 workflow 为 governance-state-mutation —— bet-execution 的 root-gate 锁域被他人活锁持有而 fail-closed, 本轮未抢活锁 (抢锁需 human_gate 指纹, 属 principal 权限); 替换理由与原文见收据 §workflow。'
+  status: done
+  done_at: 2026-12-03
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: governance-state-mutation
+  write_surfaces:
+  - bin/gac/gac-worktree.sh
+  - tests/test_gac_worktree_release_prune.py
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-12-02-release-branch-prune-noop.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-383.md
+  - docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+  done_when:
+  - 'release 在已登记分支 + worktree 存在时: 分支被删、worktree 被释放、claim JSON 被清 (用例 test_release_prunes_registered_branch)'
+  - 'release 在 worktree 已不存在时: 分支仍被剪 (用例 test_release_prunes_branch_when_worktree_already_gone)
+    —— 原实现此路径 exit 0 提前返回'
+  - 'release 在分支有未推送提交时: 分支保留 (用例 test_release_keeps_branch_with_unpushed_commits) ——
+    prune_local_branch 的安全网不被绕过'
+  - '变异自证: 把分支名解析挪回剪枝点之后 ⇒ 前两条变红; 复原 ⇒ 全绿 (用例 test_detector_catches_reverted_ordering)'
+  - prune_local_branch "$branch" || true 在脚本中仍恰好两处 (merge + release) —— 既有契约 tests/test_gac_worktree_merge_cleanup.sh
+    不得放宽
+  - '回归判据被 CI 真的执行: 接进 governance-check.yml 顶层判据白名单 (不点名即不存在)'
+  - 不改 merge 路径, 不改 prune_local_branch 判据, 不新增 CI workflow, 不新增第二个分支名来源
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest tests/test_gac_worktree_release_prune.py
+      -q
+    expect: 4 passed (exit 0)。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: OK -- 无 errors (exit 0)。
+  non_goals:
+  - 不改 prune_local_branch 的「宁可留残枝, 不冒丢工风险」判据。
+  - 不改 merge 路径 —— 它本来就对 (post_merge_release 在 branch-release 之前解析分支名)。
+  - 不改 swarm_discipline.release_branch_lock 的语义 (删 claim JSON 是 D2 占用锁的正常收尾)。
+  - 不新增第二个分支名来源 —— 不从 worktree 的 HEAD 反推分支名, claim JSON 是唯一登记处。
+  - 不为本次修复清理未获授权的分支 —— 历史残枝清理是独立的一次性授权动作。
+  - 不新增 CI workflow, 不新增第二个 dispatcher。
+  - 不改 projects/omo / projects/ecos 子模块, 不动机器级 launchd / crontab, 不执行任何真实发布 或真实迁移。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-02-release-branch-prune-noop.md
+    spec_version: 1.0.0
+    content_digest: sha256:54a9434034d7ec76345f70948032988071a43d14fe69b8dfb8912fd1ef17dca1
+    decision_ref: decision://accepted/BET-Y2Q4-T10-383
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@3ba038d76634ab3d2a09ad6c47bb0e2b6818dab1
+          tests:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+          diff:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+          rollback:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-383.md
+            sha256: sha256:4a9f9aa2d2bc31c4392f45358edb4b7ee2fbca3bc3b5ccb61707421da6763d22
+          cleanup:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: '价值轴 NOT_PROVEN: value_indicator_policy 显式 false —— 本 BET 是治理工具缺陷修复,
+            不产生可度量业务收益。工程轴以合并可达 commit 3ba038d76634 为证; 运营轴以真 CI 读数为证: PR #5733 的 checks
+            全绿, 新判据 4 passed (CI 调用方式复现), 变异对照 2 failed → 复原 4 passed, bash tests/run-shell-suites.sh
+            22/22。'
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51304,7 +51401,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 629
+  total_bets: 630
   windows:
   - Y1Q1
   - Y1Q2
