@@ -30,7 +30,16 @@ ROOT = Path(__file__).resolve().parents[2]
 EVENTS_FILE = ROOT / ".omo" / "_delivery" / "observability" / "events.jsonl"
 REGISTRY = ROOT / ".omo" / "_truth" / "registry" / "observability-events.yaml"
 ADAPTER_STATE_DIR = ROOT / ".omo" / "state" / "observability-adapters"
-METRICS_STORE = ROOT / ".omo" / "state" / "metrics-store.jsonl"
+
+sys.path.insert(0, str(ROOT / "bin" / "lib"))
+from repo_root import projection_write_path, state_root as runtime_state_root  # noqa: E402
+
+
+def metrics_store_path() -> Path:
+    """写面: 只写 canonical; 缺席时从 legacy 种子一次, 历史不断成两截。"""
+    return projection_write_path(
+        ROOT, "metrics_store", registry_root=ROOT, state_root=runtime_state_root()
+    )
 
 VALID_DOMAINS = {
     "runtime",
@@ -91,7 +100,7 @@ def read_events(limit: int = 100) -> list[dict[str, Any]]:
 def append_metrics_store(event: dict[str, Any]) -> None:
     """时序索引: 追加到 metrics-store.jsonl (与 gac-local-gate 同格式)."""
     try:
-        METRICS_STORE.parent.mkdir(parents=True, exist_ok=True)
+        metrics_store_path().parent.mkdir(parents=True, exist_ok=True)
         row = {
             "timestamp": event["ts"],
             "check": event["type"],
@@ -102,7 +111,7 @@ def append_metrics_store(event: dict[str, Any]) -> None:
                 ensure_ascii=False,
             ),
         }
-        with open(METRICS_STORE, "a", encoding="utf-8") as f:
+        with open(metrics_store_path(), "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except OSError:
         pass
