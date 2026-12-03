@@ -238,18 +238,34 @@ def test_l6_text_regex_mutation_would_go_green() -> None:
     src = (BOOT_PATH.parent / "gac-local-gate.py").read_text(encoding="utf-8")
     regex_tokens = set(re.findall(r"[\w./$-]+\.py", src))
 
-    named = {v["tool"] for v in b.check_plane_coverage()["violations"]}
-    # 按**文件名**取对照: gac-local-gate.py 里引用工具用的是分立字面量
-    # (`WORKSPACE / "bin" / "ssot" / "x.py"`), 整路径不会作为单个 token 出现。
-    witnesses = sorted(tool for tool in named if Path(tool).name in regex_tokens)
-    assert len(witnesses) >= 2, (
-        "结构口径点名的工具里, 至少要有 2 个同时出现在 gac-local-gate.py 文本中 —— "
-        f"否则本用例的对照不成立。named={sorted(named)}"
-    )
+    # 2026-12-02 订正 (BET-Y2Q4-T10-385): 真数据点名缩到 1 条后原「现取 witness」
+    # 前提塌了。改为注入对照: 取 gac-local-gate.py 文本里真实出现的两个工具文件名,
+    # 登进假面且不给任何执行平面 —— 结构口径必须点名, 换成文本正则口径则消失。
+    file_named = {Path(t).name: t for t in regex_tokens}
+    probes = sorted(file_named)[:2]
+    assert len(probes) == 2, "gac-local-gate.py 文本里凑不出两个 .py 字面量, 前提变了"
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        fake = pathlib.Path(td) / "ci-surfaces.yaml"
+        fake.write_text(
+            yaml.safe_dump({"surfaces": [
+                {"id": f"s-w{i}", "tool": f"bin/gac/{Path(p).name}",
+                 "workflow": "gac-gate.yml", "gate": False,
+                 "triggers": ["gac_local_gate"], "status": "active"}
+                for i, p in enumerate(probes)
+            ]}),
+            encoding="utf-8",
+        )
+        b.CI_SURFACES = fake
+        named = {v["tool"] for v in b.check_plane_coverage()["violations"]}
+        witnesses = sorted(t for t in named if Path(t).name in file_named)
+        assert len(witnesses) >= 2, (
+            "结构口径没点名注入的对照工具 —— 本用例的前提接线断了"
+        )
 
-    b._runtime_plane = lambda: (regex_tokens, 90, "sgf", {})
-    mutated = {v["tool"] for v in b.check_plane_coverage()["violations"]}
-    assert not (set(witnesses) <= mutated), "文本正则口径把它们当成已接线 —— 正是本层要防的假绿"
+        b._runtime_plane = lambda: (regex_tokens, 90, "sgf", {})
+        mutated = {v["tool"] for v in b.check_plane_coverage()["violations"]}
+        assert not (set(witnesses) <= mutated), "文本正则口径把它们当成已接线 —— 正是本层要防的假绿"
 
 
 @pytest.mark.skipif(
@@ -274,7 +290,7 @@ def test_l6_real_population_is_measured_with_denominators() -> None:
     for v in r["violations"]:
         assert v["tool"].endswith(".py")
         if v.get("verdict") == "declared_no_execution_plane":
-            assert "五平面全缺席" in v["reason"]
+            assert "六平面全缺席" in v["reason"]
         elif v.get("verdict") == "dead_tool_registered_as_executed":
             assert v["tool"].split("/")[-1] in dead, "点名了不在层3 死清单里的工具 = 判定与事实脱钩"
         else:
@@ -301,14 +317,23 @@ def test_l6_dead_tool_claiming_execution_is_named(tmp_path: pathlib.Path) -> Non
 
 
 def test_l6_real_data_names_the_dead_registration() -> None:
-    """实测钉: 真数据下 A 类谎报必须被点名, 否则本层价值不可证."""
+    """实测钉: 真数据下层3 死清单与 active 登记面交集必须为空 (A 类谎报交付态).
+
+    2026-12-02 订正 (BET-Y2Q4-T10-385): 原断言「真数据下必须有死工具被点名」——
+    documents_domain_jobs (死清单里唯一 active 在册者) 撤登记转 orphan 后, 真数据
+    交付态就是「零 A 类点名」. 判定逻辑本身由注入式
+    test_l6_dead_tool_claiming_execution_is_named 钉住; 本条改为守住交付态:
+    谁再把死工具登进 active 面, 当场红.
+    """
     b = _boot()
     dead = {str(d).split(" ")[0] for d in b.check_tools_alive()["dead"]}
     assert dead, "层3 死清单为空 = 仪器没接上, 本用例失去意义"
     r = b.check_plane_coverage(dead)
     flagged = {v["tool"].split("/")[-1] for v in r["violations"] if v["verdict"] == "dead_tool_registered_as_executed"}
-    assert flagged, f"登记面 {r['surfaces']} 项里没有任何死工具被点名 (死清单 {sorted(dead)})"
-    assert flagged <= dead
+    assert flagged == set(), (
+        f"真数据出现 A 类谎报点名 {sorted(flagged)} —— 死工具又回到 active 登记面了"
+    )
+    assert r["dead_registered"] == 0
 
 
 def test_run_bootstrap_wires_layer3_dead_into_layer6(capsys: pytest.CaptureFixture[str]) -> None:
@@ -318,7 +343,23 @@ def test_run_bootstrap_wires_layer3_dead_into_layer6(capsys: pytest.CaptureFixtu
     —— 判据写得再对, 没接上就是零效果. 本条走真实调用路径, 拆接线必红.
     """
     b = _boot()
-    b.run_bootstrap(as_json=True)
+    # 2026-12-02 订正 (BET-Y2Q4-T10-385): 真数据交付态 = 死清单与 active 登记面交集为空
+    # (documents_domain_jobs 转 orphan), 生产路径无真实可点名对象。改为注入对照:
+    # 把一个层3 死工具临时登进假登记面, 生产路径必须点名 —— 拆掉接线本条当场红。
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        fake = pathlib.Path(td) / "ci-surfaces.yaml"
+        probe = sorted({str(d).split(" ")[0] for d in b.check_tools_alive()["dead"]})[0]
+        fake.write_text(
+            yaml.safe_dump({"surfaces": [{
+                "id": "s-dead-probe", "tool": f"bin/gac/{probe}",
+                "workflow": "gac-gate.yml", "gate": False,
+                "triggers": ["gac_local_gate"], "status": "active",
+            }]}),
+            encoding="utf-8",
+        )
+        b.CI_SURFACES = fake
+        b.run_bootstrap(as_json=True)
     d = json.loads(capsys.readouterr().out)
     dead = {str(x).split(" ")[0] for x in d["tools"]["dead"]}
     assert dead, "层3 死清单为空 = 仪器没接上, 本条失去意义"
@@ -327,7 +368,7 @@ def test_run_bootstrap_wires_layer3_dead_into_layer6(capsys: pytest.CaptureFixtu
         for v in d["plane_coverage"]["violations"]
         if v["verdict"] == "dead_tool_registered_as_executed"
     }
-    assert flagged, f"生产路径没点名任何死工具 (层3 死清单 {sorted(dead)}) ⇒ 层3→层6 接线断了"
+    assert flagged, f"生产路径没点名注入的死工具 (层3 死清单 {sorted(dead)}) ⇒ 层3→层6 接线断了"
     assert flagged <= dead
     assert d["plane_coverage"]["dead_registered"] == len(flagged)
 
@@ -353,6 +394,9 @@ def test_l6_cron_plane_uses_installed_reality_only() -> None:
     declared_only (22 条) / pending (6 条) 是「声明但未被验证装机」, 算进去就是把
     声明当执行 (2026-11-12 实测: anomaly-detector / alert-router 由 anomaly-alert-daily
     声明执行, 但该作业 reality=declared_only ⇒ 仍必须被点名)。
+    2026-12-02 订正 (BET-Y2Q4-T10-385): anomaly-detector 已撤 ci-surfaces 登记转
+    orphan, 不再入判 —— named 断言随前提迁移: declared_only 口径钉 (cron["declared_only"]
+    > 0) 不变, 工具级断言改为「orphan 登记不再被点名也不再入 declared 面」。
     """
     b = _boot()
     r = b.check_plane_coverage()
@@ -360,7 +404,100 @@ def test_l6_cron_plane_uses_installed_reality_only() -> None:
     assert cron["paths"] > 0, "cron 平面没读到任何已装机作业"
     assert cron["declared_only"] > 0, "declared_only 计数为 0 ⇒ 口径退化成全算, 本钉要重写"
     named = {v["tool"] for v in r["violations"]}
-    assert "bin/gac/anomaly-detector.py" in named, "declared_only 作业声明的工具被当成了已接线"
+    assert "bin/gac/anomaly-detector.py" not in named, (
+        "orphan 登记仍被点名 —— 撤登记没生效 (BET-Y2Q4-T10-385 的前提变了, 本钉要重写)"
+    )
+
+
+# ---------------------------------------------------------------- 层6 launchd 平面
+
+
+def _fake_launchd_env(b, tmp_path: Path, *, with_plist: bool, enabled: bool = True) -> None:
+    """构造 services.yaml + (可选) 宿主 plist 的假环境, 只动模块级常量.
+
+    每次调用重建 LaunchAgents 目录, 防上一次的 plist 残留污染"未装"对照.
+    """
+    import shutil
+
+    agents = tmp_path / "LaunchAgents"
+    if agents.exists():
+        shutil.rmtree(agents)
+    agents.mkdir()
+    (tmp_path / "services.yaml").write_text(
+        "services:\n"
+        f"- id: t.probe\n"
+        f"  enabled: {str(enabled).lower()}\n"
+        "  scheduler: launchd\n"
+        "  label: com.omostation.t-probe\n"
+        "  program:\n"
+        "    interpreter: stable-python3\n"
+        "    entrypoint: bin/gac/t-probe.py\n",
+        encoding="utf-8",
+    )
+    if with_plist:
+        (agents / "com.omostation.t-probe.plist").write_text("{}", encoding="utf-8")
+    b.SERVICES_REGISTRY = tmp_path / "services.yaml"
+    b.LAUNCHD_AGENTS_DIR = agents
+
+
+def test_l6_launchd_plane_counts_installed_services_only(tmp_path: Path) -> None:
+    """launchd 平面: enabled + scheduler=launchd + 宿主 plist 存在三者齐备才计数.
+
+    少任一条 (未装 plist / disabled) 都不能算执行面 —— 声明 ≠ 装机.
+    """
+    b = _boot()
+    _fake_launchd_env(b, tmp_path, with_plist=True)
+    r = b.check_plane_coverage()
+    assert r["planes"]["launchd"] == {"paths": 1, "available": True}
+
+    _fake_launchd_env(b, tmp_path, with_plist=False)  # plist 未装
+    r = b.check_plane_coverage()
+    assert r["planes"]["launchd"]["paths"] == 0, "plist 缺席仍计数 ⇒ 把声明当装机"
+
+    _fake_launchd_env(b, tmp_path, with_plist=True, enabled=False)
+    r = b.check_plane_coverage()
+    assert r["planes"]["launchd"]["paths"] == 0, "enabled:false 仍计数 ⇒ 把停用当装机"
+
+
+def test_l6_launchd_plane_absent_agents_dir_degrades_to_unavailable(tmp_path: Path) -> None:
+    """宿主 launchd 域缺席 (Linux CI 等价环境) ⇒ available:False, 不拿空集谎报「没跑」."""
+    b = _boot()
+    _fake_launchd_env(b, tmp_path, with_plist=True)
+    b.LAUNCHD_AGENTS_DIR = tmp_path / "no-such-dir"
+    r = b.check_plane_coverage()
+    assert r["planes"]["launchd"] == {"paths": 0, "available": False}
+
+
+def test_l6_launchd_plane_real_registry_hits_projection_writers() -> None:
+    """真 services.yaml + 真宿主面: 本批 (BET-Y2Q4-T10-385) 装机的两个投影写手
+    (cross-domain-trend / predictive-governance, #5710 声明 + 本批补装) 必须被
+    launchd 平面认成已执行 —— 这正是本平面的立例案子; 前提漂移 (服务再被撤) 时
+    本钉要跟着改.
+    """
+    b = _boot()
+    r = b.check_plane_coverage()
+    launchd = r["planes"]["launchd"]
+    if not launchd["available"]:
+        pytest.skip("宿主 launchd 域缺席 (CI 等价环境), 真面钉只在 mac 本机跑")
+    named = {v["tool"] for v in r["violations"]}
+    assert "bin/gac/cross-domain-trend.py" not in named, "已装机投影写手仍被点名"
+    assert "bin/gac/predictive-governance.py" not in named, "已装机投影写手仍被点名"
+
+
+def test_l6_launchd_plane_mutation_loses_hit_would_flag_writers() -> None:
+    """变异钉: 拆掉 services.yaml 读取接线 (常量指向空处) ⇒ 两个投影写手从
+    reached 掉回点名清单. 若接线退化 (读取被删/路径错), 本钉当场红 —— 假绿不可达.
+    """
+    b = _boot()
+    r0 = b.check_plane_coverage()
+    if not r0["planes"]["launchd"]["available"]:
+        pytest.skip("宿主 launchd 域缺席, 变异对照只在 mac 本机跑")
+    b.SERVICES_REGISTRY = b.WORKSPACE / ".omo" / "_truth" / "registry" / "no-such-services.yaml"
+    r1 = b.check_plane_coverage()
+    named = {v["tool"] for v in r1["violations"]}
+    assert "bin/gac/cross-domain-trend.py" in named, (
+        "拆掉 services.yaml 读取后已装机写手未被点名 ⇒ 接线根本没生效 (假绿)"
+    )
 
 
 # ---------------------------------------------------------------- 总体口径

@@ -9,7 +9,7 @@ GaC 治理一切, GaC 自己也要被治 (NORTH-STAR 元治理递归). 本工具
   层3 工具活/死      → bin/gac-*.py ∪ bin/gac/*.py 可解析且有 __main__ (零分母判红)
   层4 source_ref 完整 → 全部**路径型** source_ref 的存在性 (旧判据只看 indexed, 覆盖 6/90)
   层5 执行有效       → executor 真注册检测 (防声明不执行)
-  层6 执行平面       → ci-surfaces 声明的执行 vs 五平面实测 (防登记了却没人跑)
+  层6 执行平面       → ci-surfaces 声明的执行 vs 六平面实测 (防登记了却没人跑)
 
 层6 的五个平面按**结构**取, 不按文本子串取, 因为"文件里提到"≠"被执行":
   runtime = gac-local-gate.py 运行时 GATES_LIST 的 command (importlib 取, 不是正则扫源码)
@@ -53,6 +53,11 @@ CRON_REGISTRY = WORKSPACE / ".omo" / "cron" / "registry.yaml"
 # cron 作业只有 reality 表明「已装机」才算执行面: declared_only / pending
 # 是「声明但未被验证装机」, 算进去就是把声明当执行。
 CRON_REACHED_REALITY = {"installed", "crontab_installed"}
+# launchd 排班是另一套执行面 (声明在 services.yaml, 非 cron registry):
+# enabled + 宿主 plist 存在才算已装机 —— 声明面与 cron 面分家 (T378 重物化口径
+# 邻接), 层6 此前只看 cron 面看不见 launchd 装机 (BET-Y2Q4-T10-385)。
+SERVICES_REGISTRY = WORKSPACE / ".omo" / "_truth" / "registry" / "services.yaml"
+LAUNCHD_AGENTS_DIR = Path.home() / "Library" / "LaunchAgents"
 WORKFLOWS_DIR = WORKSPACE / ".github" / "workflows"
 LOCAL_GATE = WORKSPACE / "bin" / "gac" / "gac-local-gate.py"
 GAC_TOOLS = sorted(
@@ -306,9 +311,9 @@ def _runtime_plane() -> tuple[set[str], int, str, dict | None]:
 
 
 def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
-    """层6: ci-surfaces 登记声明的执行 vs 五个真实平面.
+    """层6: ci-surfaces 登记声明的执行 vs 六个真实平面.
 
-    登记面写 `workflow: gac-gate.yml` / `triggers: [gac_local_gate]` 而五平面全无,
+    登记面写 `workflow: gac-gate.yml` / `triggers: [gac_local_gate]` 而六平面全无,
     就是"登记了但没人跑" —— 旧层5 只查 executor 枚举合法性, 看不见这件事.
 
     `dead_tools` 是层3 判死的工具名 (无 `__main__` 入口): 被平面文本提到 ≠ 被执行,
@@ -373,6 +378,27 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
             else:
                 cron_declared_only |= found
 
+    launchd_tokens: set[str] = set()
+    if SERVICES_REGISTRY.is_file():
+        try:
+            svc_docs = [
+                d
+                for d in yaml.safe_load_all(SERVICES_REGISTRY.read_text(encoding="utf-8"))
+                if isinstance(d, dict)
+            ]
+            for svc in ((svc_docs[-1].get("services") if svc_docs else None) or []):
+                if not isinstance(svc, dict) or not svc.get("enabled"):
+                    continue
+                if str(svc.get("scheduler") or "") != "launchd":
+                    continue
+                label = str(svc.get("label") or "")
+                if not label or not (LAUNCHD_AGENTS_DIR / f"{label}.plist").is_file():
+                    continue
+                entry = str((svc.get("program") or {}).get("entrypoint") or "")
+                launchd_tokens |= {t for t in _py_tokens(entry) if t.endswith(".py")}
+        except Exception:
+            launchd_tokens = set()
+
     policy_tokens: set[str] = set()
     if isinstance(policy, dict):
         found: list[Any] = [policy]
@@ -403,6 +429,12 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
         "cron": {
             "paths": len(cron_tokens),
             "declared_only": len(cron_declared_only),
+        },
+        "launchd": {
+            "paths": len(launchd_tokens),
+            # services.yaml 在但宿主 launchd 域缺席 (Linux CI 等价环境) 时
+            # 该平面读不到, 结论降级 device_unavailable, 不拿空集谎报「没跑」。
+            "available": SERVICES_REGISTRY.is_file() and LAUNCHD_AGENTS_DIR.is_dir(),
         },
     }
     devices_unavailable = [k for k, v in planes.items() if not v.get("paths") and not v.get("available", True)]
@@ -464,6 +496,7 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
             "hooks": _norm_hit(hook_tokens, tool),
             "policy": _norm_hit(policy_tokens, tool),
             "cron": _norm_hit(cron_tokens, tool),
+            "launchd": _norm_hit(launchd_tokens, tool),
         }
         if any(hit.values()):
             reached += 1
@@ -478,8 +511,8 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
                 }
             )
             continue
-        reason = ("五平面全缺席 (runtime GATES_LIST / CI workflow run: / .githooks 调用行 / "
-                   "sgf-policy command / cron 已装机作业)")
+        reason = ("六平面全缺席 (runtime GATES_LIST / CI workflow run: / .githooks 调用行 / "
+                   "sgf-policy command / cron 已装机作业 / launchd 已装机)")
         if wf != "(none)" and not (WORKFLOWS_DIR / wf).is_file():
             reason += f"; 声称的 workflow 文件不存在: {wf}"
         elif wf != "(none)" and wf not in {p.name for p in wf_files}:
