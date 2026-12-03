@@ -18,6 +18,11 @@
 
 旧判据只看「run 记录可见与否」, 于是 ``start`` 里「先加锁、后写 run 记录」那个窗口中的
 活锁会被归档 ⇒ 同 scope 的第二个 run 得以进入 ⇒ 两条 run 在同一路径上并行。
+
+另一项职责 (BET-Y2Q4-T10-388) —— **误归档检测与显式恢复**: 归档面 ``locks/.archive/``
+里若存在「持有者 run 仍 active」的锁, 说明清扫器撤走的是一把活锁。只读报告把它列出来
+(可观测), 显式开关 ``--restore-misarchived --apply`` 可以把它放回活锁面; 恢复有两道护栏:
+只恢复 TTL 仍有效的锁, 且**不覆盖**已被他人占用的 scope 路径。
 """
 
 from __future__ import annotations
@@ -150,6 +155,106 @@ def move_to_archive(lock_path: Path, archive_dir: Path) -> Path:
     return target
 
 
+def _load_active_run_ids(runs_dir: Path) -> set[str]:
+    """返回 ``status == active`` 的 run_id 集合 (只认解析成功的记录)。"""
+    active: set[str] = set()
+    if not runs_dir.is_dir():
+        return active
+    for run_file in sorted(runs_dir.glob("*.yaml")):
+        try:
+            payload = yaml.safe_load(run_file.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        if not isinstance(payload, dict):
+            continue
+        if payload.get("status") != "active":
+            continue
+        run_id = payload.get("run_id")
+        if isinstance(run_id, str) and run_id:
+            active.add(run_id)
+    return active
+
+
+def scan_misarchived_locks(
+    workspace: Path,
+    *,
+    now: datetime | None = None,
+) -> list[dict[str, object]]:
+    """检测归档面里「持有者 run 仍 active」的锁 —— 误归档的自愈入口 (BET-Y2Q4-T10-388)。
+
+    归档是**撤走别人的锁** = 接管 scope, 所以自愈必须比归档更保守:
+    只在能证明「持有者还活着」(run 记录存在且 ``status == active``) 时才认它是误归档;
+    证明不了就不认 (fail-closed)。
+
+    ``restorable`` 是更严的一层: 锁的 TTL 已过 ⇒ 它本来就挡不住任何人 (锁引擎会把它当
+    僵尸接管), 放回去没有意义, 只会在归档面里堆陈货。
+    """
+    archive_dir = workspace / ".omo/_delivery/agent-workflows/locks/.archive"
+    runs_dir = workspace / ".omo/_delivery/agent-workflows/runs"
+    if not archive_dir.is_dir():
+        return []
+    active_runs = _load_active_run_ids(runs_dir)
+    moment = now or datetime.now(UTC)
+    misarchived: list[dict[str, object]] = []
+    for lock_file in sorted(archive_dir.glob("*.yaml")):
+        if lock_file.name.startswith("."):
+            continue
+        try:
+            lock = yaml.safe_load(lock_file.read_text(encoding="utf-8")) or {}
+        except Exception:
+            continue
+        if not isinstance(lock, dict):
+            continue
+        lock_run_id = str(lock.get("run_id") or "")
+        if not lock_run_id or lock_run_id not in active_runs:
+            continue
+        expires_at = _parse_timestamp(lock.get("expires_at"))
+        misarchived.append(
+            {
+                "path": str(lock_file),
+                "run_id": lock_run_id,
+                "actor": lock.get("actor"),
+                "scope": lock.get("scope"),
+                "expires_at": lock.get("expires_at"),
+                "restorable": bool(expires_at is not None and expires_at > moment),
+                "reason": "holder_run_active",
+            }
+        )
+    return misarchived
+
+
+def restore_misarchived_locks(
+    workspace: Path,
+    items: list[dict[str, object]],
+) -> tuple[list[str], list[dict[str, object]]]:
+    """把误归档的活锁放回活锁面。
+
+    两道护栏:
+      * 只恢复 ``restorable`` 的锁 (TTL 仍有效) —— 过期锁放回去也挡不住任何人;
+      * **不覆盖**已被他人占用的 scope 路径 —— 目标路径已存在就跳过并如实报告,
+        恢复动作不得制造第二次误伤。
+    """
+    locks_dir = workspace / ".omo/_delivery/agent-workflows/locks"
+    locks_dir.mkdir(parents=True, exist_ok=True)
+    restored: list[str] = []
+    skipped: list[dict[str, object]] = []
+    for item in items:
+        source = Path(str(item.get("path") or ""))
+        if not item.get("restorable"):
+            skipped.append({"path": str(source), "reason": "lock_expired"})
+            continue
+        target = locks_dir / source.name
+        if target.exists():
+            skipped.append({"path": str(source), "reason": "scope_path_occupied"})
+            continue
+        if not source.is_file():
+            skipped.append({"path": str(source), "reason": "source_missing"})
+            continue
+        shutil.move(str(source), str(target))
+        restored.append(str(target))
+    return restored, skipped
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fix orphan lock files")
     parser.add_argument("--registry", type=Path, default=WORKSPACE / ".omo")
@@ -161,22 +266,42 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument(
+        "--restore-misarchived",
+        action="store_true",
+        help="把归档面里「持有者 run 仍 active」的活锁放回活锁面 (需配合 --apply)",
+    )
     args = parser.parse_args(argv)
 
     orphans = scan_orphan_locks(
         WORKSPACE,
         heartbeat_stale_seconds=args.heartbeat_stale_seconds,
     )
+    misarchived = scan_misarchived_locks(WORKSPACE)
     report: dict[str, object] = {
         "orphan_count": len(orphans),
         "orphans": orphans,
         "applied": [],
+        "misarchived_count": len(misarchived),
+        "misarchived": misarchived,
+        "restored": [],
+        "restore_skipped": [],
     }
     if args.apply and orphans:
         archive_dir = WORKSPACE / ".omo/_delivery/agent-workflows/locks/.archive"
         for item in orphans:
             target = move_to_archive(Path(str(item["path"])), archive_dir)
             report["applied"].append(str(target))
+
+    if args.restore_misarchived:
+        if not args.apply:
+            report["restore_candidates"] = [
+                str(item["path"]) for item in misarchived if item.get("restorable")
+            ]
+        else:
+            restored, skipped = restore_misarchived_locks(WORKSPACE, misarchived)
+            report["restored"] = restored
+            report["restore_skipped"] = skipped
 
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
