@@ -51579,7 +51579,8 @@ bets:
     修法：把 run 记录改成**先于锁**原子落盘（临时文件 + os.replace），使「锁存在 ⇒ 持有者可见」成为生产者 的不变量 —— 任何判据（旧的、新的）都不会再把活锁当孤儿，同时关掉旧判据的误伤通道，不依赖对方工作树是否收敛；加锁失败
     时回收刚落盘的记录（不留无锁幽灵 run）；`write_run` 改原子写。主仓侧增量补「误归档检测 + 显式恢复」（只读报告列出 持有者仍 active 的归档锁，显式开关可放回活锁面，且不覆盖已被他人占用的
     scope 路径），不动 386 已落地的归档判据。
-  status: candidate
+  status: done
+  done_at: 2026-12-03
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -51609,15 +51610,38 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_PROVEN
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@14b7f0dda36863500cc6167bbe9760673b8a8b1b
+          tests:
+            ref: repo://tests/unit/test_fix_orphan_locks.py
+            sha256: sha256:f953e4fe73cc2009e109c464937aec7ef93a469052badf32cef9f267760a34a6
+          diff:
+            ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
+          rollback:
+            ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
+          fresh_receipt:
+            ref: repo://.omo/receipts/affected-lockpub388.json
+            sha256: sha256:31717b6463deefaf9bd8344732a34e1dc56b2939aae95b02de7b7a5532de4047
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-388.md
+            sha256: sha256:dc0bf98b26425945d742052dccf86111e28fbf6daef0389f6ef59c4df6403bd6
+          cleanup:
+            ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
       value:
         status: NOT_PROVEN
         evidence: {}
-    overall_state: evaluating
+    overall_state: delivery_accepted
   non_goals:
   - 不改 claim 路径（claim_run）的「先加锁、后写记录」顺序 —— lock_scope_object_present 的不变量依赖它
   - 不改 acquire_locks 的活锁判定、僵尸接管与续期语义
