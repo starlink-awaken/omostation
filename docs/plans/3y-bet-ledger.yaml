@@ -51184,7 +51184,8 @@ bets:
     Makefile 委托 runner, make ci-local-fast 真实存在) 撤虚 push trigger (.githooks/CI 两平面均无
     接线, push 声明与事实不符)。 层3 入口判据修正 (无 __main__ ≠ 死工具的库/顶层执行/测试夹具三类豁免) 不在本批。另: 本 BET 原拟用
     T10-384 号, 因并发会话在 main@c4c90c8e1 已 登记 T384 (completion-evidence 豁免) 改号 T385。'
-  status: in_progress
+  status: done
+  done_at: 2026-12-03
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-02-gac-plane-bet-t10-385.md
     spec_version: 1.0.0
@@ -51203,17 +51204,42 @@ bets:
   value_indicator_policy: false
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: IN_PROGRESS
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#fresh_receipt
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          merged_reachable_commit:
+            ref: git://origin/main@c5f615e49f7b47b8f293995c919124d597b84673
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#cleanup
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          tests:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#replay
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#live_canary
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#fresh_receipt
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#cleanup
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          replay:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#replay
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
       value:
         status: NOT_PROVEN
-        evidence: {}
+        evidence:
+          note: "价值轴 NOT_PROVEN: 本批是治理债清偿 (GAC-BOOTSTRAP 第一批), 消除的是「登记声称执行而平面查无此人」的账实分叉与判据口径缺口, 无新增可度量业务收益; value_indicator_policy 显式 false, 与 T10-216/T10-219/T10-277/T10-279 同判。"
   write_surfaces:
   - bin/gac/gac-bootstrap.py
   - .omo/_truth/registry/ci-surfaces.yaml
