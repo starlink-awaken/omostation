@@ -9,7 +9,7 @@ GaC 治理一切, GaC 自己也要被治 (NORTH-STAR 元治理递归). 本工具
   层3 工具活/死      → bin/gac-*.py ∪ bin/gac/*.py 可解析且有 __main__ (零分母判红)
   层4 source_ref 完整 → 全部**路径型** source_ref 的存在性 (旧判据只看 indexed, 覆盖 6/90)
   层5 执行有效       → executor 真注册检测 (防声明不执行)
-  层6 执行平面       → ci-surfaces 声明的执行 vs 六平面实测 (防登记了却没人跑)
+  层6 执行平面       → ci-surfaces 声明的执行 vs 七平面实测 (防登记了却没人跑)
 
 层6 的五个平面按**结构**取, 不按文本子串取, 因为"文件里提到"≠"被执行":
   runtime = gac-local-gate.py 运行时 GATES_LIST 的 command (importlib 取, 不是正则扫源码)
@@ -58,12 +58,15 @@ CRON_REACHED_REALITY = {"installed", "crontab_installed"}
 # 邻接), 层6 此前只看 cron 面看不见 launchd 装机 (BET-Y2Q4-T10-385)。
 SERVICES_REGISTRY = WORKSPACE / ".omo" / "_truth" / "registry" / "services.yaml"
 LAUNCHD_AGENTS_DIR = Path.home() / "Library" / "LaunchAgents"
+# Makefile: 真实执行编排面 (层6 第七平面, BET-Y2Q4-T10-386)。
+MAKEFILE = WORKSPACE / "Makefile"
 WORKFLOWS_DIR = WORKSPACE / ".github" / "workflows"
 LOCAL_GATE = WORKSPACE / "bin" / "gac" / "gac-local-gate.py"
 GAC_TOOLS = sorted(
     p
     for p in set(WORKSPACE.glob("bin/gac-*.py")) | set((WORKSPACE / "bin" / "gac").glob("*.py"))
     if p.name != "__init__.py"  # 包标记不是工具, 没有 __main__ 是天经地义
+    and not p.name.startswith("test_")  # 测试夹具不是 GaC 工具 (BET-Y2Q4-T10-386, 同 __init__.py 文件名先例)
 )
 RULE_ID_SELF = "CR-X2-GAC-BOOTSTRAP"
 
@@ -94,11 +97,49 @@ def self_enforcement() -> tuple[bool, str]:
     return False, ""
 
 
+def _bin_importers_of(tool_path: Path) -> int:
+    """数 bin/ 内 import 该模块的其它 .py (库豁免证据; 只对判死候选调用, 闭包小)."""
+    import subprocess
+
+    stem = tool_path.stem
+    try:
+        r = subprocess.run(
+            ["rg", "-l", "--glob", "*.py", f"(import {stem}\\b|from {stem}\\b)", str(WORKSPACE / "bin")],
+            capture_output=True, text=True, timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return 0
+    if r.returncode not in (0, 1):
+        return 0  # rg 不可用/出错: 探测失败不算证据, 判据退回保守 (判死)
+    files = {ln for ln in r.stdout.splitlines() if ln.strip() and ln.strip() != str(tool_path)}
+    return len(files)
+
+
+def _has_toplevel_call(source: str) -> bool:
+    """模块体存在顶层 Expr/Call (非函数/类体内) —— 顶层可执行脚本形态.
+
+    convergence-pulse-verify.py 实证: 模块级直接调用 (无 __main__ 字面),
+    这类脚本 python tool.py 照样执行, 不以 __main__ 论生死。
+    """
+    import ast
+
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return False
+    for node in tree.body:
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+            return True
+    return False
+
+
 def check_tools_alive() -> dict:
-    """层3: GaC 工具存活检测 (语法正确 + __main__ 入口).
+    """层3: GaC 工具存活检测 (语法正确 + __main__ 入口 + 三类豁免).
 
     不跑实际工作 (避免 --help 触发 drift/healthcheck 全量执行的 timeout/副作用).
-    存活 = Python 语法可解析 + 有 __main__ 入口 (可被 python tool.py 调起).
+    存活 = Python 语法可解析 且 (有 __main__ 入口 或 属三类合法无入口形态):
+    库 (__all__ 导出 / 被 bin/ 生产 import)、顶层可执行脚本 (AST 模块体调用).
+    2026-12-03 (BET-Y2Q4-T10-386) 前 6 个「无 __main__ 判死」全是误判 (0 真死)。
     """
     import ast
 
@@ -112,6 +153,8 @@ def check_tools_alive() -> dict:
         }
 
     alive, dead = [], []
+    exempt_library: list[str] = []
+    exempt_top_level: list[str] = []
     for tool in GAC_TOOLS:
         name = tool.name
         try:
@@ -119,6 +162,10 @@ def check_tools_alive() -> dict:
             ast.parse(source)  # 语法正确性
             if "__name__" in source and "__main__" in source:
                 alive.append(name)
+            elif any(line.startswith("__all__") for line in source.splitlines()) or _bin_importers_of(tool) > 0:
+                exempt_library.append(name)  # 库: 导出面/被生产 import, 无 __main__ 天经地义
+            elif _has_toplevel_call(source):
+                exempt_top_level.append(name)  # 顶层可执行脚本
             else:
                 dead.append(f"{name} (无 __main__ 入口)")
         except SyntaxError as e:
@@ -129,8 +176,10 @@ def check_tools_alive() -> dict:
         "alive": len(alive),
         "dead": dead,
         "total": len(GAC_TOOLS),
-        "audited": len(alive) + len(dead),
+        "audited": len(alive) + len(dead) + len(exempt_library) + len(exempt_top_level),
         "instrument_dead": False,
+        "exempt_library": exempt_library,
+        "exempt_top_level": exempt_top_level,
     }
 
 
@@ -311,9 +360,9 @@ def _runtime_plane() -> tuple[set[str], int, str, dict | None]:
 
 
 def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
-    """层6: ci-surfaces 登记声明的执行 vs 六个真实平面.
+    """层6: ci-surfaces 登记声明的执行 vs 七个真实平面.
 
-    登记面写 `workflow: gac-gate.yml` / `triggers: [gac_local_gate]` 而六平面全无,
+    登记面写 `workflow: gac-gate.yml` / `triggers: [gac_local_gate]` 而七平面全无,
     就是"登记了但没人跑" —— 旧层5 只查 executor 枚举合法性, 看不见这件事.
 
     `dead_tools` 是层3 判死的工具名 (无 `__main__` 入口): 被平面文本提到 ≠ 被执行,
@@ -399,6 +448,15 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
         except Exception:
             launchd_tokens = set()
 
+    # Makefile 平面: 真实执行编排面 (make target 委托, ADR-0407 先例
+    # `@$(PY) bin/gac/ci-local-fast.py`) —— 与 hooks 平面同构的文本 token 匹配.
+    makefile_tokens: set[str] = set()
+    if MAKEFILE.is_file():
+        try:
+            makefile_tokens |= {t for t in _py_tokens(MAKEFILE.read_text(encoding="utf-8")) if t.endswith(".py")}
+        except Exception:
+            makefile_tokens = set()
+
     policy_tokens: set[str] = set()
     if isinstance(policy, dict):
         found: list[Any] = [policy]
@@ -435,6 +493,10 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
             # services.yaml 在但宿主 launchd 域缺席 (Linux CI 等价环境) 时
             # 该平面读不到, 结论降级 device_unavailable, 不拿空集谎报「没跑」。
             "available": SERVICES_REGISTRY.is_file() and LAUNCHD_AGENTS_DIR.is_dir(),
+        },
+        "make": {
+            "paths": len(makefile_tokens),
+            "available": MAKEFILE.is_file(),
         },
     }
     devices_unavailable = [k for k, v in planes.items() if not v.get("paths") and not v.get("available", True)]
@@ -497,6 +559,7 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
             "policy": _norm_hit(policy_tokens, tool),
             "cron": _norm_hit(cron_tokens, tool),
             "launchd": _norm_hit(launchd_tokens, tool),
+            "make": _norm_hit(makefile_tokens, tool),
         }
         if any(hit.values()):
             reached += 1
@@ -511,8 +574,8 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
                 }
             )
             continue
-        reason = ("六平面全缺席 (runtime GATES_LIST / CI workflow run: / .githooks 调用行 / "
-                   "sgf-policy command / cron 已装机作业 / launchd 已装机)")
+        reason = ("七平面全缺席 (runtime GATES_LIST / CI workflow run: / .githooks 调用行 / "
+                   "sgf-policy command / cron 已装机作业 / launchd 已装机 / Makefile 编排)")
         if wf != "(none)" and not (WORKFLOWS_DIR / wf).is_file():
             reason += f"; 声称的 workflow 文件不存在: {wf}"
         elif wf != "(none)" and wf not in {p.name for p in wf_files}:
