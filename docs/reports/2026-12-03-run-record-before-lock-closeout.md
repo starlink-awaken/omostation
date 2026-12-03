@@ -189,20 +189,39 @@ $ python3 /tmp/t388-canary/canary_ab.py
 | claim `bet-y2q4-t10-388-lock-publication.json` | 已清 |
 | `.omo/_delivery/agent-workflows/locks/.archive/` 里的历史归档锁（复盘时刻 20 把） | **不动** —— 历史证据，不在本 BET 写面（规格「不做」条目） |
 | 本轮持有的工作流锁（`bet:BET-Y2Q4-T10-388`、`root-gate`、8 条 `path:*`） | 由 `agent-workflow.py closeout` 释放 |
-| canonical 的 `projects/omo` 检出 | 合并后对齐到新 pin（否则运行时仍执行旧生产者） |
+| canonical 的 `projects/omo` 检出 | **已对齐**：canonical `main` 快进到 `14b7f0dda`，`projects/omo` 检出 `397992471e`（= 合并后的生产者）；`git submodule update --init --no-fetch projects/omo` 实跑，随后 `git status --short -- projects/omo` 为空（检出与 pin 一致） |
 
 ## 残留（不在本 BET 写面内，如实披露）
 
-1. **4 棵并发会话的工作树仍带 90 行 pre-386 清扫器**：`studio-address-reconcile`、
-   `ws-bet-y2q4-t10-382`、`ws-a9-run-budget`、`ws-bet-t384-gac-plane`。它们的
-   `projects/omo` 也停在旧 pin（`522764f` / `c11b6db`）⇒ **旧生产者 + 旧判据的组合仍在跑**。
+收口时刻（合并后）对全部工作树**重新实测**（`wc -l bin/gac/fix-orphan-locks.py` +
+`git ls-tree HEAD projects/omo` + 子模块检出 HEAD）：
+
+| 工作树 | 清扫器行数 | omo pin（HEAD gitlink） | omo 实际检出 | 判读 |
+|---|---|---|---|---|
+| `studio-address-reconcile` | 90 | `522764f4` | `522764f` | 旧生产者 + 旧判据 |
+| `ws-bet-y2q4-t10-382` | 90 | `522764f4` | `522764f` | 旧生产者 + 旧判据 |
+| `ws-bet-y2q4-t10-384` | 90 | `522764f4` | `522764f` | 旧生产者 + 旧判据 |
+| `ws-bet-t384-gac-plane` | 90 | `522764f4` | `522764f` | 旧生产者 + 旧判据 |
+| `ws-a9-run-budget` | 90 | `c11b6dbb` | `c11b6db` | 旧生产者 + 旧判据 |
+| `ws-docfresh` | 186 | `5e53ac3f` | `522764f` | 386 判据 + **检出比自身 pin 还旧** |
+| `ws-bet-y2q4-t10-388-lock-publication`（本轮） | 311 | `39799247` | `3979924` | 新判据 + 新生产者 |
+
+1. **5 棵并发会话的工作树仍带 90 行 pre-386 清扫器**（复盘稿记的是 4 棵 —— 收口时刻多出
+   `ws-bet-y2q4-t10-384`；工作树集合在复盘与收口之间被并发会话各自合并/释放，**以收口时刻的
+   实测为准**）。复盘稿「2 棵工作树根本没有这个脚本」的说法**在收口时刻已被推翻**：逐棵
+   `wc -l` 实测，6 棵并发树**都有**脚本（5×90 行 + `ws-docfresh` 186 行），差别只在行数。
    本轮**不写它们**（会把 `bin/**` / `projects/**` 的 required 判据拉进对方的
    `verify --from-diff`，打断其 closeout）。live_canary 第 2 条读数说明：**只要它们的
    `projects/omo` 更新到 `397992471e`，旧清扫器也不会再误伤** ⇒ 收敛只需它们各自合并 main。
-2. **2 棵工作树没有这个脚本**（`ws-bet-y2q4-t10-384`、`ws-docfresh`）⇒ 无清扫器 ⇒ 无误归档面。
+2. **`ws-docfresh` 的检出比它自己的 pin 还旧**（pin `5e53ac3f` / 检出 `522764f`）⇒ 它执行的是
+   pre-386 生产者；同样只需各自合并 main 即可收敛。
 3. **归档面 4 把 TTL 仍有效的锁是失败 start 的无主锁**（run 记录与 start 事件双双不存在），
    **不是误归档** ⇒ 归档它们是对的；本轮新增的「误归档检测」对它们**不会**误报
    （判据要求持有者 run 仍 `active`）。
+4. **canonical 运行时已收敛并实测**：新清扫器对 canonical 活锁面实跑（只读 dry-run，
+   `python3 bin/gac/fix-orphan-locks.py --registry "$PWD/.omo"`）：
+   `orphan_count = 0`、`misarchived_count = 0` ⇒ 运行时侧既无残留孤儿，也无「持有者仍 active
+   却被归档」的锁。
 
 ## 预存失败与归属判据（本地门禁读数）
 
@@ -213,3 +232,27 @@ $ python3 /tmp/t388-canary/canary_ab.py
 
 `make gac-local-gate` 在本机 canonical 上同样 FAIL ⇒ 本地门禁红**不是本轮引入**；
 判据是「同一命令在 canonical 上取基线」，不是「本分支红就算我的锅」。
+
+收口时刻逐项归属（两侧同一命令、同一时刻）：
+
+| 检查项 | canonical | 本轮 worktree | 归属 |
+|---|---|---|---|
+| `check-work-landed` | FAIL | FAIL | **预存** —— 报的是 `sha:aa58486cb` / `sha:ead9c1fe6` 两条未落地 ref（age 7.9 天），与 T382 收口时记的是同两条；对应 run 记录早于本 BET |
+| `check-governance-ratio` | FAIL | FAIL | **预存** —— 读 `.omo/_delivery` 运行台账（ratio 超 0.4 上限、`has_human_approval=false`）；脚本不引用本轮改动的任何文件 |
+| `check-evidence-freshness` | FAIL | FAIL | **预存** —— 读 `.omo/_delivery/evidence-smoke`（2026-12-01 分 74.0 < 90 下限）；与本 diff 无关 |
+| `omo-state-write-guard` | PASS | FAIL | **测量装置缺失** —— 本 worktree 的 `projects/runtime` 子模块**未初始化**，`write-owners.yaml` 声明的写者 `projects/runtime/src/runtime/scheduler.py` 读不到 ⇒ 判据在 worktree 面失效；canonical 同一子模块已检出故 PASS |
+| `agent-workflow-status` / `governance-evolution-packages` | WARN | WARN | **共享状态面** —— 读 `.omo/_delivery` 运行态，与本 diff 无关；本 run 收口后 `active_runs` 回落 |
+
+⇒ 4 个 FAIL 项里 3 个在 canonical 上同样红（预存），第 4 个是 worktree 子模块未初始化造成的
+测量装置缺失；**没有一项由本轮改动引入**。CI 侧同一套治理检查在完整检出环境
+（`submodules: recursive`）下由 `governance-verify` job 实跑，PR #5754 全绿。
+
+**收口腿的 verify 读数**（`agent-workflow.py verify <run-id> --file <8 条交付面> --execute`）：
+
+```
+[PASS] doc-ssot-lint
+[PASS] ssot-guardian
+[FAIL] gac-local-gate              ← 上表已逐项归属
+[PASS] doc-claims-check
+[PASS] project-code-and-submodule-coverage
+```

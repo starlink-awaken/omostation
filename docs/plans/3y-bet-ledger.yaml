@@ -51619,16 +51619,16 @@ bets:
             sha256: sha256:f953e4fe73cc2009e109c464937aec7ef93a469052badf32cef9f267760a34a6
           diff:
             ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
-            sha256: sha256:ebf4c356aad84989803efac45cb9dab12ea8858b1acc9525de16b39d22783921
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
           rollback:
             ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
-            sha256: sha256:ebf4c356aad84989803efac45cb9dab12ea8858b1acc9525de16b39d22783921
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
       operational:
         status: PROVEN
         evidence:
           live_canary:
             ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
-            sha256: sha256:ebf4c356aad84989803efac45cb9dab12ea8858b1acc9525de16b39d22783921
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
           fresh_receipt:
             ref: repo://.omo/receipts/affected-lockpub388.json
             sha256: sha256:31717b6463deefaf9bd8344732a34e1dc56b2939aae95b02de7b7a5532de4047
@@ -51637,7 +51637,7 @@ bets:
             sha256: sha256:dc0bf98b26425945d742052dccf86111e28fbf6daef0389f6ef59c4df6403bd6
           cleanup:
             ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
-            sha256: sha256:ebf4c356aad84989803efac45cb9dab12ea8858b1acc9525de16b39d22783921
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
       value:
         status: NOT_PROVEN
         evidence: {}
