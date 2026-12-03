@@ -25,8 +25,10 @@ import bisect
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 WORKSPACE = Path(__file__).resolve().parents[2]
 RUNS_DIR = WORKSPACE / ".omo/_delivery/agent-workflows/runs"
@@ -53,6 +55,10 @@ def _load_baseline() -> set[str]:
 
 
 PR_RE = re.compile(r"#(\d+)\b")
+PR_URL_RE = re.compile(
+    r"https?://github\.com/(?P<owner>[^/\s?#]+)/(?P<repo>[^/\s?#]+)/pull/(?P<number>\d+)\b",
+    re.IGNORECASE,
+)
 SHA_RE = re.compile(r"\b(?!\d{8}\b)[0-9a-f]{7,40}\b")  # 排除 YYYYMMDD 日期串: 8 位纯数字也是合法 hex, 会被误捕为 sha (2026-10-14 blocking 误报实证)
 
 
@@ -84,23 +90,75 @@ def yaml_safe_load(text: str) -> dict[str, Any] | None:
         print(f"[warn] yaml_safe_load: {exc}", file=sys.stderr)
         return None
 
+def _github_repo_slug(remote_url: str) -> str | None:
+    """Normalize an HTTPS, SSH, or SCP-style GitHub remote to owner/repo."""
+    if remote_url.startswith("git@github.com:"):
+        path = remote_url.partition(":")[2]
+    else:
+        try:
+            parsed = urlsplit(remote_url)
+        except ValueError:
+            return None
+        if parsed.hostname != "github.com":
+            return None
+        path = parsed.path
+
+    parts = path.strip("/").removesuffix(".git").split("/")
+    if len(parts) != 2 or not all(parts):
+        return None
+    return f"{parts[0].casefold()}/{parts[1].casefold()}"
+
+
+@lru_cache(maxsize=1)
+def _origin_repo_slug() -> str | None:
+    """Read the root workspace's GitHub origin identity once per process."""
+    try:
+        result = subprocess.run(
+            ["git", "remote", "get-url", "origin"],
+            cwd=str(WORKSPACE),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"[warn] _origin_repo_slug: {exc}", file=sys.stderr)
+        return None
+    if result.returncode != 0:
+        print("[warn] _origin_repo_slug: origin remote unavailable", file=sys.stderr)
+        return None
+    slug = _github_repo_slug(result.stdout.strip())
+    if slug is None:
+        print("[warn] _origin_repo_slug: origin is not a recognized GitHub URL", file=sys.stderr)
+    return slug
+
 
 def _extract_landing_refs(run: dict[str, Any]) -> set[str]:
-    """Pull all PR numbers and SHAs referenced anywhere in the run yaml
-    that look like a landing reference (PR #, commit hash, 'merged').
+    """Pull local PR refs and SHAs from the run's declared evidence surfaces.
 
-    Only extracts from `evidence` / `objective` / `summary` / `result` —
-    NOT from `context` (which contains the run_id whose hash collides
-    with SHA regex and produces false-positive unlanded refs).
+    GitHub PR URLs count only when owner/repo matches the workspace's origin;
+    bare #N refs keep their existing behavior. Only evidence/objective/summary/
+    result are scanned, not context (which includes the run_id SHA collision).
     """
     refs: set[str] = set()
     blob = " ".join(str(run.get(k, "")) for k in ("evidence", "objective", "summary", "result"))
-    for m in PR_RE.findall(blob):
-        refs.add(f"pr:{m}")
-    for m in SHA_RE.findall(blob):
-        refs.add(f"sha:{m}")
-    # Heuristic: any of these are present, the run "claims" landing.
+    url_matches = list(PR_URL_RE.finditer(blob))
+    if url_matches:
+        origin_slug = _origin_repo_slug()
+        if origin_slug is not None:
+            for match in url_matches:
+                slug = (
+                    f"{match.group('owner').casefold()}/"
+                    f"{match.group('repo').removesuffix('.git').casefold()}"
+                )
+                if slug == origin_slug:
+                    refs.add(f"pr:{match.group('number')}")
+    for number in PR_RE.findall(blob):
+        refs.add(f"pr:{number}")
+    for match in SHA_RE.findall(blob):
+        refs.add(f"sha:{match}")
     return refs
+
 
 
 def _bet_id(run: dict[str, Any]) -> str:
