@@ -501,8 +501,8 @@ jobs:
     schedule: "30 7 * * 1"
     command: 'cd "$HOME/Workspace" && make worktree-hygiene-retire >> runtime/cron/worktree-hygiene.log 2>&1'
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >

@@ -97,6 +97,21 @@ triage_mutating_2026_12_04: >-
   (顶层锁数 0) ⇒ 真 active run 也是 0 (行锚 `^status: active` 实测 0), 故今天空转;
   但若将来顶层出现锁, 判定是否命中需再验。
 
+triage_correction_worktree_retire: >-
+  **订正本条 triage_mutating_2026_12_04 里对 worktree-retire-14d-weekly 的判断**:
+  它**是安全的** —— Makefile 目标是
+  `worktree-hygiene-audit.py --auto-clean --fail-on-unsafe --stale-days 14`, **不带
+  \`--execute\`**, 而 \`--auto-clean\` 的帮助明写「dry-run by default; use --execute」
+  ⇒ 只报告不删除 (实测输出 \`would remove: ...\`)。我此前担心的「误杀并发 agent 活工作树」
+  不成立: 能进 \`safe_to_remove\` 的只有 **merged to origin/main 且 clean** 的工作树
+  (unmerged 的一律落 stale_clean/stale_dirty, 属 UNSAFE_WORKTREE_CATEGORIES, 不删)。
+
+  真正生效的副作用只有一个: \`--fail-on-unsafe\` 会让它在这台机器上**每天 exit 1** ——
+  实测 \`unsafe_remaining: 2\` (1 个 merged_with_dirty 工作树 + 1 个未注册目录
+  \`~/ws-cleanup-keep-20261126\`)。日志落地、不告警, 但读数是红的。
+  **它同时给出了真实清理候选**: 1 个 safe_to_remove (\`~/ws-publish-main\`, 已 merged+clean)。
+  已启用 (dry-run), 那些候选由 owner 决定是否手动清。
+
 decision_needed: >-
   这 22 条里哪些该 `active` (然后 `install-cron-plane.py --install`)、哪些该退役
   (删登记)、哪些维持 proposed? 判据应包含: 该巡检有没有真实消费者、产出的投影/报告
