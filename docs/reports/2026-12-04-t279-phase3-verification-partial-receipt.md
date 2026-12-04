@@ -7,16 +7,15 @@ owner: governance-agent
 last-reviewed: 2026-12-04
 type: phase3-verification-receipt
 bet_id: BET-Y2Q4-T10-279
-title: BET-Y2Q4-T10-279 Phase 3 验证回执 —— 七项实证，仅剩 V7 人工验收
+title: BET-Y2Q4-T10-279 Phase 3 验证回执 —— 八项全收（V7 principal 裁定通过）
 ---
 
-# Phase 3 验证回执（部分）— T279 (2026-12-04)
+# Phase 3 验证回执 — T279 (2026-12-04)
 
-> 范围: Phase 3 八项验证中七项已实证（V1/V2/V3/V4/V5/V6/V8）。
-> 不声称 Phase 3 完成 —— 仅剩 V7（独立测试报告与人工审批，闸 2
-> Golden Slice）在 principal 手里，台账保持 in_progress。
+> 范围: Phase 3 八项验证**全部实证收口**（V1–V8，V7 为 principal 人工裁定）。
+> Golden Slice（闸 2）已过，本回执随台账 done 转换一并归档。
 
-## 已实证七项（2026-12-04, compute-i9-01, lb-task/0.1）
+## 八项实证（2026-12-04, compute-i9-01, lb-task/0.1）
 
 ### V2 · 授权任务启动、完成与独立报告 ✅
 
@@ -84,11 +83,13 @@ title: BET-Y2Q4-T10-279 Phase 3 验证回执 —— 七项实证，仅剩 V7 人
   （transient timer 精度延迟 ~94s，AccuracySec 语义，不影响死手开关有效性）
 - 定时器残留已清（reset-failed + 验读 0）
 
-## 未开一项
+## V7 · 独立测试报告与人工审批 ✅（principal 裁定 2026-12-04）
 
-| # | 项 | 前置 |
-|---|-----|------|
-| 7 | 独立测试报告与人工审批 | 闸 2 Golden Slice，principal 手里；七项实证回执已齐备待审 |
+- 七项实证回执（V1–V6/V8，含全部实测读数与 replay 命令）呈 principal 审阅
+- **principal 裁定:「通过，go」（2026-12-04 晚，本会话实录）** —— Golden Slice
+  人工验收（闸 2）通过，八项全齐
+- 本回执即独立测试报告；人工审批链: 本节 + 台账 done 转换提交
+  (bet-ledger complete 校验链) + PR 评审记录
 
 ## 签名算法备忘（本次踩坑）
 
