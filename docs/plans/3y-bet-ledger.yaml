@@ -51947,7 +51947,8 @@ bets:
     先例); (3) 6 条陈旧 exempt 双确认 绝迹 (launchctl=0 + plist 无) —— fleetops×2/concept-weave/funes-push/
     phosphene/quota-monitor 从登记删。收口: 债 resolved (close_reason 引 T378 重物化 + T390 轻批 +
     本批, governance-state-mutation 通道)。'
-  status: pending
+  status: done
+  done_at: 2026-12-04
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-04-e4-heavy-bet-t10-392.md
     spec_version: 1.0.1
@@ -51966,14 +51967,37 @@ bets:
   value_indicator_policy: false
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: IN_PROGRESS
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#fresh_receipt
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          merged_reachable_commit:
+            ref: git://origin/main@55ff27384d64536758c26d2d294c225ed01b9982
+          rollback:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#cleanup
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          tests:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#replay
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#live_canary
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#fresh_receipt
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          cleanup:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#cleanup
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          replay:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#replay
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
       value:
         status: NOT_PROVEN
         evidence: {}
