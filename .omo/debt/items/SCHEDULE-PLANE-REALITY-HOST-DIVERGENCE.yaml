@@ -1,0 +1,63 @@
+id: "SCHEDULE-PLANE-REALITY-HOST-DIVERGENCE"
+title: "排程登记面 81 条声明 installed, 本机实装 0 —— Phase 3 把 cron/launchd 平面迁到 mini-home-01 但仓内无记录"
+dimension: "governance"
+subdimension: "consistency"
+domain: "infrastructure"
+scope: "workspace"
+severity: "medium"
+weight: 0.1
+entropy_class: "medium"
+lifecycle_state: "identified"
+owner: "governance-team"
+affected_roots:
+- .omo/cron/registry.yaml
+- bin/ops/install-cron-plane.py
+- bin/scheduler-compile.py
+- tests/unit/test_scheduler_compile_launchd_plane.py
+evidence_refs:
+- "本机 crontab (2026-12-05 实测): 头部写明「MBP Workstation Crontab (Phase 3: 64 -> 4 MBP-local-only entries)」与「Global Workspace/omostation governance runs authoritatively on mini-home-01」; 全文 14 行, 无一条来自 .omo/cron/registry.yaml"
+- "备份 ~/.local/state/launchd-cleanup-backup-20261204/crontab.before-phase23.bak (2026-12-04T21:48) —— 迁移前的 64 条 consolidated crontab"
+- "bin/ops/install-cron-plane.py --status (2026-12-05): 「登记面 crontab 条目: 61 (active, 期望安装) 本机已装: 0 缺失: 61」"
+- "tests/unit/test_scheduler_compile_launchd_plane.py::test_launchd_bidirectional_drift_structure (2026-12-05): assert 19 == 0 失败, missing_installed 列出 19 条 (com.l4.resident.* 9 条 + com.omostation.* 10 条); 该用例调 check_drift() 未注入安装态"
+- "对照: 同文件 test_shadow_segment_never_blocks_the_gate 的 docstring 已记同族病 (2026-11-02 实测 drift_count=17) 并给出注入解法 —— launchd 侧未照做"
+- "仓内检索 mini-home-01 / phase23 / MBP-local-only 无任何命中 (docs/, .omo/, runtime/ 均无)"
+mitigation_refs: []
+opened_at: "2026-12-05"
+last_reviewed_at: "2026-12-05"
+next_review_at: "2027-01-05"
+gate_level: none
+description: >-
+  2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (64 条 consolidated crontab
+  → 4 条 MBP-local 入口), launchd 侧同样被清 (LaunchAgents 仅 23 份, 登记在册的
+  label 一个都不在)。迁移**只存在于 crontab 文件头与 ~/.local/state 的备份里**,
+  仓内零记录。
+
+  后果有二, 都不是「本机坏了」而是**声明与实态脱节**:
+
+  1. `install-cron-plane.py --status` 报「61 缺失」。它读的是 active 子集, 于是
+     读数看起来像大面积回归 —— 实际是平面不在这台机器上。**危险在于解法**: 看到
+     61 缺失最省事的反應就是 `--install`, 那会让同一批 job 在权威机上再跑一遍
+     (双跑)。本条把这个陷阱显式登记, 免得下一个人 (或下一个 agent) 白跑一轮或
+     制造双跑。
+  2. `tests/unit/test_scheduler_compile_launchd_plane.py::test_launchd_bidirectional_drift_structure`
+     **读 host 状态** (`check_launchd_plane` 直接 glob `~/Library/LaunchAgents`, 无注入缝),
+     于是这条判据的红绿取决于本机装了什么 —— 正是 AGENTS.md §7「hermetic 测试泄漏
+     host 状态」那一族。同文件的 `test_shadow_segment_never_blocks_the_gate` 已经为
+     crontab 侧解决了 (注入 `compile_crontab` 产物), launchd 侧照抄即可。
+
+  **注意口径**: registry 的 `reality: installed` 指「已装在权威机上」, 是**跨机并集**
+  的声明; 本机读数天然对不上。故本条不是要求把 61 条装回本机, 而是要求**把迁移
+  记录进仓** (声明面说明哪台机器是权威机) 并把 launchd 用例做成 hermetic。
+decision_needed: >-
+  两件事: ① 把「cron/launchd 平面的权威机是 mini-home-01」写进仓内声明面
+  (registry 或 services.yaml 加 host 作用域字段, 或一篇 ADR/文档), 让本机 --status
+  的 61 缺失成为**预期**而非告警; ② 给 `check_launchd_plane` 加安装态注入缝并让
+  那条用例注入, 消除 host 依赖。
+history:
+- at: "2026-12-05T06:45:00+00:00"
+  action: identify
+  note: >-
+    起源: 启用 drift-prune-daily / drift-face-weekly 后跑 install-cron-plane
+    --status 准备安装, 读到「本机已装 0 / 缺失 61」—— 顺藤摸出 Phase 3 迁移与
+    launchd 侧的同族 hermetic 泄漏。
+  actor: "governance-agent"

@@ -165,24 +165,24 @@ jobs:
 
   - name: drift-prune-daily
     schedule: "55 4 * * *"
-    command: 'cd "$HOME/Workspace" && python3 bin/ssot/auto-pruner.py --apply --class ephemeral --class runs >> runtime/cron/auto-pruner.log 2>&1'
+    command: 'cd "$HOME/Workspace" && python3 bin/ssot/auto-pruner.py --apply --class runs >> runtime/cron/auto-pruner.log 2>&1'
     planes: [crontab]
-    reality: pending
-    status: proposed
+    reality: installed
+    status: active
     owner: governance-team
     sfop_slot: S
-    reconciliation_note: BET-Y2Q4-SH-1 auto-pruner — daily prune ephemeral + close stale runs; ritual/dashboard 由 owner 处理.
+    reconciliation_note: 'BET-Y2Q4-SH-1 auto-pruner — daily close stale runs (active + 锁缺席 + >48h)。ephemeral 类已移出本条 —— 它移动**被跟踪**的 docs/reports/*.md, 与「主工作区只读」冲突; 归档走 bin/ssot/doc-lifecycle.py archive (worktree + PR)。2026-12-05 修复 prune_runs 顶层状态判定后启用 —— 旧实现用子串判定, 真实面 290 个命中里 289 个是已关闭 run 的嵌套 status 字段, --apply 会去改那 289 个的嵌套字段。'
 
   # SH-1 weekly face-wide hygiene
   - name: drift-face-weekly
     schedule: "0 7 * * 1"
-    command: 'cd "$HOME/Workspace" && python3 bin/ssot/drift-face-detector.py --json && python3 bin/ssot/auto-pruner.py --apply >> runtime/cron/drift-face-weekly.log 2>&1'
+    command: 'cd "$HOME/Workspace" && python3 bin/ssot/drift-face-detector.py --json && python3 bin/ssot/auto-pruner.py --apply --class runs >> runtime/cron/drift-face-weekly.log 2>&1'
     planes: [crontab]
-    reality: pending
-    status: proposed
+    reality: installed
+    status: active
     owner: governance-team
     sfop_slot: S
-    reconciliation_note: BET-Y2Q4-SH-1 weekly face-wide drift sweep (周一 07:00, 与 weekly-hygiene-patrol 错开).
+    reconciliation_note: 'BET-Y2Q4-SH-1 weekly drift sweep (周一 07:00) — detect 全类 + prune 仅 runs 类。原命令不带 --class 会 prune 全类 (含移动被跟踪 docs 的 ephemeral), 已收敛。'
 
   # l4-harness-6h — D7 已决议 (2026-09-11, 方案 A: dao_layer 重归类 dao→fa,
   # ecos#74): 本体矛盾消除后正式登记, CR-DFSQ-01 不再触发 (fa 允许上 cron 账本)。
@@ -509,10 +509,11 @@ jobs:
       GOVERNANCE.md stale worktree retirement (N=14 天闲置, #3864 docs-only)
       的自动化落点：--stale-days 14 + dry-run 只报告不删除（无 --execute，
       归档 diff 后再删仍走人工标准释放流程），语义与 worktree-hygiene-daily
-      一致。declared_only + proposed，按 D4 惯例不进 scheduler-compile
-      drift 校验；正式启用（安装 crontab）需单独决定，启用时把本条翻为
-      installed/active 并同步安装，登记与安装同改以杜绝 TASK-B3229A65
-      式 double-write 漂移。
+      一致。#5799 复核后启用：能进 safe_to_remove 的只有 merged to origin/main
+      且 clean 的工作树 (unmerged 一律落 UNSAFE 类, 不删)，故无误杀并发 agent
+      活工作树的风险；真正副作用是 --fail-on-unsafe 让本条每天 exit 1
+      (实测 unsafe_remaining: 2)，日志落地不告警。2026-12-05 订正原注记里
+      「declared_only + proposed / 正式启用需单独决定」——该状态已过期。
 
   - name: hygiene-dir-daily
     schedule: "0 5 * * *"
