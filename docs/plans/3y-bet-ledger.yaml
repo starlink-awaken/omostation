@@ -51860,6 +51860,75 @@ bets:
   - 不 force-take 他人活锁 —— root-gate scope 被活 run 持有；.omo scope 已释放给本会话，只取 retro 单路径。
   - 不新增 CI workflow、不新增第二个 dispatcher。
   - 不改 projects/omo / projects/ecos 子模块内容。
+- id: BET-Y2Q4-T10-392
+  title: 全景对账重批 —— E4 host 键 + 27 条未分区裁定 + 6 条陈旧 exempt 清理 (SERVICES-REALITY-PANORAMIC
+    第二批)
+  goal: 'SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 债第二批 (重批, 全景收口计划见 Plans/robust-exploring-raccoon.md,
+    用户两轮 grilling 七决策)。第一批 (T390, #5761/#5763/#5764) 已清 E2/E5; 本批清 E4 全部残差后债收口。 E4 三件
+    (2026-12-03/04 主仓+宿主实测): (1) 顶层 host 键缺失 —— schema 零 hosts 字段而 385 条全本机, 修法 Q4 拍板:
+    正文区顶层加 host: mbp-7 (LocalHostName 实测) + host_note, 工具 --reality-check 加 E4-host
+    轴 (缺失红/不匹配红, 防声明被拿到别机误用), 不做逐条 hosts (YAGNI); (2) 27 条未分区 label —— 2026-12-04 plist
+    逐条实测源码位置, 全部在 omostation 检出外, 无一进 workspace_prefixes, 全走 exempt_labels 既有 形态: external
+    21 条 (~/local-ops|~/dotfiles|~/.local/bin 私有运维仓、 第三方 app、私有 AI 栈, 照 aictl-verify/phosphene/magpie
+    先例) + owned 6 条 (hermes gateway/localbrain 族/benchq-watch, principal 个人 域, 照 decision-svc/lifeos.pulse
+    先例); (3) 6 条陈旧 exempt 双确认 绝迹 (launchctl=0 + plist 无) —— fleetops×2/concept-weave/funes-push/
+    phosphene/quota-monitor 从登记删。收口: 债 resolved (close_reason 引 T378 重物化 + T390 轻批 +
+    本批, governance-state-mutation 通道)。'
+  status: pending
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-04-e4-heavy-bet-t10-392.md
+    spec_version: 1.0.0
+    content_digest: sha256:3de147e71a89d879d3c660c3fd3720c263a6182cfbc5e56d3dfc7ff2350f6089
+    decision_ref: decision://accepted/BET-Y2Q4-T10-392
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 3 hours
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_PROVEN
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  write_surfaces:
+  - .omo/_truth/registry/services.yaml
+  - bin/mof/gen-service-configs.py
+  - tests/unit/test_gen_service_e4_host_axis.py
+  - docs/superpowers/specs/2026-12-04-e4-heavy-bet-t10-392.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-392.md
+  - .omo/debt/items/SERVICES-REALITY-PANORAMIC-RECON-E2E4E5.yaml
+  done_when:
+  - gen-service-configs.py --reality-check 的 E2/E5/E4 findings 全清零且 exit 0 (前缀 0 未分区
+    + exempt 0 陈旧 + host 轴绿)
+  - gen-service-configs.py --check 0 drift (82 services) 且 --validate 0 violations
+  - 债条 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 resolved 入账
+  - 27+6 逐条裁定证据在 exempt_labels reason (源码位置可追溯)
+  - PR merge 入 main
+  verify:
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --reality-check
+    expect: E2/E4/E5 findings = 0, exit 0
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --check
+    expect: 0 drift
+  non_goals:
+  - 逐条 hosts 字段 (YAGNI, Q4 拍板顶层 host 键)
+  - 不动 workspace_prefixes 既有 11 前缀
+  - 不动宿主任何 plist (纯声明面 + 工具面)
+  - E6「未落到声明根 5 条」观察项 (非阻塞, 另案)
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51998,7 +52067,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 636
+  total_bets: 637
   windows:
   - Y1Q1
   - Y1Q2
