@@ -26,6 +26,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 DEBT_ITEM_GLOB = "*.yaml"
@@ -101,13 +102,23 @@ def _active_launchd_jobs() -> list[dict]:
 
 
 def test_registry_has_launchd_plane_entries() -> None:
-    """前提自证：登记面确实有 active 的 launchd 条目，否则下面两例全是空转。"""
+    """前提自证：登记面确实有 active 的 launchd 条目，否则下面两例全是空转。
+
+    2026-12-05 (T393): launchd 面可以合法清零 —— 2026-12-04 下线潮把散装 launchd
+    全量迁去 ~/.local/bin/schedulers/ 统一调度面后, registry 里零 active launchd
+    条目是宿主现实。前提自证不再硬 assert 非空, 改为空时 skip (判据空转是现实,
+    不是登记面坏了); (a)(b) 两例同 skip。
+    """
     launchd = _active_launchd_jobs()
-    assert launchd, "登记面没有任何 active 的 launchd 条目 —— 判据前提不成立"
+    if not launchd:
+        pytest.skip("launchd 面已无 active 条目 (2026-12-04 下线潮全量迁移, BET-Y2Q4-T10-393) —— 判据空转是宿主现实")
 
 
 def test_active_launchd_entries_are_declared_in_services_registry() -> None:
     """(a) active 的 launchd 登记必须在 services.yaml 里有对应 label。"""
+    launchd = _active_launchd_jobs()
+    if not launchd:
+        pytest.skip("launchd 面已无 active 条目 (BET-Y2Q4-T10-393) —— 判据空转是宿主现实")
     services = _services_by_label()
     undeclared = [
         f"{job['name']} -> {job.get('label') or 'com.omostation.' + job['name']}"
@@ -122,6 +133,9 @@ def test_active_launchd_entries_are_declared_in_services_registry() -> None:
 
 def test_unauthorized_active_launchd_entries_are_owned_by_a_registered_debt() -> None:
     """(b) active 但 services.yaml enabled=false 的登记，必须带 ssot_conflict 并引用在册债条。"""
+    launchd = _active_launchd_jobs()
+    if not launchd:
+        pytest.skip("launchd 面已无 active 条目 (BET-Y2Q4-T10-393) —— 判据空转是宿主现实")
     services = _services_by_label()
     debt_ids = _registered_debt_ids()
     problems: list[str] = []
