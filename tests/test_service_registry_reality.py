@@ -70,7 +70,8 @@ def _write_registry(tmp_path: Path, labels: list[str], policy: dict, *, split_do
         text = f"{FRONT_MATTER}---\n{yaml.safe_dump({'services': services}, sort_keys=False)}"
         text += f"---\n{yaml.safe_dump({'launchd_namespace': policy}, sort_keys=False)}\n"
     else:
-        body = {"services": services, "launchd_namespace": policy}
+        # T392 host 轴: fixture 模拟合法注册表形态 (真实注册表正文顶层必须有 host 键)
+        body = {"services": services, "launchd_namespace": policy, "host": "mbp-7"}
         text = f"{FRONT_MATTER}---\n{yaml.safe_dump(body, sort_keys=False)}"
     path = tmp_path / "services.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,6 +118,8 @@ def run(tmp_path, monkeypatch):
 
     def _run(rows: list[dict], registry: Path, **kwargs) -> dict:
         monkeypatch.setattr(module, "enumerate_launchd_plists", lambda _dir: rows)
+        # T392 host 轴: 注入本机名, 不依赖 scutil (CI 无 scutil 时 fail-closed 会染红断言)
+        monkeypatch.setattr(module, "local_hostname", lambda: "mbp-7")
         e1 = kwargs.pop("e1", E1_OK)
         root = kwargs.pop("workspace_root", TEST_ROOT)
         return module.reality_check(registry, registry.parent, e1=e1, workspace_root=root, **kwargs)
