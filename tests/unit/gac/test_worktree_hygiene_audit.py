@@ -261,11 +261,20 @@ class TestCronParity:
         assert "worktree-hygiene-audit.py" in body
         assert "--execute" not in body, "日检必须 dry-run-first，禁止 --execute"
 
-    def test_registry_retire_entry_is_proposed(self):
+    def test_registry_retire_entry_is_enabled_and_dry_run(self):
+        """启用后的状态 + 启用后仍不许变成真删。
+
+        2026-12-05 由 ``test_registry_retire_entry_is_proposed`` 改写: #5799 已启用
+        本条 (判据是 Makefile 目标不带 ``--execute``, 只报告不删除)。原用例把
+        「尚未启用」这个**当时状态**钉死成契约, 启用后即失效 —— 这里改为钉
+        「已启用 + 落点仍是 dry-run」, 后者才是本条真正的安全边界。
+        """
         block = self._registry_block("worktree-retire-14d-weekly")
         assert "make worktree-hygiene-retire" in block
-        assert "status: proposed" in block
-        assert "reality: declared_only" in block
+        assert "status: active" in block
+        assert "reality: crontab_installed" in block
+        command = next(ln for ln in block.splitlines() if ln.strip().startswith("command:"))
+        assert "--execute" not in command, "登记命令不得引入真删开关"
 
     def test_registry_daily_entry_links_makefile_target(self):
         block = self._registry_block("worktree-hygiene-daily")

@@ -200,17 +200,19 @@ def detect_runs() -> list[dict]:
             text = run_file.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        # parse status
-        m = re.search(r"^\s*status:\s*(\S+)", text, re.MULTILINE)
+        # parse status —— 只认**顶层**键。run 文件里 `work_packet:` 等段落含同形嵌套
+        # `status:`; 用 `^\s*status:` 时首个匹配恰好是顶层纯属键序侥幸, 换一份生成器
+        # 就会读成嵌套值。见 auto-pruner.py 的 `_RUN_STATUS_RE` 同一条注记。
+        m = re.search(r"^status:\s*(\S+)", text, re.MULTILINE)
         if not m:
             continue
         status = m.group(1)
         if status != "active":
             continue
-        # parse updated_at or created_at
-        ts_match = re.search(r"^\s*updated_at:\s*['\"]?([^'\"\s]+)", text, re.MULTILINE)
+        # parse updated_at or created_at —— 只读顶层键, 与 status 同口径
+        ts_match = re.search(r"^updated_at:\s*['\"]?([^'\"\s]+)", text, re.MULTILINE)
         if not ts_match:
-            ts_match = re.search(r"^\s*created_at:\s*['\"]?([^'\"\s]+)", text, re.MULTILINE)
+            ts_match = re.search(r"^created_at:\s*['\"]?([^'\"\s]+)", text, re.MULTILINE)
         if not ts_match:
             continue
         age = _age_hours(ts_match.group(1))
