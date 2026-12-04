@@ -1080,6 +1080,16 @@ def main() -> int:
         if args.validate
         else services_yaml_path()
     )
+    # T265 判据①复发防呆 (2026-12-03, T390 复盘): --check/--write 读 canonical 注册表,
+    # 不读本检出 —— 在 worktree 里跑会拿"别人的注册表"出读数而不自知 (T390 曾因此假绿 0 drift)。
+    # stderr 不碰 --json 的 stdout 协议; --reality-check/--validate 走 local_root 不受影响。
+    if not args.reality_check and not args.validate and local_root != workspace():
+        print(
+            f"⚠️  本检出 {local_root} 非规范检出 —— --check/--write 比对的是 {registry_path}"
+            " (canonical_root), 不是本目录的注册表; 要测本检出请用 --reality-check / --validate"
+            " (pitfalls T265 判据①)",
+            file=sys.stderr,
+        )
     if not registry_path.exists():
         print(f"❌ 注册不存在: {registry_path}", file=sys.stderr)
         return 1
