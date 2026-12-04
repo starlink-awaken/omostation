@@ -337,8 +337,49 @@ def _guard_reject(headers, raw_body, data):
 
 
 # ---------------------------------------------------------------------------
-# 并发闸（提案 §1.4）：超限 ⇒ **排队**，不是并发跑
+# TaskObject v1.0 admission (T279 Phase 2 第一增量)
+# 中立信封 → 内部 lb-task job 的薄转换层; 落回 /jobs 同一守卫/白名单/幂等链。
+# 校验口径对齐 projects/runtime/src/runtime/taskobject_adapter.py::_validate_taskobject。
 # ---------------------------------------------------------------------------
+TASKOBJECT_INTENTS = {"run", "query", "control", "custom"}
+
+
+def _taskobject_to_job(envelope):
+    """TaskObject v1.0 → 内部 job dict。返回 (job, None) 或 (None, error)。"""
+    if not isinstance(envelope, dict):
+        return None, "envelope must be an object"
+    for field in ("id", "intent"):
+        if field not in envelope or not str(envelope.get(field, "")).strip():
+            return None, "Missing required field: %s" % field
+    target = envelope.get("target")
+    if not isinstance(target, dict) or "service" not in target or "tool" not in target:
+        return None, "Missing target.service / target.tool"
+    if envelope.get("intent") not in TASKOBJECT_INTENTS:
+        return None, "Invalid intent: %s" % envelope.get("intent")
+    raw_params = target.get("params")
+    params = raw_params if isinstance(raw_params, dict) else {}
+    ttl = envelope.get("ttl")
+    try:
+        timeout = min(int(ttl) if isinstance(ttl, (int, float)) else 30, 3600)
+    except (TypeError, ValueError):
+        timeout = 30
+    job = {
+        # target.tool 走既有 ALLOWED_COMMANDS 白名单 (admission 不放宽任何闸)
+        "cmd": str(target.get("tool")),
+        "args": params.get("args", []) if isinstance(params.get("args"), list) else [],
+        "timeout": timeout,
+        # 信封 id 作幂等锚: 同一 TaskObject 重投 ⇒ 同一 job (幂等链复用)
+        "idempotency_key": "taskobject:%s" % envelope["id"],
+        "data_class": params.get("data_class"),
+        # 溯源: 信封元数据透传 (内部记录, 不参与执行)
+        "_taskobject": {
+            "id": envelope["id"],
+            "intent": envelope["intent"],
+            "service": target.get("service"),
+            "priority": envelope.get("priority"),
+        },
+    }
+    return job, None
 def _spawn(job_id):
     """起执行线程（⚠ 锁外调用，避免嵌套持锁）。"""
     thread = threading.Thread(target=execute_job_async, args=(job_id,), daemon=True)
@@ -642,6 +683,7 @@ class LBTaskHandler(BaseHTTPRequestHandler):
                 "ok": True,
                 "worker_id": HOSTNAME,
                 "protocol": "lb-task/0.1",
+                "taskobject_admission": True,  # T279 Phase 2: POST /tasks 收 TaskObject v1.0 信封
                 "uptime_seconds": int(time.time() - START_TIME),
                 # ⚠⚠⚥ **P1（附加字段，不改 0.1 契约）**：当前开着的守卫开关
                 #   ⇒ 复测时能确认「这台机到底开了哪些闸」（⚠ 0.1 调用方不受影响）
@@ -694,7 +736,9 @@ class LBTaskHandler(BaseHTTPRequestHandler):
             self._handle_revoke(path[len("/jobs/"):-len("/revoke")])
             return
 
-        if path != "/jobs":
+        # TaskObject v1.0 admission (T279 Phase 2): /tasks 与 /jobs 共用 body 解析,
+        # 转换后落回同一守卫/白名单/幂等/并发链 —— admission 层不放宽任何闸。
+        if path not in ("/jobs", "/tasks"):
             self._send_json(404, {"error": "not found"})
             return
 
@@ -709,6 +753,16 @@ class LBTaskHandler(BaseHTTPRequestHandler):
         except Exception as e:
             self._send_json(400, {"error": f"invalid json: {str(e)}"})
             return
+
+        if path == "/tasks":
+            job, t_err = _taskobject_to_job(data)
+            if t_err is not None:
+                with METRICS_LOCK:
+                    METRICS["rejected"] += 1
+                self._send_json(400, {"error": "invalid taskobject: %s" % t_err,
+                                      "protocol": "taskobject/v1.0"})
+                return
+            data = job  # 语义降级: 以 /jobs 形态走原链
 
         # ⚠⚠⚥ **P1 守卫（默认关 ⇒ 0.1 下整段跳过）**
         if not isinstance(data, dict):
