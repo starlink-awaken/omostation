@@ -51671,7 +51671,8 @@ bets:
 - id: BET-Y2Q4-T10-389
   title: 修复 check-work-landed 对 GitHub PR URL 的识别
   goal: 仅接受与 workspace origin repository 匹配的 GitHub /pull/<number> URL 作为本仓 PR 落地凭证，修正已合并 PR URL 被误判的问题，同时保留裸 PR 编号和 SHA 判据。
-  status: pending
+  status: done
+  done_at: 2026-12-04
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -51698,7 +51699,7 @@ bets:
   - 回归测试证明同仓库已合并 PR URL 识别为 landed、异仓库同号 PR URL 不被接受、未落地 SHA 仍 blocking。
   - 当前 origin/main 包含 PR #5553 合并提交；不修改任何历史 workflow-run evidence。
   - 当前 CLI canary、fresh receipt、replay 与临时文件 cleanup 的实际结果记入 BET-389 retro；本地 CLI 读数不声称生产部署。
-  - 仅提交 BET-389 登记的写面，push 隔离分支并创建 PR；不合并。
+  - 仅提交 BET-389 登记的写面，push 隔离分支并创建 PR；合并须单独授权（已于 2026-12-04 取得授权，PR #5771 squash 合并为 c4be983ae27577a218fc6315b58bf7939e0b1d00）。
   - 变更保持在登记写面；不修改其他 BET 交付。
   verify:
   - cmd: uv run --with pyyaml --with pytest --with pytest-timeout pytest tests/test_gac/test_check_work_landed.py -q
@@ -51721,26 +51722,39 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: IN_PROGRESS
+        status: VERIFIED
         evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@c4be983ae27577a218fc6315b58bf7939e0b1d00
           tests:
             ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+            sha256: sha256:533acd5a5918ef853668262615e05313730b38baebecc44b4bed9adec6b4a413
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+            sha256: sha256:533acd5a5918ef853668262615e05313730b38baebecc44b4bed9adec6b4a413
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+            sha256: sha256:533acd5a5918ef853668262615e05313730b38baebecc44b4bed9adec6b4a413
       operational:
         status: PROVEN
         evidence:
           cleanup:
             ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+            sha256: sha256:533acd5a5918ef853668262615e05313730b38baebecc44b4bed9adec6b4a413
           fresh_receipt:
             ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+            sha256: sha256:533acd5a5918ef853668262615e05313730b38baebecc44b4bed9adec6b4a413
           live_canary:
             ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+            sha256: sha256:533acd5a5918ef853668262615e05313730b38baebecc44b4bed9adec6b4a413
           replay:
             ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+            sha256: sha256:533acd5a5918ef853668262615e05313730b38baebecc44b4bed9adec6b4a413
       value:
         status: NOT_PROVEN
         evidence:
           note: Governance parser fix; value_indicator_policy is explicitly false.
-    overall_state: evaluating
+    overall_state: delivery_accepted
 - id: BET-Y2Q4-T10-390
   title: 全景对账轻批 —— E2 四条登记对齐/回填 + E5 三条镜像修 disabled (SERVICES-REALITY-PANORAMIC 第一批)
   goal: 'SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 债第一批 (轻批, 全景收口计划见 Plans/robust-exploring-raccoon.md,
