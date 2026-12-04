@@ -46171,13 +46171,13 @@ bets:
         status: IN_PROGRESS
         evidence:
           fresh_receipt:
-            ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
+            ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
           live_canary:
-            ref: receipt://ops/compute-i9-01/CR3-CR5-execution-receipt-20261204.md
+            ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
           cleanup:
             ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
           replay:
-            ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
+            ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
       value:
         status: NOT_PROVEN
         evidence:
