@@ -43,6 +43,18 @@ def _archive_dir() -> Path:
 
 PRUNABLE_CLASSES = ["ephemeral", "runs", "dashboard", "ritual", "brief"]
 
+# run 状态是**顶层** YAML 键。run 文件里 `work_packet:` 等段落含同形的嵌套
+# `status:` 字段, 用子串或 `^\s*status:` 判定会把已关闭 run 的嵌套字段当成 run
+# 状态。2026-12-05 实测 `.omo/_delivery/agent-workflows/runs/`: 290 个文件含子串
+# `status: active`, 其中 289 个顶层是 ok/blocked/failed —— 旧实现在 `--apply` 下
+# 会去改那 289 个的嵌套字段 (count=1 取第一个匹配, 而第一个匹配是嵌套那行)。
+_RUN_STATUS_RE = re.compile(r"^status:[ \t]*(\S+)", re.MULTILINE)
+
+
+def _run_status(text: str) -> str | None:
+    m = _RUN_STATUS_RE.search(text)
+    return m.group(1) if m else None
+
 
 def prune_ephemeral(dry_run: bool) -> list[dict]:
     """Move ephemeral + completed docs from docs/reports/ to docs/reports/archive/."""
@@ -123,7 +135,7 @@ def prune_runs(dry_run: bool) -> list[dict]:
     for run_file in sorted(runs_dir.glob("*.yaml")):
         # 廉价预检 (无锁): 绝大多数 run 不是 active, 不必为它们抢锁
         try:
-            if "status: active" not in run_file.read_text(encoding="utf-8", errors="ignore"):
+            if _run_status(run_file.read_text(encoding="utf-8", errors="ignore")) != "active":
                 continue
         except OSError:
             continue
@@ -132,12 +144,12 @@ def prune_runs(dry_run: bool) -> list[dict]:
         with (lock if lock is not None else contextlib.nullcontext()):
             # 锁内重读 —— 预检到写入之间别的会话可能已经改过这个文件
             text = run_file.read_text(encoding="utf-8", errors="ignore")
-            if "status: active" not in text:
+            if _run_status(text) != "active":
                 continue
-            # check age
-            ts_match = re.search(r"^\s*updated_at:\s*['\"]?([^'\"\s]+)", text, re.MULTILINE)
+            # check age —— 与写入侧同口径, 只读顶层键 (嵌套段可能有同形 updated_at)
+            ts_match = re.search(r"^updated_at:[ \t]*['\"]?([^'\"\s]+)", text, re.MULTILINE)
             if not ts_match:
-                ts_match = re.search(r"^\s*created_at:\s*['\"]?([^'\"\s]+)", text, re.MULTILINE)
+                ts_match = re.search(r"^created_at:[ \t]*['\"]?([^'\"\s]+)", text, re.MULTILINE)
             if not ts_match:
                 continue
             try:
@@ -168,8 +180,8 @@ def prune_runs(dry_run: bool) -> list[dict]:
                 "applied": False,
             })
             if not dry_run:
-                new_text = re.sub(r"^(\s*)status:\s*active", r"\1status: closed", text, count=1, flags=re.MULTILINE)
-                new_text = re.sub(r"^(\s*)updated_at:\s*['\"]?[^'\"\s]+", lambda m: f"{m.group(1)}updated_at: '{datetime.now(timezone.utc).isoformat()}'", new_text, count=1, flags=re.MULTILINE)
+                new_text = re.sub(r"^status:[ \t]*active\b", "status: closed", text, count=1, flags=re.MULTILINE)
+                new_text = re.sub(r"^updated_at:[ \t]*['\"]?[^'\"\s]+", lambda m: f"updated_at: '{datetime.now(timezone.utc).isoformat()}'", new_text, count=1, flags=re.MULTILINE)
                 run_file.write_text(new_text, encoding="utf-8")
                 actions[-1]["applied"] = True
     return actions

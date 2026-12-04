@@ -1,5 +1,5 @@
 id: "CRON-PLANE-PROPOSED-NO-EXECUTION"
-title: "crontab 登记面 85 条里 22 条 status=proposed —— 从不编译、从不安装、从不执行 (占 26%)"
+title: "crontab 登记面 85 条里 4 条 status=proposed —— 从不编译、从不安装、从不执行 (占 5%)"
 dimension: "governance"
 subdimension: "consistency"
 domain: "infrastructure"
@@ -15,19 +15,20 @@ affected_roots:
 - bin/ops/install-cron-plane.py
 evidence_refs:
 - "bin/lib/cron_normalize.py:474 active_plane_jobs() —— 过滤条件是 host 作用域 + status == 'active' + planes 含该平面 ⇒ status=proposed 的条目既不编译也不安装"
-- ".omo/cron/registry.yaml 实测 (2026-12-04): 85 条 job, status 分布 active 63 / proposed 22; reality 分布 installed 61 / declared_only 19 / pending 3 / crontab_installed 2"
-- "bin/ops/install-cron-plane.py --status 只报 43/43 齐 —— 因为它读的是 active 子集, 22 条 proposed 根本不在比对范围 ⇒ 这类缺口该门禁结构上看不见"
+- ".omo/cron/registry.yaml 实测 (2026-12-05): 85 条 job, status 分布 active 81 / proposed 4; reality 分布 installed 63 / crontab_installed 18 / declared_only 4 (基线 2026-12-04: active 63 / proposed 22)"
+- "bin/ops/install-cron-plane.py --status 只比 active 子集 —— 该失明已于 2026-12-04 修 (现会列出非 active 条目)"
 - "单点已有记录: METRICS-STORE-PIPELINE-UNWIRED:40-41 (anomaly-alert-daily 登记为 reality: declared_only / status: proposed)"
-- "22 条清单见 description 表"
+- "4 条清单见 description 表"
+- "本机 crontab 已于 2026-12-04 21:48 迁出 (Phase 3, 权威机 mini-home-01) —— 本机 --status 报 61 缺失不是回归, 见 triage_2026_12_05"
 mitigation_refs: []
 opened_at: "2026-12-04"
-last_reviewed_at: "2026-12-04"
+last_reviewed_at: "2026-12-05"
 next_review_at: "2027-01-04"
 gate_level: none
 description: >-
-  `.omo/cron/registry.yaml` 里 **85 条** job, **22 条 `status=proposed`** (19 条
-  `reality: declared_only`, 3 条 `pending`)。而 `active_plane_jobs`
-  (`bin/lib/cron_normalize.py:474`) 的过滤条件是 `status == "active"` ⇒ 这 22 条
+  `.omo/cron/registry.yaml` 里 **85 条** job, 其中 `status=proposed` 的条目
+  (2026-12-05 实测 **4 条**, 全部 `reality: declared_only`)。而 `active_plane_jobs`
+  (`bin/lib/cron_normalize.py:474`) 的过滤条件是 `status == "active"` ⇒ 这几条
   **既不编译、也不安装、也从不执行**。
 
   单条后果举例: `anomaly-alert-daily` (每天 08:45 跑 anomaly-detector + alert-router)
@@ -35,24 +36,21 @@ description: >-
   它 proposed ⇒ canonical 永远不落地 ⇒ 债务 `RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER`
   里那两条只能一直挂 `pending`。
 
-  更麻烦的是**门禁结构上看不见**: `install-cron-plane.py --status` 报「43 条登记 /
-  43 已装 / 缺失 0」—— 因为它只比 active 子集, 22 条 proposed 不在比对范围 ⇒ 读数
-  漂亮而缺口整块消失 (同族: 「判据的覆盖面就是它的样本集」)。
+  更麻烦的是**门禁结构上看不见**: `install-cron-plane.py --status` 只比 active 子集,
+  proposed 条目不在比对范围 ⇒ 读数漂亮而缺口整块消失 (同族: 「判据的覆盖面就是
+  它的样本集」)。该失明已于 2026-12-04 修 (`--status` 现在会列出非 active 条目)。
 
-  **清单 (22 条, 2026-12-04 实测)**:
+  **剩余清单 (4 条, 2026-12-05 实测)**:
 
   | 条目 | planes | reality |
   |---|---|---|
-  | drift-face-daily / drift-prune-daily / drift-face-weekly | crontab | pending |
-  | knowledge-foundry-6h / panorama-dashboard / panorama-refresh-guard | launchd | declared_only |
-  | worktree-retire-14d-weekly / agent-workflow-status-daily / governance-evolution-status-daily | crontab | declared_only |
-  | governance-evolution-packages-daily / m4-health-score-daily / agent-workflow-doctor-daily | crontab | declared_only |
-  | mof-drift-weekly / weekly-review-post-inbox / drift-sweep-weekly | crontab | declared_only |
-  | capability-ownership-daily / observability-events-adapters-daily / anomaly-alert-daily | crontab | declared_only |
-  | meta-doctor-daily / unified-health-score-sync-daily / rules-lifecycle-weekly / mimo-models-sync | crontab | declared_only |
+  | knowledge-foundry-6h | launchd | declared_only |
+  | panorama-dashboard | launchd | declared_only |
+  | panorama-refresh-guard | launchd | declared_only |
+  | mimo-models-sync | crontab | declared_only |
 
-  **处置**: 22 条各自是独立决定 (各有 owner 与后果 —— 启用 `meta-doctor-daily` 就会
-  真的每天跑), 需 owner 分批裁定「启用 / 退役 / 维持 proposed」。本条只登记, 不代决。
+  **处置**: 每条是独立决定 (各有 owner 与后果 —— 启用 `meta-doctor-daily` 就会真的
+  每天跑), 需 owner 分批裁定「启用 / 退役 / 维持 proposed」。本条只登记, 不代决。
 triage_2026_12_04: >-
   22 条逐条摸底 (脚本存在性 / 是否被 active 覆盖 / 仓内引用) 后的建议。**本字段只是建议,
   不构成启用动作** —— 启用需逐条确认产出落面与副作用, 再改 status 并跑
@@ -112,12 +110,43 @@ triage_correction_worktree_retire: >-
   **它同时给出了真实清理候选**: 1 个 safe_to_remove (\`~/ws-publish-main\`, 已 merged+clean)。
   已启用 (dry-run), 那些候选由 owner 决定是否手动清。
 
+triage_2026_12_05: >-
+  proposed 由 22 降至 4: 2026-12-04 启用 15 条, 2026-12-05 再启用 2 条
+  (drift-prune-daily / drift-face-weekly), 其余 3 条 (knowledge-foundry-6h /
+  panorama-dashboard / panorama-refresh-guard) + mimo-models-sync 维持 proposed。
+
+  **启用过程中修掉一个真缺陷** (不是启前改造, 是启前审计发现的既存缺陷):
+  `bin/ssot/auto-pruner.py::prune_runs` 用**非行锚子串** `status: active` 判定 run
+  状态, 而 run 文件的 `work_packet:` 段含同形嵌套 `status:` 字段。真实面实测
+  (`.omo/_delivery/agent-workflows/runs/`, 577 个 run): 290 个文件含该子串, 其中
+  **289 个顶层是 ok/blocked/failed** —— `--apply` 的 `re.sub(..., count=1)` 取首个
+  匹配, 会去改那 289 个的**嵌套**字段 (静默损坏已关闭的 run 记录)。改为只认顶层
+  `^status:` 后, 同一棵树的 pruner 候选由 **282 降到 9** (runs 273 → 0)。
+  判据: `tests/bin/test_drift_face_detector.py::test_runs_nested_status_active_is_not_closed`
+  (修复前红 / 修复后绿) 与 `::test_runs_top_level_status_is_authoritative`
+  (旧实现读数 [] 、新实现读数 ['RUN-STALE-order'], 钉住「顶层键权威」)。
+  `drift-face-detector.detect_runs` 同形隐患一并收敛 (它旧读数恰好也是 0, 属防御性)。
+
+  两条的落面收敛: `drift-prune-daily` 去掉 `--class ephemeral` (该类移动**被跟踪**的
+  `docs/reports/*.md`, 与「主工作区只读」冲突; 归档走 `bin/ssot/doc-lifecycle.py
+  archive` 的 worktree + PR 路径); `drift-face-weekly` 补 `--class runs` (原命令
+  不带 `--class` ⇒ prune 全类)。
+
+  **另记一条环境事实 (不是回归, 别在本机 `--install` 重建)**: 本机 crontab 已于
+  2026-12-04 21:48 被「Phase 3」迁出 (权威机 mini-home-01), 于是本机
+  `install-cron-plane.py --status` 报「本机已装 0 / 缺失 61」。**已单独立条**
+  `SCHEDULE-PLANE-REALITY-HOST-DIVERGENCE` (含 launchd 侧同族 hermetic 泄漏),
+  本条不重复其内容。
+
 decision_needed: >-
-  这 22 条里哪些该 `active` (然后 `install-cron-plane.py --install`)、哪些该退役
-  (删登记)、哪些维持 proposed? 判据应包含: 该巡检有没有真实消费者、产出的投影/报告
-  有没有读者、启用后每天跑的成本。注意其中若干条的产物**已有读者** (如
-  `m4-health-score-daily` → `.omo/state/health.yaml`), 与 `anomaly-alert-daily`
-  一样属于「唯一写者不执行」。
+  **剩 4 条**里哪些该 `active`、哪些该退役 (删登记)、哪些维持 proposed? 判据应包含:
+  该巡检有没有真实消费者、产出的投影/报告有没有读者、启用后每天跑的成本。
+  已知倾向: `panorama-dashboard` 是**已退役**的常驻服务 (port 43910 已由
+  sunset-redirector 持有), 应删登记而非启用; `mimo-models-sync` 每 30 分钟调外部
+  服务, 成本高; `panorama-refresh-guard` 每 2 分钟, 频率高; `knowledge-foundry-6h`
+  的 14 个子任务全 dormant, 且其 plist label 与条目 name 不一致 (见该条 note)。
+  注: 启用动作**不在本机**做 —— crontab 面已迁至 mini-home-01, 本机 `--install`
+  会让同一批 job 双跑。
 history:
 - at: "2026-12-04T16:00:00+00:00"
   action: identify
@@ -125,4 +154,12 @@ history:
     起源: 查「投影守卫 pending 何时转 active」时发现 anomaly-alert-daily 是
     proposed —— 顺量整张登记面, 得到 85/22 的读数, 并发现 install-cron-plane
     的 --status 结构上看不见这批。
+  actor: "governance-agent"
+- at: "2026-12-05T06:40:00+00:00"
+  action: update
+  note: >-
+    proposed 22 → 4。启用 drift-prune-daily / drift-face-weekly 前审出 prune_runs
+    的顶层状态判定缺陷 (子串命中 290 / 真 active 1), 修复并加两条判据后启用;
+    两条落面收敛到 --class runs。另记本机 crontab 已迁出 (Phase 3) —— 61 缺失
+    不是回归。
   actor: "governance-agent"
