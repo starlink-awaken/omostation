@@ -53,6 +53,34 @@ description: >-
 
   **处置**: 22 条各自是独立决定 (各有 owner 与后果 —— 启用 `meta-doctor-daily` 就会
   真的每天跑), 需 owner 分批裁定「启用 / 退役 / 维持 proposed」。本条只登记, 不代决。
+triage_2026_12_04: >-
+  22 条逐条摸底 (脚本存在性 / 是否被 active 覆盖 / 仓内引用) 后的建议。**本字段只是建议,
+  不构成启用动作** —— 启用需逐条确认产出落面与副作用, 再改 status 并跑
+  install-cron-plane.py --install。
+
+  | 条目 | 建议 | 依据 |
+  |---|---|---|
+  | anomaly-alert-daily | 可启 | 它是 anomaly_events/metrics_store canonical 落地的唯一写者路径 (启用即闭合那两条 pending)。副作用已核实: .omo/_truth/registry/governance-alerts.yaml 的 channels 里 webhook/email 都是 enabled: false, 只有 log 启用 ⇒ 启用后不会真的给人发通知 |
+  | observability-events-adapters-daily | 可启 | 写 observability 事件面; 与上一条同批 |
+  | m4-health-score-daily | 可启 | 写 .omo/state/health.yaml (有读者); 已被 gac-gate 引用 |
+  | meta-doctor-daily | 可启 | meta-doctor 已被 governance-check.yml 引用 (50 处), 每日成本极低 |
+  | unified-health-score-sync-daily | 可启 | 健康分同步 |
+  | drift-face-daily / drift-prune-daily / drift-face-weekly | 可启 | 漂移治理; Makefile 引用 |
+  | drift-sweep-weekly | 可启 | 有 waiver 证据引用 |
+  | capability-ownership-daily | 可启 | 有 harness-standards 引用 |
+  | rules-lifecycle-weekly | 可启 | CLAUDE.md 引用 |
+  | weekly-review-post-inbox | 可启 | governance-check.yml 引用 |
+  | agent-workflow-status-daily / agent-workflow-doctor-daily | 可启 | agent-workflow 277 处引用 |
+  | governance-evolution-status-daily / -packages-daily | 可启 | governance-evolution 30 处引用 |
+  | worktree-retire-14d-weekly | 可启 | worktree hygiene |
+  | mof-drift-weekly | 可启 | MOF drift |
+  | knowledge-foundry-6h | 待定 | launchd 面, 每日 4 次 |
+  | panorama-refresh-guard | 待定 | 每 2 分钟, 频率高 |
+  | panorama-dashboard | 待定 | keepalive 长驻服务, 不是普通 cron |
+  | mimo-models-sync | 不建议启 | 每 30 分钟且调外部服务 |
+
+  注: 22 条**无一被 active 条目覆盖** (无重复), 脚本**全部存在** (无死脚本可退)。
+
 decision_needed: >-
   这 22 条里哪些该 `active` (然后 `install-cron-plane.py --install`)、哪些该退役
   (删登记)、哪些维持 proposed? 判据应包含: 该巡检有没有真实消费者、产出的投影/报告
