@@ -3,6 +3,19 @@
 > T279 授权记录 2026-11-25 CR-1(a): 取回 app.py 入仓登记为服务面,
 > Phase 2 按 TaskEnvelope/Claim/Lease 契约改造。
 
+## Phase 2 第一增量 (2026-12-04): TaskObject v1.0 admission
+
+- `POST /tasks` 收中立信封 (校验口径对齐 `projects/runtime/src/runtime/taskobject_adapter.py`:
+  id/intent 必填 + target.service/tool 必填 + intent ∈ {run,query,control,custom}),
+  转换后落回 `/jobs` 同一守卫/白名单/幂等/并发链 —— **admission 不放宽任何闸**。
+- 映射: 信封 id → 幂等锚 (`taskobject:<id>`); target.tool → cmd (走 ALLOWED_COMMANDS);
+  params.args → args; ttl → timeout (≤3600); 元数据入 `_taskobject` 溯源字段。
+- 签名对**原始信封字节**验 (转换在解析后、guard 前) —— 信封格式与鉴权解耦。
+- `/health` 加 `taskobject_admission: true` (附加字段, 不改 lb-task/0.1 契约)。
+- **节点实测 (2026-12-04)**: 坏 intent→400 / 无 token→401 / 带 token 无有效 lease→409
+  (三道闸全工作); 真执行需调度器侧签发 lease (Claim 契约化 = Phase 2 下一增量)。
+- 回滚: 节点 `/opt/lb-worker/app.py.bak-20261204-preTaskObject`。
+
 ## 文件
 
 | 文件 | 说明 |
