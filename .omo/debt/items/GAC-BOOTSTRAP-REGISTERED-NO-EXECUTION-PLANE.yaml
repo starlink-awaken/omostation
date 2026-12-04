@@ -7,7 +7,7 @@ scope: "workspace"
 severity: "medium"
 weight: 0.1
 entropy_class: "low"
-lifecycle_state: "in_progress"
+lifecycle_state: "resolved"
 owner: "governance-team"
 bet_ref: "BET-Y2Q4-T10-347"
 affected_roots: []
@@ -23,8 +23,13 @@ mitigation_refs:
 - tests/unit/test_gac_bootstrap_layers.py —— 17 条，含 4 条变异钉（文本正则口径 / 零分母 / indexed-only / 拆掉层3→层6 接线，各自当场转红）
 - docs/pitfalls.md ——「DEFAULT_POLICY 不是执行平面」「判据口径要与契约名同源」「文本字面量冒充执行平面」
 opened_at: "2026-11-11"
-last_reviewed_at: "2026-11-24"
+last_reviewed_at: "2026-12-03"
 next_review_at: "2026-12-08"
+close_reason: "两批推进后全部登记问题落地并三层实测全绿: 层3 判据失明修正 (三类豁免, dead 6→0, 0 真死与 11-24 定性闭环) + 层6 七平面口径 (launchd/Makefile 补全, violations 8→0) + 组A 宿主装机 (service-config-drift 2→0)。收口时点实测 (main@565a9a62d): dead=0 / 层4 missing=0 (69 checked) / violations=0 / overall ok=true。"
+closed_at: "2026-12-03"
+resolution_evidence:
+- receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md  # 第一批 (PR #5736/#5742)
+- receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md  # 第二批 (PR #5747)
 gate_level: none
 x1_policy_ref: ""
 x3_tier: "Tool"
@@ -166,3 +171,40 @@ history:
 
     ④ 边界：`lifecycle_state=in_progress` / `gate_level=none` / `severity=high` / `weight` / `evidence_refs` / `description`
     一律未动；只追加这条 review，并把 `next_review_at` 由 2026-11-29 推进到 2026-12-08（与今晚各批次同口径）。
+- at: "2026-12-02T07:30:00+00:00"
+  action: update
+  note: >-
+    T385 第一批推进 (BET-Y2Q4-T10-385, owner AskUserQuestion 双裁定)。11-24 review 的
+    未复核项③ 本轮补齐: canonical 完整检出 (origin/main@3076a5591) 实机复跑
+    gac-bootstrap --json, 7 violations = 6 declared_no_execution_plane +
+    1 dead_tool_registered_as_executed (立案 8 条期间自然消解 1)。处置三组:
+    组A cross-domain-trend/predictive-governance 宿主 plist 补装 (#5710 遗留,
+    --check 0 drift/80 services) + 层6 接入第六平面「launchd 已装机」
+    (services.yaml enabled + 宿主 plist 存在; 宿主域缺席时 available:false 降级,
+    Linux CI 不误报); 组B anomaly-detector/alert-router/observability-events
+    (Phase 6/9 零接线 3.5 月) 撤登记转 status: orphan; 组C documents_domain_jobs
+    (库, 3 脚本 import) 转 orphan, ci-local-fast 撤虚 push trigger (真实通道是
+    make ci-local-fast, ADR-0407)。交付态 violations 7→1 (余 ci-local-fast 待
+    层6 manual 豁免机制, 见 non_goals)。层3 入口判据修正 (:115 库豁免/顶层执行/
+    test_* 剔除) 与层6 manual 豁免为后续批次, 本债维持 in_progress。
+- at: "2026-12-03T02:40:00+00:00"
+  action: update
+  note: >-
+    T386 第二批推进 (BET-Y2Q4-T10-386)。11-24 review 裁定的层3 判据修正本体落地:
+    (a) GAC_TOOLS 剔除 test_*.py (与 :61 __init__.py 文件名先例对称);
+    (b) 库豁免 —— __all__ 导出声明 或 被 bin/ 生产 import (探测仅对判死候选做);
+    (c) AST 顶层执行识别 (模块体 Expr/Call)。实测 6 判死全收编: 4 库 + 1 顶层
+    可执行 + 1 测试夹具剔除, dead 6→0 (0 真死, 与 11-24 定性一致)。
+    层6 新增第七平面「Makefile」(真实执行编排面, ADR-0407 的 make ci-local-fast
+    委托), ci-local-fast 最后一条 violation 消解 —— plane_coverage 7→1→0。
+    层3/层6 本体面清零; 债的生命周期收口裁定 (层4 等残留核查) 另批。
+- at: "2026-12-03T03:30:00+00:00"
+  action: resolve
+  note: >-
+    收口 (governance-state-mutation)。立案 22 天 (2026-11-11 → 12-03), 两批 BET
+    (T385 launchd 平面+登记面瘦身 / T387 判据形态识别+Makefile 平面) 落地全部
+    裁定; 收口实测 main@565a9a62d 三层全绿 (dead=0 / missing=0 / violations=0)。
+    遗留分流: ① WORKTREE-RELEASE-LOSES-RUN-RECORDS 债 (独立立案) 承接 run 记录
+    结构病; ② start 写序「拿锁不落盘」与 prune-locks 误判 live —— #5746 邻接,
+    记于 T387 收据建议跟进; ③ 全景 E2/E4/E5 —— SERVICES-REALITY-PANORAMIC-RECON
+    债独立承接。

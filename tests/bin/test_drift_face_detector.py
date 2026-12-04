@@ -97,6 +97,51 @@ class DriftDetectorTests(unittest.TestCase):
         self.assertIn("RUN-STALE-old-run", ids)
         self.assertNotIn("RUN-STALE-fresh-run", ids)
 
+    def test_runs_nested_status_active_is_not_stale(self):
+        """真实形状: 顶层 `status: ok` + `work_packet` 里嵌套 `status: active`。
+
+        2026-12-05 实测 `.omo/_delivery/agent-workflows/runs/`: 290 个文件含子串
+        `status: active`, 其中 **289 个顶层是 ok/blocked/failed**。检测器若改用子串
+        判定就会把这些已关闭 run 误报成 RUN-STALE。
+        """
+        run_file = self.tmp / ".omo/_delivery/agent-workflows/runs/nested.yaml"
+        run_file.write_text(
+            "run_id: nested\n"
+            "status: ok\n"
+            "created_at: '2026-01-01T00:00:00Z'\n"
+            "updated_at: '2026-01-02T00:00:00Z'\n"
+            "closed_at: '2026-01-02T00:00:00Z'\n"
+            "work_packet:\n"
+            "  id: nested\n"
+            "  status: active\n"
+        )
+        # 自证装置不是空转: 子串判据在这份 fixture 上确实为真
+        self.assertIn("status: active", run_file.read_text())
+        det = _load("drift_face_detector", ROOT / "bin/ssot/drift-face-detector.py")
+        det.WORKSPACE_ROOT = self.tmp
+        self.assertEqual(det.detect_runs(), [])
+
+    def test_runs_top_level_status_is_authoritative(self):
+        """顶层 `status` 是唯一权威 —— 不靠「顶层键恰好排在最前」的侥幸。
+
+        旧实现 `^\\s*status:` 取**首个**匹配, 嵌套段落在先时就会读成嵌套值。
+        本 fixture 把嵌套 `status: ok` 放在顶层 `status: active` 之前, 让「取首个
+        匹配」与「只认顶层」两种读法结论相反 —— 用它钉住后者。
+        """
+        run_file = self.tmp / ".omo/_delivery/agent-workflows/runs/order.yaml"
+        run_file.write_text(
+            "run_id: order\n"
+            "work_packet:\n"
+            "  status: ok\n"
+            "status: active\n"
+            "created_at: '2026-01-01T00:00:00Z'\n"
+            "updated_at: '2026-01-01T00:00:00Z'\n"
+        )
+        det = _load("drift_face_detector", ROOT / "bin/ssot/drift-face-detector.py")
+        det.WORKSPACE_ROOT = self.tmp
+        ids = [f["id"] for f in det.detect_runs()]
+        self.assertIn("RUN-STALE-order", ids)
+
     def test_ritual_lapsed(self):
         from datetime import datetime, timezone
         # recent weekly
@@ -152,6 +197,31 @@ class AutoPrunerTests(unittest.TestCase):
         self.assertTrue(actions[0]["applied"])
         new_text = run.read_text()
         self.assertIn("status: closed", new_text)
+
+    def test_runs_nested_status_active_is_not_closed(self):
+        """已关闭 run 的嵌套 `status: active` 不得被当成 run 状态改写。
+
+        这是 `--apply` 的静默损坏面: 旧实现用 `re.sub(r"^(\s*)status:\s*active", ...,
+        count=1)` —— `count=1` 取的是**第一个**匹配, 而第一个匹配是嵌套那行
+        (顶层 status 在文件第 3 行, 但它是 `status: ok`, 不匹配), 于是改的是
+        `work_packet.status` 而不是 run 状态。本用例要求: 顶层非 active ⇒ 不动文件。
+        """
+        run = self.tmp / ".omo/_delivery/agent-workflows/runs/nested.yaml"
+        original = (
+            "run_id: nested\n"
+            "status: ok\n"
+            "created_at: '2026-01-01T00:00:00Z'\n"
+            "updated_at: '2026-01-02T00:00:00Z'\n"
+            "work_packet:\n"
+            "  id: nested\n"
+            "  status: active\n"
+        )
+        run.write_text(original)
+        pr = _load("auto_pruner", ROOT / "bin/ssot/auto-pruner.py")
+        pr.WORKSPACE_ROOT = self.tmp
+        actions = pr.prune_runs(dry_run=False)
+        self.assertEqual(actions, [])
+        self.assertEqual(run.read_text(), original, "顶层非 active 的 run 必须逐字节不动")
 
     def test_active_report_not_archived(self):
         src = self.tmp / "docs/reports/active.md"

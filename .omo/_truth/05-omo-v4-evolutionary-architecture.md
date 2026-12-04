@@ -2,8 +2,10 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-09-25
+last-reviewed: 2026-11-28
 type: ssot
+review-state: content-reviewed
+content-reviewed-at: 2026-11-28
 ---
 
 # OMO v4.0 架构元反思：超越四平面与动态演化机制

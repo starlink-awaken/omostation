@@ -22,10 +22,21 @@ try:
 except ImportError:
     yaml = None  # type: ignore[assignment]
 
-WORKSPACE = Path(__file__).resolve().parents[2]
-DEBT_DIR = WORKSPACE / ".omo" / "debt" / "items"
-METRICS_FILE = WORKSPACE / ".omo" / "state" / "metrics-store.jsonl"
-PREDICTIONS_FILE = WORKSPACE / ".omo" / "state" / "governance-predictions.yaml"
+CHECKOUT = Path(__file__).resolve().parents[2]
+DEBT_DIR = CHECKOUT / ".omo" / "debt" / "items"
+PREDICTIONS_FILE = CHECKOUT / ".omo" / "state" / "governance-predictions.yaml"
+# 读面在**调用时刻**经 projection_read 解析 (ADR-0456): canonical 优先、legacy 兜底。
+# 旧实现把 `.omo/state/metrics-store.jsonl` 写死在模块常量里 ⇒ 干净检出/未跑过
+# 写者的机器上直接报 "metrics-store.jsonl not found"（2026-12-02 实测）。
+sys.path.insert(0, str(CHECKOUT / "bin" / "lib"))
+from repo_root import projection_read, state_root as runtime_state_root  # noqa: E402
+
+
+def default_metrics_file() -> Path:
+    # 显式传 state_root: projection_read 的 state_root=None 分支把 canonical 挂在
+    # 传入的 root 上, 不读环境变量 (2026-12-02 实测)。
+    path, _source = projection_read(CHECKOUT, "metrics_store", state_root=runtime_state_root())
+    return path
 
 
 def _parse_datetime(value: str | None) -> datetime | None:
@@ -123,11 +134,15 @@ def main() -> int:
     parser.add_argument("--threshold", type=int, default=20, help="Debt threshold for prediction")
     parser.add_argument("--window", type=int, default=30, help="Prediction window (days)")
     parser.add_argument("--debt-dir", default=str(DEBT_DIR), help="Debt items directory")
-    parser.add_argument("--metrics-file", default=str(METRICS_FILE), help="Metrics JSONL path")
+    parser.add_argument(
+        "--metrics-file",
+        default=None,
+        help="Metrics JSONL path (默认经 projection_read 解析: canonical 优先, legacy 兜底)",
+    )
     args = parser.parse_args()
 
     debt_dir = Path(args.debt_dir)
-    metrics_file = Path(args.metrics_file)
+    metrics_file = Path(args.metrics_file) if args.metrics_file else default_metrics_file()
     items = load_debt_items_from_dir(debt_dir)
     snapshot = debt_snapshot(items)
     prediction = predict_trend(metrics_file, args.threshold, window=args.window)

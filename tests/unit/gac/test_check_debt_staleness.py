@@ -161,3 +161,135 @@ def test_main_fails_when_inline_self_test_fails(monkeypatch: pytest.MonkeyPatch)
     )
 
     assert mod.main([]) == 1
+
+
+# --- 锚点回放 (anchor replay) ---
+
+
+def test_atoms_ignore_quotes_and_punctuation() -> None:
+    mod = _load_module()
+    assert mod._atoms('data.get("debt_proposals", [])') == [
+        "data",
+        "get",
+        "debt_proposals",
+    ]
+
+
+def test_subsequence_tolerates_wrappers_but_not_distant_matches() -> None:
+    mod = _load_module()
+    # 调用实参不同 —— 仍是同一份代码
+    assert mod._is_subsequence(["append_metrics"], mod._atoms("append_metrics(report)"))
+    # 包裹层只允许跳过有限个原子
+    assert mod._is_subsequence(
+        ["item", "evidence_refs"], mod._atoms('item.get("evidence_refs")')
+    )
+    # 隔着半行的同名词不算命中
+    assert not mod._is_subsequence(
+        ["if", "not", "item", "evidence_refs"],
+        mod._atoms('if not item: value = other.deep.evidence_refs'),
+    )
+
+
+def test_distinctive_tokens_exclude_debt_ids() -> None:
+    mod = _load_module()
+    tokens = mod._distinctive_tokens("OMO-DEBT-EVIDENCE-REF-ACCEPTANCE-TWO-JUDGES in stale = True")
+    assert "OMO-DEBT-EVIDENCE-REF-ACCEPTANCE-TWO-JUDGES" not in tokens
+
+
+def test_snippet_rejection_codes_are_specific() -> None:
+    mod = _load_module()
+    assert mod._snippet_rejection('lifecycle_state="proposed"') == "data_literal"
+    assert mod._snippet_rejection("tracking_ref_basis=upstream_main") == "data_literal"
+    assert mod._snippet_rejection("OMO-DEBT-EVIDENCE-REF-ACCEPTANCE-TWO-JUDGES in stale = True") == (
+        "no_distinctive_token"
+    )
+    assert mod._snippet_rejection("grep -rn foo .") == "shell_command"
+    assert mod._snippet_rejection("behind_origin_main=25") == "numeric_reading"
+
+
+def _write_item(items: Path, item_id: str, **fields) -> None:
+    items.mkdir(exist_ok=True)
+    payload = {
+        "id": item_id,
+        "lifecycle_state": "identified",
+        "last_reviewed_at": "2026-01-01",
+    }
+    payload.update(fields)
+    (items / f"{item_id}.yaml").write_text(yaml.safe_dump(payload, allow_unicode=True), encoding="utf-8")
+
+
+def test_collect_anchor_names_dead_anchors_and_leaves_live_ones_alone(tmp_path: Path) -> None:
+    mod = _load_module()
+    subprocess.run(["git", "init", "-q", "-b", "main", "."], cwd=tmp_path, check=True)
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "demo.py").write_text(
+        "\n".join(
+            [
+                "def compute_anchor_metric(value: int) -> int:",
+                "    return value * 2",
+                "",
+                "",
+                "def collect_anchor_metric_rows(source_dir):",
+                "    return list(source_dir.glob('*.txt'))",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@e", "commit", "-q", "-m", "base"],
+        cwd=tmp_path,
+        check=True,
+    )
+
+    items = tmp_path / "items"
+    _write_item(items, "LIVE", description="仍在: `compute_anchor_metric(value)`")
+    _write_item(items, "REWRITTEN", description="同一份代码的改写: `compute_anchor_metric ( value )`")
+    _write_item(items, "DEAD-FILE", evidence_refs=["src/gone.py"])
+    _write_item(items, "DEAD-LINE", evidence_refs=["src/demo.py:999"])
+    _write_item(items, "DEAD-SNIPPET", description="被删的符号: `gone_anchor_symbol_helper(payload)`")
+    _write_item(items, "DRIFT-SNIPPET", description="签名已变: `compute_anchor_metric(value, factor)`")
+    _write_item(items, "CLEAN", description="无锚点的条目")
+
+    report = mod.collect_anchor(items, root=tmp_path)
+    flagged = {row["id"] for row in report["dead_items"]}
+    kinds = {
+        row["id"]: {sig["kind"] for sig in row["signals"]}
+        for row in report["dead_items"]
+    }
+
+    assert flagged == {"DEAD-FILE", "DEAD-LINE", "DEAD-SNIPPET", "DRIFT-SNIPPET"}
+    assert kinds["DEAD-FILE"] == {"dead_file"}
+    assert kinds["DEAD-LINE"] == {"dead_line"}
+    assert kinds["DEAD-SNIPPET"] == {"dead_snippet_symbol_gone"}
+    assert kinds["DRIFT-SNIPPET"] == {"dead_snippet_form_drift"}
+    # 无锚点的条目不进分子
+    assert report["items_total"] == 7
+    assert report["items_clean"] == 3
+
+
+def test_anchor_path_regex_keeps_assetized_files_intact() -> None:
+    mod = _load_module()
+    # 仓内有 <name>.py.asset 资产化文件 —— 扩展名表缺 asset 时正则会截成 .py,
+    # 把存在的文件报成 dead_file
+    match = mod.ANCHOR_PATH_RE.search("见 `bin/panorama/assets/host/panorama-collect-main.py.asset`")
+    assert match is not None
+    assert match.group(1) == "bin/panorama/assets/host/panorama-collect-main.py.asset"
+
+
+def test_collect_anchor_does_not_fake_green_without_git(tmp_path: Path) -> None:
+    mod = _load_module()
+    items = tmp_path / "items"
+    _write_item(items, "DEAD-FILE", evidence_refs=["src/gone.py"])
+
+    report = mod.collect_anchor(items, root=tmp_path)
+    assert report["measured"] is False
+    assert report["items_flagged"] is None
+    assert "git 不可读" in report["reason"]
+
+
+def test_self_test_passes_on_a_healthy_detector() -> None:
+    mod = _load_module()
+    assert mod.self_test(quiet=True) == 0

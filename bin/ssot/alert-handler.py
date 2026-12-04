@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -24,7 +25,14 @@ from _shared import ROOT, append_jsonl, load_yaml, utc_now
 
 ALERT_RULES = ROOT / ".omo" / "_truth" / "registry" / "governance-alerts.yaml"
 ALERT_LOG = ROOT / ".omo" / "state" / "alerts.jsonl"
-METRICS = ROOT / ".omo" / "state" / "metrics-store.jsonl"
+
+sys.path.insert(0, str(ROOT / "bin" / "lib"))
+from repo_root import projection_read, state_root as runtime_state_root  # noqa: E402
+
+
+def metrics_path() -> Path:
+    """读面: canonical 优先、legacy 兜底 (ADR-0456); 每次调用重新解析, 不冻结成常量。"""
+    return projection_read(ROOT, "metrics_store", registry_root=ROOT, state_root=runtime_state_root())[0]
 
 
 def _load_rules() -> list[dict[str, Any]]:
@@ -35,11 +43,12 @@ def _load_rules() -> list[dict[str, Any]]:
 
 def _recent_failures(limit: int = 200) -> int:
     """Count failed checks in recent metrics (tail-only read, O(1) seek)."""
-    if not METRICS.exists():
+    metrics = metrics_path()
+    if not metrics.exists():
         return 0
     try:
         # Read only the last ~20KB (enough for 200+ JSONL lines) instead of entire file
-        with open(METRICS, "rb") as f:
+        with open(metrics, "rb") as f:
             f.seek(0, os.SEEK_END)
             file_size = f.tell()
             tail_size = min(file_size, 20 * 1024)

@@ -1,0 +1,487 @@
+{
+  "schema_version": "triage-evidence/v1",
+  "bet_id": "BET-Y2Q4-T10-391",
+  "generated_at": "2026-12-03T09:02:55Z",
+  "host": "mbp",
+  "note": "本文件是 12 条高危告警分诊的机器可读证据面；每条 check 带 command 与 reading，可复跑核对。读数随基座前移可能改判，改判一律记在 revisions —— 同一 id 的不同读数必须能按基座对齐。",
+  "base": {
+    "canonical_head": "92b6bf8f3a9328ddbcd68083d1e94245d8403df3",
+    "origin_main": "8411e477f7573a2997b20eb847b0dd4584e6530e",
+    "mirror_head": "92183b493e010f3ec8fd30ce5e2b22b84d37f955",
+    "note": "第 3 轮全部读数采集于 canonical HEAD 92b6bf8f3（#5764 修 T390 残留后）。采集期间 origin/main 又前进 1 个提交到 8411e477f（#5765 collector 键判据），该提交只触及 .github/workflows/governance-check.yml 与 tests/unit/test_panorama_collector_registry_keys.py，不落在本报告任何读数面上 ⇒ 结论方向不受影响。第 1/2 轮读数与改判记录见 revisions 与 superseded_readings。"
+  },
+  "revisions": [
+    {
+      "from_base": "72595d6f4e65dcdf1cc69fc8e137441eea5eb79c",
+      "to_base": "67064852db81389b1114d916f74b23bf359f9e58",
+      "cause": "基座前移：合入 #5761（b54f6b154，services.yaml E2/E5 十条手术）+ T10-390 收口三件",
+      "affected_check_ids": [
+        "SC-1",
+        "PM-1",
+        "DB-2",
+        "GR-1",
+        "RA-1"
+      ],
+      "consequence": "SC-1 由「绿（0 drift / 80 services）」翻为「红（rc=1，3 条 drift）」；SC-1 的分类随之由 B 改为 A。其余读数方向不变，仅数值更新。"
+    },
+    {
+      "from_base": "67064852db81389b1114d916f74b23bf359f9e58",
+      "to_base": "92b6bf8f3a9328ddbcd68083d1e94245d8403df3",
+      "cause": "基座前移：#5764（92b6bf8f3）为 T390 残留收口 —— 给 resident 三条加 `generate: false` 并清掉重复段，使 --check 的「假 drift 3→0」",
+      "affected_check_ids": [
+        "SC-1",
+        "DB-1",
+        "PM-1",
+        "AB-1",
+        "AS-1",
+        "CI-1",
+        "RA-1"
+      ],
+      "consequence": "SC-1 由「红（rc=1，3 条 drift）」翻为「绿（rc=0，0 drift）」。但绿不是修复：--check 的 0 drift 来自 `generate: false` 把三条服务整条排除出字节比较面（bin/mof/gen-service-configs.py:1101-1102 `if not svc.get(\"generate\", True): continue`），机制仍在 ⇒ SC-1 分类由 A（真债·当前红）改为 B（真债·当前绿），依据见 SC-1 各 check。CI-1 的本机红项集合随之由 3 条变为 4 条（service-config-drift 转绿，新增 check-evidence-freshness 与 debt-integrity-check 转红）。"
+    }
+  ],
+  "checks": [
+    {
+      "id": "AB-1",
+      "check": "agent-brief @repo_root",
+      "command": "stat /Users/xiamingxing/Workspace/runtime/dashboard/agent-brief.json",
+      "reading": "exists age=240.8h generated_at=2026-11-23T07:45:03Z ⇒ 冻结 10 天，无排班写方",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AB-1",
+      "check": "agent-brief @state_root_prod",
+      "command": "stat /Users/xiamingxing/.local/state/omostation/prod/runtime/dashboard/agent-brief.json",
+      "reading": "exists age=0.3h generated_at=2026-12-03T08:20:10Z ⇒ 新鲜（唯一在跑的写面）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AB-1",
+      "check": "agent-brief @install_root_omostation",
+      "command": "stat /Users/xiamingxing/.local/opt/omostation/runtime/dashboard/agent-brief.json",
+      "reading": "exists age=187.2h generated_at=2026-11-25T13:24:20Z ⇒ 冻结 7.8 天",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AB-1",
+      "check": "agent-brief @install_root_publisher",
+      "command": "stat /Users/xiamingxing/.local/opt/omostation-publisher/runtime/dashboard/agent-brief.json",
+      "reading": "ABSENT ⇒ publisher 安装位根本没有该产物（不是陈旧，是从未存在）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AB-1",
+      "check": "唯一排班写方的写面绑定（机制证据）",
+      "command": "plutil -p ~/Library/LaunchAgents/com.omostation.agent-brief-materialize.plist",
+      "reading": "Label=com.omostation.agent-brief-materialize; ProgramArguments=[python3, ~/.local/opt/omostation/bin/panorama/materialize-agent-brief.py]; EnvironmentVariables.OMOSTATION_STATE_ROOT=/Users/xiamingxing/.local/state/omostation/prod ⇒ 写方被钉在 state 根，仓根 runtime/dashboard/ 无任何排班写者",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "PM-1",
+      "check": "dashboard code-main freshness self-proof",
+      "command": "git -C ~/.local/share/zhixing-dashboard/code-main rev-parse HEAD origin/main; git -C ~/.local/share/zhixing-dashboard/code-main rev-list --count HEAD..origin/main; git -C ~/.local/share/zhixing-dashboard/code-main remote get-url origin; stat ~/.local/share/zhixing-dashboard/code-main/.git/FETCH_HEAD; git -C /Users/xiamingxing/Workspace rev-list --count 92183b493..HEAD",
+      "reading": "HEAD=92183b493e010f3ec8fd30ce5e2b22b84d37f955 origin/main=92183b493e010f3ec8fd30ce5e2b22b84d37f955 behind_origin_main=0 origin_url=/Users/xiamingxing/Workspace（本地路径 ⇒ 自证） FETCH_HEAD_age_h=187.2 commits_behind_canonical=166 ⇒ 镜像的「新鲜」是拿 canonical 当 origin 得到的，自身从未 fetch",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "PM-1",
+      "check": "producer HEAD @omostation / @publisher",
+      "command": "git -C ~/.local/opt/omostation rev-parse HEAD; git -C ~/.local/opt/omostation-publisher rev-parse HEAD",
+      "reading": "omostation=92183b493e010f3ec8fd30ce5e2b22b84d37f955 publisher=8411e477f7573a2997b20eb847b0dd4584e6530e（publisher 本轮已前进到 origin/main 头部；omostation 安装位仍停在 166 提交之前）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AS-1",
+      "check": "dashboard current.json alerts/ci（孤儿键的假红）",
+      "command": "python3 -c \"import json;d=json.load(open('$HOME/.local/share/zhixing-dashboard/current.json'));print(d['generated_at'],d.get('alerts'),d.get('ci',{}).get('red_workflows'))\"",
+      "reading": "generated_at=2026-12-03T08:42:19.966167+00:00（新鲜） alerts={'alerts': [{'severity': 'high', 'source': 'ci', 'msg': 'workflow 红源: Submodule Freshness Gatekeeper (2/3)'}], 'high': 1, 'total': 1} ci.red_workflows=[{'workflow': 'Submodule Freshness Gatekeeper', 'total': 3, 'pass': 1, 'fail': 2, 'failure_rate': 0.67, 'latest': 'fail', 'health': 'red'}] ⇒ 面板仍报 1 条 high",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AS-1",
+      "check": "live CI truth（近 30 次）",
+      "command": "gh run list --branch main --limit 30 --json conclusion,name,status",
+      "reading": "近 12 次：10 success + 2 进行中，0 failed ⇒ 面板的「Gatekeeper 2/3 红」与 live CI 矛盾",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AS-1",
+      "check": "Submodule Freshness Gatekeeper 独立读数",
+      "command": "gh run list --workflow \"Submodule Freshness Gatekeeper\" --limit 6 --json conclusion,status,createdAt",
+      "reading": "6 次连续 success（07:20:52 → 08:38:54）⇒ 面板的「latest=fail, 2/3 红」与 live CI 直接矛盾",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AS-1",
+      "check": "orchestrator BASE_KEYS（安装副本）",
+      "command": "grep -n 'BASE_KEYS' ~/.local/share/zhixing-dashboard/current/orchestrator.py",
+      "reading": "80:BASE_KEYS = (\"bets\", \"gates\", \"runtime\", \"code_root_health\") ⇒ 不含 ci/alerts",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AS-1",
+      "check": "orchestrator BASE_KEYS（仓内源）",
+      "command": "grep -n 'BASE_KEYS' bin/panorama/assets/host/orchestrator.py.asset",
+      "reading": "80:BASE_KEYS = (\"bets\", \"gates\", \"runtime\", \"code_root_health\") ⇒ 缺陷在仓内，不只在部署副本",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AS-1",
+      "check": "已安装采集器是否产出 ci/alerts",
+      "command": "grep -l '\"ci\"\\|\"alerts\"' ~/.local/share/zhixing-dashboard/current/collectors/*.py",
+      "reading": "NO MATCH（无采集器产出 ci/alerts ⇒ 两键只能从 previous 骑forward）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "AS-1",
+      "check": "仓内采集器确有 alerts 产出（但不是被安装的那个）",
+      "command": "grep -n 'def collect_alerts' bin/panorama/panorama-collect.py",
+      "reading": "3591:def collect_alerts(ci: dict | None = None) -> dict:",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "DB-1",
+      "check": "canonical 债务总体",
+      "command": "python3 扫 .omo/debt/items/*.yaml 的 lifecycle_state ∈ {identified, in_progress} 与 severity",
+      "reading": "open=50 high=12（较第 2 轮的 open=49 多 1 条：#5762 登记的新 medium 债）；high id 列表 12 条不变：AGENT-BRIEF-CANONICAL-ROOT-NO-SCHEDULED-WRITER, DIRECT-IO-GATE-TWO-TREES-TWO-COPIES, HW-DISK8-4TB-FLAKY, OMO-DEBT-GATE-SERVICE-CONFIG-DRIFT-HOST-STATE-INPUT-NO-PROVENANCE, OMO-DEBT-GOVERNANCE-RATIO-INFLOW-MISROUTED-TO-GOVERNANCE-WORKFLOW, OMO-DEBT-RETRO-ATTRIBUTION-FILENAME-ONLY-NO-CROSSCHECK, OMO-DEBT-SUBMODULE-DRIFT-GATE-SILENCED-BY-POINTER-MOVE, OMO-DEBT-WORKFLOW-VERIFY-VACUOUS-OK-ON-EMPTY-CHECKS, PANORAMA-DEBT-POPULATION-SOURCE-STALE, RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER, STORAGE-MINI-INTERNAL-NO-RECURRING-BACKUP, STORAGE-SHAREDMODEL-NO-BACKUP",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "DB-2",
+      "check": "债务总体 delta（canonical vs 镜像克隆）",
+      "command": "python3 分别扫 canonical 与 ~/.local/share/zhixing-dashboard/code-main 的 .omo/debt/items",
+      "reading": "canonical open=50 high=12 | mirror open=39 high=11；high_only_canonical=['PANORAMA-DEBT-POPULATION-SOURCE-STALE', 'RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER']；high_only_mirror=['OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE'] ⇒ 镜像比 canonical 少 1 条 high 债（POPULATION-SOURCE-STALE 与 STATE-ROOT-NO-WRITER 两条都是镜像侧没有的）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "DI-1",
+      "check": "direct-IO 契约门禁副本收敛（机制证据）",
+      "command": "python3 bin/gac/contract-gatekeeper-copies.py --advisory --self-test",
+      "reading": "[OK] 10 copies, divergent_samples=5 (converged=False) ⇒ 判据仍在、差异仍在、门禁仍为 advisory",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "DI-1",
+      "check": "被它当年打红的门禁当前读数",
+      "command": "gh run list --workflow \"Submodule Freshness Gatekeeper\" --limit 6 --json conclusion",
+      "reading": "6/6 success ⇒ 债登记面描述的「红期 32h+ 零成功」已过期",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "service-config drift 门禁当前判定",
+      "command": "python3 bin/mof/gen-service-configs.py --check",
+      "reading": "rc=0；✅ 0 drift (82 launchd services) ⇒ 门禁读数为绿（上一基座 92b6bf8f3 之前同命令为 rc=1 / 3 drift）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "注册表重复键（上一基座的红根因）",
+      "command": "python3 用重复键检测 loader 解析 .omo/_truth/registry/services.yaml",
+      "reading": "duplicate keys total=0 ⇒ #5764 已清掉 37 处重复映射键（上一基座读数为 37；重复键由 #5761 的 b54f6b154 引入、其本身已被 #5764 收口）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "绿从哪来：`generate: false` 排除出比较面（机制证据）",
+      "command": "python3 读 bin/mof/gen-service-configs.py:1101-1102 `if not svc.get(\"generate\", True): continue`；统计注册表内 generate:false 的 launchd 条目数",
+      "reading": "#5764 给 resident.sediment/monitor/heartbeat 三条加了 `generate: false`（services.yaml:648/740/763）⇒ 该 continue 分支把三条整条排除出字节比较面。注册表内 generate:false 的 launchd 条目共 61 条；enabled+launchd 共 58 条，其中 40 条被排除 ⇒ **实际进入 --check 字节比较的只有 18 条**，而门禁打印的分母是「82 launchd services」（gen-service-configs.py:1189 `launchd_count = sum(1 for s in services if s.get(\"scheduler\") == \"launchd\")`，统计全部 launchd 条目而非实际比较对象）⇒ 读数报的「0 drift (82 services)」与实比 18 条不符",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "漂移是否真消失：强制回到可比较面直测（机制证据）",
+      "command": "python3 加载 gen-service-configs.py，对三条 svc 强制 generate=True 后调 gen_launchd_plist，再与已装 plist 比 _plist_equivalent / _plist_field_diffs",
+      "reading": "三条全部 equivalent=False，field_diffs=['EnvironmentVariables','ProgramArguments','StandardErrorPath','StandardOutPath'] ⇒ **漂移仍在**。installed ProgramArguments 指向 /Users/xiamingxing/.local/opt/omostation/lib/resident-role-tick.sh，generated 指向 /Users/xiamingxing/Workspace/lib/resident-role-tick.sh；installed 带 OMOSTATION_STATE_ROOT=prod 与 PATH，generated 两项皆 None；installed 日志落 /Users/xiamingxing/.local/log/omostation/com.l4.resident.*.log，generated 落检出根 runtime/logs/resident-{sediment,monitor,heartbeat}-*.log",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "对照：同批兄弟条目拿到的是真修复",
+      "command": "python3 对 resident.decision / resident.execute / resident.event_ingest / resident.signals / resident.inbox / resident.promote 走同一比对",
+      "reading": "六条 generate=True、runtime_root=install、environment 带 PATH + OMOSTATION_STATE_ROOT、outputs 为安装根绝对路径 ⇒ 全部 equivalent=True。六条是「把注册表补成实装真相、从而可比较且绿」；residual 三条是「声明不比较、从而绿」⇒ 同一批里有两种绿法（runtime_root=install 的条目共 15 条，其中这 6 条 resident.* 与 residual 三条形状完全同构）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "声明的替代源头是否存在",
+      "command": "ls ~/omlx-orchestration/launchd",
+      "reading": "ABSENT ⇒ 生成器注释所称的「plist 的源头在别处（如 ~/omlx-orchestration/launchd/）」在本机不成立；实装源头是 11-25 手写部署到安装根",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "实装是否在跑",
+      "command": "launchctl list | grep l4.resident；shasum -a 256 两份 resident-role-tick.sh",
+      "reading": "launchctl 显示 com.l4.resident.{sediment,monitor,heartbeat,decision,execute,promote,inbox,signals,event-ingest} 全部已注册（退出码 0）；两份 resident-role-tick.sh 逐字节相同（sha256=8c46f05ac3f7654ce2693a5cec685a49755b7db4bda92d9853198fab93cb6318）⇒ 服务在跑、代码无分叉，漂的是**注册表声明面**（缺 runtime_root / environment / outputs 绝对路径）而非机器上的字节",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "liveness 声明指向的信号是否真在写（机制证据）",
+      "command": "python3 读注册表 resident.sediment 的 outputs/liveness；stat 两个日志",
+      "reading": "注册表声明 liveness.signal=runtime/logs/resident-sediment-stdout.log（检出根），max_stale_hours=2；而实装写的是 /Users/xiamingxing/.local/log/omostation/com.l4.resident.sediment.log（安装根，mtime 2026-12-03T08:43:11Z，44.5MB，在写）。检出根那个 runtime/logs/resident-sediment-stdout.log 存在但 mtime=2026-10-04T19:00:00Z、age=1429.7h、size=0 ⇒ **声明的 liveness 信号已 59 天无更新，早已超 max_stale_hours=2**，而实际在跑的那份日志不在声明面内。登记面内部自相指：同条目声明的 outputs.stdout 相对路径与 liveness.signal **逐字相同**（都是 runtime/logs/resident-sediment-stdout.log）⇒ 输出面与存活信号面同指那个 0 字节死文件",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SC-1",
+      "check": "host 现实审计（同一基座的另一面）",
+      "command": "python3 bin/mof/gen-service-configs.py --reality-check",
+      "reading": "E1 drift 面随 --check 同步转 0（同一 `generate:false` 排除路径）⇒ E1 的绿与 --check 的绿是同一个排除动作的两个读数，不构成独立佐证",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "RA-1",
+      "check": "retro 归属总体",
+      "command": "python3 扫 .omo/_knowledge/retros/BET-*.md 的 frontmatter bet_id",
+      "reading": "BET-*.md 共 642；frontmatter 无 bet_id 键 268（= 217 条无任何 BET 键 + 51 条用未登记的 `bet:` 别名）；**bet_id ≠ 文件名 0**（有 bet_id 键的 374 条全部与文件名精确相等）。上一基座记录的「266 无键 / 3 条不一致」是装置口径错误：3 条不符其实是 51 条 `bet:` 别名里被误判的 2 条（见下），已按三种独立方法重测（工作树 YAML 扫描 / git ls-tree+git show 三个 rev 扫描 / 正则法）三法一致",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "RA-1",
+      "check": "chain 侧归属判据（机制证据）",
+      "command": "grep -n 'retro' bin/plan/chain_bind.py",
+      "reading": "retro_path_for 只按文件名拼路径（chain_bind.py:129-130）；retro_attribution_mismatch 仅在「frontmatter 有 bet_id 键且值 ≠ 文件名」时报告（:156-160 `if not isinstance(front, dict) or \"bet_id\" not in front: return None`），**缺键不报、且只认 bet_id 这一个键名** ⇒ 268 条无 bet_id 键的 retro 永远不可判误标；51 条用 `bet:` 写 BET 号的文件，判据连键都看不见",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SD-1",
+      "check": "子模块指针漂移门当前判定",
+      "command": "python3 bin/gac/check-submodule-pointer-drift.py",
+      "reading": "Total: 16 submodules | 16 aligned | 0 ahead | 0 unverifiable | 0 behind | 0 DIVERGED ⇒ ALL ALIGNED（绿）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "SD-1",
+      "check": "判据无内容核对（机制证据）",
+      "command": "grep -n 'ls-tree\\|rev-parse\\|cat-file\\|diff' bin/gac/check-submodule-pointer-drift.py",
+      "reading": "只有 ls-tree HEAD -- <path>（取 gitlink sha，:76）、rev-parse origin/main（:111）与 is_ancestor（:115）；全文件无 diff / cat-file ⇒ 判据只比 sha 祖先关系，无内容核对 ⇒ 指针移动即可自证绿",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "VV-1",
+      "check": "空检查集 ⇒ vacuous ok（机制复现）",
+      "command": "python3 -c \"import sys,yaml,pathlib;sys.path.insert(0,'projects/omo/src');from omo.workflow.diagnostics_verify import select_diff_checks;reg={};[reg.update(d) for d in yaml.safe_load_all(pathlib.Path('.omo/_truth/registry/agent-workflows.yaml').read_text()) if isinstance(d,dict)];sel=select_diff_checks(reg,['tools/whatever.py'],False);print('selected',len(sel),'ok',all([]))\"",
+      "reading": "selected=0 check_count=0 ok=True ⇒ 改动文件不命中任何 diff_checks 模式时，verify 打印 ok 且 rc=0",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "VV-1",
+      "check": "本次交付面命中的检查集（非空对照）",
+      "command": "同 select_diff_checks，分别喂 docs/reports/2026-12-03-high-alert-triage.md / docs/plans/3y-bet-ledger.yaml",
+      "reading": "报告面命中 3 条（doc-ssot-lint, gac-local-gate, doc-claims-check）；台账面命中 2 条 ⇒ 本次交付不落在空集路径上",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "GR-1",
+      "check": "治理占比门当前判定",
+      "command": "python3 bin/gac/check-governance-ratio.py",
+      "reading": "rc=1；FAIL (blocking) window=30d total=189 governance=83 collab=0 flex=106 ratio=43.9% > ceiling 40%",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "GR-1",
+      "check": "governance 桶构成（机制证据）",
+      "command": "python3 bin/gac/check-governance-ratio.py --json",
+      "reading": "governance_runs 83 条，workflow_id 100% 为 governance-state-mutation；collab 桶 0 条 ⇒ 占比测的是入口选择，不是治理工作量",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "RP-1",
+      "check": "runtime 投影守卫（prod 状态根）",
+      "command": "OMOSTATION_STATE_ROOT=$HOME/.local/state/omostation/prod python3 bin/gac/omo-state-projection-guard.py",
+      "reading": "rc=0；[OK] 9 projections, 2 findings：metrics_store / anomaly_events 为 canonical_pending（.omo/state/runtime/*.jsonl 未落地）⇒ 其余 7 条已落 state 根",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "RP-1",
+      "check": "runtime 投影守卫（检出根）",
+      "command": "python3 bin/gac/omo-state-projection-guard.py",
+      "reading": "rc=0；9 projections, 2 findings：anomaly_events / memory_os 的 legacy_size_drift（warn）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "HW-1",
+      "check": "4.1T 盘当前是否挂载（mbp）",
+      "command": "ls /Volumes; diskutil list external",
+      "reading": "/Volumes = com.apple.TimeMachine.localsnapshots, Macintosh HD, Model, Recovery, USBDISPLAY；外置盘只有 disk4(2.0TB USB→APFS 卷 Model) 与 disk6(USBDISPLAY, 8.3MB)；/Volumes/SHAREDMODEL 与 /Volumes/SHAREDWORK 均不存在 ⇒ 4.1T 盘未挂载",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "HW-1",
+      "check": "掉线记录面是否存在",
+      "command": "ls ~/Library/Logs/disk-keepalive.drops",
+      "reading": "No such file or directory ⇒ 判据所依赖的观测件从未产出，掉线频次无法观测",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "HW-2",
+      "check": "4.1T 盘当前是否挂载（mini / studio-01）",
+      "command": "ssh mini 'ls /Volumes'; ssh studio-01 'diskutil list external; ls /Volumes'",
+      "reading": "mini = Macintosh HD, Model, Recovery（外置只有 Model 卷，无 4.1T 盘）；studio-01 = diskutil list external 输出为空，/Volumes 仅 Macintosh HD, Recovery ⇒ 三台机器都未挂载 4.1T 盘",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "HW-2",
+      "check": "热层资产当前体积（可见部分）",
+      "command": "du -sh /Volumes/Model/models /Volumes/Model/LMStudio ~/.cache/huggingface",
+      "reading": "390G /Volumes/Model/models；1.0T /Volumes/Model/LMStudio；17G ~/.cache/huggingface ⇒ 热层主体在 Model 卷，而 SHAREDMODEL 资产所在的 4.1T 盘不可见",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "MB-1",
+      "check": "mini 状态备份 cron 当前判定",
+      "command": "ssh mini 'tail ~/.local/log/omostation/mini-state-backup.log; grep -c backup_ok ~/.local/log/omostation/mini-state-backup.log; crontab -l | grep omostation-mini-state-backup'",
+      "reading": "03:15 排班仍在（cron 条目 1 条）；日志末 8 行全部为 mkdir /Volumes/Model/Backups/omostation-mini-state/.staging-2026MMDD-031500-<pid>: Operation not permitted（20261126→20261203 连续 8 次）；backup_ok 计数 = 0",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "MB-1",
+      "check": "实际快照产物",
+      "command": "ssh mini 'ls -l /Volumes/Model/Backups/omostation-mini-state/'",
+      "reading": "3 个日期目录 20261125-105603 / 20261125-105659 / 20261125-105729（全部 11-25）+ latest 软链 ⇒ 11-25 之后再无排班快照产出",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "CI-1",
+      "check": "本机 gac-local-gate 的红项（同一检出）",
+      "command": "make gac-local-gate",
+      "reading": "检出级 FAIL 3 条：check-work-landed（2 条 blocking）/ check-governance-ratio（rc=1，43.68% > 40%）/ check-evidence-freshness（rc=1，score=74.0 < 90，report age=1d，evidence_dir=仓根 .omo/_delivery/evidence-smoke）—— 这 3 条在干净检出（8411e477f）上同样为红；共享主工作树另多第 4 条 debt-integrity-check（孤儿债项 PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH.yaml 未登记进 seed_items ⇒ 账本看不见它），其成因见同 id 的第 4 条读数；service-config-drift 本轮转绿（绿因见 SC-1）；另有 2 条 SOFT WARN；6 条 check 报「没测成」",
+      "observed_at": "2026-12-03T09:02:12Z"
+    },
+    {
+      "id": "CI-1",
+      "check": "CI 等价条件下 service-config-drift 的表现（缺席即绿）",
+      "command": "HOME=<临时 HOME，无 Library/LaunchAgents> python3 bin/mof/gen-service-configs.py --check",
+      "reading": "HOME=<无 Library/LaunchAgents 的临时 HOME> OMOSTATION_ROOT=<检出根> python3 bin/mof/gen-service-configs.py --check ⇒ rc=0，输出「⏭ launchd observer unavailable; plist byte comparison skipped」⇒ CI 的绿来自输入不在检出里，不是判据通过。注意本机绿与 CI 绿的成因**不同**：本机绿来自 generate:false 排除面，CI 绿来自 launchd 观察面缺席 —— 两条独立路径都通向「0 drift」",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "CI-1",
+      "check": "另两条红项在 CI 上的输入面缺失证据",
+      "command": "git check-ignore -v .omo/_delivery/agent-workflows/events.jsonl; git ls-files .omo/_delivery/agent-workflows | wc -l; grep -n 'runs-on: ubuntu-latest' .github/workflows/gac-gate.yml",
+      "reading": ".gitignore:12:.omo/_delivery/* ⇒ events.jsonl 未跟踪（CI 检出无此文件，check-governance-ratio 自报 measured=false）；.omo/_delivery/agent-workflows 下 0 个被跟踪文件（check-work-landed 自报 measured=false）；.omo/_delivery/evidence-smoke 下 0 个被跟踪文件（check-evidence-freshness 在 CI 上走生成支路而非读支路）；CI runner = ubuntu-latest（无 ~/Library/LaunchAgents）",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "RA-1",
+      "check": "`bet:` 别名与 join 面盲区（机制证据）",
+      "command": "python3 扫 642 条 retro 的 frontmatter 键名；再拿台账 BET-ID 全集（636 条）与文件名求交",
+      "reading": "键名分布：bet_id 键 374 条（值全部 == 文件名）、`bet:` 键 51 条、无任何 BET 键 217 条 ⇒ 「无 bet_id 键」实为 268 条而非 266。51 条 `bet:` 别名里 49 条值与文件名相同，2 条不同：BET-Y1Q3-T10-200-batch2 → bet: BET-Y1Q3-T10-200、BET-Y1Q3-T10-201-batch3 → bet: BET-Y1Q3-T10-201（批量追加文件，正名在 base 名上）。文件名 ∉ 台账 BET-ID 全集的有 8 条（两个 -batch 文件 + BET-Y1Q3-T10-58 / T6-11 / T6-15-pr1-pitfall-gat006 / BET-Y1Q4-T12 / BET-Y2Q3-cockpit-deep-audit-closeout / BET-Y3H1-T7-08）⇒ chain 的 join 面按文件名拼路径，这 8 条**永不被任何台账 BET 触及**，归属无第二信号。生产判据实测：chain_bind.retro_attribution_mismatch 对 642 条逐条调用，报出 0 条 —— 判据全绿，且绿得没有信息量",
+      "observed_at": "2026-12-03T08:46:00Z"
+    },
+    {
+      "id": "CI-1",
+      "check": "debt-integrity-check 红项的归属（检出级缺陷 vs 共享主工作树在途改动）",
+      "command": "git show HEAD:.omo/_truth/registry/debt.yaml | grep -c PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH; git show :.omo/_truth/registry/debt.yaml | grep -c PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH; grep -c PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH .omo/_truth/registry/debt.yaml; git show origin/main:.omo/_truth/registry/debt.yaml | grep -c PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH; git status --short .omo/_truth/registry/debt.yaml",
+      "reading": "HEAD=1 / index=0 / worktree=0 / origin/main=1 ⇒ 该注册行是被**并发 agent 的 staged 删除**拿掉的（`git status --short` 显示 `M  .omo/_truth/registry/debt.yaml`，M 在第一列 = 已暂存未提交）；干净检出（worktree 8411e477f）里 debt-integrity-check 实测 PASS ⇒ 第 4 条红**不是检出级缺陷**，是共享主工作树的在途改动；且 .github/workflows/debt-audit.yml 自陈「非 required check」",
+      "observed_at": "2026-12-03T09:02:12Z"
+    }
+  ],
+  "superseded_readings": [
+    {
+      "id": "SC-1",
+      "check": "service config drift",
+      "command": "python3 bin/mof/gen-service-configs.py --check",
+      "reading": "✅ 0 drift (80 launchd services)",
+      "observed_at": "2026-12-03T07:18:22.575250Z",
+      "superseded_by": "基座 72595d6f4 上、#5761 合入前；同日 07:45 起在基座 67064852d 上复跑为 rc=1 / 3 drift。"
+    },
+    {
+      "id": "PM-1",
+      "check": "code-main clone freshness",
+      "command": "git -C ~/.local/share/zhixing-dashboard/code-main rev-parse HEAD origin/main; git -C ~/.local/share/zhixing-dashboard/code-main rev-list --count HEAD..origin/main; git -C ~/.local/share/zhixing-dashboard/code-main remote get-url origin; stat ~/.local/share/zhixing-dashboard/code-main/.git/FETCH_HEAD",
+      "reading": "commits_behind=160 FETCH_HEAD_age_h=185.8",
+      "observed_at": "2026-12-03T07:20:00.941410Z",
+      "superseded_by": "第 2 轮：commits_behind=166 FETCH_HEAD_age_h=186.3（方向不变）"
+    },
+    {
+      "id": "GR-1",
+      "check": "governance ratio gate",
+      "command": "python3 bin/gac/check-governance-ratio.py",
+      "reading": "total=188 governance=83 flex=105 ratio=44.1%",
+      "observed_at": "2026-12-03T07:18:22.575250Z",
+      "superseded_by": "第 2 轮：total=189 governance=83 flex=106 ratio=43.9%（方向不变，仍 FAIL）"
+    },
+    {
+      "id": "SC-1",
+      "check": "service config drift",
+      "command": "python3 bin/mof/gen-service-configs.py --check",
+      "reading": "rc=1；❌ 3 drift：com.l4.resident.sediment / monitor / heartbeat，字段差异 ['EnvironmentVariables','ProgramArguments','StandardErrorPath','StandardOutPath']，被比文件 ~/Library/LaunchAgents/com.l4.resident.*.plist (mtime=2026-11-25T02:53:50Z)",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮（基座 92b6bf8f3）：--check rc=0 / 0 drift。绿来自 #5764 给三条加 `generate: false` 把它们排除出比较面，漂移本体经强制 generate=True 直测仍在 ⇒ SC-1 分类由 A 改为 B。"
+    },
+    {
+      "id": "SC-1",
+      "check": "注册表重复键",
+      "command": "python3 用重复键检测 loader 解析 .omo/_truth/registry/services.yaml",
+      "reading": "duplicate keys total=37（全部落在 com.l4.resident.{sediment,monitor,heartbeat} 三条上）",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮：duplicate keys total=0 —— #5764 已清理。这是本次唯一的真实修复项。"
+    },
+    {
+      "id": "RA-1",
+      "check": "retro 归属总体",
+      "command": "python3 扫 .omo/_knowledge/retros/BET-*.md 的 frontmatter bet_id",
+      "reading": "BET-*.md 共 642；无 bet_id 键 266；bet_id ≠ 文件名 3",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮：无 bet_id 键 268、bet_id ≠ 文件名 0。上一轮读数是装置口径错误 —— 真实结构是 bet_id 键 374 条（值全等文件名）+ `bet:` 未登记别名 51 条 + 无任何 BET 键 217 条；「3 条不一致」实为别名键里 2 个 -batch 文件被误判。三种独立方法（工作树 YAML 扫描 / git ls-tree+git show 三个 rev 扫描 / 正则法）结果一致。"
+    },
+    {
+      "id": "DB-1",
+      "check": "canonical 债务总体",
+      "command": "python3 扫 .omo/debt/items/*.yaml",
+      "reading": "open=49 high=12",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮：open=50 high=12（#5762 新登记 1 条 medium 债；high 集合 12 条不变）"
+    },
+    {
+      "id": "CI-1",
+      "check": "本机 gac-local-gate 红项",
+      "command": "make gac-local-gate",
+      "reading": "FAIL 3 条：service-config-drift / check-work-landed / check-governance-ratio",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮：service-config-drift 转绿（绿因见 SC-1），新增 check-evidence-freshness ⇒ **检出级** FAIL 3 条；共享主工作树另多第 4 条 debt-integrity-check —— 由并发 agent 的 staged 删除造成，非检出级缺陷（见同 id 的第 4 条读数）"
+    },
+    {
+      "id": "PM-1",
+      "check": "producer HEAD @omostation / @publisher",
+      "command": "git -C ~/.local/opt/omostation rev-parse HEAD; git -C ~/.local/opt/omostation-publisher rev-parse HEAD",
+      "reading": "omostation=92183b493… publisher=a5b52ef4…",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮：omostation=92183b493… publisher=8411e477f…（publisher 已前进到 origin/main 头部）"
+    },
+    {
+      "id": "AS-1",
+      "check": "dashboard current.json alerts/ci",
+      "command": "python3 -c \"import json;d=json.load(open('$HOME/.local/share/zhixing-dashboard/current.json'));print(d['generated_at'],d.get('alerts'))\"",
+      "reading": "generated_at=2026-12-03T07:46:36Z；alerts={'high': 1, 'total': 1}",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮：generated_at=2026-12-03T08:42:19Z；alerts={'high': 1, 'total': 1} —— 孤儿键假红持续（方向不变）"
+    },
+    {
+      "id": "AB-1",
+      "check": "agent-brief 四根",
+      "command": "stat 四处 agent-brief.json",
+      "reading": "repo_root age=240.0h / state_root_prod age=0.4h / install_root_omostation age=186.4h / install_root_publisher ABSENT",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮：240.8h / 0.3h / 187.2h / ABSENT —— 方向不变，state 根写方新鲜、其余三根冻结或缺席"
+    },
+    {
+      "id": "GR-1",
+      "check": "governance ratio gate",
+      "command": "python3 bin/gac/check-governance-ratio.py",
+      "reading": "rc=1；FAIL (blocking) window=30d total=189 governance=83 collab=0 flex=106 ratio=43.9% > ceiling 40%",
+      "observed_at": "2026-12-03T07:54:09Z",
+      "superseded_by": "第 3 轮：rc=1；total=190 ratio=43.68% > ceiling 40% —— 方向不变，仍 FAIL"
+    },
+    {
+      "id": "SC-1",
+      "check": "citation line range",
+      "command": "sed -n '1097,1102p' bin/mof/gen-service-configs.py  # 行号在 72595d6f4 / 92b6bf8f3 / origin/main 三基座上实测一致",
+      "reading": "`if not svc.get(\"generate\", True): continue` 实际位于 1101-1102；报告与证据面原引 `:1099-1101` 偏 2 行",
+      "observed_at": "2026-12-03T09:44:19Z",
+      "superseded_by": "全文（报告 §3/§4.4、证据面 SC-1 命令与改判记录、本 retro）已订正为 `:1101-1102`；机制结论、`generate: false` 排除杠杆与 A/B 分类均不变。"
+    }
+  ]
+}

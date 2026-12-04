@@ -470,3 +470,45 @@ def test_submit_emits_managed_successor_proposal_without_push(tmp_path: Path) ->
     source = SCRIPT.read_text()
     assert "gh pr create" not in source
     assert "git rebase origin/main" not in source
+
+def test_claim_heals_initialization_pollution_fingerprint(tmp_path: Path) -> None:
+    """T10-377 健康自检: 初始化污染指纹 (批量 staged-D + 纯删零增 + 浅 reflog)
+    在 claim 时刻自动恢复到 pin, 不再潜伏到 pre-commit 才炸 (债
+    WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION, 2026-11-28 t362 三子模块实测)."""
+    parent = _make_parent_with_two_submodules(tmp_path)
+    wt = _worktree(tmp_path, "polluted")
+    _init_root_worktree(parent, wt, "polluted")
+
+    # 预 init 子模块并制造污染形态: 批量 staged 删除 (t362 的 omlxc/omo/runtime 同款)
+    _git(wt, "submodule", "update", "--init", "modules/alpha")
+    alpha = wt / "modules" / "alpha"
+    _git(alpha, "rm", "-q", "-r", ".")  # 连工作区删 (t362 真形态: 文件也不在, 纯 D 行)
+    assert _git(alpha, "status", "--short").stdout.count("D ") > 0
+
+    result = _run_claim(parent, tmp_path, "polluted")
+
+    assert result.returncode == 0, result.stderr
+    # 污染被自动恢复: staged 清零, 检出回到 pin
+    assert "D " not in _git(alpha, "status", "--short").stdout
+    assert _git(alpha, "status", "--short").stdout.strip() == ""
+    assert "健康自检" in result.stdout
+    _assert_complete_pasw(parent, wt)
+
+def test_claim_reports_staged_deletion_with_real_work_fingerprint(tmp_path: Path) -> None:
+    """T10-377 安全边界: staged-D 但混有其他变更 (真实工作指纹) — 只报告不动."""
+    parent = _make_parent_with_two_submodules(tmp_path)
+    wt = _worktree(tmp_path, "realwork")
+    _init_root_worktree(parent, wt, "realwork")
+
+    _git(wt, "submodule", "update", "--init", "modules/alpha")
+    alpha = wt / "modules" / "alpha"
+    _git(alpha, "rm", "-q", "-r", ".")
+    (alpha / "real-work.txt").write_text("uncommitted WIP\n")  # 混入工作区变更 → 指纹不匹配
+
+    result = _run_claim(parent, tmp_path, "realwork")
+
+    assert result.returncode == 0, result.stderr
+    # 未被自动恢复 (可能是真实工作)
+    assert "D " in _git(alpha, "status", "--short").stdout
+    assert (alpha / "real-work.txt").exists()
+    assert "不匹配安全指纹" in (result.stdout + result.stderr)

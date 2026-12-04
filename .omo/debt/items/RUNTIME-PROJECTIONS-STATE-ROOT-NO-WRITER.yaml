@@ -1,0 +1,246 @@
+id: "RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER"
+title: "runtime-projections 声明的 canonical 全在 .omo/state/runtime/**，但 state 根一份都没有 —— 副本散在检出（部分陈旧 68 天）或安装根，规则化的「7 天新鲜度」因此空转"
+dimension: "governance"
+subdimension: "gate"
+domain: "infrastructure"
+scope: "workspace"
+severity: "high"
+weight: 0.2
+entropy_class: "medium"
+lifecycle_state: "identified"
+owner: "governance-team"
+affected_roots:
+- .omo/_truth/registry/runtime-projections.yaml
+- .omo/_truth/x2-freshness-rules.yaml
+evidence_refs:
+- .omo/_truth/registry/runtime-projections.yaml
+mitigation_refs: []
+opened_at: "2026-11-28T00:30:00+00:00"
+last_reviewed_at: "2026-11-28"
+next_review_at: "2026-12-28"
+gate_level: none
+description: >-
+  `runtime-projections.yaml` 给 10 条投影声明的 `canonical` 全部形如
+  `.omo/state/runtime/**`（ADR-0456 的**状态根写面**）。逐条在本机三根上实测存在性与
+  新鲜度（`os.path.exists` + mtime, 2026-11-28）：
+
+  | 投影 | canonical | 检出 | 状态根 | 安装根 |
+  |---|---|---|---|---|
+  | anomaly_events | .omo/state/runtime/anomaly-events.jsonl | 68d | — | — |
+  | cross_domain_trend | .omo/state/runtime/cross-domain-trend.json | 14d | — | — |
+  | governance_dashboard | .omo/state/runtime/governance-dashboard.json | **68d** | — | — |
+  | metrics_store | .omo/state/runtime/metrics-store.jsonl | 68d | — | — |
+  | predictive_governance | .omo/state/runtime/predictive-governance.json | 18d | — | — |
+  | brief | .omo/state/runtime/brief.md | 0d | — | 22d |
+  | governance_data | .omo/state/runtime/governance-data.json | 0d | — | 29d |
+  | health | .omo/state/runtime/health.yaml | 0d | — | 22d |
+  | system_health | .omo/state/runtime/system_health.yaml | 0d | — | 21d |
+  | memory_os | runtime/omo/_truth/registry/memory-os.yaml | 1d | 0d | 2d |
+
+  ⇒ **状态根一份都没有**。副本只在两处: 检出（其中 4 条停在 2026-09-21 / 14~68 天前）
+  与安装根（21~29 天前）。
+
+  **三条派生事实**:
+  1. `X2-FRESH-GOV-DASHBOARD` 声称「确保 7 天内 dashboard 跑过」—— 该产物唯一副本是
+     检出一份 2026-09-21 的文件, 且 `governance-dashboard.py --metrics-dashboard`
+     **没有任何调用方**（全仓 grep 仅命中脚本自身定义 + 登记/注释文本）。规则空转,
+     已由 #5665 把 target 重指到真实落点并写明此风险。
+  2. `metrics_store` 的陈旧（68d）与既有债 `METRICS-STORE-PIPELINE-UNWIRED` 是同一
+     现象的两面（那条讲的是「唯一写者不执行」, 本条讲的是**落点不在声明的根**）。
+  3. 检索路径若按 ADR-0456 的 `state_root()` 解析, 读到的是**空**; 而按 checkout
+     解析则读到陈旧副本 —— 与 AGENTS.md §7「两个根的写面收敛靠沉默契约」同族。
+
+  **与既有债的边界**: `RUNTIME-PROJECTIONS-GENERATOR-SHAPE-MIXED` 讲 generator 字段
+  形状不可解析; `METRICS-STORE-PIPELINE-UNWIRED` 讲 metrics-store 单一写者;
+  `DEBT-DASHBOARD-STALE-CHECKOUT-FALSE-GREEN` 讲发布链代码副本落后。本条讲**落点与
+  声明根不一致**这一横切面, 不重复那三条。
+decision_needed: >-
+  三条路, 都要先定「这些投影的权威落点到底是哪一根」再动手:
+
+  1. **接线到状态根**（符合 ADR-0456 声明）: 给仍应存活的投影装/改排班写方, 落
+     `state_root()/.omo/state/runtime/**`。属机器级变更（launchd/services.yaml）,
+     需逐条确认谁产、周期多少。
+  2. **改声明**: 若某些投影实际就住在检出或安装根, 把 `canonical` 改成真实路径 ——
+     但那就等于承认声明面与 ADR-0456 分叉, 需 ADR 层面背书。
+  3. **退役**: 对已无人消费的投影直接删条目（例: governance_dashboard 若无消费者,
+     连同 X2 规则一起退）。
+
+  在裁决前, 本条只做了一件事: 让 X2 规则指向**真实存在的落点**（#5665）, 使
+  「新鲜度无人守护」至少是可见的事实, 而不是藏在一条指向空路径的规则后面。
+history:
+- at: "2026-11-28T00:30:00+00:00"
+  action: register
+  note: >-
+    Registered debt item RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER.
+    触发: #5665 修 x2-rule-lint 时发现 X2-FRESH-GOV-DASHBOARD 的目标不存在, 顺查
+    全部 10 条投影的三根落点, 得到上表（状态根全空）。
+
+- at: "2026-11-28T01:10:00+00:00"
+  action: mitigate
+  note: >-
+    **逐条消费者分析后先退一条**: `governance_dashboard` 全仓零消费者（除声明/测试/
+    债条目外无任何命中）, 且 `governance-dashboard.py --metrics-dashboard` 无调用方。
+    故删除该投影条目与 `X2-FRESH-GOV-DASHBOARD` 规则（shrink_only：守卫一个没人读、
+    也没人产的产物只是噪声）。`omo-state-projection-guard` 的 halt 读数因此 10 → 9。
+    **其余 9 条不动**: 它们都有真实读者, 落点问题待 owner 在「接线状态根 / 改声明 /
+    退役」间裁决（见 decision_needed）。另记: `bin/gac/omo-state-projection-guard.py`
+    本身**未接线**（只有登记条目, 无 workflow/gate 调用）, 它的 halt 目前无人可见 ——
+    这与「判据不被任何 CI 路径跑 = 不存在」同族, 建议后续把它接成 advisory。
+  actor: "governance-agent"
+
+- at: "2026-11-29T00:20:00+00:00"
+  action: update_description
+  note: >-
+    **逐条精化（三根实测 + 解析器/写方核对）**:
+    ① **落点**: 全部 9 条产物**只存在于 canonical 检出**（age 0~69 天不等;
+    anomaly_events / metrics_store 均 69 天, predictive_governance 19 天,
+    cross_domain_trend 15 天, 其余 0~2 天）; state 根除 memory_os 外**全空**;
+    安装根有 5 条的较旧副本（21~30 天）。
+    ② **没有一条 canonical 是写错的**: `legacy` 字段与消费者实际路径一致
+    （metrics_store / anomaly_events 的 legacy 就是消费者在用的路径;
+    health/system_health/governance_data/brief 的 legacy 由 `repo_root.projection_read()`
+    回退覆盖, 且该函数 docstring 明写「文件不存在不是错误」）。故这不是「声明错」,
+    是**迁移未完成**。
+    ③ 分类: 4 条由解析器回退覆盖（health/system_health/governance_data/brief）;
+    2 条有写方但无排班（cross_domain_trend / predictive_governance —— 生成器就在
+    本仓且是 DEFAULT_OUTPUT）; anomaly_events 写方存在但依赖 metrics_store 先有数据;
+    memory_os 唯一三根齐全。
+    ④ 在非 canonical 的检出（如 worktree）里 `.omo/state/runtime/` 是空的 ——
+    与「canonical 检出是事实写面」一致, 也说明换一台机器/换一个检出读到的东西不同。
+    **结论**: 处置仍是 owner 裁决（接线到状态根 / 改声明 / 退役）, 但判据已收紧 ——
+    不是路径写错, 也不是无人消费, 而是**写面没迁到声明的根**。
+  actor: "governance-agent"
+
+- at: "2026-11-29T11:40:00+00:00"
+  action: mitigate
+  note: >-
+    **两条已接线（代码 + 登记，PR #5710 已合并 465fa75f9）**:
+    ① `cross-domain-trend.py` / `predictive-governance.py` 的默认输出改为**调用时刻**经
+    `repo_root.state_root()` 解析（原先是模块级常量, import 时冻结; 未声明 profile 时
+    `state_root()==code_root()`, 与历史布局逐字节相同）;
+    ② services.yaml 各加一条 launchd interval 21600s, 检出码面 + 显式
+    `OMOSTATION_STATE_ROOT`。判据: 正反一对用例
+    （声明→跟着走 / 未声明→检出根下同一相对路径）+ writeplane 基线按 shrink_only
+    同步（`.omo/state` 97→95; 门禁 160/152/106 → 158/150/105）。
+    **机器侧安装未完成**: 生成器 `gen-service-configs.py` 只读 **canonical 检出**的
+    registry, 而该检出（`/Users/xiamingxing/Workspace`）当前落后 47 个提交且**带有其他
+    agent 的未提交改动**（不得 reset --hard 毁掉）。故 plist 尚未生成/安装。
+    待办（canonical 前进后）: `python3 bin/mof/gen-service-configs.py --write` →
+    `launchctl bootout/bootstrap gui/<uid>/com.omostation.{cross-domain-trend,predictive-governance}`
+    → 复核 state 根出现产物且 `omo-state-projection-guard` 的 halt 9→7。
+  actor: "governance-agent"
+
+- at: "2026-12-01T09:20:00+00:00"
+  action: mitigate
+  note: >-
+    **守卫读面修正 + 四条投影落地**: `omo-state-projection-guard` 此前探**检出**
+    (`WORKSPACE / canonical`), 而 registry 声明的 canonical 在 state 写面、读侧
+    `projection_read()` 也挂 state_root() —— 它结构上看不见 state 面产物（#5717 修:
+    改探 `state_root()/canonical`, 未声明 profile 时与旧读数逐字节相同）。
+    同轮给 `com.omostation.omo-state-sync` 的 plist 补 `OMOSTATION_STATE_ROOT`
+    （命令本身早已按它解析, 缺的只是环境变量）: 本机 bootout/bootstrap 后
+    `runs=1 / last exit code=0`, 日志与产物均落在
+    `~/.local/state/omostation/prod/.omo/state/runtime/`。
+    **halt 读数 9 → 3**: health / governance_data / brief 已落 state 根;
+    另两条（cross-domain-trend / predictive-governance）由 #5710 的写手产出,
+    本机手动跑过一次验证写面。
+    **剩余 3 条是「协调迁移」而非单点修复**: `metrics_store` / `anomaly_events`
+    的 canonical 在 `.omo/state/runtime/` 而**全部读者**用 `.omo/state/` 旧路径
+    —— 单方面移写者会让读者读到空, 必须写者与读者同批迁; `system_health` 的写者
+    与落点待查。三者均保持 guard 的 halt 可见, 不在本轮单方面改动。
+  actor: "governance-agent"
+
+- at: "2026-12-02T03:40:00+00:00"
+  action: update_description
+  note: >-
+    **剩余 3 条的性质已查清, 结论是「不可单点修」**（2026-12-02 逐点核对）:
+    ① **同一个逻辑库有 3 条路径**: `.omo/state/metrics-store.jsonl`（11 个脚本读）、
+    `.omo/_log/metrics-store.jsonl`（`governance-scanner` 写）、以及 registry 声明的
+    canonical `.omo/state/runtime/metrics-store.jsonl`（无人读写）。
+    ② **格式不兼容, 直接并库会污染**: scanner 写 `{"ts","metric","value","tags"}`,
+    共享库存的是 `{"timestamp","check","ok","duration_ms","reason"}` —— 消费者按后者解析,
+    混写会产出无 `check`/`ok` 的记录。故「把 scanner 的路径改成共享库」是**错的修法**。
+    ③ `governance-scanner` 是**孤儿写者**: 它只写 `METRICS_FILE` 与 `ALERTS_FILE`
+    （`.omo/_log/{metrics-store,alerts}.jsonl`）, 两者**全仓零读者**（实测 grep）。
+    METRICS-STORE-PIPELINE-UNWIRED 把它列为「消费者」是不准确的 —— 它既不读也不该被当作
+    共享库的写入方。
+    **处置**: 需要 owner 先定「governance-scanner 的指标/告警该进哪个面、用什么 schema」,
+    再决定改路径还是退役; 在此之前不动它（并库会污染, 不改则维持现状）。
+  actor: "governance-agent"
+
+- at: "2026-12-02T05:00:00+00:00"
+  action: update_description
+  note: >-
+    **订正上一条「待办命令」**: 那条建议「canonical 前进后跑 `--write` 安装」是对的;
+    但**不要**给生成器加 `--root`/`--registry` 让它指向工作树 —— `gen-service-configs.py`
+    的 `workspace()` 刻意锚定 `canonical_root()`, docstring 记着 2026-08-08 事故: 在 worktree
+    里跑会把 plist 的程序路径写成那个临时 worktree, 多个 agent 触发后 7 个 plist 全失效。
+    实测确认 `--registry` 只喂 `--validate`/`--reality-check`, `--check`/`--write` 恒读 canonical,
+    而入口脚本从**脚本所在树**解析 —— 这正是「登记在 A、码面在 B」的错位, 但它的正确解法是
+    **让 canonical 前进**, 不是给工具开后门。故两条写手的 plist 安装仍待 canonical 前进
+    (当前落后 60+ 且带他人未提交改动, 不得 reset)。
+  actor: "governance-agent"
+
+- at: "2026-12-02T08:22:00+00:00"
+  action: mitigate
+  note: >-
+    **全机写面扫描收尾**: 逐条核实 `~/Library/LaunchAgents/*.plist` 的 env 与入口脚本,
+    确认「缺 `OMOSTATION_STATE_ROOT` 且写投影」的排程**只有两条**, 均已修:
+    `omo-state-sync`(#5719) 与 `omo-health-refresh`(本轮, 守卫 halt 3→2)。
+    其余不带该变量的 5 条逐个读入口脚本后排除: `codex-skills-sync` / `magpie-refresh-cycle` /
+    `localbrain.backup-sync` 全无 `.omo` 引用; `dotfiles sync-drift.py` 是只读 drift 检查;
+    `zhixing-projection-fullrefresh` 的 driver 在调 `panorama-collect.py` 前**自己**
+    `env["OMOSTATION_STATE_ROOT"]=task_root`(它自身的 ledger 解析在 plist 未声明时落到
+    canonical —— 与今日实际权威一致, B4b 批次 2+ 未执行, 见 AGENTS.md 「XDG 状态根上已有
+    两份 ledger 产物」条)。
+    **纪律**: 判断一条 launchd 排程是否写投影, 读 `ProgramArguments` 指向的脚本 grep
+    `.omo/state`, 不看 label 名。剩余 halt 仍是 metrics_store / anomaly_events(性质见上条)。
+  actor: "governance-agent"
+
+- at: "2026-12-03T01:50:00+00:00"
+  action: mitigate
+  note: >-
+    **owner 裁决落地 (选项 1: 标 pending 止血)**: `runtime-projections.yaml` 的
+    `metrics_store` / `anomaly_events` 加 `state: pending`, 守卫不再报 halt, 改报
+    `canonical_pending` (info) —— 实测 `[OK] 9 projections, 2 findings` (halt 2→0)。
+    理由: 这两条的 canonical **按设计就是空的** (无人读写), 真身在 legacy ——
+    `metrics_store` 的 11 个消费者直读 `.omo/state/metrics-store.jsonl`,
+    `anomaly_events` 的写者 anomaly-detector 与读者 alert-router 都走
+    `.omo/state/anomaly-events.jsonl`。单方面把写者移到 canonical 会让读者读到空,
+    所以「接线到 state 根」必须写者+读者同批改 (11 个消费者 + 告警链), 属独立工程。
+    **目标不变 (选项 2)**: 由后续批次把默认输出改经 `state_root()` 并同批改读者;
+    在此之前 pending + 复核点 (下次复核 2026-12-08) 保证它不会无声消失。
+    **未做**: 没有收窄守卫判据 (只用了 registry 自带的 `state` 字段), 也没有动
+    `governance-scanner` 的孤儿产物 (`.omo/_log/{metrics-store,alerts}.jsonl`,
+    零读者) —— 后者单独走退役评估。
+  actor: "governance-agent"
+
+- at: "2026-12-03T02:06:00+00:00"
+  action: mitigate
+  note: >-
+    **孤儿写者退役**: `bin/ssot/governance-scanner.py` 与它的登记条目
+    (`bin/_registry/scripts/governance/governance-scanner.yaml`) 已删。判据: 它**没有任何
+    执行面** —— services.yaml / .omo/cron/registry.yaml / ci-surfaces / 本机
+    ~/Library/LaunchAgents / crontab 全零命中, 全仓非归档提及只剩 verify.py 与
+    task-inventory.py 的两句注释; 它的两个产物 `.omo/_log/{metrics-store,alerts}.jsonl`
+    在非归档代码里零读者, schema 还与共享库不兼容; 它引用的 `.omo/debt/gap-items/`
+    更是从未入过 git。故本条从「3 条路径」塌缩成 **2 条** (真身 legacy + 空 canonical),
+    剩下的就是上面那条 pending 裁决 (选项 2 迁移)。同批同步两处失效注释
+    (task-inventory.py:16 的消费者、verify.py:58 的「3 个脚本」)。
+  actor: "governance-agent"
+
+- at: "2026-12-03T02:57:00+00:00"
+  action: mitigate
+  note: >-
+    **写读面迁移完成（PR #5745 已合并 a7a831b81）**: `anomaly_events` 与 `metrics_store`
+    的**全部**写者与读者都改经 `repo_root.projection_write_path` / `projection_read`
+    （显式传 `state_root=state_root()`）—— 写者只写 canonical（挂 state 写面）且缺副本时
+    从 legacy 种子一次（幂等），读者 canonical 优先、legacy 兜底。新 helper 补的是**写侧**
+    解析: 此前只有读侧 `projection_read`, 每个写者各自拼路径。
+    **为什么必须写读同批**: `metrics_store` 的 canonical 存着一份与 legacy **同字节同
+    mtime** 的陈旧副本 (`dc397dd9…`, 均 Sep 21) —— 只改读面会让读者切到陈旧面, 写者
+    落 canonical 后 legacy 的新行会看不见。
+    **状态**: 两条仍标 `pending` —— canonical 要等写者下次运行（cron 每日 08:45）才落地,
+    落地后转 `active`（复核点 2026-12-08）。写plane 基线按 shrink-only 同步
+    （删 8 行 / 分桶 `.omo/state` 94→85 / 门禁 157·149·105 → 148·141·99）。
+  actor: "governance-agent"
