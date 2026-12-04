@@ -51756,7 +51756,7 @@ bets:
   non_goals:
   - E4 顶层 host 键 schema 演进与工具 host 轴检查 (重批 BET#2)
   - 不动 launchd_namespace 前缀集与 exempt_labels 语义
-  - 不在宿主装载/卸载任何 plist (本批只动声明面; 唯一现实面例外: 无)
+  - '不在宿主装载/卸载任何 plist (本批只动声明面; 唯一现实面例外: 无)'
   - 债收口 (resolved) 留重批完成后
 - id: BET-Y2Q4-T10-391
   title: 12 条高危告警分诊 —— 五类口径与逐条分类结论
@@ -51877,7 +51877,7 @@ bets:
   status: pending
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-04-e4-heavy-bet-t10-392.md
-    spec_version: 1.0.0
+    spec_version: 1.0.1
     content_digest: sha256:3de147e71a89d879d3c660c3fd3720c263a6182cfbc5e56d3dfc7ff2350f6089
     decision_ref: decision://accepted/BET-Y2Q4-T10-392
   window: Y2Q4
