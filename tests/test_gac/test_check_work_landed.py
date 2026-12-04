@@ -6,6 +6,7 @@ import importlib.util
 import sys
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 _SCRIPT_PATH = Path(__file__).resolve().parents[2] / "bin" / "gac" / "check-work-landed.py"
 _MODULE_NAME = "bin.check_work_landed"
@@ -19,6 +20,19 @@ SHA_RE = _module.SHA_RE
 _parse_ts = _module._parse_ts
 _extract_landing_refs = _module._extract_landing_refs
 main = _module.main
+
+
+def _patch_subprocess_run(monkeypatch, fake_run) -> None:
+    real_subprocess = _module.subprocess
+    monkeypatch.setattr(
+        _module,
+        "subprocess",
+        SimpleNamespace(
+            run=fake_run,
+            CompletedProcess=real_subprocess.CompletedProcess,
+            TimeoutExpired=real_subprocess.TimeoutExpired,
+        ),
+    )
 
 
 # ── regex extraction ────────────────────────────────────────
@@ -48,6 +62,84 @@ def test_extract_landing_refs_finds_pr_and_sha():
     assert "sha:c79ef06cc" in refs
 
 
+
+def test_extract_landing_refs_finds_github_pr_url(monkeypatch):
+    monkeypatch.setattr(_module, "_origin_repo_slug", lambda: "starlink-awaken/omostation", raising=False)
+    refs = _extract_landing_refs(
+        {"evidence": ["https://github.com/starlink-awaken/omostation/pull/5553"]}
+    )
+    assert refs == {"pr:5553"}
+
+
+def test_extract_landing_refs_preserves_sha_tokens_inside_url_text(monkeypatch):
+    monkeypatch.setattr(_module, "_origin_repo_slug", lambda: "deadbeefcafe/repo", raising=False)
+    refs = _extract_landing_refs(
+        {"evidence": ["https://github.com/deadbeefcafe/repo/pull/5553"]}
+    )
+    assert refs == {"pr:5553", "sha:deadbeefcafe"}
+
+
+def test_github_repo_slug_normalizes_common_remote_forms():
+    assert _module._github_repo_slug("https://github.com/Starlink-Awaken/omostation.git/") == (
+        "starlink-awaken/omostation"
+    )
+    assert _module._github_repo_slug("http://github.com/Starlink-Awaken/omostation") == (
+        "starlink-awaken/omostation"
+    )
+    assert _module._github_repo_slug("ssh://git@github.com/Starlink-Awaken/omostation.git") == (
+        "starlink-awaken/omostation"
+    )
+    assert _module._github_repo_slug("git@github.com:Starlink-Awaken/omostation.git") == (
+        "starlink-awaken/omostation"
+    )
+    assert _module._github_repo_slug("https://gitlab.com/Starlink-Awaken/omostation.git") is None
+
+
+def test_origin_repo_slug_reads_configured_git_remote(tmp_path, monkeypatch):
+    git_global_config = tmp_path / ".gitconfig"
+    git_global_config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(git_global_config))
+    git_dir = tmp_path / ".git"
+    (git_dir / "objects" / "info").mkdir(parents=True)
+    (git_dir / "refs" / "heads").mkdir(parents=True)
+    (git_dir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    (git_dir / "config").write_text(
+        '[core]\n\trepositoryformatversion = 0\n\tbare = false\n'
+        '[remote "origin"]\n\turl = git@github.com:Starlink-Awaken/omostation.git\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(_module, "WORKSPACE", tmp_path)
+    _module._origin_repo_slug.cache_clear()
+    try:
+        assert _module._origin_repo_slug() == "starlink-awaken/omostation"
+    finally:
+        _module._origin_repo_slug.cache_clear()
+
+
+def test_extract_landing_refs_fails_closed_without_origin(tmp_path, monkeypatch):
+    monkeypatch.setattr(_module, "WORKSPACE", tmp_path)
+    _module._origin_repo_slug.cache_clear()
+    try:
+        refs = _extract_landing_refs(
+            {"evidence": ["https://github.com/starlink-awaken/omostation/pull/5553"]}
+        )
+        origin = _module._origin_repo_slug()
+    finally:
+        _module._origin_repo_slug.cache_clear()
+    assert origin is None
+    assert refs == set()
+
+
+
+def test_extract_landing_refs_ignores_sibling_repo_pr_url(monkeypatch):
+    monkeypatch.setattr(_module, "_origin_repo_slug", lambda: "starlink-awaken/omostation", raising=False)
+    refs = _extract_landing_refs(
+        {"evidence": ["https://github.com/starlink-awaken/omostation-omlxc/pull/56"]}
+    )
+    assert refs == set()
+
+
 def test_extract_landing_refs_handles_empty_run():
     assert _extract_landing_refs({}) == set()
     assert _extract_landing_refs({"evidence": ["text only, no refs"]}) == set()
@@ -70,8 +162,12 @@ def test_parse_ts_returns_none_for_garbage():
 # ── main end-to-end with fixture ────────────────────────────
 
 
+def _timestamp_days_ago(days: int) -> str:
+    return (datetime.now(UTC) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _make_run_yaml(run_id: str, status: str, age_days: int, evidence: list[str]) -> dict:
-    ts = (datetime.now(UTC) - timedelta(days=age_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ts = _timestamp_days_ago(age_days)
     return {
         "run_id": run_id,
         "workflow_id": "project-code-change",
@@ -88,6 +184,7 @@ def test_main_blocks_aged_run_without_landing_ref(tmp_path: Path, monkeypatch, c
     # Land-lost run: closed 30 days ago, no PR ref. Must BLOCK.
     runs_dir = tmp_path / "runs"
     runs_dir.mkdir()
+    ts = _timestamp_days_ago(30)
     (runs_dir / "lost.yaml").write_text(
         "run_id: 20260101T000000Z-project-code-change-stale\n"
         "workflow_id: project-code-change\n"
@@ -96,13 +193,12 @@ def test_main_blocks_aged_run_without_landing_ref(tmp_path: Path, monkeypatch, c
         "objective: stranded run, no PR ref\n"
         "evidence:\n"
         "- stranded work, no landing yet\n"
-        "created_at: '2026-01-01T00:00:00Z'\n"
-        "updated_at: '2026-01-01T00:00:00Z'\n",
+        f"created_at: '{ts}'\n"
+        f"updated_at: '{ts}'\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(_module, "RUNS_DIR", runs_dir)
-    monkeypatch.setattr(sys, "argv", ["check-work-landed", "--unconditional", "--window-days", "365"])
-    rc = main([])
+    rc = main(["--unconditional", "--window-days", "90"])
     captured = capsys.readouterr()
     assert rc == 1, captured.out
     assert "FAIL" in captured.out
@@ -111,32 +207,82 @@ def test_main_blocks_aged_run_without_landing_ref(tmp_path: Path, monkeypatch, c
 
 
 def test_main_passes_for_run_with_landed_pr(tmp_path: Path, monkeypatch, capsys):
-    # Use a real PR number that has been merged to origin/main.
+    # Inject landing results so this main-flow test needs no fetched origin/main.
     runs_dir = tmp_path / "runs"
     runs_dir.mkdir()
+    ts = _timestamp_days_ago(30)
     (runs_dir / "fresh.yaml").write_text(
         "run_id: 20260727T100000Z-project-code-change-fresh\n"
         "workflow_id: project-code-change\n"
         "status: ok\n"
         "agent_profile: governance-agent\n"
-        "objective: shipped via PR #556\n"
+        "objective: 'shipped via PR #556'\n"
         "evidence:\n"
-        "- merged in PR #556 (commit be0575690)\n"
-        "created_at: '2026-07-27T10:00:00Z'\n"
-        "updated_at: '2026-07-27T10:00:00Z'\n",
+        "- 'merged in PR #556'\n"
+        f"created_at: '{ts}'\n"
+        f"updated_at: '{ts}'\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(_module, "RUNS_DIR", runs_dir)
-    monkeypatch.setattr(sys, "argv", ["check-work-landed"])
-    rc = main([])
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    monkeypatch.setattr(_module, "WORKSPACE", workspace)
+    landed_calls = []
+
+    def mark_landed(refs):
+        landed_calls.append(set(refs))
+        return {ref: True for ref in refs}
+
+    monkeypatch.setattr(_module, "_load_baseline", lambda: set())
+    monkeypatch.setattr(_module, "_refs_landed", mark_landed)
+    rc = main(["--unconditional", "--window-days", "90"])
     captured = capsys.readouterr()
     assert rc == 0, captured.out
     assert "PASS" in captured.out
+    assert landed_calls == [{"pr:556"}]
+
+
+def test_main_passes_for_run_with_landed_pr_url(tmp_path: Path, monkeypatch, capsys):
+    runs_dir = tmp_path / "runs"
+    runs_dir.mkdir()
+    ts = _timestamp_days_ago(30)
+    (runs_dir / "url.yaml").write_text(
+        "run_id: 20260727T100000Z-project-code-change-url\n"
+        "workflow_id: project-code-change\n"
+        "status: ok\n"
+        "agent_profile: governance-agent\n"
+        "objective: shipped\n"
+        "evidence:\n"
+        "- merged via https://github.com/starlink-awaken/omostation/pull/5553\n"
+        f"created_at: '{ts}'\n"
+        f"updated_at: '{ts}'\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(_module, "RUNS_DIR", runs_dir)
+    monkeypatch.setattr(_module, "_origin_repo_slug", lambda: "starlink-awaken/omostation", raising=False)
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    monkeypatch.setattr(_module, "WORKSPACE", workspace)
+    git_log_calls = []
+    real_subprocess = _module.subprocess
+
+    def fake_git_log(command, **kwargs):
+        git_log_calls.append(command)
+        return real_subprocess.CompletedProcess(command, 0, "change (#5553)\n", "")
+
+    _patch_subprocess_run(monkeypatch, fake_git_log)
+    monkeypatch.setattr(_module, "_load_baseline", lambda: set())
+    rc = main(["--window-days", "90", "--unconditional"])
+    captured = capsys.readouterr()
+    assert rc == 0, captured.out
+    assert "PASS" in captured.out
+    assert git_log_calls == [["git", "log", "origin/main", "--oneline"]]
 
 
 def test_main_passes_for_run_with_landed_sha(tmp_path: Path, monkeypatch, capsys):
     runs_dir = tmp_path / "runs"
     runs_dir.mkdir()
+    ts = _timestamp_days_ago(30)
     (runs_dir / "sha.yaml").write_text(
         "run_id: 20260727T100000Z-project-code-change-sha\n"
         "workflow_id: project-code-change\n"
@@ -144,15 +290,28 @@ def test_main_passes_for_run_with_landed_sha(tmp_path: Path, monkeypatch, capsys
         "agent_profile: governance-agent\n"
         "objective: landed via commit be0575690\n"
         "evidence:\n"
-        "- merged in commit be0575690 (PR #556)\n"
-        "created_at: '2026-07-27T10:00:00Z'\n"
-        "updated_at: '2026-07-27T10:00:00Z'\n",
+        "- merged in commit be0575690\n"
+        f"created_at: '{ts}'\n"
+        f"updated_at: '{ts}'\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(_module, "RUNS_DIR", runs_dir)
-    monkeypatch.setattr(sys, "argv", ["check-work-landed"])
-    rc = main([])
-    assert rc == 0
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    monkeypatch.setattr(_module, "WORKSPACE", workspace)
+    sha_calls = []
+
+    def sha_is_landed(sha):
+        sha_calls.append(sha)
+        return sha == "be0575690"
+
+    monkeypatch.setattr(_module, "_load_baseline", lambda: set())
+    monkeypatch.setattr(_module, "_sha_landed", sha_is_landed)
+    rc = main(["--unconditional", "--window-days", "90"])
+    captured = capsys.readouterr()
+    assert rc == 0, captured.out
+    assert "PASS" in captured.out
+    assert sha_calls == ["be0575690"]
 
 # --- BET landing fallback (2026-10-25) ---
 # run's own landing refs (intermediate SHA / superseded PR) expire, the check
@@ -163,6 +322,7 @@ def test_main_passes_for_run_with_landed_sha(tmp_path: Path, monkeypatch, capsys
 
 
 def _write_bet_run(runs_dir: Path, run_id: str, bet: str | None, sha: str) -> None:
+    ts = _timestamp_days_ago(30)
     lines = [
         "run_id: " + run_id,
         "workflow_id: project-code-change",
@@ -175,8 +335,8 @@ def _write_bet_run(runs_dir: Path, run_id: str, bet: str | None, sha: str) -> No
     lines.extend([
         "evidence:",
         "- landed as " + sha,
-        "created_at: '2026-01-01T00:00:00Z'",
-        "updated_at: '2026-01-01T00:00:00Z'",
+        f"created_at: '{ts}'",
+        f"updated_at: '{ts}'",
     ])
     (runs_dir / f"{run_id}.yaml").write_text(
         chr(10).join(lines) + chr(10), encoding="utf-8"
@@ -194,11 +354,11 @@ def test_fake_bet_with_no_main_trace_stays_blocking(tmp_path: Path, monkeypatch,
         "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
     )
     monkeypatch.setattr(_module, "RUNS_DIR", runs_dir)
-    monkeypatch.setattr(sys, "argv", ["check-work-landed", "--window-days", "365"])
-    rc = main([])
+    rc = main(["--unconditional", "--window-days", "90"])
     captured = capsys.readouterr()
     assert rc == 1, captured.out
     assert "blocking" in captured.out
+    assert "sha:deadbeefdeadbeefdeadbeefdeadbeefdeadbeef" in captured.out
 
 
 def test_nonexistent_bet_stays_blocking(tmp_path: Path, monkeypatch, capsys):
@@ -212,8 +372,7 @@ def test_nonexistent_bet_stays_blocking(tmp_path: Path, monkeypatch, capsys):
         "cafecafecafecafecafecafecafecafecafe",
     )
     monkeypatch.setattr(_module, "RUNS_DIR", runs_dir)
-    monkeypatch.setattr(sys, "argv", ["check-work-landed", "--window-days", "365"])
-    rc = main([])
+    rc = main(["--unconditional", "--window-days", "90"])
     captured = capsys.readouterr()
     assert rc == 1, captured.out
     assert "blocking" in captured.out
@@ -230,18 +389,16 @@ def test_run_without_bet_id_stays_blocking(tmp_path: Path, monkeypatch, capsys):
         "2222222222222222222222222222222222222222",
     )
     monkeypatch.setattr(_module, "RUNS_DIR", runs_dir)
-    monkeypatch.setattr(sys, "argv", ["check-work-landed", "--window-days", "365"])
-    rc = main([])
+    rc = main(["--unconditional", "--window-days", "90"])
     captured = capsys.readouterr()
     assert rc == 1, captured.out
     assert "blocking" in captured.out
 
 
 def test_real_bet_with_main_commit_is_settled(tmp_path: Path, monkeypatch, capsys):
-    """Real BET with commits in main -> settled (no longer a false positive)."""
+    """A landed BET fallback ref settles without reading the live origin."""
     runs_dir = tmp_path / "runs"
     runs_dir.mkdir()
-    # BET-Y2Q3-T9-01 has commits in origin/main (PR #4304), same as production history
     _write_bet_run(
         runs_dir,
         "20260101T000002Z-project-code-change-realbet",
@@ -249,15 +406,65 @@ def test_real_bet_with_main_commit_is_settled(tmp_path: Path, monkeypatch, capsy
         "1111111111111111111111111111111111111111",
     )
     monkeypatch.setattr(_module, "RUNS_DIR", runs_dir)
-    monkeypatch.setattr(sys, "argv", ["check-work-landed", "--window-days", "365"])
-    rc = main([])
+    monkeypatch.setattr(_module, "_load_baseline", lambda: set())
+    monkeypatch.setattr(_module, "_bet_landed_refs", lambda run: {"pr:4304"})
+    monkeypatch.setattr(_module, "_bet_log_refs", lambda bet: set())
+    landed_calls = []
+
+    def mark_pr_landed(refs):
+        refs = set(refs)
+        landed_calls.append(refs)
+        return {ref: ref == "pr:4304" for ref in refs}
+
+    monkeypatch.setattr(_module, "_refs_landed", mark_pr_landed)
+    rc = main(["--unconditional", "--window-days", "90"])
     captured = capsys.readouterr()
     assert rc == 0, captured.out
     assert "PASS" in captured.out
+    assert landed_calls == [
+        {"sha:1111111111111111111111111111111111111111"},
+        {"pr:4304"},
+    ]
 
 
-def test_bet_log_refs_extracts_pr_from_main():
-    """_bet_log_refs pulls merged PR numbers out of main's commit messages."""
-    refs = _module._bet_log_refs("BET-Y2Q3-T9-01")
-    assert refs, "expected PR refs from origin/main commit messages"
-    assert any(r.startswith("pr:") for r in refs)
+def test_bet_log_refs_extracts_pr_from_main(tmp_path: Path, monkeypatch):
+    """_bet_log_refs extracts matching PR refs from a deterministic git log."""
+    bet = "BET-Y2Q3-T9-01"
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    monkeypatch.setattr(_module, "WORKSPACE", workspace)
+    calls = []
+    real_subprocess = _module.subprocess
+
+    def fake_git_log(command, **kwargs):
+        calls.append((command, kwargs))
+        return real_subprocess.CompletedProcess(
+            command,
+            0,
+            f"abcd {bet}: merged change (#4304)\n"
+            "efgh BET-Y2Q3-T9-02: unrelated change (#9999)\n",
+            "",
+        )
+
+    _patch_subprocess_run(monkeypatch, fake_git_log)
+    refs = _module._bet_log_refs(bet)
+    assert refs == {"pr:4304"}
+    assert calls == [
+        (
+            [
+                "git",
+                "log",
+                "origin/main",
+                "--oneline",
+                "--grep",
+                bet,
+                "--fixed-strings",
+            ],
+            {
+                "cwd": str(workspace),
+                "capture_output": True,
+                "text": True,
+                "timeout": 30,
+            },
+        )
+    ]
