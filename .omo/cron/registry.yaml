@@ -1286,6 +1286,16 @@ open_decisions:
   - id: D3
     question: ssot-guardian 频率到底是每日还是每周三? 当前保留真实运行的每周三。
   - id: D4
+    status: resolved
+    resolved_at: '2026-12-05'
+    resolution: >-
+      分批启用, 不做一次性全量。截至 2026-12-05 原 22 条 proposed 里 **18 条已启用**
+      (2026-12-04 三批 16 条 + 2026-12-05 两条), 剩 4 条各有单独理由, 维持 proposed:
+      knowledge-foundry-6h (14 个子任务全 dormant 且 plist label 与条目 name 不一致)、
+      panorama-dashboard (已退役, :43910 由 sunset-redirector 持有)、
+      panorama-refresh-guard (每 2 分钟)、mimo-models-sync (每 30 分钟调外部服务)。
+      另: 启用动作**不在 mbp 上做** —— cron 平面已于 2026-12-04 迁到 mini-home-01
+      (见债条 SCHEDULE-PLANE-REALITY-HOST-DIVERGENCE)。
     question: >-
       上面 17 条 status: proposed 的治理巡检任务(agent-workflow-status/governance-evolution/
       m4-health-score/doctor/mof-drift/debt-refresh/weekly-review/drift-sweep/
