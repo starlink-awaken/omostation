@@ -74,6 +74,23 @@ def _compiled_lines() -> list[str]:
     return out
 
 
+def _declared_crontab_jobs(raw: dict) -> list[dict]:
+    """本机作用域下 `planes` 含 crontab 的**全部**登记条目 —— 刻意含非 active。
+
+    与 `_compiled_lines` 的唯一差别是 status 过滤: 本函数保留 proposed/pending,
+    因为「声明了但不期望安装」正是要显形的那批 (CRON-PLANE-PROPOSED-NO-EXECUTION:
+    85 条里 22 条 proposed, 而 --status 只比 active 子集 ⇒ 报「43/43 齐、缺失 0」,
+    缺口整块消失)。
+    """
+    from cron_normalize import host_scoped_jobs  # noqa: PLC0415
+
+    return [
+        job
+        for job in host_scoped_jobs(raw.get("jobs", []))
+        if "crontab" in (job.get("planes") or [])
+    ]
+
+
 def _current_text() -> str:
     result = subprocess.run(["crontab", "-l"], capture_output=True, text=True, check=False)
     return result.stdout if result.returncode == 0 else ""
@@ -149,10 +166,21 @@ def main() -> int:
             line for line in current if _is_managed(line, managed_keys, managed_sigs)
         ]
         missing = [line for line in compiled if _key(line) not in current_keys]
+        declared = _declared_crontab_jobs(_load_raw())
+        non_active = [j for j in declared if j.get("status", "active") != "active"]
         print(
-            f"登记面 crontab 条目: {len(compiled)}  "
+            f"登记面 crontab 条目: {len(compiled)} (active, 期望安装)  "
             f"本机已装: {len(present)}  缺失: {len(missing)}"
         )
+        print(
+            f"另有 {len(non_active)} 条**非 active** (proposed/pending) —— "
+            f"按设计不期望安装, 从不执行, 不计入上面的缺失"
+        )
+        for job in non_active:
+            print(
+                f"  [NOT-ACTIVE] {str(job.get('name'))[:40]:<40} "
+                f"status={job.get('status')} reality={job.get('reality')}"
+            )
         for line in missing:
             print(f"  [MISSING] {line[:150]}")
         return 0 if not missing else 1
