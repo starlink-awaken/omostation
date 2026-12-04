@@ -121,7 +121,7 @@ jobs:
     schedule: "7 2 * * *"
     command: 'cd "$HOME/.local/opt/omostation" && /opt/homebrew/bin/python3.13 bin/ops/purge-test-archive-7d.py --auto --retention-days 7'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -211,7 +211,7 @@ jobs:
     schedule: "every 120s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-role-tick.sh" sediment'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     ssot_conflict: >-
@@ -237,7 +237,7 @@ jobs:
     schedule: "every 120s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-role-tick.sh" monitor'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     ssot_conflict: >-
@@ -263,7 +263,7 @@ jobs:
     schedule: "every 120s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-role-tick.sh" heartbeat'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     ssot_conflict: >-
@@ -289,7 +289,7 @@ jobs:
     schedule: "every 120s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-role-tick.sh decision"'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -306,7 +306,7 @@ jobs:
     schedule: "every 120s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-role-tick.sh execute"'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -323,7 +323,7 @@ jobs:
     schedule: "every 300s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-role-tick.sh signals"'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -340,7 +340,7 @@ jobs:
     schedule: "every 300s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-role-tick.sh inbox"'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -357,7 +357,7 @@ jobs:
     schedule: "every 600s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-role-tick.sh promote"'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -374,7 +374,7 @@ jobs:
     schedule: "every 300s"
     command: '/bin/bash "$HOME/Workspace/lib/resident-event-ingest.sh"'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -437,7 +437,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE=1 /opt/homebrew/bin/python3 -B
       /Users/xiamingxing/.local/share/zhixing-dashboard/refresh.py
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: agent-experience-steward
@@ -584,7 +584,7 @@ jobs:
     schedule: "23 * * * *"
     command: 'cd /Users/xiamingxing/Workspace && python3 bin/gac/workspace-wip-guard.py protect && python3 bin/gac/zhixing-host-sync.py check'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -595,7 +595,7 @@ jobs:
     schedule: "17 * * * *"
     command: 'cd /Users/xiamingxing/Workspace && /Users/xiamingxing/Workspace/projects/omo/.venv/bin/omo state refresh >> runtime/cron/omo-health-refresh.log 2>&1'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -622,7 +622,7 @@ jobs:
     schedule: "27 * * * *"
     command: 'cd /Users/xiamingxing/Workspace && /Users/xiamingxing/Workspace/projects/omo/.venv/bin/omo state sync >> runtime/cron/omo-state-sync.log 2>&1'
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
@@ -719,7 +719,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE=1 /opt/homebrew/bin/python3 -B
       /Users/xiamingxing/.local/share/zhixing-dashboard/current/panorama-collect-main.py
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: agent-experience-steward
@@ -773,7 +773,7 @@ jobs:
       /Users/xiamingxing/.local/share/zhixing-dashboard/agent-cell-pool-live-smoke.py
       --state-file /Users/xiamingxing/Workspace/.omo/state/agent-cell/cell_states.json
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: agent-experience-steward
@@ -793,7 +793,7 @@ jobs:
       /Users/xiamingxing/.local/share/zhixing-dashboard/agent-cell-semantic-smoke.py
       --state-dir /Users/xiamingxing/Workspace/.omo/state/agent-cell/semantic
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: agent-experience-steward
@@ -813,7 +813,7 @@ jobs:
       --attempts-root /Users/xiamingxing/agents/codex-agent-os-reference-cell/attempts
       --omo-src /Users/xiamingxing/Workspace/projects/omo/src --json
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: agent-experience-steward
@@ -905,7 +905,7 @@ jobs:
       cd "$HOME/Workspace" && uv run --project projects/omo omo debt refresh
       --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> runtime/cron/operating-rhythm-weekly.log 2>&1
     planes: [launchd]
-    reality: installed
+    reality: declared_only
     note: 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 已迁 disabled/, launchd 排程停编 (BET-Y2Q4-T10-393)
     status: proposed
     owner: governance-team
