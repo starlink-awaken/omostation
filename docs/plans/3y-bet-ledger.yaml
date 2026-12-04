@@ -51668,6 +51668,79 @@ bets:
   - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest tests/unit/test_fix_orphan_locks.py
       -q
     expect: 全部用例通过（含误归档检测与显式恢复用例）。
+- id: BET-Y2Q4-T10-389
+  title: 修复 check-work-landed 对 GitHub PR URL 的识别
+  goal: 仅接受与 workspace origin repository 匹配的 GitHub /pull/<number> URL 作为本仓 PR 落地凭证，修正已合并 PR URL 被误判的问题，同时保留裸 PR 编号和 SHA 判据。
+  status: pending
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  underlying_workflow: governance-state-mutation
+  write_surfaces:
+  - bin/gac/check-work-landed.py
+  - tests/test_gac/test_check_work_landed.py
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-03-check-work-landed-pr-url.md
+  - docs/superpowers/plans/2026-12-03-check-work-landed-pr-url.md
+  - docs/operations/workflow-waiver-2026-12-03-bet-389-registration.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+  done_when:
+  - GitHub pull URL 仅当 owner/repo 匹配 workspace 的 origin GitHub remote 时提取为 PR 引用；其他仓库 URL 不可证明本仓落地。
+  - 既有裸 hash-number 引用、SHA 提取和 landing 判据保持不变。
+  - 回归测试证明同仓库已合并 PR URL 识别为 landed、异仓库同号 PR URL 不被接受、未落地 SHA 仍 blocking。
+  - 当前 origin/main 包含 PR #5553 合并提交；不修改任何历史 workflow-run evidence。
+  - 当前 CLI canary、fresh receipt、replay 与临时文件 cleanup 的实际结果记入 BET-389 retro；本地 CLI 读数不声称生产部署。
+  - 仅提交 BET-389 登记的写面，push 隔离分支并创建 PR；不合并。
+  - 变更保持在登记写面；不修改其他 BET 交付。
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout pytest tests/test_gac/test_check_work_landed.py -q
+    expect: All focused check-work-landed tests pass, including sibling-repository URL rejection.
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: BET ledger schema and accepted spec binding are valid.
+  non_goals:
+  - Do not edit historical workflow-run YAML, JSON, or evidence or synthesize authorization.
+  - Do not change governance-ratio thresholds, denominator, waivers, ledger ingestion, or authorization semantics.
+  - Do not change bin quota baselines or delete, rename, or migrate bin scripts.
+  - Do not modify BET-Y2Q4-T10-382, -383, or -388 deliverables or Studio/network/machine state.
+  - Do not merge the PR without separate user authorization.
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-check-work-landed-pr-url.md
+    spec_version: 1.1.0
+    content_digest: sha256:1f76ee3dc6b25b6f473baf61127fb4523fc52f2dcac10f1a5bb8adaf600e1273
+    decision_ref: decision://accepted/BET-Y2Q4-T10-389
+  circuit_breaker: Stop if the workspace origin cannot be identified or if a sibling-repository PR URL would be treated as local landing evidence; preserve bare-PR and SHA semantics and do not modify historical run evidence or other gates.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: IN_PROGRESS
+        evidence:
+          tests:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+      operational:
+        status: PROVEN
+        evidence:
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: Governance parser fix; value_indicator_policy is explicitly false.
+    overall_state: evaluating
 - id: BET-Y2Q4-T10-390
   title: 全景对账轻批 —— E2 四条登记对齐/回填 + E5 三条镜像修 disabled (SERVICES-REALITY-PANORAMIC 第一批)
   goal: 'SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 债第一批 (轻批, 全景收口计划见 Plans/robust-exploring-raccoon.md,
