@@ -7,8 +7,10 @@ description: '**一句话：采集器产出 `schema: launchd-health-projection/v
 
   **一、读面在哪。** 生产端 `bin/panorama/panorama-collect.py::collect_launchd_health`（第 1940
   / 2017 行两处 schema 常量），job 字段是 loaded/state/pid/last_exit_code/last_exit_ok/runs/run_interval/program/verdict。消费端
-  `projects/cockpit/src/cockpit/dashboard/panorama_adapter.py::_project_launchd_health`（第
-  548 行）首行即 `if value.get("schema") != "launchd-health-observation/v1": return None`，随后还要求
+  `projects/cockpit/src/cockpit/dashboard/panorama_adapter.py::_project_launchd_health`
+  （**2026-12-02 订正**: 该函数现在文件第 549 行, 首行写法已变为
+  `if not isinstance(value, Mapping) or value.get("schema") != "launchd-health-observation/v1":`
+  随后 `return None`; 旧引用的单行写法与行号已随重构失效, 判据见 check-debt-staleness），随后还要求
   jobs[] 每条具备 label(str) / uid(int) / command_result_class ∈ {loaded, confirmed_unloaded,
   unknown} / observed_at(str) / stdout(str) / stderr(str)，且顶层 registry_sha256 为 64
   位 hex。

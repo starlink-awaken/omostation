@@ -13,7 +13,7 @@
   DRIFT    载体存在但台账未登记 (不知情任务)
 
 用法: uv run --with pyyaml python bin/gac/task-inventory.py [--json] [--quiet]
-退出码: DRIFT>0 或 DORMANT>0 时为 1 (供 governance-scanner 消费)。
+退出码: DRIFT>0 或 DORMANT>0 时为 1 (原供 governance-scanner 消费; scanner 已于 2026-12-03 退役, 现无消费者)。
 """
 
 from __future__ import annotations

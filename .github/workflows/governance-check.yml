@@ -336,6 +336,16 @@ jobs:
           #   ⇒ 2 failed (usage 文本守卫 + 回归钉住), 复原 ⇒ 5 passed。
           #   读宿主态的一条 (scheduler-compile --check 输出含 ok 键) 对无 PyYAML / 无 launchd
           #   的检出自动 skip, 不断言具体门禁数 ⇒ 宿主态差异不得让用例变红。
+          # 2026-12-02 追加: test_gac_worktree_release_prune 钉「gac-worktree.sh release 的分支
+          #   剪枝不是空转」—— release 臂原先在 branch-release 删掉 claim JSON **之后** 才解析
+          #   分支名, 于是 prune_local_branch 拿到的永远是回退值 work/<session> ⇒ 分支剪枝从未
+          #   生效过 (主仓常年残留 agent/governance-agent/* 残枝)。本用例走**真实 CLI 入口**
+          #   (bash gac-worktree.sh release <session>; 用 WS_ROOT/WS_PARENT 注入隔离到临时仓),
+          #   断言三件事: 已登记分支被剪 / worktree 已不在时仍剪 / 有未推送提交时保留 (安全网)。
+          #   实测 4 pass; 变异对照: 把分支名解析挪回剪枝点之后 ⇒ 2 failed, 复原 ⇒ 4 passed。
+          #   为什么必须是真实入口而不是抽函数体: 仓内先例 (PR #4513) 是「派发 case 的分支被
+          #   替换掉, 而用例从生产脚本抽函数体直接调 ⇒ 派发死了它全程绿, 空转 7 周」——
+          #   抽函数体的用例钉不住接线顺序, 而本缺陷恰恰只在接线顺序上。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -390,6 +400,7 @@ jobs:
             ../../tests/test_rotate_history.py \
             ../../tests/test_kb_tools.py \
             ../../tests/test_health_trend_chart.py \
+            ../../tests/test_gac_worktree_release_prune.py \
             ../../tests/unit/test_zhixing_host_probe_cli_shape.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
@@ -541,6 +552,11 @@ jobs:
         # 状态写到本机真实状态面。修法 (env 注入 + try/finally 还原) 由本件在 CI 侧钉住。
         # 实测 7 pass; HOME=<空目录> + env -u OMOSTATION_* 且依赖由 venv 供给时同样 7 pass。
         run: python3 -m pytest tests/unit/test_agent_cell_pool_live_smoke.py -q
+      - name: cron registry declared flags gate
+        # 钉登记条目声明的 flag 真实存在于目标脚本的 argparse (全量条目, 含 proposed)。
+        # 实测 3 pass; 变异 (把 meta-doctor 命令改回带 --json) ⇒ 点名 meta-doctor-daily。
+        # 这一类已人工抓到两个: anomaly-detector --json / meta-doctor --json。
+        run: python3 -m pytest tests/unit/test_cron_registry_declared_flags.py -q
       - name: cron registry reality invariants gate
         # 钉 .omo/cron/registry.yaml 的 reality 键唯一真值 (YAML 重复键是静默 last-wins,
         # safe_load 结构上看不见)。2026-11-03 前只有本地证据。实测 9 pass。
@@ -653,6 +669,10 @@ jobs:
       - name: projection reader resolution gate
         # 钉投影读取器的优先级 (canonical 优先、legacy 回退、缺失要报)。实测 18 pass。
         run: python3 -m pytest tests/unit/test_projection_reader_resolution.py -q
+      - name: collector vs registry keys gate
+        # 钉 collector 从 registry 取的顶层键真实存在 (读者找错名字 ⇒ 面板恒空)。
+        # 实测 3 pass; 变异 (清单少一条) ⇒ rc=1。见债 PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH。
+        run: python3 -m pytest tests/unit/test_panorama_collector_registry_keys.py -q
       - name: reporting reads ledger gate
         # 钉报表读的是 ledger 而不是本地快照。实测 6 pass。
         run: python3 -m pytest tests/unit/test_reporting_reads_ledger.py -q

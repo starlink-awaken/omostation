@@ -157,8 +157,8 @@ jobs:
     schedule: "50 4 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/drift-face-detector.py --json >> runtime/cron/drift-face-detector.log 2>&1'
     planes: [crontab]
-    reality: pending
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
     reconciliation_note: BET-Y2Q4-SH-1 self-healing layer — daily drift face scan; runs detect only, no fix.
@@ -820,8 +820,8 @@ jobs:
       agent-workflow-status uv run --with pyyaml python bin/agent-workflow.py
       status --json >> runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -832,8 +832,8 @@ jobs:
       bin/gac/governance-evolution.py status --json >>
       runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -844,8 +844,8 @@ jobs:
       bin/gac/governance-evolution.py packages --json >>
       runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -855,8 +855,8 @@ jobs:
       cd "$HOME/Workspace" && uv run --with pyyaml python
       bin/mof/m4-health-score.py --emit >> runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -866,8 +866,8 @@ jobs:
       cd "$HOME/Workspace" && uv run --with pyyaml python
       bin/agent-workflow.py doctor --json >> runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -875,8 +875,8 @@ jobs:
     schedule: "5 10 * * 1"
     command: 'cd "$HOME/Workspace" && bin/mof/mof-drift >> runtime/cron/operating-rhythm-weekly.log 2>&1'
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -904,8 +904,8 @@ jobs:
     schedule: "35 10 * * 1"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/weekly-review.py --post-inbox >> runtime/cron/weekly-review.log 2>&1'
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -915,8 +915,8 @@ jobs:
       cd "$HOME/Workspace" && bash bin/gac/heartbeat-wrapper.sh drift-sweep
       python3 bin/gac/drift-sweep.py --json >> runtime/cron/drift-sweep.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -927,8 +927,8 @@ jobs:
       capability-ownership python3 bin/gac/check-capability-ownership.py --json
       >> runtime/cron/capability-ownership.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -941,24 +941,28 @@ jobs:
     owner: governance-team
     sfop_slot: S
 
+    # 2026-12-04: 去掉 `--json` —— anomaly-detector 不认该参数 (实测 exit 2),
+    # 它总是输出 JSON。原声明会让这条每日作业天天失败。
   - name: anomaly-alert-daily
     schedule: "45 8 * * *"
     command: >-
-      cd "$HOME/Workspace" && python3 bin/gac/anomaly-detector.py --json >>
+      cd "$HOME/Workspace" && python3 bin/gac/anomaly-detector.py >>
       runtime/cron/observability-daily.log 2>&1 && python3 bin/gac/alert-router.py
       --window 20 >> runtime/cron/observability-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
   - name: meta-doctor-daily
     schedule: "25 9 * * *"
-    command: 'cd "$HOME/Workspace" && python3 bin/gac/meta-doctor.py --json >> runtime/cron/operating-rhythm-daily.log 2>&1'
+    command: 'cd "$HOME/Workspace" && python3 bin/gac/meta-doctor.py >> runtime/cron/operating-rhythm-daily.log 2>&1'
+    # 2026-12-04: 去掉 `--json` —— meta-doctor 没有该参数 (它总是输出单行 JSON),
+    # 原声明会让这条每日作业天天 exit 2。同 anomaly-detector 那例。
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
     reconciliation_note: v1 registry 与 operating-rhythm-crontab 各有一份几乎相同定义, 已收敛为这一条。
@@ -967,8 +971,8 @@ jobs:
     schedule: "30 9 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/gac/unified-health-score.py --sync >> runtime/cron/operating-rhythm-daily.log 2>&1'
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -976,8 +980,8 @@ jobs:
     schedule: "0 9 * * 1"
     command: 'cd "$HOME/Workspace" && python3 bin/gac/rules-lifecycle.py >> .omo/_log/rules-lifecycle.log 2>&1'
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
     reconciliation_note: ADR-0431 D2 要求的规则生命周期扫描, 目前完全没有在跑。

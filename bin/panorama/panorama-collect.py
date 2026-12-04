@@ -4592,15 +4592,23 @@ def collect_evolution() -> dict:
 
 
 def collect_predictive() -> dict:
-    """预测治理。"""
+    """预测治理 —— 按 registry 的真实顶层段取 (features / recommendations / model)。
+
+    2026-12-03: 原实现取 metrics / horizons, 而 predictive-governance.yaml 从来没有
+    这两个键 (实测键集: version / description / model / features / recommendations /
+    simulation) ⇒ 大屏该面板两个字段恒空。见债 PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH。
+    该 payload 目前无任何消费者 (无面板/TS 引用), 故改读者无损。
+    """
     import yaml
     try:
         docs = list(yaml.safe_load_all((ROOT / ".omo/_truth/registry/predictive-governance.yaml").read_text()))
     except Exception:
         docs = []
+    clean = [d for d in docs if isinstance(d, dict)]
     return {"available": bool(docs), "docs": len(docs),
-            "metrics": [item for d in docs for item in (d.get("metrics",[]) if isinstance(d,dict) else [])],
-            "horizons": {k: str(v)[:30] for d in docs for k,v in (d.get("horizons",{}).items() if isinstance(d,dict) else {})}}
+            "features": [f for d in clean for f in (d.get("features") or [])],
+            "recommendations": [r for d in clean for r in (d.get("recommendations") or [])],
+            "model": {k: str(v)[:30] for d in clean for k, v in (d.get("model") or {}).items()}}
 
 
 def collect_anticorrosion() -> dict:

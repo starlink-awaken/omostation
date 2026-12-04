@@ -73,6 +73,28 @@ surfaces:
     表达 advisory, 改 runner 语义会把那 8 条静默变成不阻断）, 故本条用既有的 `args`
     机制传 `--advisory`（只报告不阻断）, 而不是新建 job 或改 runner。
     处置属 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER 的 owner 裁决范围。
+- id: bin-gac-contract-gatekeeper-copies-py
+  tool: bin/gac/contract-gatekeeper-copies.py
+  workflow: governance-check.yml
+  gate: false
+  args:
+  - --advisory
+  - --self-test
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    direct-IO 契约的跨副本判定等价性守卫（DIRECT-IO-GATE-TWO-TREES-TWO-COPIES）。
+    同一份契约在 projects/**/scripts/contract_gatekeeper.py 有多份实现; root 门禁用 ecos 份,
+    各子仓 CI 用自己那份 —— 2026-11 的 PR #122 因此「子仓绿、root 红」。本条不裁决收敛
+    (该债 decision_needed 第 (1) 问属 principal), 只把判定面钉住 —— 8 个样本各自的
+    「命中行号集合」去重后必须等于脚本内 REVIEWED_AGREEMENT, 任何变化(收敛或进一步分叉)
+    即红。2026-12-02 实测 9 份副本 / 5 个分歧样本(assign_path_name, mutation_write_text,
+    os_makedirs, helper_write_yaml, benign_read); 两份判定面是 ecos 的变更语义 vs 其余副本的
+    字面量前缀语义。`--advisory` 使其只报告; `--self-test` 每次运行先自证检测器不是空转。
+    升级为阻断须与副本收敛裁决同批 —— 收敛后 REVIEWED_AGREEMENT 应收成单值。
 - id: bin-gac-check-pitfalls-index-py
   tool: bin/gac/check-pitfalls-index.py
   workflow: gac-gate.yml
@@ -206,9 +228,9 @@ surfaces:
   gate: true
   triggers:
   - manual
-  - push
   status: active
   note: ADR-0407 本地 pre-push 编排器；保留 producer 退出码并阻断 Ruff baseline 回归
+    2026-12-02 撤虚 push trigger（BET-Y2Q4-T10-385）—— .githooks 与 CI workflow 全文无调用（仅一处失败提示文案）, push 声明与事实不符; 真实执行通道是 make ci-local-fast（ADR-0407）, manual 保留.
 - id: bin-gac-documents-content-plane-migration-check-py
   tool: bin/gac/documents-content-plane-migration-check.py
   workflow: gac-gate.yml
@@ -816,8 +838,9 @@ surfaces:
   triggers:
   - manual
   - scheduled
-  status: active
+  status: orphan
   note: 统一事件面 emit/search/trace + 8 通道适配器 (observability-unified-architecture)
+    2026-12-02 退场（BET-Y2Q4-T10-385 owner 拍板）—— 统一事件面声明零接线零排期（gate:false）, 撤执行声称转 orphan; 工具本体保留.
 - id: bin-ssot-log-rotate-py
   tool: bin/ssot/log-rotate.py
   workflow: (none)
@@ -1060,15 +1083,17 @@ surfaces:
   workflow: (none)
   gate: true
   triggers: []
-  status: active
+  status: orphan
   note: Phase 6 anomaly detection from metrics-store.jsonl
+    2026-12-02 退场（BET-Y2Q4-T10-385 owner 拍板）—— Phase 6 声明自 2026-08-17 后零接线零排期, 撤执行声称转 orphan; 工具本体保留, 复活时恢复 status 并接真平面.
 - id: bin-gac-alert-router-py
   tool: bin/gac/alert-router.py
   workflow: (none)
   gate: true
   triggers: []
-  status: active
+  status: orphan
   note: Phase 6 alert routing for anomaly events
+    2026-12-02 退场（BET-Y2Q4-T10-385 owner 拍板）—— Phase 6 声明自 2026-08-17 后零接线零排期, 撤执行声称转 orphan; 工具本体保留, 复活时恢复 status 并接真平面.
 - id: bin-gac-governance-dashboard-py
   tool: bin/gac/governance-dashboard.py
   workflow: (none)
@@ -1139,9 +1164,10 @@ surfaces:
   workflow: (none)
   gate: true
   triggers: []
-  status: active
+  status: orphan
   note: 2026-11-11 更正假声明 —— phase-gate-enforce.yml 只在**路径过滤器**与
     **ruff 参数表**里提到它, 从未执行 (全仓无 python/bash 调用形态)。接线与否待裁定。
+    2026-12-02 裁定（BET-Y2Q4-T10-385）—— 本体是库, 被 check-ci-surfaces.py/documents-domain-project-check.py/documents-domain-owner-job.py import, 无独立执行入口, 不该挂 gate surface; 撤登记转 orphan, 执行入口归调用方登记.
 - id: bin-gac-gac-worktree-sh-bumpfast
   tool: bin/gac/gac-worktree.sh
   workflow: (none)

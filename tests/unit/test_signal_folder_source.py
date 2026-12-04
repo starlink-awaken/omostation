@@ -51,6 +51,8 @@ def test_folder_change_produces_signal(tmp_path, monkeypatch):
     folder = tmp_path / "inbox"
     folder.mkdir()
     monkeypatch.setattr(signal_poller, "STATE_FILE", tmp_path / "state.json")
+    # 信号落盘面也要重定向 —— 只 patch STATE_FILE 时 signal-signals.json 仍写仓库
+    monkeypatch.setattr(signal_poller, "SIGNALS_FILE", tmp_path / "signals.json")
 
     # 手动构造一个最小 signal-sources 配置指向该文件夹
     src = {

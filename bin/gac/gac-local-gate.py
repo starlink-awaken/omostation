@@ -16,6 +16,9 @@ from pathlib import Path
 from typing import Any
 
 WORKSPACE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
+from repo_root import projection_read, projection_write_path  # noqa: E402
+from repo_root import state_root as runtime_state_root  # noqa: E402
 SGF_POLICY_YAML = (
     WORKSPACE / "projects" / "ecos" / "src" / "ecos" / "ssot" / "mof" / "m1" / "governance" / "sgf-policy.yaml"
 )
@@ -1716,7 +1719,9 @@ def run_gate(
     _state_fingerprint_snapshot = _read_state_fingerprint()
     change_lane_files = change_lane_files_for_scope(scope, files, run_id)
     checks = gate_checks(scope, files, run_id, strict, risk_profile=risk_profile)
-    metrics_file = WORKSPACE / ".omo" / "state" / "metrics-store.jsonl"
+    metrics_file = projection_read(
+        WORKSPACE, "metrics_store", registry_root=WORKSPACE, state_root=runtime_state_root()
+    )[0]
     if adaptive:
         checks = _apply_adaptive_thresholds(checks, metrics_file)
     results = run_checks(checks)
@@ -2073,7 +2078,9 @@ def _record_rule_vitality(report: dict[str, object]) -> None:
 
 
 def append_metrics(report: dict[str, object]) -> None:
-    metrics_file = WORKSPACE / ".omo" / "state" / "metrics-store.jsonl"
+    metrics_file = projection_write_path(
+        WORKSPACE, "metrics_store", registry_root=WORKSPACE, state_root=runtime_state_root()
+    )
     try:
         import yaml
     except Exception:

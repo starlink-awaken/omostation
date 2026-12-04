@@ -119,8 +119,12 @@ SPEC_MARKER_READINGS = {
     #   .omo/_knowledge -2);
     #   agent-cell-semantic-smoke.py 与 scene-signal-poller.py 改为调用时刻 state_root()
     #   (⇒ .omo/state -1, .omo/_delivery -2)。门禁三读数 167/158/107 → 160/152/106。
-    ".omo/_truth": 162,
-    ".omo/state": 94,  # 2026-11-29: cross-domain-trend / predictive-governance 的默认输出改经
+    # 2026-12-02 BET-Y2Q4-T10-385 (#5736): gac-bootstrap 层6 接入 launchd 平面新增
+    # SERVICES_REGISTRY = WORKSPACE / ".omo" / "_truth" / "registry" / "services.yaml"
+    # 一处新钉检出根站点 ⇒ `.omo/_truth` 162 -> 163 (与 2026-11-11 T10-347 加
+    # CI_SURFACES 常量同机制)。
+    ".omo/_truth": 163,
+    ".omo/state": 85,  # 2026-11-29: cross-domain-trend / predictive-governance 的默认输出改经
     # state_root() 调用时刻解析（.pr 5710），两处站点离开「钉检出根」集合 ⇒ 97→95。
     # 2026-12-02: debt-predictor 的 metrics 默认读面改经 projection_read ⇒ 95→94。
     ".omo/_delivery": 71,
@@ -135,9 +139,9 @@ SPEC_MARKER_READINGS = {
 # 差额 3 站点 / 2 对全在 `bin/panorama/panorama-collect.py`，即 OUT_DIR 与 collect_alerts
 # 第二读点（`ROOT / "runtime/dashboard/data.json"` 两处）—— 它们此前钉检出根，现在跟随
 # OUTPUT_ROOT/DATA_JSON。文件数不变（该文件另有 3 处仍钉检出根）。
-SPEC_GATED_SITES = 157   # 2026-11-29: 160→158; 2026-12-02: debt-predictor 改走 projection_read ⇒ 158→157
-SPEC_GATED_PAIRS = 149    # 152→150; 2026-12-02 →149
-SPEC_GATED_FILES = 105    # 106→105（2026-12-02 debt-predictor 改走 projection_read 但仍有其他钉住站点, 文件数不变）
+SPEC_GATED_SITES = 148   # 2026-11-29: 160→158; 2026-12-02: debt-predictor ⇒ 158→157; 2026-12-03: anomaly-detector/alert-router ⇒ 157→154; 同日 metrics_store 写读面迁移 ⇒ 154→148
+SPEC_GATED_PAIRS = 141    # 152→150; 2026-12-02 →149; 2026-12-03 anomaly ⇒146; 同日 metrics_store ⇒141
+SPEC_GATED_FILES = 99     # 106→105; 2026-12-03 anomaly ⇒103; 同日 metrics_store ⇒99
 
 # 2026-10-13 由 BET-Y2Q4-T10-250 的扫描生成的登记面（(文件, 拼出的相对路径) 去重）。
 # 还掉一处债 = 从这份名单里删掉那一行，且必须同时改掉那个脚本；名单只减不增。
@@ -165,12 +169,8 @@ BASELINE_WRITESPANE_PAIRS = frozenset(
         ('bin/collab/export-dualtrack.py', '.omo/state/collab-dualtrack.yaml'),
         ('bin/delivery/physical_recovery.py', 'runtime'),
         ('bin/e2e-verify-phase2.py', 'runtime/ssot-stable/journey-runner.py'),
-        ('bin/gac/adaptive-gate.py', '.omo/state/metrics-store.jsonl'),
         ('bin/gac/agent-presence.py', 'runtime/agents'),
         ('bin/gac/agent-presence.py', 'runtime/coordination'),
-        ('bin/gac/alert-router.py', '.omo/state/anomaly-events.jsonl'),
-        ('bin/gac/anomaly-detector.py', '.omo/state/anomaly-events.jsonl'),
-        ('bin/gac/anomaly-detector.py', '.omo/state/metrics-store.jsonl'),
         ('bin/gac/anti-pattern-detector.py', '.omo/state/agent-tick-daemon.jsonl'),
         ('bin/gac/architecture-check.py', '.omo/state/system.yaml'),
         ('bin/gac/ast-blast-radius.py', 'runtime/omo/architecture_graph.sqlite3'),
@@ -195,16 +195,13 @@ BASELINE_WRITESPANE_PAIRS = frozenset(
         ('bin/gac/decision-inbox-sla.py', '.omo/state/decision-sla-metrics.json'),
         ('bin/gac/devil-chaos-runner.py', 'runtime/omo/architecture_graph.sqlite3'),
         ('bin/gac/gac-compute-onboard.py', 'runtime/litellm/config.yaml'),
-        ('bin/gac/gac-local-gate.py', '.omo/state/metrics-store.jsonl'),
         ('bin/gac/governance-health-monitor.py', '.omo/state/governance-health-history.json'),
         ('bin/gac/governance-orchestrator.py', '.omo/state/governance-orchestrator-state.json'),
         ('bin/gac/health-trend-chart.py', '.omo/state/history/health.jsonl'),
         ('bin/gac/keeper-subtraction-engine.py', '.omo/state'),
         ('bin/gac/knowledge-foundry-cron.py', 'runtime/omo/_delivery/foundry'),
-        ('bin/gac/metrics-store.py', '.omo/state/metrics-store.jsonl'),
         ('bin/gac/omo-runtime-stamp-policy.py', 'runtime'),
         ('bin/gac/pipeline-orchestrator.py', '.omo/state/pipeline-state.jsonl'),
-        ('bin/gac/predictive-governance.py', '.omo/state/metrics-store.jsonl'),
         ('bin/gac/recommendation-tracker.py', '.omo/state/recommendation-tracker.jsonl'),
         ('bin/gac/remediation-engine.py', '.omo/state/health.yaml'),
         ('bin/gac/remediation-engine.py', '.omo/state/history/uhs.jsonl'),
@@ -261,7 +258,6 @@ BASELINE_WRITESPANE_PAIRS = frozenset(
         ('bin/ssot/knowledge-shadow-runner.py', '.omo/state/knowledge-shadow.json'),
         ('bin/ssot/log-rotate.py', 'runtime/logs'),
         ('bin/ssot/north-star-weekly.py', '.omo/state/north-star-weekly.jsonl'),
-        ('bin/ssot/observability-events.py', '.omo/state/metrics-store.jsonl'),
         ('bin/ssot/observability-events.py', '.omo/state/observability-adapters'),
         ('bin/ssot/problem-detector.py', '.omo/state/problem-detector-last.json'),
         ('bin/ssot/problem-detector.py', '.omo/state/system_health.yaml'),
@@ -972,7 +968,9 @@ def test_family_table_is_load_bearing_and_single_sourced(monkeypatch):
     assert after < before, "族表清空后门禁集合没变 —— 说明那 18 处不是族表带来的"
     # 2026-11-29: (134, 152) → (132, 150) —— before 少了上述两处站点。
     # 2026-12-02: debt-predictor 改走 projection_read ⇒ (132, 150) → (131, 149)。
-    assert (len(after), len(before)) == (131, 149), (len(after), len(before))
+    # 2026-12-03: anomaly-detector / alert-router 改走 projection_* ⇒ (131, 149) → (128, 146)。
+    # 同日: metrics_store 写读面迁移 ⇒ (128, 146) → (123, 141)。
+    assert (len(after), len(before)) == (123, 141), (len(after), len(before))
 
 
 

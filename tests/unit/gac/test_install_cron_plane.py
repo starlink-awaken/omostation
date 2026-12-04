@@ -494,3 +494,46 @@ def test_installer_and_compiler_agree_on_managed_set(
         f"only-installer={sorted(installer_keys - compiler_keys)[:2]} "
         f"only-compiler={sorted(compiler_keys - installer_keys)[:2]}"
     )
+
+
+def test_declared_crontab_jobs_include_non_active():
+    """声明面必须显形非 active, 否则 --status 只比 active 子集 ⇒ 缺口整块消失。
+
+    实证 (CRON-PLANE-PROPOSED-NO-EXECUTION): 85 条里 22 条 proposed, 而
+    install-cron-plane --status 报「43/43 齐、缺失 0」—— 因为它读的是 active 子集。
+    """
+    module = _load()
+    raw = {
+        "jobs": [
+            {"name": "a", "schedule": "0 0 * * *", "command": "x",
+             "planes": ["crontab"], "status": "active"},
+            {"name": "b", "schedule": "0 1 * * *", "command": "y",
+             "planes": ["crontab"], "status": "proposed", "reality": "declared_only"},
+            # launchd 面不要; 非 crontab 的 proposed 不该进来
+            {"name": "c", "schedule": "0 2 * * *", "command": "z",
+             "planes": ["launchd"], "status": "proposed"},
+        ]
+    }
+    declared = module._declared_crontab_jobs(raw)
+    assert {j["name"] for j in declared} == {"a", "b"}
+    by_name = {j["name"]: j for j in declared}
+    assert by_name["b"]["status"] == "proposed"
+
+
+def test_active_crontab_jobs_still_exclude_non_active():
+    """反向: 编译/安装口径仍然只认 active —— 别把 backlog 装成 drift。
+
+    check_drift 的 docstring 明写这是刻意的 (v2, TASK-B3229A65): proposed 是
+    「尚未正式启用的治理巡检 backlog, 不该被算成 drift」。
+    """
+    module = _load()
+    raw = {
+        "jobs": [
+            {"name": "a", "schedule": "0 0 * * *", "command": "x",
+             "planes": ["crontab"], "status": "active"},
+            {"name": "b", "schedule": "0 1 * * *", "command": "y",
+             "planes": ["crontab"], "status": "proposed"},
+        ]
+    }
+    active = module._active_crontab_jobs(raw["jobs"])
+    assert {j["name"] for j in active} == {"a"}
