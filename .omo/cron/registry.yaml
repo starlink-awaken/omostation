@@ -957,10 +957,12 @@ jobs:
 
   - name: meta-doctor-daily
     schedule: "25 9 * * *"
-    command: 'cd "$HOME/Workspace" && python3 bin/gac/meta-doctor.py --json >> runtime/cron/operating-rhythm-daily.log 2>&1'
+    command: 'cd "$HOME/Workspace" && python3 bin/gac/meta-doctor.py >> runtime/cron/operating-rhythm-daily.log 2>&1'
+    # 2026-12-04: 去掉 `--json` —— meta-doctor 没有该参数 (它总是输出单行 JSON),
+    # 原声明会让这条每日作业天天 exit 2。同 anomaly-detector 那例。
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
     reconciliation_note: v1 registry 与 operating-rhythm-crontab 各有一份几乎相同定义, 已收敛为这一条。
@@ -969,8 +971,8 @@ jobs:
     schedule: "30 9 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/gac/unified-health-score.py --sync >> runtime/cron/operating-rhythm-daily.log 2>&1'
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
