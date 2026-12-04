@@ -81,6 +81,22 @@ triage_2026_12_04: >-
 
   注: 22 条**无一被 active 条目覆盖** (无重复), 脚本**全部存在** (无死脚本可退)。
 
+triage_mutating_2026_12_04: >-
+  5 条变更类**逐条审落面**后的结论: 没有一条可以原样启用 (与原分诊的「可启」不同 ——
+  原分诊只看「产出有没有读者」, 没看「落面会不会脏/会不会误伤」)。
+
+  | 条目 | 落面 / 副作用 | 结论 |
+  |---|---|---|
+  | drift-prune-daily | `auto-pruner --apply --class ephemeral --class runs`: 把 **被跟踪**的 `docs/reports/*.md` 移入 `docs/reports/archive/`; 并关闭 >48h 且锁缺席的 active run | **不建议启** —— 每天让主工作区产生被跟踪文件的移动, 与「主工作区只读」直接冲突 |
+  | drift-face-weekly | `auto-pruner --apply` **不带 --class** ⇒ prune_all 全类 (含 dashboard/ritual/brief) | **不建议启** —— 落面比上一条更宽, 未审 |
+  | worktree-retire-14d-weekly | `make worktree-hygiene-retire` 自动退役旧 worktree | **不建议启** —— 有误杀并发 agent 活工作树的风险 (本仓多 agent 并发是常态) |
+  | weekly-review-post-inbox | 写 `.omo/_control/cockpit-inbox/weekly-review-latest.json` (该目录**未被 gitignore**) + 心跳 | 启前需先定该面是否纳入 gitignore, 否则每天脏检出 |
+  | observability-events-adapters-daily | 写 `.omo/state/observability-adapters/*.offset` (已 gitignore) + metrics_store canonical | 落面干净, 但会写 metrics_store canonical —— 与「migration 未完成」那条债相互作用, 启前需确认 |
+
+  另记: `prune_runs` 的锁判定只扫 `locks/*.lock.yaml` **顶层**, 而该目录下只有 `.archive/`
+  (顶层锁数 0) ⇒ 真 active run 也是 0 (行锚 `^status: active` 实测 0), 故今天空转;
+  但若将来顶层出现锁, 判定是否命中需再验。
+
 decision_needed: >-
   这 22 条里哪些该 `active` (然后 `install-cron-plane.py --install`)、哪些该退役
   (删登记)、哪些维持 proposed? 判据应包含: 该巡检有没有真实消费者、产出的投影/报告
