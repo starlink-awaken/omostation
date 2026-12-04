@@ -157,8 +157,8 @@ jobs:
     schedule: "50 4 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/drift-face-detector.py --json >> runtime/cron/drift-face-detector.log 2>&1'
     planes: [crontab]
-    reality: pending
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
     reconciliation_note: BET-Y2Q4-SH-1 self-healing layer — daily drift face scan; runs detect only, no fix.
@@ -820,8 +820,8 @@ jobs:
       agent-workflow-status uv run --with pyyaml python bin/agent-workflow.py
       status --json >> runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -832,8 +832,8 @@ jobs:
       bin/gac/governance-evolution.py status --json >>
       runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -844,8 +844,8 @@ jobs:
       bin/gac/governance-evolution.py packages --json >>
       runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -866,8 +866,8 @@ jobs:
       cd "$HOME/Workspace" && uv run --with pyyaml python
       bin/agent-workflow.py doctor --json >> runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -875,8 +875,8 @@ jobs:
     schedule: "5 10 * * 1"
     command: 'cd "$HOME/Workspace" && bin/mof/mof-drift >> runtime/cron/operating-rhythm-weekly.log 2>&1'
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -915,8 +915,8 @@ jobs:
       cd "$HOME/Workspace" && bash bin/gac/heartbeat-wrapper.sh drift-sweep
       python3 bin/gac/drift-sweep.py --json >> runtime/cron/drift-sweep.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -927,8 +927,8 @@ jobs:
       capability-ownership python3 bin/gac/check-capability-ownership.py --json
       >> runtime/cron/capability-ownership.log 2>&1
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
 
@@ -978,8 +978,8 @@ jobs:
     schedule: "0 9 * * 1"
     command: 'cd "$HOME/Workspace" && python3 bin/gac/rules-lifecycle.py >> .omo/_log/rules-lifecycle.log 2>&1'
     planes: [crontab]
-    reality: declared_only
-    status: proposed
+    reality: crontab_installed
+    status: active
     owner: governance-team
     sfop_slot: S
     reconciliation_note: ADR-0431 D2 要求的规则生命周期扫描, 目前完全没有在跑。
