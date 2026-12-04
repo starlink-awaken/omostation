@@ -51969,7 +51969,7 @@ bets:
     overall_state: evaluating
     axes:
       engineering:
-        status: NOT_PROVEN
+        status: IN_PROGRESS
         evidence: {}
       operational:
         status: NOT_PROVEN
@@ -52140,7 +52140,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 637
+  total_bets: 638
   windows:
   - Y1Q1
   - Y1Q2
