@@ -12,8 +12,12 @@
   params.args → args; ttl → timeout (≤3600); 元数据入 `_taskobject` 溯源字段。
 - 签名对**原始信封字节**验 (转换在解析后、guard 前) —— 信封格式与鉴权解耦。
 - `/health` 加 `taskobject_admission: true` (附加字段, 不改 lb-task/0.1 契约)。
-- **节点实测 (2026-12-04)**: 坏 intent→400 / 无 token→401 / 带 token 无有效 lease→409
-  (三道闸全工作); 真执行需调度器侧签发 lease (Claim 契约化 = Phase 2 下一增量)。
+- **节点实测 (2026-12-04)**: 坏 intent→400 / 无 token→401 / 带 token 无租约→409
+  (三道闸全工作); 修复两处转换缺陷后全链打通: 信封顶层租约三字段
+  (epoch/lease_id/lease_expires_at) **透传** + data_class 安全默认 `public`
+  → 带租约信封 `python3` 真执行 **202 Accepted → succeeded → stdout 回读** ✓;
+  同 idempotency 重投 → **200 原结果幂等回放** (不重放副作用) ✓;
+  白名单外 tool → 400 cmd not allowed (闸不放宽) ✓。
 - 回滚: 节点 `/opt/lb-worker/app.py.bak-20261204-preTaskObject`。
 
 ## 文件
