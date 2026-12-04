@@ -46112,7 +46112,8 @@ bets:
   title: BET-Y2Q4-T10-279 compute-i9-01 Integration —— 受治理 CPU 执行节点接入
   goal: 将 compute-i9-01 以单一 OMO 控制面纳入受治理 Code/Test/Batch 执行体系；先完成只读发现与提案，再在明确授权后完成隔离
     Worker 接入和八项验证，不建立第二套任务控制面。
-  status: in_progress
+  status: done
+  done_at: 2026-12-04
   window: Y2Q4
   track: T10-TOOLING
   priority: P1
@@ -46157,18 +46158,18 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: IN_PROGRESS
+        status: VERIFIED
         evidence:
           diff:
             ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
           merged_reachable_commit:
-            ref: git://origin/main@09c6c0f1f4a4f20dc83399223fbfea991bf79f76
+            ref: git://origin/main@d30fd464b8c8709463d9a25178ded9b32e8ed48e
           rollback:
             ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
           tests:
-            ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
+            ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
       operational:
-        status: IN_PROGRESS
+        status: PROVEN
         evidence:
           fresh_receipt:
             ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
@@ -46181,8 +46182,8 @@ bets:
       value:
         status: NOT_PROVEN
         evidence:
-          note: "价值轴 NOT_PROVEN：Phase 0 事实矩阵已入库，Phase 1 五条变更申请已于 2026-11-25 获 principal 逐条授权（CR-1 纳管 / CR-2 绑 tailscale0 / CR-3 rootless 迁移 / CR-5 受限作业面授权执行；CR-4 节点入登记面按约定由 Agent 自主执行并已落盘）。value_indicator_policy 显式 false，与同族治理类 BET 同判——节点尚未接入，无可度量业务收益。【2026-12-04 勘误】前段'节点物理关机、Phase 2 未开始'的 2026-11-28 定性已过时：节点 2026-12-04 15:00 物理上电并确认常驻，CR-3 rootless 迁移与 CR-5 作业面基建已执行回执（ops/compute-i9-01/CR3-CR5-execution-receipt-20261204.md），Phase 2 本仓侧 TaskObject admission 两增量已 merge（#5783/#5784），六形态节点 E2E 实证全通（receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md）。Phase 3 八项验证与闸 2（Golden Slice 人工验收）仍未开，本 BET 保持 in_progress / evaluating。"
-    overall_state: evaluating
+          note: "价值轴 NOT_PROVEN：Phase 0 事实矩阵已入库，Phase 1 五条变更申请已于 2026-11-25 获 principal 逐条授权（CR-1 纳管 / CR-2 绑 tailscale0 / CR-3 rootless 迁移 / CR-5 受限作业面授权执行；CR-4 节点入登记面按约定由 Agent 自主执行并已落盘）。value_indicator_policy 显式 false，与同族治理类 BET 同判——节点尚未接入，无可度量业务收益。【2026-12-04 勘误】前段'节点物理关机、Phase 2 未开始'的 2026-11-28 定性已过时：节点 2026-12-04 15:00 物理上电并确认常驻，CR-3 rootless 迁移与 CR-5 作业面基建已执行回执（ops/compute-i9-01/CR3-CR5-execution-receipt-20261204.md），Phase 2 本仓侧 TaskObject admission 两增量已 merge（#5783/#5784），六形态节点 E2E 实证全通（receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md）。Phase 3 八项验证已于 2026-12-04 全部实证收口（V7 Golden Slice 人工验收 principal 裁定「通过，go」，receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md）。"
+    overall_state: delivery_accepted
 - id: BET-Y2Q4-T10-280
   done_at: 2026-11-02T07:51:00Z
   title: 全景收集器账本路径接入 profile 缝
