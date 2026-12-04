@@ -7,17 +7,16 @@ owner: governance-agent
 last-reviewed: 2026-12-04
 type: phase3-verification-receipt
 bet_id: BET-Y2Q4-T10-279
-title: BET-Y2Q4-T10-279 Phase 3 验证回执（部分）—— lb-worker HTTP 面 + cgroups 六项实证
+title: BET-Y2Q4-T10-279 Phase 3 验证回执 —— 七项实证，仅剩 V7 人工验收
 ---
 
 # Phase 3 验证回执（部分）— T279 (2026-12-04)
 
-> 范围: Phase 3 八项验证中可经 lb-worker HTTP 面与 cgroups 实证的**六项**
-> （V2/V3/V4/V5/V6/V8）。
-> 不声称 Phase 3 完成 —— 第 1/7 两项未开（见「未开两项」节），闸 2
-> Golden Slice 人工验收在 principal 手里，台账保持 in_progress。
+> 范围: Phase 3 八项验证中七项已实证（V1/V2/V3/V4/V5/V6/V8）。
+> 不声称 Phase 3 完成 —— 仅剩 V7（独立测试报告与人工审批，闸 2
+> Golden Slice）在 principal 手里，台账保持 in_progress。
 
-## 已实证六项（2026-12-04, compute-i9-01, lb-task/0.1）
+## 已实证七项（2026-12-04, compute-i9-01, lb-task/0.1）
 
 ### V2 · 授权任务启动、完成与独立报告 ✅
 
@@ -68,12 +67,28 @@ title: BET-Y2Q4-T10-279 Phase 3 验证回执（部分）—— lb-worker HTTP �
   `mp.Pool.map` 不收 lambda（pickle 报错），改脚本文件经 `python3 -c exec(...)` 提交
 - 判定: V5 按「CPU 超额触发限流」实证收口；内存腿以配额在位 + 不打满裁定记录
 
-## 未开两项
+## V1 · 节点断网与重连（principal 授权 go 后实证）✅
+
+- **方法（死手开关）**: 双 transient timer —— `net-down-v1@+5s` 执行
+  `tailscale down`、`net-up-v1@+150s` 执行 `tailscale up`；恢复定时器
+  **先挂先验读**再断网，全程节点侧 systemd 独立执行，不依赖远程会话
+  （SSH 走 tailnet，直接断网会自锁 —— 死手开关是唯一安全路径）
+- **断网**: 19:32:34 down 生效 → 本机探活 19:32:52–19:36:22 **16 次全
+  UNREACHABLE**（curl -m 4 超时）
+- **重连**: journal 实录 `net-up-v1.service` 19:36:33 Started /
+  Deactivated successfully → 19:36:36 本机探活恢复（**3 秒内可达**）；
+  SSH 通道同步恢复，`lb-worker` + `tailscaled` 双 active
+- **重连后全功能**: 任务提交 → succeeded → stdout
+  `post-reconnect-smoke` 原样回传（服务零状态损失）
+- **如实记录**: 恢复定时器计划 19:34:59 触发、实际 19:36:33 执行
+  （transient timer 精度延迟 ~94s，AccuracySec 语义，不影响死手开关有效性）
+- 定时器残留已清（reset-failed + 验读 0）
+
+## 未开一项
 
 | # | 项 | 前置 |
 |---|-----|------|
-| 1 | 节点断网与重连 | 上线腿已由今日全天在线间接实证；断网/重连需动节点网络，未授权不动 |
-| 7 | 独立测试报告与人工审批 | 闸 2 Golden Slice，principal 手里 |
+| 7 | 独立测试报告与人工审批 | 闸 2 Golden Slice，principal 手里；七项实证回执已齐备待审 |
 
 ## 签名算法备忘（本次踩坑）
 
