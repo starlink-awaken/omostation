@@ -552,6 +552,11 @@ jobs:
         # 状态写到本机真实状态面。修法 (env 注入 + try/finally 还原) 由本件在 CI 侧钉住。
         # 实测 7 pass; HOME=<空目录> + env -u OMOSTATION_* 且依赖由 venv 供给时同样 7 pass。
         run: python3 -m pytest tests/unit/test_agent_cell_pool_live_smoke.py -q
+      - name: cron registry declared flags gate
+        # 钉登记条目声明的 flag 真实存在于目标脚本的 argparse (全量条目, 含 proposed)。
+        # 实测 3 pass; 变异 (把 meta-doctor 命令改回带 --json) ⇒ 点名 meta-doctor-daily。
+        # 这一类已人工抓到两个: anomaly-detector --json / meta-doctor --json。
+        run: python3 -m pytest tests/unit/test_cron_registry_declared_flags.py -q
       - name: cron registry reality invariants gate
         # 钉 .omo/cron/registry.yaml 的 reality 键唯一真值 (YAML 重复键是静默 last-wins,
         # safe_load 结构上看不见)。2026-11-03 前只有本地证据。实测 9 pass。
