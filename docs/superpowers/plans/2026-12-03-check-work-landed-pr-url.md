@@ -60,6 +60,6 @@
 
 **Files:** only the claimed BET-389 write surfaces.
 
-- [ ] Review the final diff and ensure unrelated worktree changes are excluded.
-- [ ] Commit only BET-389 lines/files, push the isolated branch, and open a PR.
-- [ ] Do not merge; request separate user authorization if merge is needed to satisfy the completion matrix.
+- [x] Review the final PR diff (7 paths) and confirm unrelated upstream changes are excluded from the PR comparison.
+- [x] Selectively commit BET-389, push the isolated branch, and open draft PR #5771. User-approved non-rewriting origin/main integration resolved the ledger-only conflict (merge commit `701acf2`); the PR itself remains unmerged.
+- [x] Do not merge the PR; separate user authorization is still required to satisfy the completion matrix.
