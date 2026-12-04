@@ -40,8 +40,10 @@ def test_semantic_canary_is_registered_as_low_frequency_launchd_job() -> None:
     command = "PYTHONDONTWRITEBYTECODE=1 " + " ".join(_declared_program(_service()))
     assert job["schedule"] == "17 */6 * * *"
     assert job["planes"] == ["launchd"]
-    assert job["status"] == "active"
-    assert job["reality"] == "installed"
+    # 2026-12-05 (T393): 2026-12-04 下线潮迁统一调度面, 按退役形态重编码
+    # (proposed + declared_only), 钉随宿主现实更新。
+    assert job["status"] == "proposed"
+    assert job["reality"] == "declared_only"
     assert job["command"] == command
     assert "--state-dir" in job["command"]
     assert "claims_authority" not in job["command"]
