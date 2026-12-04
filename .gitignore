@@ -133,7 +133,13 @@ runtime/agent-sessions/
 .omo/_control/evolution/approval-board/
 .omo/_control/evolution/loop/
 .omo/_control/evolution/self-evolve/
+.omo/_control/cockpit-inbox/
 .omo/_control/evolution/radar-history.json
+# 2026-12-04: weekly-review 排程的两个写面。meta-doctor 的注释已明确心跳是
+# **untracked 的 runtime product** ('a runtime product, not a lapsed heartbeat'),
+# 但 .omo/state/heartbeats/ 一直漏了忽略 —— 多个活跃排程 (heartbeat-wrapper) 每天
+# 写出, 主工作区因此长期脏 (实测 `?? .omo/state/heartbeats/`)。
+.omo/state/heartbeats/
 .omo/change-log/mutations.jsonl
 .omo/tasks/registry/done/
 .omo/_truth/registry/dependency-baseline.yaml
