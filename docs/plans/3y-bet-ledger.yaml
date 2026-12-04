@@ -51741,6 +51741,198 @@ bets:
         evidence:
           note: Governance parser fix; value_indicator_policy is explicitly false.
     overall_state: evaluating
+- id: BET-Y2Q4-T10-390
+  title: 全景对账轻批 —— E2 四条登记对齐/回填 + E5 三条镜像修 disabled (SERVICES-REALITY-PANORAMIC 第一批)
+  goal: 'SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 债第一批 (轻批, 全景收口计划见 Plans/robust-exploring-raccoon.md,
+    用户两轮 grilling 七决策拍板)。 前置事实 (T378 重物化 12-01 + 2026-12-03 侦察实测): E2 四条全在装 —— agora-sse/cockpit-dashboard
+    为双胞胎形态 (旧条目 enabled=false 停用声明 + com.omostation.* 新前缀实装且活跑, cockpit-dashboard pid
+    3041), scene-signal-poller (publisher 镜像仓 900s poll) 与 qwythos-1m-auxiliary (外部
+    llama-server Qwythos-9B 1M ctx port 18083 常驻) 真未登记; E5 三条物理已禁用 (plist 挪 disabled/
+    或 archived/ 子目录) 而 声明仍 enabled=true —— resident-daemon 系原主力, wave5 停用后单角色 job 群
+    (sediment/monitor/heartbeat) 接住职能, 复活会重复消费 (TASK-F54F176A 先例)。 本批七条逐条裁定修 (修复哲学:
+    声明对修现实/现实对镜像回填): (1) agora.sse 条目 label 对齐 com.omostation.agora-sse + enabled 翻
+    true + note 记双胞胎合并史; (2) cockpit.dashboard 同款 (原「待 ADR-0456」裁定 闭环); (3)(4) scene-signal-poller/qwythos-1m-auxiliary
+    镜像回填新条目 (qwythos 照 lmstudio 外部服务登记形态); (5) resident-daemon 镜像修 enabled=false + disabled_reason
+    记替代关系; (6)(7) lmstudio/lms-pin 机械修 enabled=false + note 记 disabled/ 子目录既成形态。 E4
+    (顶层 host 键 schema 演进) 留重批 BET#2。'
+  status: done
+  done_at: 2026-12-03
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-e2e5-light-bet-t10-390.md
+    spec_version: 1.0.0
+    content_digest: sha256:7701df675b2d76bf84c5951a2d70ca109f819809222de8b05eb7a58b8c42edec
+    decision_ref: decision://accepted/BET-Y2Q4-T10-390
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 3 hours
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#fresh_receipt
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          merged_reachable_commit:
+            ref: git://origin/main@b54f6b1549b608412d5c7856d0ad665bf94aa5b1
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#cleanup
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          tests:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#replay
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#live_canary
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#fresh_receipt
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#cleanup
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          replay:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#replay
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  write_surfaces:
+  - .omo/_truth/registry/services.yaml
+  - docs/superpowers/specs/2026-12-03-e2e5-light-bet-t10-390.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-390.md
+  - .omo/debt/items/SERVICES-REALITY-PANORAMIC-RECON-E2E4E5.yaml
+  done_when:
+  - gen-service-configs.py --reality-check 的 E2/E5 findings 全部清零 (仅余 E4 类)
+  - gen-service-configs.py --check 0 drift (80 services) 且 --validate 0 violations
+  - scheduler-compile.py --probe-reality 无 services 面新增 drift
+  - 七条逐条裁定证据入 note/disabled_reason (可追溯)
+  - PR merge 入 main
+  verify:
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --reality-check
+    expect: E2/E5 findings = 0
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --check
+    expect: 0 drift
+  non_goals:
+  - E4 顶层 host 键 schema 演进与工具 host 轴检查 (重批 BET#2)
+  - 不动 launchd_namespace 前缀集与 exempt_labels 语义
+  - 不在宿主装载/卸载任何 plist (本批只动声明面; 唯一现实面例外: 无)
+  - 债收口 (resolved) 留重批完成后
+- id: BET-Y2Q4-T10-391
+  title: 12 条高危告警分诊 —— 五类口径与逐条分类结论
+  goal: Panorama 的 Agent Brief 给出待办「Triage 11 high-severity alert(s); classify real
+    debt separately from stale fixtures」。权威面（主仓 .omo/debt/items/，HEAD 92b6bf8f3）实测是
+    50 条开放债务、其中 12 条 severity=high； 11 来自告警总体所读的那棵冻结镜像克隆。这 12 条 high 债务里混着五类不同东西 ——
+    真缺陷且此刻正红、 真缺陷但此刻读数为绿、陈旧装置（装置已退役而登记面还在）、依赖硬件/挂载窗口因而无法判定、只等一个人裁决 —— 混在一张清单里既不能决定优先级，也不能决定
+    「谁该动手、动哪个面」。本 BET 定义一套 5 类分诊口径（A 真债·当前红 / B 真债·当前绿 / C 陈旧装置 / D 硬件窗口 / E 裁决窗口；硬约束是不得以「测不了」记绿、不得以「门禁绿」记绿、每条分类必须挂
+    ≥1 条 可复跑 check），对这 12 条逐条定案（分类 + 证据 + 处置归属），并额外识别出告警面自身的两个陈旧装置 —— M1 是 orchestrator
+    的 BASE_KEYS 不含 ci/alerts 且无采集器产出这两个键，导致 current.json 的 ci/alerts 从 previous 逐字节骑forward
+    再重打新鲜时间戳，产生假红「Submodule Freshness Gatekeeper (2/3)」而 live gh run list 实测 0 失败；M2
+    是告警总体读自落后 166 提交、FETCH_HEAD 已 187.2h 未更新、origin 指向本地路径 故「已是最新」自证的镜像克隆，导致 39/11 对
+    50/12，且恰好漏掉两条当前 high（含「描述这份陈旧总体的那条债」 本身）、多出一条已消解的 high。交付面为口径规格 + 分类结论报告 + 48 条可复跑
+    check 的机器可读证据面。 .omo scope 已于 2026-12-03T07:52:41Z 由前持有者释放给本会话（前 run
+    20261203T034508Z-governance-state-mutation-d36c3a2c 关闭时移交）⇒ retro 与收口回执在收口腿落盘；
+    .omo/debt/** 登记面的订正与新债登记仍留在延后清单 —— 该目录不在本 BET 写面内。
+  status: done
+  done_at: 2026-12-03
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: project-doc-change
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-high-alert-triage.md
+    spec_version: 1.0.0
+    content_digest: sha256:5774a0d4a1ef9025409474a42793254636b87ee37a28e5e7383be32c57d4cfec
+    decision_ref: decision://accepted/BET-Y2Q4-T10-391
+  write_surfaces:
+  - docs/superpowers/specs/2026-12-03-high-alert-triage.md
+  - docs/reports/2026-12-03-high-alert-triage.md
+  - docs/reports/2026-12-03-high-alert-triage-evidence.json
+  - docs/reports/2026-12-03-high-alert-triage-closeout.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-391.md
+  done_when:
+  - 12 条 high 债务逐条有分类（5 类之一）、处置归属与至少一条可复跑 check，全部 check 落在 docs/reports/2026-12-03-high-alert-triage-evidence.json。
+  - 5 类分诊口径写进规格，含三条硬约束（不得以「测不了」记绿、不得以「门禁绿」记绿、每条分类必须挂可复跑 check），可被后续同类分诊直接复用。
+  - 告警面自身的两个陈旧装置（M1 —— current.json 的 ci/alerts 孤儿键；M2 —— 冻结镜像克隆的总体读数）被显式记录，含机制、后果与归属面，且不挂靠这
+    12 条中的任何一条。
+  - 延后项逐条写明原因、延后到的面与「为什么现在不能动」，其中包含 .omo/debt/** 登记面的订正与新债登记。
+  - 证据面可被第三方按每条 check 自带的命令复跑核对。
+  verify:
+  - cmd: python3 bin/plan/bet-ledger.py lint
+    expect: 台账 lint 通过；BET-Y2Q4-T10-391 必填字段与 spec binding 齐备，无重复 id、无非法枚举。
+  - cmd: python3 bin/ssot/doc-ssot-lint.py --json
+    expect: 文档 SSOT lint 通过；新规格与报告的指针与 frontmatter 有效。
+  - cmd: python3 -c "import json;d=json.load(open('docs/reports/2026-12-03-high-alert-triage-evidence.json'));assert
+      len(d['checks'])>=30;assert all(c.get('command') and c.get('reading') for c in
+      d['checks'])"
+    expect: 证据面可解析、check 条数达标、每条带 command 与 reading。
+  - cmd: make gac-local-gate
+    expect: 本地治理门禁通过；若为预存红则如实记入 evidence 并在报告里点明。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d0fff917706ec8db520ea9f222ed0d9a74680bd3
+          tests:
+            ref: repo://docs/reports/2026-12-03-high-alert-triage-evidence.json#checks
+            sha256: sha256:85d8b57bad2997105fa5f8338f80f6802e0e7b9e530b76626edeb972a13294b1
+          diff:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#diff
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#rollback
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#live_canary
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#fresh_receipt
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          replay:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#replay
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#cleanup
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+  non_goals:
+  - 不改 .omo/debt/** 登记面 —— 该目录不在本 BET 写面内；订正 STORAGE-MINI-INTERNAL-NO-RECURRING-BACKUP
+    的 decision_needed 与新登记 M1/M2 两条债均延后。
+  - 不改 dashboard collector / orchestrator 的 BASE_KEYS / 不重锚 code-main 镜像克隆。
+  - 不改 launchd 排班、不动 mini 的 crontab 与 TCC 权限、不执行任何真实发布或真实迁移。
+  - 不 force-take 他人活锁 —— root-gate scope 被活 run 持有；.omo scope 已释放给本会话，只取 retro 单路径。
+  - 不新增 CI workflow、不新增第二个 dispatcher。
+  - 不改 projects/omo / projects/ecos 子模块内容。
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -51879,7 +52071,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 635
+  total_bets: 637
   windows:
   - Y1Q1
   - Y1Q2
