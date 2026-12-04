@@ -7,15 +7,24 @@ scope: "workspace"
 severity: "medium"
 weight: 0.15
 entropy_class: "medium"
-lifecycle_state: "identified"
+lifecycle_state: "resolved"
 owner: "governance-team"
 affected_roots: []
 evidence_refs:
 - .omo/_truth/registry/services.yaml  # 全景声明面 (78 launchd services, generate:false observe-only 族为主)
 - docs/reports/2026-10-29-t16-launchd-unmanaged-inventory-classification.md  # T16-01 分类盘点先例 (W31/E36/R15/D0)
 - .omo/_truth/registry/services.yaml::omostation.zhixing-projection-fullrefresh  # E5 六分之一, 2026-11-26 已复活修复 (host 侧, 声明本就正确)
+close_reason: >-
+  全景收口三链完成 ( Plans/robust-exploring-raccoon.md, 用户两轮 grilling 七决策):
+  T378 (12-01) 重物化定性 E2=4/E4=31/E5=6; T390 轻批 (#5761/#5763/#5764,
+  12-03) E2 四条对齐/回填 + E5 六条镜像修, 双清零; T392 重批 (12-04) E4
+  host 键单机契约显式化 + 28 条未分区逐条裁定 (25 external + 2 owned +
+  1 新装收编, 源码位置证据入 reason) + 6 条陈旧 exempt 清理 (双确认绝迹)。
+  终验: --reality-check E1-E5 全清 exit 0 (E4 prefix_ok=True, host 轴绿,
+  unparseable_exempted=10 透明观测), --check 0 drift (82), --validate
+  0 violations。计数系 sweep 时点读数的铁律全程遵守 (每批重物化后动手)。
 opened_at: "2026-11-26"
-last_reviewed_at: "2026-11-26"
+last_reviewed_at: "2026-12-04"
 next_review_at: "2026-12-10"
 gate_level: none
 x1_policy_ref: ""
