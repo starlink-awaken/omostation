@@ -370,7 +370,12 @@ def _taskobject_to_job(envelope):
         "timeout": timeout,
         # 信封 id 作幂等锚: 同一 TaskObject 重投 ⇒ 同一 job (幂等链复用)
         "idempotency_key": "taskobject:%s" % envelope["id"],
-        "data_class": params.get("data_class"),
+        "data_class": params.get("data_class") or "public",  # 安全默认: 信封未声明 ⇒ public (不默认 internal)
+        # 租约三字段透传 (信封顶层执行凭证随信封走, 缺失即 guard 层 lease_required
+        # —— 2026-12-04 E2E 第四形态实证: 不透传则合法带租约信封也被误拒)
+        "epoch": envelope.get("epoch"),
+        "lease_id": envelope.get("lease_id"),
+        "lease_expires_at": envelope.get("lease_expires_at"),
         # 溯源: 信封元数据透传 (内部记录, 不参与执行)
         "_taskobject": {
             "id": envelope["id"],
