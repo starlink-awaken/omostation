@@ -1,0 +1,86 @@
+"""`--check/--write` 的 canonical 自报家门防呆 — T390 复盘行动项。
+
+被测对象: bin/mof/gen-service-configs.py main() 的非规范检出警告
+(T265 判据①复发防线, 2026-12-03 T390 假绿事故后加)。
+
+契约:
+- 本检出 ≠ canonical_root() 时, --check/--write 先向 stderr 打一行
+  「比对的是 <canonical 注册表>, 不是本目录」(警告不改变行为, 只自报家门);
+- --json 模式 stdout 仍是纯 JSON (警告只走 stderr);
+- 规范检出自身运行不警告。
+
+全部用例 hermetic: OMOSTATION_ROOT 指向 tmp 诱饵根 (带 MARKER),
+不读真机 ~/Library/LaunchAgents 以外的任何用户状态。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).parents[2]
+TOOL = REPO_ROOT / "bin" / "mof" / "gen-service-configs.py"
+MARKER = Path("docs") / "project-registry.yaml"
+
+
+def _make_decoy_canonical(tmp_path: Path) -> Path:
+    """tmp 诱饵规范检出: MARKER + 最小注册表, 让 canonical_root() 认它且 --check 走得完。"""
+    decoy = tmp_path / "decoy-canonical"
+    (decoy / MARKER).parent.mkdir(parents=True, exist_ok=True)
+    (decoy / MARKER).write_text("projects: []\n", encoding="utf-8")
+    registry = decoy / ".omo" / "_truth" / "registry" / "services.yaml"
+    registry.parent.mkdir(parents=True, exist_ok=True)
+    registry.write_text("---\nschema: decoy/v1\n---\nservices: []\n", encoding="utf-8")
+    return decoy
+
+
+def _run_tool(env_extra: dict[str, str], *flags: str) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, **env_extra}
+    return subprocess.run(
+        [sys.executable, str(TOOL), *flags],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+        cwd=str(REPO_ROOT),
+    )
+
+
+def test_check_outside_canonical_warns_on_stderr(tmp_path):
+    """诱饵 canonical ≠ 本检出 ⇒ --check stderr 出自报家门警告。"""
+    decoy = _make_decoy_canonical(tmp_path)
+    result = _run_tool({"OMOSTATION_ROOT": str(decoy)}, "--check", "--json")
+    assert "非规范检出" in result.stderr
+    assert str(decoy) in result.stderr
+
+
+def test_json_stdout_protocol_untouched(tmp_path):
+    """--json 的 stdout 仍是纯 JSON: 警告只在 stderr, stdout 可直接 json.loads。"""
+    decoy = _make_decoy_canonical(tmp_path)
+    result = _run_tool({"OMOSTATION_ROOT": str(decoy)}, "--check", "--json")
+    payload = json.loads(result.stdout)
+    assert "drift_count" in payload
+
+
+def test_canonical_self_no_warning():
+    """规范检出自身运行 (无 OMOSTATION_ROOT 诱饵) 不出警告。"""
+    env = {k: v for k, v in os.environ.items() if k != "OMOSTATION_ROOT"}
+    result = subprocess.run(
+        [sys.executable, str(TOOL), "--check", "--json"],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+        cwd=str(REPO_ROOT),
+    )
+    assert "非规范检出" not in result.stderr
+
+
+def test_reality_check_not_warned_even_outside_canonical(tmp_path):
+    """--reality-check 走 local_root, 本就是「测本检出」, 不出 canonical 警告。"""
+    decoy = _make_decoy_canonical(tmp_path)
+    result = _run_tool({"OMOSTATION_ROOT": str(decoy)}, "--reality-check")
+    assert "非规范检出" not in result.stderr
