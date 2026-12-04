@@ -453,7 +453,7 @@ jobs:
       cd $WORKSPACE && uv run python bin/gac/knowledge-foundry-cron.py
       >> $HOME/.local/state/omostation/foundry.log 2>&1
     planes: [launchd]
-    reality: crontab_installed
+    reality: declared_only
     status: proposed
     owner: governance-team
     sfop_slot: S
