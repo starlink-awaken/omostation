@@ -7,16 +7,17 @@ owner: governance-agent
 last-reviewed: 2026-12-04
 type: phase3-verification-receipt
 bet_id: BET-Y2Q4-T10-279
-title: BET-Y2Q4-T10-279 Phase 3 验证回执（部分）—— lb-worker HTTP 面五项实证
+title: BET-Y2Q4-T10-279 Phase 3 验证回执（部分）—— lb-worker HTTP 面 + cgroups 六项实证
 ---
 
 # Phase 3 验证回执（部分）— T279 (2026-12-04)
 
-> 范围: Phase 3 八项验证中可经 lb-worker HTTP 面实证的**五项**。
-> 不声称 Phase 3 完成 —— 第 1/5/7 三项未开（见「未开三项」节），闸 2
+> 范围: Phase 3 八项验证中可经 lb-worker HTTP 面与 cgroups 实证的**六项**
+> （V2/V3/V4/V5/V6/V8）。
+> 不声称 Phase 3 完成 —— 第 1/7 两项未开（见「未开两项」节），闸 2
 > Golden Slice 人工验收在 principal 手里，台账保持 in_progress。
 
-## 已实证五项（2026-12-04, compute-i9-01, lb-task/0.1）
+## 已实证六项（2026-12-04, compute-i9-01, lb-task/0.1）
 
 ### V2 · 授权任务启动、完成与独立报告 ✅
 
@@ -53,12 +54,25 @@ title: BET-Y2Q4-T10-279 Phase 3 验证回执（部分）—— lb-worker HTTP �
 - 回滚源在位: `/opt/lb-worker/app.py.bak-20261204-preTaskObject` (40896B)
 - 白名单收口: `by_cmd` 仅 `python3`，白名单外 tool 在 Phase 2 已实证 400
 
-## 未开三项
+## V5 · CPU 超额限制（后续补证 2026-12-04 晚）✅
+
+- **CPU 腿实证**: 32 进程（multiprocessing）各 spin 2.5s（需求 80s CPU）→
+  墙钟 **2.52s** succeeded；cgroups `cpu.stat` 读数
+  **`nr_throttled=24` / `throttled_usec=9,285,257`** —— CPUQuota 2800%（28 核）
+  限流实打实触发，超额进程被节流且**任务不死、服务无恙**（限流不致死语义）
+- **TasksMax 闸**: 受控 fork 500 子进程任务 succeeded，job 收口后
+  `TasksCurrent=1`（闸外零泄漏）
+- **内存配额在位**: cgroup 实读 `memory.high=24G / memory.max=26G / pids.max=2000`
+- **明示不跑**: 内存打满形态（26G 推向 swap 风暴风险，常驻节点不值当）；
+  两次踩坑如实记录: threading 32 线程受 GIL 束缚是串行假打满（读数作废）；
+  `mp.Pool.map` 不收 lambda（pickle 报错），改脚本文件经 `python3 -c exec(...)` 提交
+- 判定: V5 按「CPU 超额触发限流」实证收口；内存腿以配额在位 + 不打满裁定记录
+
+## 未开两项
 
 | # | 项 | 前置 |
 |---|-----|------|
-| 1 | 节点上线、断网与重连 | 上线腿已由今日全天在线间接实证；断网/重连需动节点网络，未授权不动 |
-| 5 | CPU/内存超额限制 | cgroups 28 核/26G 预算已内置于 unit（CR-2）；「超额触发限流」行为验证需打满负载，留下一批 |
+| 1 | 节点断网与重连 | 上线腿已由今日全天在线间接实证；断网/重连需动节点网络，未授权不动 |
 | 7 | 独立测试报告与人工审批 | 闸 2 Golden Slice，principal 手里 |
 
 ## 签名算法备忘（本次踩坑）
