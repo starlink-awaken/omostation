@@ -85,7 +85,7 @@ services:
   depends_on: []
   disabled_reason: "manual 能力注册项, 非守护进程 (BET-Y1Q4-T14)"
 - id: lmstudio.server
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.lmstudio.server.plist
   scheduler: launchd
@@ -113,6 +113,8 @@ services:
     endpoint: http://localhost:1234/health
     max_stale_hours: 24
   depends_on: []
+  notes_mirror: "2026-12-03 镜像修 (BET-Y2Q4-T10-390): plist 已在 ~/Library/LaunchAgents/disabled/ 子目录按需不跑 (外部服务, T378 分档 mechanical), 声明对齐物理形态。"
+
 - id: omlxc.daemon
   enabled: true
   generate: false
@@ -246,64 +248,61 @@ services:
     stderr: ~/omlx-orchestration/logs/autostart-agent.err.log
   notes: 已退役；本地运行时启动与模型驻留由 omlxc.daemon 管理。 保留 config_source/program 作为只读归档与回滚记录。
 - id: agora.sse
-  enabled: false
+  enabled: true
   generate: false
-  config_source: services.yaml + wrapper (ADR-0435 判例第四例修复 2026-09-08)
+  config_source: 手写 plist (publisher 部署面, ~/Library/LaunchAgents/com.omostation.agora-sse.plist)
   scheduler: launchd
   trigger: keepalive
-  label: com.agora.sse
+  label: com.omostation.agora-sse
   program:
-    interpreter: /bin/bash
-    entrypoint: lib/agora-sse.sh
-    args: []
+    entrypoint: /Users/xiamingxing/.local/opt/omostation/projects/agora/.venv/bin/agora-mcp
+    args:
+    - --sse
   resilience:
-    keepalive: always
+    keepalive: crashed
   run_at_load: true
   ports:
   - 7431
   outputs:
-    stdout: ~/.agora/logs/sse-stdout.log
-    stderr: ~/.agora/logs/sse-stderr.log
+    stdout: ~/.local/log/omostation/agora-sse.log
+    stderr: ~/.local/log/omostation/agora-sse.log
   notes: Agora MCP (SSE 模式, :7431)。BOS 的 mcp_proxy 能力由本进程按需 spawn stdio 子进程承载 —— 它们不监听独立端口,
-    不要在 bos-services 里给它们写 http endpoint (见 omostation-agora#19)。
+    不要在 bos-services 里给它们写 http endpoint (见 omostation-agora#19)。2026-12-03 双胞胎合并
+    (BET-Y2Q4-T10-390)—— 旧 com.agora.sse 停用声明与 publisher 部署面 com.omostation.* 实装合一,
+    label 对齐实装, program/outputs 按宿主 plist 实测回填。
   liveness:
     signal: http
     endpoint: http://localhost:7431/health
     max_stale_hours: 24
 - id: cockpit.dashboard
-  enabled: false
+  enabled: true
   generate: false
-  config_source: 手写 plist (~/Library/LaunchAgents/com.cockpit.dashboard.plist)
+  config_source: 手写 plist (publisher 部署面, ~/Library/LaunchAgents/com.omostation.cockpit-dashboard.plist)
   scheduler: launchd
   trigger: keepalive
-  label: com.cockpit.dashboard
+  label: com.omostation.cockpit-dashboard
   program:
-    interpreter: uv
-    entrypoint: projects/cockpit
+    entrypoint: /Users/xiamingxing/.local/opt/omostation/projects/cockpit/.venv/bin/python
     args:
-    - python
     - -m
     - cockpit.dashboard_server
-    - --host
-    - 127.0.0.1
-    - --port
-    - '8090'
   resilience:
     keepalive: crashed
   run_at_load: true
   ports:
   - 8090
   outputs:
-    stdout: .omo/_delivery/cockpit-dashboard-stdout.log
-    stderr: .omo/_delivery/cockpit-dashboard-stderr.log
+    stdout: ~/.local/log/omostation/cockpit-dashboard.log
+    stderr: ~/.local/log/omostation/cockpit-dashboard.log
   notes: Cockpit Web 面板 :8090 (含 /api/svc/* 服务控制面)。 注意 8090 会自增占用 809x, 本地模型端口已避让到
-    818x/819x 段。
+    818x/819x 段。2026-12-03 双胞胎合并 (BET-Y2Q4-T10-390)—— 原「待 ADR-0456」不加载裁定随
+    publisher 部署面实装闭环 (venv 已建, pid 3041 实跑), label 对齐 com.omostation.* 实装,
+    program/outputs 按宿主 plist 实测回填。
   liveness:
     signal: http
     endpoint: http://localhost:8090/health
     max_stale_hours: 24
   depends_on: []
-  disabled_reason: "刻意不加载: BET 台账约束「不切换人类 UI 入口」, 待 ADR-0456; 解释器 venv cockpit-dashboard-py314 亦不存在 (TASK-F54F176A, 2026-09-28)"
 - id: docker.observability-db
   enabled: false
   generate: false
@@ -645,7 +644,8 @@ services:
     max_stale_hours: 168
   disabled_reason: "manual 能力注册项, 非守护进程 (BET-Y1Q4-T14)"
 - id: resident.sediment
-  enabled: false
+  enabled: true
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -668,7 +668,7 @@ services:
   liveness:
     signal: runtime/logs/resident-sediment-stdout.log
     max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.decision
   enabled: true
   scheduler: launchd
@@ -732,7 +732,8 @@ services:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.execute.plist
     max_stale_hours: 2
 - id: resident.monitor
-  enabled: false
+  enabled: true
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -752,9 +753,10 @@ services:
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.monitor.plist
     max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.heartbeat
-  enabled: false
+  enabled: true
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -774,7 +776,7 @@ services:
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.heartbeat.plist
     max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.event_ingest
   enabled: true
   scheduler: launchd
@@ -5982,7 +5984,7 @@ services:
   notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
   depends_on: []
 - id: omostation.resident-daemon
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.resident-daemon.plist
   content_digest: sha256:ec6a0be3d8fed632007aa0e5519b749f90321fe286113ede1fa3110be6809124
@@ -6002,6 +6004,8 @@ services:
     stderr: /tmp/resident-daemon.log
   notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。'
   depends_on: []
+  disabled_reason: "wave5 停用 (plist 在 archived/, .disabled-wave5 形态); 原为全 topic 主力, 停用后职能由单角色 job 群 (com.l4.resident.heartbeat/monitor/sediment, 本批 enabled 对齐实装) 承担; 复活会重复消费 (TASK-F54F176A 先例)。2026-12-03 镜像修 (BET-Y2Q4-T10-390, 全景收口 Q6 裁定)。"
+
 - id: omostation.signal-poller
   enabled: true
   generate: false
@@ -6273,7 +6277,7 @@ services:
   disabled_reason: "macOS 系统设置「允许在后台」已关闭 (sfltool dumpbtm: disallowed), launchd 不加载; 注册表对齐现实, 重新允许后改回 true (TASK-F54F176A, 2026-09-28)"
 
 - id: user.lms-pin-qwythos
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.user.lms-pin-qwythos.plist
   content_digest: sha256:74545fbb338afc909af5acb23c68a7f9cac50ba32e3c0caaf7d46942c429d80c
@@ -6291,6 +6295,7 @@ services:
     stderr: /Users/xiamingxing/.local/log/lms-pin-qwythos-agent.log
   notes: '2026-11-07 observe-only 回填: plist 由本机 local-ops 外部工具安装, 本仓不生成 (generate: false); 登记为了让「已装 label == 注册表」可证 (E2 归零)。'
   depends_on: []
+  notes_mirror: "2026-12-03 镜像修 (BET-Y2Q4-T10-390): plist 已在 ~/Library/LaunchAgents/disabled/ 子目录按需不跑 (外部服务, T378 分档 mechanical), 声明对齐物理形态。"
 
 - id: omostation.resident-agent
   enabled: true
@@ -6617,6 +6622,61 @@ services:
     本机 plist 的 Label / ProgramArguments / KeepAlive / RunAtLoad / StandardOutPath / StandardErrorPath 与本条逐键对应,
     plist 无 EnvironmentVariables 键。本仓不生成 (generate: false) —— 入口脚本归个人工具所有, 注册表登记现实而不主张写权;
     改 generate: true 会让本仓取得覆盖手装 plist 的能力, 那不是本轮要的「可证」。'
+
+- id: omostation.scene-signal-poller
+  enabled: true
+  generate: false
+  config_source: 手写 plist (~/Library/LaunchAgents/com.omostation.scene-signal-poller.plist, publisher 部署面)
+  scheduler: launchd
+  trigger: interval
+  interval_sec: 900
+  label: com.omostation.scene-signal-poller
+  program:
+    interpreter: stable-python3
+    entrypoint: /Users/xiamingxing/.local/opt/omostation/bin/ssot/scene-signal-poller.py
+    args:
+    - poll
+  run_at_load: true
+  outputs:
+    stdout: /Users/xiamingxing/.local/log/omostation/com.omostation.scene-signal-poller.log
+    stderr: /Users/xiamingxing/.local/log/omostation/com.omostation.scene-signal-poller.log
+  environment:
+    PATH: /Users/xiamingxing/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+    OMOSTATION_ROOT: /Users/xiamingxing/.local/opt/omostation
+    OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
+  notes: "2026-12-03 镜像回填 (BET-Y2Q4-T10-390, 全景收口): publisher 部署面 900s scene 信号轮询, E2 孤儿收编 —— 长期在装未登记 (T378 重物化点名)。"
+- id: user.qwythos-1m-auxiliary
+  enabled: true
+  generate: false
+  config_source: 手写 plist (~/Library/LaunchAgents/com.user.qwythos-1m-auxiliary.plist)
+  scheduler: launchd
+  trigger: run_at_load
+  label: com.user.qwythos-1m-auxiliary
+  program:
+    interpreter: /opt/homebrew/bin/llama-server
+    entrypoint: /opt/homebrew/bin/llama-server
+    args:
+    - -m
+    - /Users/xiamingxing/.local/models/empero-ai/Qwythos-9B-v2-MTP-Q8_0.gguf
+    - --host
+    - 127.0.0.1
+    - --port
+    - '18083'
+    - -c
+    - '1048576'
+    - -np
+    - '1'
+    - -ngl
+    - '99'
+    resilience:
+      keepalive: always
+  run_at_load: true
+  ports:
+  - 18083
+  outputs:
+    stdout: /tmp/qwythos-1m-auxiliary.out.log
+    stderr: /tmp/qwythos-1m-auxiliary.err.log
+  notes: "2026-12-03 镜像回填 (BET-Y2Q4-T10-390, 全景收口): 外部推理服务 llama-server (Qwythos-9B 1M ctx, loopback :18083, KeepAlive 常驻, pid 3030 实证), E2 孤儿收编 —— 照 lmstudio 外部服务登记形态。"
 
 launchd_namespace:
   workspace_prefixes:

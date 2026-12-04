@@ -72,6 +72,7 @@ simulation:
       simulated_values: [2, 3, 4, 5]
   window_days: 7
 
-output:
-  format: json
-  path: .omo/state/runtime/predictive-governance.json
+# 落点不在此声明: runtime-projections.yaml 的 canonical/legacy 才是写面唯一真源,
+# 代码经 repo_root.projection_write_path / projection_read 解析。
+# 本段曾有一个无人读取的 `output: {format, path}` (两个实现都不读它), 已删除 ——
+# 留着会让人以为改这里就能改落点。
