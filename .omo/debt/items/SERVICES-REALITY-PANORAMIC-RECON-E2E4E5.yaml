@@ -23,6 +23,7 @@ close_reason: >-
   终验: --reality-check E1-E5 全清 exit 0 (E4 prefix_ok=True, host 轴绿,
   unparseable_exempted=10 透明观测), --check 0 drift (82), --validate
   0 violations。计数系 sweep 时点读数的铁律全程遵守 (每批重物化后动手)。
+closed_at: "2026-12-04"
 opened_at: "2026-11-26"
 last_reviewed_at: "2026-12-04"
 next_review_at: "2026-12-10"
