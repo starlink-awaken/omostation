@@ -400,6 +400,7 @@ jobs:
           #   ① omo MOSBeliefManager 默认根改 state_root() (子仓 #272, 本 PR bump gitlink);
           #   ② bin/ssot/scene-outcome-recorder.py 不再硬编码 root=ROOT。
           #   用例侧加 autouse fixture 设 OMOSTATION_STATE_ROOT 指向 tmp。
+          # 同批追加 scene_v2 另外 4 件 (同根因, 目录级 conftest 统一隔离)。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -805,6 +806,10 @@ jobs:
             ../../tests/scene_v2/test_scene_graph.py \
             ../../tests/test_gac/test_check_work_landed.py \
             ../../tests/scene_v2/test_bos_dispatch.py \
+            ../../tests/scene_v2/test_journey_autocomplete.py \
+            ../../tests/scene_v2/test_journey_engine.py \
+            ../../tests/scene_v2/test_scene_v2_integration.py \
+            ../../tests/scene_v2/test_scene_v2_performance.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
