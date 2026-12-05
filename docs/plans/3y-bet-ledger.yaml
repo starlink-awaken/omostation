@@ -52142,7 +52142,8 @@ bets:
     + 27 条陈旧 exempt 双确认后删)。 性质: 新漂移事件 (下线潮副作用), 非旧债复活 —— SERVICES-REALITY 债已由 T390/T392
     于 12-03/12-04 收口 resolved; E2 已清零 (调度器战役自带登记)。修法: 全机械修零裁定, 照 T390 E5 镜像修 + T392
     exempt 裁定先例。不碰 E6/E7 (非阻塞观测项, 本 BET 不扩权)。'
-  status: pending
+  status: done
+  done_at: 2026-12-05
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-05-decommission-wave-t10-393.md
     spec_version: 1.0.0
@@ -52176,14 +52177,22 @@ bets:
     在案 + note 时间戳在案 + plist 确在 disabled/'
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: pending_start
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit: {ref: 'git://origin/main@272475083e1580241d694b95beb213ad6d853a1e'}
+          tests: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
+          diff: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
+          rollback: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md#verify'}
+          fresh_receipt: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
+          replay: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md#replay'}
+          cleanup: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
       value:
         status: NOT_PROVEN
         evidence: {}
