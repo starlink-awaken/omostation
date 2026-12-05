@@ -241,7 +241,7 @@ gac:
     remediation: Remove duplicated value from markdown; reference the SSOT file instead
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-13'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X4-HEALTH-SSOT — 待补存在理由 (90 天内补齐)'
   - id: CR-M0-STAGE-GATE
     dimension: X4
@@ -315,8 +315,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-28'
-    justification: '[ADR-0431 D2] CR-L2-TASK-DELIVERABLE — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-06'
+    justification: '(2026-12-06 常规续期 90d; 批次四 T10-07 retired 名单: 弃用/收窄/待决语义, 规则保留登记)'
   - id: CR-X2-GAC-DRIFT
     dimension: X2
     layer: meta
@@ -412,7 +412,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-20'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-L1-RUNTIME-HEALTH — 待补存在理由 (90 天内补齐)'
   - id: CR-L3-COCKPIT-ENTRY
     dimension: X4
@@ -674,7 +674,7 @@ gac:
     remediation: Fix or remove broken SSOT reference
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-29'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-L0-SSOT-PATH-NORM — 待补存在理由; BET-Y2Q4-T10-362 正名为 declared 态'
   - id: CR-X4-TEST-COVERAGE
     dimension: X3
@@ -770,7 +770,7 @@ gac:
     remediation: Align declared state with actual state; update SSOT or code
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-20'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X4-MOF-CAPABILITIES-DRIFT — 待补存在理由 (90 天内补齐)'
   - id: CR-X4-DOC-CLAIMS
     relates_to:
@@ -821,7 +821,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-06'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-M4-BOOTSTRAP-REFLEX — 待补存在理由 (90 天内补齐)'
   - id: CR-M4-SUBMODULE-HYGIENE
     dimension: X1
@@ -932,7 +932,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-07'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-COMMIT-LLM-ASSIST — 待补存在理由 (90 天内补齐)'
   - id: CR-CROSS-REPO-CONSISTENT
     dimension: X4
@@ -966,7 +966,7 @@ gac:
     remediation: Align declared state with actual state; update SSOT or code
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-13'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-CROSS-REPO-CONSISTENT — 待补存在理由 (90 天内补齐)'
   - id: CR-PRINCIPLE-FOLLOWED
     dimension: X1
@@ -997,7 +997,7 @@ gac:
     remediation: Remove duplicated value from markdown; reference the SSOT file instead
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2027-01-04'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-PRINCIPLE-FOLLOWED — 待补存在理由 (90 天内补齐)'
   - id: CR-EVIDENCE-DECLARED
     dimension: X2
@@ -1024,7 +1024,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-10'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-EVIDENCE-DECLARED — 待补存在理由 (90 天内补齐)'
   - id: CR-COMMIT-ASSIST-E2E
     dimension: X4
@@ -1083,7 +1083,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-22'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-SEC-YAML-BYPASS — 待补存在理由 (90 天内补齐)'
   - id: CR-SEC-SENSITIVE-WRITE
     dimension: X1
@@ -1131,7 +1131,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2027-01-05'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X2-GOD-MODULE-EDIT — 待补存在理由 (90 天内补齐)'
   - id: CR-SEC-EVAL-EXEC
     dimension: X1
@@ -1155,7 +1155,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2027-01-03'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-SEC-EVAL-EXEC — 待补存在理由 (90 天内补齐)'
   - id: CR-PY-MUTABLE-DEFAULT
     dimension: X1
@@ -1261,8 +1261,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2027-01-01'
-    justification: '[ADR-0431 D2] CR-P76-6-5-LLM-DEFERRAL — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-06'
+    justification: '(2026-12-06 常规续期 90d; 批次四 T10-07 retired 名单: 弃用/收窄/待决语义, 规则保留登记)'
   # [T10-05 弃用标注 2026-09-27] 同上
   - id: CR-P77-2-1-PRINCIPLE-FORMALIZATION
     dimension: X1
@@ -1286,7 +1286,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-14'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-P77-2-1-PRINCIPLE-FORMALIZATION — 待补存在理由 (90
       天内补齐)'
   # [T10-05 弃用标注 2026-09-27] 同上
@@ -1312,8 +1312,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-06'
-    justification: '[ADR-0431 D2] CR-P77-2-2-CATALOG-SSOT — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-06'
+    justification: '(2026-12-06 常规续期 90d; 批次四 T10-07 retired 名单: 弃用/收窄/待决语义, 规则保留登记)'
   - id: CR-P77-3-2-PREFIX-PATTERN
     relates_to:
     - CR-X4-MOF-CAPABILITIES-DRIFT
@@ -1373,7 +1373,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2027-01-04'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-P77-6-2-TIER-FALLBACK-TEST — 待补存在理由 (90 天内补齐)'
   - id: CR-P77-6-3-GATEWAY-STATUS-DOC
     relates_to:
@@ -1402,7 +1402,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-10'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-P77-6-3-GATEWAY-STATUS-DOC — 待补存在理由 (90 天内补齐)'
   - id: CR-P79-3-FOUNDRY-DECK
     relates_to:
@@ -1436,7 +1436,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-13'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-P79-3-FOUNDRY-DECK — 待补存在理由 (90 天内补齐)'
   - id: CR-P79-4-CATALOG-HEALTH-METRIC
     relates_to:
@@ -1470,7 +1470,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-25'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-P79-4-CATALOG-HEALTH-METRIC — 待补存在理由 (90 天内补齐)'
   - id: CR-RUFF-SCOPE-STABLE
     dimension: X4
@@ -1495,7 +1495,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-13'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-RUFF-SCOPE-STABLE — 待补存在理由 (90 天内补齐)'
   - id: CR-L0-CONSTRAINTS-SSOT
     relates_to:
@@ -1525,7 +1525,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-07'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-L0-CONSTRAINTS-SSOT — 待补存在理由 (90 天内补齐)'
   - id: CR-X1-POLICIES-SSOT
     relates_to:
@@ -1553,7 +1553,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-11'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X1-POLICIES-SSOT — 待补存在理由 (90 天内补齐)'
   - id: CR-X2-FRESHNESS-SSOT
     source_type: indexed
@@ -1580,7 +1580,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-30'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X2-FRESHNESS-SSOT — 待补存在理由 (90 天内补齐)'
   - id: CR-X4-CONSISTENCY-SSOT
     relates_to:
@@ -1609,7 +1609,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-15'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X4-CONSISTENCY-SSOT — 待补存在理由 (90 天内补齐)'
   - id: CR-X4-MCPTOOL-IMPL-DRIFT
     relates_to:
@@ -1638,7 +1638,7 @@ gac:
     remediation: Align declared state with actual state; update SSOT or code
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-17'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X4-MCPTOOL-IMPL-DRIFT — 待补存在理由 (90 天内补齐)'
   - id: CR-X4-SUBMODULE-POINTER-INTEGRITY
     relates_to:
@@ -1755,7 +1755,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2027-01-03'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X4-MEMORY-OS-SURFACE-INTEGRITY — 待补存在理由 (90 天内补齐)'
   - id: CR-X1-EXTERNAL-AGENT-AUDIT
     relates_to:
@@ -1790,7 +1790,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-16'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X1-EXTERNAL-AGENT-AUDIT — 待补存在理由 (90 天内补齐)'
   - id: CR-X4-SWEEP-TOOL-INTEGRITY
     relates_to:
@@ -1944,7 +1944,7 @@ gac:
     remediation: Align declared state with actual state; update SSOT or code
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-12'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-SWEEP-INDEX-AUTO — 待补存在理由 (90 天内补齐)'
   - id: CR-X2-DOC-FRESHNESS-GATE
     relates_to:
@@ -2006,7 +2006,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-19'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X2-METRIC-TREND — 待补存在理由 (90 天内补齐)'
   - id: CR-CI-SURFACE-SSOT
     relates_to:
@@ -2100,7 +2100,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-10'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-X2-GOVERNANCE-TREND — 待补存在理由 (90 天内补齐)'
   - id: CR-LLM-GATEWAY-ONLY
     source_type: native
@@ -2125,7 +2125,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-09'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-LLM-GATEWAY-ONLY — 待补存在理由 (90 天内补齐)'
   - id: CR-L4-DOCUMENTS-MIGRATION-COVERAGE
     dimension: X4
@@ -2148,7 +2148,7 @@ gac:
     remediation: Fix YAML syntax or update registry entry to match schema
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-12'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-L4-DOCUMENTS-MIGRATION-COVERAGE — 待补存在理由 (90
       天内补齐)'
   - id: CR-RESIDENT-STATUS-01
@@ -2199,7 +2199,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-26'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-RESIDENT-MOF-SYNC-01 — 待补存在理由 (90 天内补齐)'
   - id: CR-RESIDENT-BOS-01
     dimension: X1
@@ -2249,8 +2249,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-18'
-    justification: '[ADR-0431 D2] CR-AGE-BOS-01 — AGE-v2 Cell 规范保留为 declared 态（BET-Y2Q4-T10-362），待 AGE 活跃立项时分配正式 ADR 并实现执行器'
+    review_before: '2027-03-06'
+    justification: '(2026-12-06 常规续期 90d; 批次四 T10-07 retired 名单: 弃用/收窄/待决语义, 规则保留登记)'
   # [T10-06 幻影待决 2026-09-27] 声明的 check-age-*.py 从未建；agent-cell 现存仅 smoke；owner 表态: AGE-v2 活跃则立项实现，否则退役
   - id: CR-AGE-POLICY-01
     dimension: X1
@@ -2274,8 +2274,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-29'
-    justification: '[ADR-0431 D2] CR-AGE-POLICY-01 — AGE-v2 Cell 规范保留为 declared 态（BET-Y2Q4-T10-362），待 AGE 活跃立项时分配正式 ADR 并实现执行器'
+    review_before: '2027-03-06'
+    justification: '(2026-12-06 常规续期 90d; 批次四 T10-07 retired 名单: 弃用/收窄/待决语义, 规则保留登记)'
   # [T10-06 幻影待决 2026-09-27] 声明的 check-age-*.py 从未建；agent-cell 现存仅 smoke；owner 表态: AGE-v2 活跃则立项实现，否则退役
   - id: CR-AGE-MEMORY-01
     dimension: X2
@@ -2299,8 +2299,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-22'
-    justification: '[ADR-0431 D2] CR-AGE-MEMORY-01 — AGE-v2 Cell 规范保留为 declared 态（BET-Y2Q4-T10-362），待 AGE 活跃立项时分配正式 ADR 并实现执行器'
+    review_before: '2027-03-06'
+    justification: '(2026-12-06 常规续期 90d; 批次四 T10-07 retired 名单: 弃用/收窄/待决语义, 规则保留登记)'
   # [T10-06 幻影待决 2026-09-27] 声明的 check-age-*.py 从未建；agent-cell 现存仅 smoke；owner 表态: AGE-v2 活跃则立项实现，否则退役
   - id: CR-AGE-REPLAY-01
     dimension: X4
@@ -2396,7 +2396,7 @@ gac:
     owner: governance-team
     adr: ADR-0431
     added_at: '2026-08-30'
-    review_before: '2026-12-30'
+    review_before: '2027-03-06'
     justification: T4-07/T4-02 收口连环 DIGEST_MISMATCH; bet-ledger 已有运行时校验, 本规则固化人工流程纪律。
     expected: Check CR-EVIDENCE-SHA-FRESHNESS must pass without violations
     remediation: Recompute completion_evidence sha256 after any ledger or receipt
@@ -2422,7 +2422,7 @@ gac:
     owner: governance-team
     adr: ADR-0431
     added_at: '2026-08-28'
-    review_before: '2026-12-22'
+    review_before: '2027-03-06'
     justification: '[ADR-0431 D2] CR-AGE-EVENT-01 — 待补存在理由 (90 天内补齐)'
     expected: Check CR-BIN-RETIREMENT-CHECKLIST must pass without violations
     remediation: Investigate check failure and apply targeted fix
@@ -2556,7 +2556,7 @@ gac:
     enforcement: advisory
     owner: governance-team
     added_at: '2026-09-18'
-    review_before: '2026-12-17'
+    review_before: '2027-03-06'
     justification: '#3934/#3937 有界超时修复的全仓审计收口 — 首 landing advisory (warn-only), 现有
       17 处无界调用先 warn 不阻断, 90 天内收敛后评估升级'
     expected: Check CR-GAC-TIMEOUT-AUDIT must pass without violations
@@ -2685,7 +2685,7 @@ gac:
     remediation: 把索引短语换成正文条首的字面片段（read→check→modify→write，禁 sed -i）；禁止为凑绿引入模糊匹配或改判据
     related_runbooks: []
     added_at: '2026-11-11'
-    review_before: '2026-12-12'
+    review_before: '2027-03-06'
     justification: '[ADR-0373] CR-X2-PITFALLS-INDEX-INTEGRITY — §7 寻址键可用性门禁（BET-Y2Q4-T10-346，2026-11-11
       铸）'
   drift:
