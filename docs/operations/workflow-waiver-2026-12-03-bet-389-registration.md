@@ -1,10 +1,10 @@
 ---
 type: operations
 status: active
-lifecycle: current
+lifecycle: history
 owner: governance-agent
 created: 2026-12-03
-last-reviewed: 2026-12-03
+last-reviewed: 2026-12-05
 scope: workflow-requirement-iteration-waiver
 ---
 # Workflow Waiver Record — BET-Y2Q4-T10-389 Registration and Scope Extension
