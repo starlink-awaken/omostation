@@ -99,6 +99,11 @@ local_surfaces:
     class: client-metadata
     lifecycle: local
     reason: IntelliJ project metadata
+  .superpowers:
+    owner: governance-team
+    class: session-state
+    lifecycle: local
+    reason: Superpowers SDD skill session workspace (task briefs/reports/diffs, self-gitignored)
   .omc:
     owner: governance-team
     class: runtime-state
