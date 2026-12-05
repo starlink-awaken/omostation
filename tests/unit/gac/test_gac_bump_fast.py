@@ -25,14 +25,22 @@ def _git_env() -> dict[str, str]:
 
 
 def _run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
+    result = subprocess.run(
         cmd,
         cwd=str(cwd),
         capture_output=True,
         text=True,
-        check=check,
+        check=False,
         env=_git_env(),
     )
+    if check and result.returncode != 0:
+        # 把 stderr 带进异常: `CalledProcessError` 默认只给命令与退出码, 而 git 的
+        # 失败原因**全在 stderr** —— 旧实现在 CI 上只看到 `exit status 128`, 无从判断
+        # 是协议、权限还是别的 (2026-12-05 实测: 一个 128 被先后猜成两种原因)。
+        raise subprocess.CalledProcessError(
+            result.returncode, cmd, output=result.stdout, stderr=result.stderr
+        )
+    return result
 
 
 def _make_repo_with_submodule(tmp: Path) -> tuple[Path, str]:
