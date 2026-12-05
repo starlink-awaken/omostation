@@ -126,6 +126,32 @@ def test_cli_exits_nonzero_when_document_missing(tmp_path):
     assert guard.main(["--path", str(tmp_path / "nope.md")]) == 1
 
 
+def test_default_contract_is_cwd_independent(tmp_path):
+    """默认契约文档由 `__file__` 解析, 与调用方 cwd 无关。
+
+    旧实现 `DEFAULT_CONTRACT = Path(".omo") / "standards" / ...` 是 **cwd 相对**:
+    文档就躺在仓库根, 但换个 cwd 跑就报「契约文档不存在」并 exit 1。
+    2026-12-05 实测: `governance-orchestrator.compliance_check()` 的
+    `interface_check` 在 `projects/omo` 下**恒 False**, 而 CI 的 pytest 块正是
+    在 `cd projects/omo` 之后执行的 —— 判据的落点被调用方 cwd 决定。
+    """
+    assert guard.DEFAULT_CONTRACT.is_absolute(), "默认契约必须是绝对路径"
+    assert guard.DEFAULT_CONTRACT.is_file(), f"契约文档不在预期位置: {guard.DEFAULT_CONTRACT}"
+
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [sys.executable, str(root / "bin" / "ssot" / "check-interfaces.py")],
+        cwd=str(tmp_path),  # 故意不在仓库根
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 @pytest.mark.parametrize("flag", ["--json", "--check-parse"])
 def test_cli_flags_run_without_crashing(tmp_path, capsys, flag):
     good = tmp_path / "contract.md"
