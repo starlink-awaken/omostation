@@ -1,0 +1,107 @@
+id: "SCHEDULE-PLANE-REALITY-HOST-DIVERGENCE"
+title: "排程/常驻面声明 installed, 本机实装 0 —— Phase 3 把 cron/launchd/resident 迁到 mini-home-01 但仓内无记录"
+dimension: "governance"
+subdimension: "consistency"
+domain: "infrastructure"
+scope: "workspace"
+severity: "medium"
+weight: 0.1
+entropy_class: "medium"
+lifecycle_state: "identified"
+owner: "governance-team"
+affected_roots:
+- .omo/cron/registry.yaml
+- bin/ops/install-cron-plane.py
+- bin/scheduler-compile.py
+- bin/gac/check-resident-status.py
+- tests/unit/test_scheduler_compile_launchd_plane.py
+evidence_refs:
+- "本机 crontab (2026-12-05 实测): 头部写明「MBP Workstation Crontab (Phase 3: 64 -> 4 MBP-local-only entries)」与「Global Workspace/omostation governance runs authoritatively on mini-home-01」; 全文 14 行, 无一条来自 .omo/cron/registry.yaml"
+- "备份 ~/.local/state/launchd-cleanup-backup-20261204/crontab.before-phase23.bak (2026-12-04T21:48) —— 迁移前的 64 条 consolidated crontab"
+- "bin/ops/install-cron-plane.py --status (2026-12-05): 「登记面 crontab 条目: 61 (active, 期望安装) 本机已装: 0 缺失: 61」"
+- "tests/unit/test_scheduler_compile_launchd_plane.py::test_launchd_bidirectional_drift_structure (2026-12-05): assert 19 == 0 失败, missing_installed 列出 19 条 (com.l4.resident.* 9 条 + com.omostation.* 10 条); 该用例调 check_drift() 未注入安装态"
+- "对照: 同文件 test_shadow_segment_never_blocks_the_gate 的 docstring 已记同族病 (2026-11-02 实测 drift_count=17) 并给出注入解法 —— launchd 侧未照做"
+- "仓内检索 mini-home-01 / phase23 / MBP-local-only 无任何命中 (docs/, .omo/, runtime/ 均无)"
+- "host 作用域机制已存在 (2026-12-05 查): bin/lib/cron_normalize.py:458 host_scoped_jobs + :446 current_host (CRON_HOST 或 socket.gethostname()); 现成先例 work-agent-respire-mbp-watchdog 的 hosts: ['mini','Mac-mini']; 本机 hostname 实测 mbp"
+- "迁移是选择性的: 本机 ~/.local/bin/schedulers/cron-hourly.sh 仍在跑 fix-remotes / workspace-wip-guard (两者都在登记面里), 故不能把全部条目都标成别的机器"
+- "resident 常驻 daemon 同一分钟停下 (2026-12-05 实测): .omo/_delivery/resident-orchestrator/watermarks/ 的 5 份水位 (decision/execute/heartbeat/monitor/sediment) mtime 全是 2026-12-04 21:48:17-18, 与 Phase 3 迁移同一分钟; 本机 launchctl list 与 ~/Library/LaunchAgents 均无 resident 作业"
+- "于是第二条本地门禁也红: bin/gac/check-resident-status.py 报「last daemon tick 32323s ago (threshold 1800s) → degraded」—— 与 launchd 那两条用例同一根因, 别当独立故障查"
+mitigation_refs: []
+opened_at: "2026-12-05"
+last_reviewed_at: "2026-12-05"
+next_review_at: "2027-01-05"
+gate_level: none
+description: >-
+  2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (64 条 consolidated crontab
+  → 4 条 MBP-local 入口), launchd 侧同样被清 (LaunchAgents 仅 23 份, 登记在册的
+  label 一个都不在)。迁移**只存在于 crontab 文件头与 ~/.local/state 的备份里**,
+  仓内零记录。
+
+  后果有三, 都不是「本机坏了」而是**声明与实态脱节**:
+
+  1. `install-cron-plane.py --status` 报「61 缺失」。它读的是 active 子集, 于是
+     读数看起来像大面积回归 —— 实际是平面不在这台机器上。**危险在于解法**: 看到
+     61 缺失最省事的反應就是 `--install`, 那会让同一批 job 在权威机上再跑一遍
+     (双跑)。本条把这个陷阱显式登记, 免得下一个人 (或下一个 agent) 白跑一轮或
+     制造双跑。
+  2. `tests/unit/test_scheduler_compile_launchd_plane.py` 的两条用例
+     (`test_every_active_launchd_entry_resolves_to_an_installed_label` /
+     `test_launchd_bidirectional_drift_structure`) 现在红。
+
+     **2026-12-05 订正**: 它们**不是**「hermetic 测试泄漏 host 状态」那一族 ——
+     该文件 docstring 自己写明「本文件整体含 host 态用例 (读 `~/Library/LaunchAgents`),
+     进不了 CI」, 且判据本体被刻意放在 `tests/unit/gac/` 才有 CI 可见性。这两条是
+     **部署复核** (「登记在册的 label 在不在机器上」), 读 host 是它们的**目的**,
+     不是缺陷。给它们加注入缝 (同文件 `test_shadow_segment_never_blocks_the_gate`
+     对 crontab 侧的做法) 只会把「有没有部署」这个唯一信号抹掉 —— 本条原写的
+     「launchd 侧照抄即可」是错的, 在此撤回。
+
+  3. resident 常驻 daemon 也停了 —— 5 份水位
+     (`.omo/_delivery/resident-orchestrator/watermarks/` 的 decision / execute /
+     heartbeat / monitor / sediment) mtime 全是 **2026-12-04 21:48:17-18**, 与
+     Phase 3 迁移**同一分钟**; 本机 `launchctl list` 与 `~/Library/LaunchAgents`
+     均无 resident 作业。于是 `bin/gac/check-resident-status.py` 报
+     「last daemon tick 32323s ago (threshold 1800s) → degraded」——
+     **别当独立故障查**, 与第 2 条同一根因。
+
+  **注意口径**: registry 的 `reality: installed` 指「已装在权威机上」, 是**跨机并集**
+  的声明; 本机读数天然对不上。故本条不是要求把 61 条装回本机, 也不是要求把部署
+  复核做成 hermetic, 而是要求**把迁移记录进仓**, 让这三类红有明确归属。
+decision_needed: >-
+  ① 把「cron/launchd 平面的权威机」写进仓内声明面。机制已存在, 不需要新造:
+  registry 条目有 `hosts` 字段 (现成先例 `work-agent-respire-mbp-watchdog`:
+  `hosts: ['mini', 'Mac-mini']`), 由 `bin/lib/cron_normalize.py::host_scoped_jobs`
+  消费 —— 未声明 `hosts` = 全部机器, 声明了 = 仅列出的机器; 主机名取自
+  `CRON_HOST` 或 `socket.gethostname()` (本机实测 `mbp`)。给迁移过去的条目补上
+  权威机名, 本机的 `--status` 就会把它们过滤掉, 61 缺失成为**预期**而非告警。
+  **前置**: 得先有权威机那份「哪些条目归它」的清单 —— 本机无从判定 (迁移是选择性的,
+  例如 `fix-remotes` / `workspace-wip-guard` 仍由本机 `cron-hourly.sh` 跑), 凭猜写
+  `hosts` 会把仍该在 mbp 跑的条目也排除掉。
+  ② 那两条部署复核用例与 `check-resident-status.py`: 保持读 host (别改成
+  hermetic), 但应只在权威机上跑 —— 在 ① 落地后给它们加同口径的 host 作用域
+  判定, 或明确标注「须在权威机执行」。resident 侧同样适用: 水位停在迁移那一刻,
+  在本机修不出结果。
+history:
+- at: "2026-12-05T06:45:00+00:00"
+  action: identify
+  note: >-
+    起源: 启用 drift-prune-daily / drift-face-weekly 后跑 install-cron-plane
+    --status 准备安装, 读到「本机已装 0 / 缺失 61」—— 顺藤摸出 Phase 3 迁移与
+    launchd 侧的同族 hermetic 泄漏。
+  actor: "governance-agent"
+- at: "2026-12-05T07:45:00+00:00"
+  action: update
+  note: >-
+    订正处置口径: 原先把两条 launchd 用例判成「hermetic 泄漏」并建议加注入缝 ——
+    撤回。它们是**部署复核**, 读 host 是其目的 (该文件 docstring 自陈含 host 态
+    用例, 判据本体才放在 gac/ 面)。改记现成的 `hosts` 作用域机制为修法, 并写明其
+    前置 (需要权威机那份条目清单, 本机无从判定)。
+  actor: "governance-agent"
+- at: "2026-12-05T08:05:00+00:00"
+  action: update
+  note: >-
+    补第三条后果: resident 常驻 daemon 的水位停在 2026-12-04 21:48:17-18
+    (与 Phase 3 迁移同一分钟), 本机已无 resident 作业 —— 于是
+    check-resident-status 也红, 同一根因。title / affected_roots /
+    evidence_refs / decision_needed 同步。
+  actor: "governance-agent"

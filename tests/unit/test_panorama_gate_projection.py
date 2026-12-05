@@ -236,6 +236,7 @@ def _health_fixture(tmp_path, monkeypatch, source, *, shallow=False):
     import datetime
     import os
     import re
+    import shutil
     import subprocess
     import sys
     import time
@@ -281,18 +282,34 @@ if result.returncode:
 print(result.stdout.split()[0] if result.stdout.strip() else "")
 ''')
     shim.chmod(0o755)
+    real_git = shutil.which("git")
+    git_shim = bindir / "git"
+    git_shim.write_text(f"#!{sys.executable}\n" + f'''import os, sys, time
+delay = os.environ.get("HEALTH_FIXTURE_GIT_DELAY")
+if delay and "ls-remote" not in sys.argv:
+    time.sleep(float(delay))
+os.execv({real_git!r}, [{real_git!r}] + sys.argv[1:])
+''')
+    git_shim.chmod(0o755)
     monkeypatch.setenv("PATH", str(bindir) + os.pathsep + os.environ["PATH"])
     monkeypatch.setenv("HEALTH_FIXTURE_REMOTE", str(bare))
     monkeypatch.delenv("HEALTH_FIXTURE_REMOTE_MODE", raising=False)
+    monkeypatch.delenv("HEALTH_FIXTURE_GIT_DELAY", raising=False)
     tree = ast.parse(source.read_text())
     function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "collect_code_root_health")
+    budget_nodes = [n for n in tree.body if isinstance(n, ast.Assign) and any(
+        isinstance(t, ast.Name) and t.id in {
+            "_OFFICIAL_ORIGIN_URLS",
+            "_HEALTH_READ_BUDGET_SECONDS",
+            "_HEALTH_TOTAL_BUDGET_SECONDS",
+        } for t in n.targets)]
     def legacy_run(command, timeout=120):
         result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
         return result.returncode, result.stdout.strip()
     namespace = dict(datetime=datetime.datetime, UTC=datetime.timezone.utc, Path=Path,
                      CODE_ROOT=code, ROOT=tmp_path / "runtime", os=os, re=re,
                      subprocess=subprocess, time=time, run=legacy_run)
-    exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), "exec"), namespace)
+    exec(compile(ast.Module(body=[*budget_nodes, function], type_ignores=[]), str(source), "exec"), namespace)
     return bare, seed, code, namespace
 
 
@@ -447,6 +464,26 @@ def test_code_root_health_deleted_remote_main_is_unavailable(tmp_path, monkeypat
     assert report["error"] == "remote_main_unavailable"
     assert report["origin_main_oid"] is None
     assert _health_snapshot(code) == before
+
+
+@pytest.mark.parametrize("source", HEALTH_SOURCES, ids=["collector", "host-asset"])
+def test_code_root_health_read_budget_is_per_read_not_shared(tmp_path, monkeypatch, source):
+    """读预算按读计, 不共享: 本地读累计超过单读预算时读数仍应完整。
+
+    旧实现把全部 git 读与远程观测压在一个 deadline 里, 负载高峰下前面的慢读
+    耗尽预算 ⇒ 后面的读被整段跳过 ⇒ verdict 从 PASS/STALE 退成 UNAVAILABLE。
+    这里的慢读按真实预算(单读 10s)构造: 5 次本地读累计 10.5s。
+    """
+    bare, seed, code, ns = _health_fixture(tmp_path, monkeypatch, source)
+    monkeypatch.setenv("HEALTH_FIXTURE_GIT_DELAY", "2.1")
+    try:
+        report = ns["collect_code_root_health"]()
+    finally:
+        monkeypatch.delenv("HEALTH_FIXTURE_GIT_DELAY", raising=False)
+    assert report["verdict"] == "PASS"
+    assert report["available"] is True
+    assert report["origin_main_oid"] == _health_git(bare, "rev-parse", "main")
+    assert (report["behind_origin_main"], report["ahead_origin_main"]) == (0, 0)
 
 
 @pytest.mark.parametrize("source", HEALTH_SOURCES, ids=["collector", "host-asset"])

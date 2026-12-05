@@ -69,6 +69,15 @@
         <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
         <key>no_proxy</key>
         <string>github.com,api.github.com,localhost,127.0.0.1</string>
+        <!--
+          2026-12-02: 补写面声明。`omo state refresh` 对 canonical 与 legacy **双写**,
+          但 canonical 挂 state_root() —— 本 plist 原先不设该变量 ⇒ state_root()==code_root(),
+          于是排程把 canonical 也写进检出(实测 15:17 跑过, 检出 `.omo/state/runtime/system_health.yaml`
+          与 legacy 都在检出里), 而 `omo-state-projection-guard` 读 state 根 ⇒ 该投影一直报
+          canonical_missing。同 #5719 的 omo-state-sync。
+        -->
+        <key>OMOSTATION_STATE_ROOT</key>
+        <string>/Users/xiamingxing/.local/state/omostation/prod</string>
     </dict>
     <key>StartCalendarInterval</key>
     <array>

@@ -436,7 +436,22 @@ def gen_launchd_plist(svc: dict) -> str:
 
 
 NAMESPACE_KEY = "launchd_namespace"
+HOST_KEY = "host"
 EXEMPT_CLASSES = {"external", "unclassified", "owned"}
+
+
+def local_hostname() -> str | None:
+    """本机 LocalHostName (scutil)。任何失败返回 None —— 调用方按 fail-closed 处理,
+    不得以「测不了」折算成绿 (反指标: 无读数 ≠ 匹配)。"""
+    try:
+        out = subprocess.run(
+            ["scutil", "--get", "LocalHostName"],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+        value = out.stdout.strip()
+        return value if out.returncode == 0 and value else None
+    except Exception:
+        return None
 
 
 def _registry_docs(path: Path) -> list[dict]:
@@ -806,12 +821,34 @@ def reality_check(
     scoped = [row for row in rows if root_str in row["blob"]]
 
     e2_gap = sorted(set(buckets["workspace"]) - declared)
-    e3_debt = sorted(row["label"] for row in rows if not plist_strict_well_formed(row["path"]))
+    # T392: exempt 语义覆盖格式债 —— 「本仓不管」的条目, 其非标 plist 格式
+    # (launchd 容错加载的裸 JSON 数组等) 也不归本仓报 (E3 严格解析 / E4 unparseable
+    # 双面适用)。未豁免的格式问题仍然红。
+    _exempt_label_set = {str(i.get("label") or "") for i in policy.get("exempt_labels", [])}
+    e3_debt = sorted(
+        row["label"]
+        for row in rows
+        if not plist_strict_well_formed(row["path"]) and row["label"] not in _exempt_label_set
+    )
 
     findings: list[str] = []
+    # E4-host 轴 (BET-Y2Q4-T10-392): 单机契约显式化 —— 声明钉死在哪台机,
+    # 被拿到别的机器使用当场红; scutil 不可判定时 fail-closed (测不了 ≠ 绿)。
+    docs_list = _registry_docs(registry_path)
+    docs_body = docs_list[-1] if docs_list else {}
+    declared_host = str(docs_body.get(HOST_KEY) or "").strip()
+    local_host = local_hostname()
+    if not declared_host:
+        findings.append("E4 host 键缺失 —— 单机契约未显式化 (注册表正文顶层须有 host: <LocalHostName>)")
+    elif local_host is None:
+        findings.append("E4 host 轴无法判定 —— scutil 读 LocalHostName 失败 (fail-closed, 不以测不了记绿)")
+    elif declared_host != local_host:
+        findings.append(f"E4 host 不匹配 —— 声明 {declared_host} ≠ 本机 {local_host} (声明被拿到别的机器使用?)")
     unparseable = sorted(row["file"] for row in rows if not row["plutil_ok"])
-    if unparseable:
-        findings.append(f"E4 plutil 无法解析的 plist (连 Label 都取不到): {unparseable}")
+    unparseable_blocking = [f for f in unparseable if Path(f).stem not in _exempt_label_set]
+    unparseable_exempted = len(unparseable) - len(unparseable_blocking)
+    if unparseable_blocking:
+        findings.append(f"E4 plutil 无法解析的 plist (连 Label 都取不到): {unparseable_blocking}")
     prefixes = list(policy.get("workspace_prefixes") or [])
     if not prefixes:
         findings.append(f"E4 {NAMESPACE_KEY}.workspace_prefixes 缺失 → 分区不可证, 门禁 fail-closed")
@@ -934,6 +971,7 @@ def reality_check(
         "e2_undeclared_labels": e2_gap,
         "e3_lint_debt": len(e3_debt),
         "e3_malformed_labels": e3_debt,
+        "e4_unparseable_exempted": unparseable_exempted,
         "e4_prefix_ok": not any(f.startswith("E4") for f in findings),
         "e5_enabled_missing": len(e5_missing),
         "e5_enabled_missing_labels": e5_missing,
@@ -1042,6 +1080,16 @@ def main() -> int:
         if args.validate
         else services_yaml_path()
     )
+    # T265 判据①复发防呆 (2026-12-03, T390 复盘): --check/--write 读 canonical 注册表,
+    # 不读本检出 —— 在 worktree 里跑会拿"别人的注册表"出读数而不自知 (T390 曾因此假绿 0 drift)。
+    # stderr 不碰 --json 的 stdout 协议; --reality-check/--validate 走 local_root 不受影响。
+    if not args.reality_check and not args.validate and local_root != workspace():
+        print(
+            f"⚠️  本检出 {local_root} 非规范检出 —— --check/--write 比对的是 {registry_path}"
+            " (canonical_root), 不是本目录的注册表; 要测本检出请用 --reality-check / --validate"
+            " (pitfalls T265 判据①)",
+            file=sys.stderr,
+        )
     if not registry_path.exists():
         print(f"❌ 注册不存在: {registry_path}", file=sys.stderr)
         return 1

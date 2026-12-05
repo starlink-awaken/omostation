@@ -2,9 +2,13 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-11-24
+last-reviewed: 2026-11-29
 ---
 
+# 2026-11-29 复审 (governance-team):
+#   雷达 14d SLA 预先复审: X4-C01 (44 assets), CR-OMO-SURFACE-01 (36 顶层资产全部登记),
+#   CR-OMO-SURFACE-02 (state_plane + governance_kernel) 保持通过, 资产登记与文件系统一致。
+#
 # 2026-11-24 复审 (governance-team):
 #   `check-l0-constraints.py` 实测: X4-C01 (44 assets), CR-OMO-SURFACE-01 (36 顶层资产全部登记),
 #   CR-OMO-SURFACE-02 (state_plane + governance_kernel), X3-C03 (3 layers) 全部通过;

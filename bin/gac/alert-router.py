@@ -14,7 +14,19 @@ from datetime import UTC, datetime, timezone
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-DEFAULT_ANOMALY_FILE = WORKSPACE / ".omo" / "state" / "anomaly-events.jsonl"
+sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
+from repo_root import projection_read  # noqa: E402
+from repo_root import state_root as runtime_state_root  # noqa: E402
+
+
+def default_anomaly_file() -> Path:
+    """读面: canonical 优先、legacy 兜底 (ADR-0456)。
+
+    旧实现写死 `.omo/state/anomaly-events.jsonl`(legacy) —— 写者落 canonical 之后
+    这里会读到空的。映射单源在 runtime-projections.yaml。
+    """
+    path, _source = projection_read(WORKSPACE, "anomaly_events", state_root=runtime_state_root())
+    return path
 DEFAULT_ALERT_CONFIG = WORKSPACE / ".omo/_truth/registry/governance-alerts.yaml"
 
 
@@ -158,7 +170,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Alert Router")
     parser.add_argument(
         "--anomaly-file",
-        default=str(DEFAULT_ANOMALY_FILE),
+        default=None,
         help="Anomaly events JSONL path",
     )
     parser.add_argument("--config", default=str(DEFAULT_ALERT_CONFIG), help="Alert config YAML path")
@@ -166,7 +178,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Print alerts without routing")
     args = parser.parse_args()
 
-    anomaly_file = Path(args.anomaly_file)
+    anomaly_file = Path(args.anomaly_file) if args.anomaly_file else default_anomaly_file()
     config = _load_config(Path(args.config))
     anomalies = _load_anomalies(anomaly_file, window=args.window)
 

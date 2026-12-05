@@ -18,6 +18,7 @@ on:
       - "projects/omo"
       - "projects/omo/tests/**"
       - "projects/ecos/scripts/contract_gatekeeper.py"
+      - "tests/unit/**"
       - "tests/unit/test_writeplane_root_pin.py"
       - "tests/unit/test_resident_write_plane_split.py"
       - "CLAUDE.md"
@@ -39,6 +40,7 @@ on:
       - "projects/omo"
       - "projects/omo/tests/**"
       - "projects/ecos/scripts/contract_gatekeeper.py"
+      - "tests/unit/**"
       - "tests/unit/test_writeplane_root_pin.py"
       - "tests/unit/test_resident_write_plane_split.py"
       - "CLAUDE.md"
@@ -321,6 +323,29 @@ jobs:
           #    1 != 0, #5486 改为从 now 派生)。实测 12 pass; 换回写死日期 ⇒ 当场红。
           # 两件均在 HOME=<空目录> + env -u OMOSTATION_* 且依赖由最小 venv 供给下复验:
           #   22 passed (不读 host profile)。
+          # 2026-11-29 追加: tests/unit/test_zhixing_host_probe_cli_shape 钉「宿主资产里的
+          #   命令串必须被目标脚本的 argparse 接受」—— bin/panorama/assets/host/refresh.py.asset
+          #   的 probe_scheduler 原调 `bin/scheduler-compile.py --check --json`, 而该脚本没有
+          #   `--json` (实测 error: unrecognized arguments: --json)。bounded_probe() 捕获异常后
+          #   返回错误标记 ⇒ 不崩整轮刷新, 但 scheduler 那一格永远「没测成」(量具缺席 ≠ 结论)。
+          #   补的正是 E2 在 CI 上的结构性失明面 —— 资产与目标脚本的 argparse 契约之间原本
+          #   **没有任何机械连接**, 下一次没人会再扫一遍 (同 §7「判据不被任何 CI 路径跑 = 不存在」)。
+          #   判据用 AST 扫 bin/panorama/assets/**/*.py.asset 的仓内脚本调用字面量, 逐条起真实
+          #   子进程跑目标脚本 --help, 用 usage 文本核对每个旗标 (不复用脚本自身的旗标表 ——
+          #   复制即漂移)。实测 5 pass; 变异对照: 把资产里的命令改回 `--check --json`
+          #   ⇒ 2 failed (usage 文本守卫 + 回归钉住), 复原 ⇒ 5 passed。
+          #   读宿主态的一条 (scheduler-compile --check 输出含 ok 键) 对无 PyYAML / 无 launchd
+          #   的检出自动 skip, 不断言具体门禁数 ⇒ 宿主态差异不得让用例变红。
+          # 2026-12-02 追加: test_gac_worktree_release_prune 钉「gac-worktree.sh release 的分支
+          #   剪枝不是空转」—— release 臂原先在 branch-release 删掉 claim JSON **之后** 才解析
+          #   分支名, 于是 prune_local_branch 拿到的永远是回退值 work/<session> ⇒ 分支剪枝从未
+          #   生效过 (主仓常年残留 agent/governance-agent/* 残枝)。本用例走**真实 CLI 入口**
+          #   (bash gac-worktree.sh release <session>; 用 WS_ROOT/WS_PARENT 注入隔离到临时仓),
+          #   断言三件事: 已登记分支被剪 / worktree 已不在时仍剪 / 有未推送提交时保留 (安全网)。
+          #   实测 4 pass; 变异对照: 把分支名解析挪回剪枝点之后 ⇒ 2 failed, 复原 ⇒ 4 passed。
+          #   为什么必须是真实入口而不是抽函数体: 仓内先例 (PR #4513) 是「派发 case 的分支被
+          #   替换掉, 而用例从生产脚本抽函数体直接调 ⇒ 派发死了它全程绿, 空转 7 周」——
+          #   抽函数体的用例钉不住接线顺序, 而本缺陷恰恰只在接线顺序上。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -375,6 +400,8 @@ jobs:
             ../../tests/test_rotate_history.py \
             ../../tests/test_kb_tools.py \
             ../../tests/test_health_trend_chart.py \
+            ../../tests/test_gac_worktree_release_prune.py \
+            ../../tests/unit/test_zhixing_host_probe_cli_shape.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
@@ -434,7 +461,6 @@ jobs:
         run: pip install pyyaml
       - name: Audit project-entry doc claims
         run: python3 bin/ssot/check-entry-doc-claims.py --json
-
   # 2026-08-26: bet-done-transition 拆至独立 workflow bet-done-gate.yml —
   # 本 workflow 的 path 过滤使 required check 在非匹配路径 PR 上永久悬空
   # (#2197), 独立必跑 workflow 根治。job 名不变, branch protection 无需改动。
@@ -526,6 +552,11 @@ jobs:
         # 状态写到本机真实状态面。修法 (env 注入 + try/finally 还原) 由本件在 CI 侧钉住。
         # 实测 7 pass; HOME=<空目录> + env -u OMOSTATION_* 且依赖由 venv 供给时同样 7 pass。
         run: python3 -m pytest tests/unit/test_agent_cell_pool_live_smoke.py -q
+      - name: cron registry declared flags gate
+        # 钉登记条目声明的 flag 真实存在于目标脚本的 argparse (全量条目, 含 proposed)。
+        # 实测 3 pass; 变异 (把 meta-doctor 命令改回带 --json) ⇒ 点名 meta-doctor-daily。
+        # 这一类已人工抓到两个: anomaly-detector --json / meta-doctor --json。
+        run: python3 -m pytest tests/unit/test_cron_registry_declared_flags.py -q
       - name: cron registry reality invariants gate
         # 钉 .omo/cron/registry.yaml 的 reality 键唯一真值 (YAML 重复键是静默 last-wins,
         # safe_load 结构上看不见)。2026-11-03 前只有本地证据。实测 9 pass。
@@ -533,6 +564,11 @@ jobs:
       - name: gate health roots contract gate
         # 钉门禁健康检查的根集合 —— 读根被换掉时门禁会静默指向别的树。实测 2 pass。
         run: python3 -m pytest tests/unit/test_gate_health_roots.py -q
+      - name: gate disparity triage contract gate
+        # 钉门禁快照 vs 物理实测的四类分诊 (BET-Y2Q4-T10-373)。硬不变量「探针没跑成 ≠ 绿」
+        # 只能靠「缺陷态会红」的用例钉住 —— 直接调分类函数的用例会放过接线错, 所以
+        # 这些用例一律起子进程跑真实 CLI。实测 14 pass。
+        run: python3 -m pytest tests/unit/gac/test_gate_disparity_triage.py -q
       - name: gate timeout budget gate
         # 钉各门禁的超时预算不被悄悄放大 (超时是挂起兜底, 放大等于关掉它)。实测 8 pass。
         run: python3 -m pytest tests/unit/test_gate_timeout_budget.py -q
@@ -633,6 +669,10 @@ jobs:
       - name: projection reader resolution gate
         # 钉投影读取器的优先级 (canonical 优先、legacy 回退、缺失要报)。实测 18 pass。
         run: python3 -m pytest tests/unit/test_projection_reader_resolution.py -q
+      - name: collector vs registry keys gate
+        # 钉 collector 从 registry 取的顶层键真实存在 (读者找错名字 ⇒ 面板恒空)。
+        # 实测 3 pass; 变异 (清单少一条) ⇒ rc=1。见债 PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH。
+        run: python3 -m pytest tests/unit/test_panorama_collector_registry_keys.py -q
       - name: reporting reads ledger gate
         # 钉报表读的是 ledger 而不是本地快照。实测 6 pass。
         run: python3 -m pytest tests/unit/test_reporting_reads_ledger.py -q
@@ -719,6 +759,18 @@ jobs:
       - name: panorama launchd health gate
         # 钉 launchd 健康读数。实测 2 pass。
         run: python3 -m pytest tests/unit/test_panorama_launchd_health.py -q
+      - name: launchd registry authorization gate
+        # 钉「active 的 launchd 登记必须在 services.yaml 里有声明」+「声明为 enabled=false
+        # 的 active 登记必须带 ssot_conflict 且引用一条在册债条」—— 未授权但在跑可以存在,
+        # 但必须落到某个负责人名下, 不允许静默。hermetic: 只读仓内 registry + services +
+        # 债条目录, 不碰机器态。
+        # 2026-11-29 实测 4 pass; 去掉 ssot_conflict / 债条 id 悬空 / 塞未声明 label → 各 1 failed (变异对照)。
+        run: python3 -m pytest tests/unit/gac/test_scheduler_launchd_registry_authorization.py -q
+      - name: panorama facet consumer contract gate
+        # 钉采集器 ↔ 面板消费端的 facet 契约: 生产端缺 schema / schema 不一致 都是漂移,
+        # 漂移必须在册债条背书, 契约修好时背书债条不得仍挂 identified。
+        # 2026-11-29 实测 4 pass; 造新漂移 / 契约修好但债条未收口 → 当场红 (变异对照)。
+        run: python3 -m pytest tests/unit/gac/test_panorama_facet_consumer_contract.py -q
       - name: panorama pending authorizations gate
         # 钉待授权清单口径。实测 5 pass。
         run: python3 -m pytest tests/unit/test_panorama_pending_authorizations.py -q
@@ -827,6 +879,75 @@ jobs:
         # compliance_check 的 interface_check 恒 false (路径全错一层 + 工具名写错)。
         # 实测 3 pass; 把 REPO 改回 parents[1] ⇒ 2 条当场红。
         run: python3 -m pytest tests/unit/gac/test_governance_orchestrator_paths.py -q
+      - name: ci-surfaces tool-scope gate
+        # 钉 `check-ci-surfaces.py` 的 `_is_check_tool` 认得根级 check 工具（不只认前缀列表）。
+        # 2026-11-11 自证缺陷：只按 CHECK_PREFIX 判 ⇒ 根级工具被漏出登记面。
+        # tests/unit/** 不在任何 CI 白名单里, 不点名则「CI 绿」不构成这条门禁的证据。实测 4 pass。
+        run: python3 -m pytest tests/unit/test_ci_surfaces_check_tool_scope.py -q
+      - name: ci-surfaces false-wiring invocation gate
+        # 钉「被 workflow 执行」= 出现**调用**形态, 不是「文本里提过」。
+        # 2026-11-11 自证缺陷：用 `tool in text` ⇒ 路径过滤器 / ruff 参数表 / 注释里的
+        # 同路径提及都被当成执行。实测 5 pass。
+        run: python3 -m pytest tests/unit/test_ci_surfaces_false_wiring_invocation.py -q
+      - name: ci-surfaces wired-count note gate
+        # 钉 `wired_tools` 计数偏低时必须说明原因（缺子模块可见性）。
+        # 2026-11-11 自证缺陷：计数来自 workflow 文本 + sgf-policy, 子模块未 init ⇒ 计数
+        # 偏低却无人解释。实测 4 pass。
+        run: python3 -m pytest tests/unit/test_ci_surfaces_wired_count_note.py -q
+      - name: ci-surfaces wired-semantics gate
+        # 钉 `wired_tools` 的口径 = **已登记面**里有多少有执行面（不是 `len(wiring)`）。
+        # 2026-11-11 自证缺陷：旧口径把「扫到的文本命中」当接线 ⇒ 数字无判据意义。实测 3 pass。
+        run: python3 -m pytest tests/unit/test_ci_surfaces_wired_semantics.py -q
+      - name: gate broken-skip report gate
+        # 钉门禁汇总只能报**实际被跳过**的 broken 检查。
+        # 2026-11-11 自证缺陷：`gac-local-gate.py` 无条件打印 len(BROKEN_CHECKS) 条
+        # 「skipped」⇒ 报出并未跳过的检查。实测 3 pass。
+        run: python3 -m pytest tests/unit/test_gate_broken_skip_report.py -q
+      - name: not-measured reason vocabulary gate
+        # 钉「没测成」的原因必须出自显式词汇表 —— 新原因是一次显式动作。
+        # 未登记的原因无声漂进来 ⇒ 「探针没跑成」被读成绿。实测 4 pass。
+        run: python3 -m pytest tests/unit/gac/test_not_measured_reason_vocabulary.py -q
+      - name: check-evidence honest-closure not-measured gate
+        # 钉 check-evidence-honest-closure 在 runs 目录缺席（gitignore 面）时自报「没测成」。
+        # 旧实现在那里返回 ok:true「no runs directory」⇒ 对该检查无条件放行（空绿）。实测 2 pass。
+        run: python3 -m pytest tests/unit/gac/test_check_evidence_honest_closure_not_measured.py -q
+      - name: check-severity registry not-measured gate
+        # 钉 check-severity-registry 在参考面（未检出的子模块 sgf-policy.yaml）缺席时
+        # 自报「没测成」, 而不是把它当空基准 {} ⇒ 每个 primary lock 都报 not declared。实测 2 pass。
+        run: python3 -m pytest tests/unit/gac/test_check_severity_registry_not_measured.py -q
+      - name: check-work-landed not-measured gate
+        # 钉 check-work-landed 在 runs 目录缺席时自报「没测成」。
+        # 旧实现返回 ok:true, summary.closed=0 ⇒ 与「扫了 170+ 个 run 且全部已落地」同形。实测 2 pass。
+        run: python3 -m pytest tests/unit/gac/test_check_work_landed_not_measured.py -q
+      - name: gac-local-gate not-measured gate
+        # 钉门禁把「check 自报没测成」与「测了但有问题」分开（契约来源: 债
+        # GATE-CLEAN-CHECKOUT-NOISE (a)）—— 两者同形时必须能区分。实测 9 pass。
+        run: python3 -m pytest tests/unit/gac/test_gac_local_gate_not_measured.py -q
+      - name: dependency-baseline not-measured gate
+        # 钉 dependency-baseline-drift：扫描面不完整时不得把 STALE/MISSING 当结论。
+        # 子模块未检出 ⇒ projects/**/pyproject.toml 不在本检出里 ⇒ 全量 baseline 被算成
+        # 「已移除」。实测 5 pass。
+        run: python3 -m pytest tests/unit/gac/test_dependency_baseline_not_measured.py -q
+      - name: doc-link-check not-measured gate
+        # 钉 doc-link-check 在断链目标全属「输入没备齐」时自报未判定。
+        # 旧实现把这些一律计成 FAIL ⇒ 干净检出上刷出一片与 PR 无关的红。实测 3 pass。
+        run: python3 -m pytest tests/unit/test_doc_link_check_not_measured.py -q
+      - name: ci-surface judges wiring gate
+        # 钉「接线」这件事本身：上面 12 个判据 + 本判据自身, 每个都必须有一行可执行的
+        # `python3 -m pytest <path>`。没有它, 删掉任一 step 无人察觉 ⇒ 回归静默。
+        # 实测 1 pass; 删掉任一 pytest 路径 ⇒ 本条当场红。
+        run: python3 -m pytest tests/unit/gac/test_ci_surface_judges_wired.py -q
+      - name: Root judge batch (shadow tier)
+        # 根仓判据的**执行面**: 一次目录级 pytest 调用覆盖 tests/unit 下全部判据。
+        # 逐文件白名单只覆盖 119/275 个判据 (BET-Y2Q4-T10-381 实测, 口径 = 「某个
+        # 可执行 pytest 调用的目标是它或它的祖先目录」; 宽口径「路径出现在 workflow
+        # 全文」是 144/275, 宽口径把注释里提到的路径也算接上了), 剩下的 156 个在 CI
+        # 上从不被跑 —— 「存在于仓库」不等于「在 CI 上被跑」。
+        # 本步先以 shadow 态接入 (continue-on-error): ubuntu 上未知的红先收集名单,
+        # 名单稳定后再升级为阻断步 (第二腿)。可见性不变量见
+        # tests/unit/gac/test_root_judges_ci_visible.py: 删掉本步 ⇒ 该判据当场红。
+        continue-on-error: true
+        run: python3 -m pytest tests/unit -q --timeout=600
       - name: Run full governance verification
         run: make governance-verify
       - name: Submodule pointer drift check
