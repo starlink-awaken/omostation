@@ -2066,8 +2066,11 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-05'
-    justification: '[ADR-0431 D2] CR-X2-EVIDENCE-FRESHNESS — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '[ADR-0431 D2] CR-X2-EVIDENCE-FRESHNESS (2026-12-05 复审续期): 双实锚在位
+      — CI 面 .github/workflows/gac-gate.yml advisory 检查 + gac-local-gate executor
+      bin/gac/check-evidence-freshness.py; 语义: evidence-smoke 报告 7d 内生成且分数>=90,
+      防 evidence 面静默腐化。规则保留, 续期 90 天。'
   - id: CR-X2-GOVERNANCE-TREND
     relates_to:
     - CR-X2-PROJECT-HEALTH-FRESHNESS

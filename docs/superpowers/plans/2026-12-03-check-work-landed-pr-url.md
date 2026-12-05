@@ -1,3 +1,11 @@
+---
+status: active
+lifecycle: plan
+owner: governance-agent
+last-reviewed: 2026-12-05
+bet_id: BET-Y2Q4-T10-389
+---
+
 # check-work-landed PR URL Support Implementation Plan
 
 > **For agentic workers:** Execute the accepted BET-389 workflow task by task; retain checkbox tracking.
