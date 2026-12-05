@@ -402,6 +402,13 @@ jobs:
           #   用例侧加 autouse fixture 设 OMOSTATION_STATE_ROOT 指向 tmp。
           # 同批追加 scene_v2 另外 4 件 (同根因, 目录级 conftest 统一隔离)。
           # 追加 tests/projects/omo/workflow/ 2 件: 它们在仓根跑会 allow_module_level
+          # 追加 9 件 5-28s 用例 (本机计时 5-28s 未接; CI 口径逐个实测全绿):
+          #   closeout_audit + gac_worktree_lifecycle_submodule + bet_claim_broadcast +
+          #   north_star_v3 (合计 64 passed / 41.8s) / repo_health_metrics +
+          #   semantic_gate_not_soft + chain_bind + bet_portfolio_contract +
+          #   gh_query_safety (合计 57 passed / 124s)。
+          #   test_ops_comprehensive 全量复跑红 2 项 (test_status_text / test_summary_text
+          #   断言服务健康与 banner, 单跑绿) —— 宿主态, 剔除。
           #   skip (omo 不在 sys.path) ⇒ 退出码 5; 本块在 cd projects/omo 下跑, omo 可导入。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
@@ -814,6 +821,15 @@ jobs:
             ../../tests/scene_v2/test_scene_v2_performance.py \
             ../../tests/projects/omo/workflow/test_lifecycle_hash.py \
             ../../tests/projects/omo/workflow/test_lock_graph.py \
+            ../../tests/test_closeout_audit.py \
+            ../../tests/test_gac_worktree_lifecycle_submodule.py \
+            ../../tests/test_bet_claim_broadcast.py \
+            ../../tests/test_north_star_v3.py \
+            ../../tests/test_repo_health_metrics.py \
+            ../../tests/test_semantic_gate_not_soft.py \
+            ../../tests/test_chain_bind.py \
+            ../../tests/test_bet_portfolio_contract.py \
+            ../../tests/test_gh_query_safety.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
