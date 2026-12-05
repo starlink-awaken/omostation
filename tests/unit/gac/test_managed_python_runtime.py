@@ -180,7 +180,11 @@ def test_pyyaml_profile_can_use_the_uv_fallback(tmp_path: Path) -> None:
     proc = subprocess.run(
         [str(runner), "probe", "--profile", "pyyaml", "--json"],
         cwd=isolated,
-        env=_env(PATH=f"{fake_bin}:/usr/bin:/bin", OMO_MANAGED_PYTHON=""),
+        # PATH 只留假 uv: 若把 `/usr/bin` 也放进去, 系统 `python3` 会成为候选 ——
+        # 而 CI 的 workflow 先 `pip install pyyaml`, 于是系统 python **自己就满足**
+        # pyyaml profile, `path` 提供方先被选上, uv 回退分支根本轮不到
+        # (2026-12-05 实测 assert 'path' == 'uv')。
+        env=_env(PATH=f"{fake_bin}", OMO_MANAGED_PYTHON=""),
         capture_output=True,
         text=True,
         check=False,
