@@ -1093,7 +1093,7 @@ def test_start_rejects_non_json_status_before_orca_mutations(tmp_path: Path) -> 
     runner = FakeRunner([(0, "not-json", "runtime detail that must not leak")])
     identity = _identity(tmp_path)
 
-    receipt = module.start_supervised_codex(**identity, runner=runner)
+    receipt = module.start_supervised_codex(**identity, codex_executable=_stub_codex(tmp_path), runner=runner)
 
     expected_binding = _expected_binding(module, identity)
     expected_binding.pop("orca_worktree_id")
@@ -1114,7 +1114,7 @@ def test_start_rejects_worktree_id_with_nonmatching_suffix_path(tmp_path: Path) 
     responses[1][1]["result"]["worktree"]["id"] = f"repo-001::{tmp_path}/other"
     runner = FakeRunner(responses)
 
-    receipt = module.start_supervised_codex(**_identity(tmp_path), runner=runner)
+    receipt = module.start_supervised_codex(**_identity(tmp_path), codex_executable=_stub_codex(tmp_path), runner=runner)
 
     assert receipt["ok"] is False
     assert receipt["stage"] == "worktree_show"
@@ -1123,6 +1123,20 @@ def test_start_rejects_worktree_id_with_nonmatching_suffix_path(tmp_path: Path) 
         ("orca", "status", "--json"),
         ("orca", "worktree", "show", "--worktree", f"path:{tmp_path}", "--json"),
     ]
+
+
+def _stub_codex(tmp_path: Path) -> str:
+    """绝对、名为 `codex` 的桩 —— 只为通过 `start_supervised_codex` 的路径安全检查。
+
+    这 6 个用例全部用 `FakeRunner` / 假 guard, codex **从不被真正执行**。旧实现不传
+    `codex_executable` ⇒ 落到 `shutil.which("codex")` ⇒ CI (没装 codex) 直接
+    `codex_not_found`, 轮不到它们各自要钉的那道闸 (2026-12-05 实测 10 条红)。
+    """
+    stub = tmp_path / ".codex-stub" / "codex"
+    stub.parent.mkdir(parents=True, exist_ok=True)
+    stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    stub.chmod(0o755)
+    return str(stub)
 
 
 def test_start_rejects_clone_guard_before_any_orca_call(tmp_path: Path) -> None:
@@ -1134,7 +1148,7 @@ def test_start_rejects_clone_guard_before_any_orca_call(tmp_path: Path) -> None:
         return 1, json.dumps({"ok": False, "reason": "clone_identity_required"}), ""
 
     runner = FakeRunner([])
-    receipt = module.start_supervised_codex(**_identity(tmp_path), runner=runner, guard_runner=rejected_guard)
+    receipt = module.start_supervised_codex(**_identity(tmp_path), codex_executable=_stub_codex(tmp_path), runner=runner, guard_runner=rejected_guard)
 
     assert receipt["ok"] is False
     assert receipt["stage"] == "input"
@@ -1157,7 +1171,7 @@ def test_start_rejects_linked_gitdir_before_clone_guard_or_orca(tmp_path: Path) 
         return 0, "{}", ""
 
     runner = FakeRunner([])
-    receipt = module.start_supervised_codex(**identity, runner=runner, guard_runner=guard_should_not_run)
+    receipt = module.start_supervised_codex(**identity, codex_executable=_stub_codex(tmp_path), runner=runner, guard_runner=guard_should_not_run)
 
     assert receipt["reason"] == "workspace_not_independent_clone"
     assert guard_called is False
@@ -1188,7 +1202,7 @@ def test_task_create_failure_preserves_created_run(
     module = _load_module()
     runner = FakeRunner(_start_responses(tmp_path)[:5] + [task_response])
 
-    receipt = module.start_supervised_codex(**_identity(tmp_path), runner=runner)
+    receipt = module.start_supervised_codex(**_identity(tmp_path), codex_executable=_stub_codex(tmp_path), runner=runner)
 
     assert receipt["ok"] is False
     assert receipt["stage"] == "task_create"
@@ -1244,7 +1258,7 @@ def test_worker_start_failure_preserves_created_run_and_task(
     module = _load_module()
     runner = FakeRunner(_start_responses(tmp_path)[:-1] + [worker_response])
 
-    receipt = module.start_supervised_codex(**_identity(tmp_path), runner=runner)
+    receipt = module.start_supervised_codex(**_identity(tmp_path), codex_executable=_stub_codex(tmp_path), runner=runner)
 
     assert receipt["ok"] is False
     assert receipt["stage"] == "worker_start"

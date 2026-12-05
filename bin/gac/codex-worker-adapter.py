@@ -548,21 +548,21 @@ def _tree_file_snapshot(root: Path) -> dict[str, tuple[int, int, int, str]]:
 
 @contextmanager
 def _execution_clone(root: Path):
-    try:
-        with tempfile.TemporaryDirectory(prefix="codex-worker-") as directory:
-            execution_root = Path(directory) / "workspace"
-            copied = subprocess.run(
-                ["/bin/cp", "-cR", str(root), str(execution_root)],
-                check=False,
-                capture_output=True,
-                timeout=120,
-                env=_scrubbed_environment(),
-            )
-            if copied.returncode != 0:
-                raise AdapterError("execution_clone_failed")
-            yield execution_root
-    except subprocess.TimeoutExpired as exc:
-        raise AdapterError("execution_clone_failed") from exc
+    """把工作区整树复制到临时目录, 作为「执行克隆」的基准。
+
+    用 Python 原生 `shutil.copytree(symlinks=True)` 而不是 `/bin/cp -cR`:
+    **`-c` 是 BSD 专属选项, GNU coreutils 的 cp 不认** —— Linux CI 上那条命令直接
+    rc!=0 ⇒ 28 条 `test_codex_worker_adapter` 用例全数 `execution_clone_failed`
+    (2026-12-05 实测)。语义等价: 递归复制 + 符号链接按链接本身复制 (与 `-R` 一致),
+    `copy2` 保留 mtime —— 下面的 delta 审计正是按 mtime_ns 比的。
+    """
+    with tempfile.TemporaryDirectory(prefix="codex-worker-") as directory:
+        execution_root = Path(directory) / "workspace"
+        try:
+            shutil.copytree(str(root), str(execution_root), symlinks=True)
+        except (OSError, shutil.Error) as exc:
+            raise AdapterError("execution_clone_failed") from exc
+        yield execution_root
 
 
 def _path_allowed(path: str, allowed: Sequence[str]) -> bool:
