@@ -123,7 +123,12 @@ SPEC_MARKER_READINGS = {
     # SERVICES_REGISTRY = WORKSPACE / ".omo" / "_truth" / "registry" / "services.yaml"
     # 一处新钉检出根站点 ⇒ `.omo/_truth` 162 -> 163 (与 2026-11-11 T10-347 加
     # CI_SURFACES 常量同机制)。
-    ".omo/_truth": 163,
+    # 2026-12-05 (#5813): omo-state-projection-guard 加写手存活性判据, 同款
+    # SERVICES_REGISTRY 常量 (另加 CRON_REGISTRY = WORKSPACE / ".omo/cron/...",
+    # 该前缀不在五个 marker 内, 不计) ⇒ `.omo/_truth` 163 -> 164。
+    # 复算: tests/unit/test_writeplane_root_pin.py 的 scan_checkout_pinned_sites
+    # 在本检出上实测 163(改前) / 164(改后), 逐桶与本表相等。
+    ".omo/_truth": 164,
     ".omo/state": 85,  # 2026-11-29: cross-domain-trend / predictive-governance 的默认输出改经
     # state_root() 调用时刻解析（.pr 5710），两处站点离开「钉检出根」集合 ⇒ 97→95。
     # 2026-12-02: debt-predictor 的 metrics 默认读面改经 projection_read ⇒ 95→94。
