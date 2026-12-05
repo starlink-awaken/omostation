@@ -52,19 +52,28 @@ _SNAPSHOT: dict[str, str | None] = {}
 
 
 def _watched_roots() -> list[tuple[Path, str]]:
-    """[(root, 策略)] —— 检出 "all"; canonical_root() "created" (只报新增)。"""
+    """[(root, 策略)] —— canonical 根 "created" (只报新增); 其它检出 "all"。
+
+    **canonical 的放宽与它是不是检出无关。** 主工作区是活的生产面, 修改绝大多数
+    来自后台写者且不可归因 (见模块 docstring), 所以它只报新增。旧实现把
+    `canonical != checkout` 时才追加 "created" 条目, 于是**在主工作区里跑测试**
+    (最常见的跑法) 时该根只剩 "all" ⇒ 后台写者的修改被报成测试污染, 出现
+    「N passed 却 exit 1」: 2026-12-05 实测 `pytest tests/test_agent_clone_hardening.py`
+    61 passed / rc=1, 报的是 `.omo/state/agent-beliefs/{audit.log,index.yaml}`
+    被后台写者改。worktree 里 checkout != canonical, 策略仍取 "all" (一次性检出,
+    修改可归因)。
+    """
     checkout = Path(__file__).resolve().parents[1]
-    roots = [(checkout, "all")]
     try:
         sys.path.insert(0, str(checkout / "bin" / "lib"))
         from repo_root import canonical_root  # noqa: PLC0415
 
         canonical = Path(canonical_root()).resolve()
-        if canonical != checkout:
-            roots.append((canonical, "created"))
     except Exception:
-        pass
-    return roots
+        canonical = checkout
+    if canonical == checkout:
+        return [(checkout, "created")]
+    return [(checkout, "all"), (canonical, "created")]
 
 
 def _roots() -> list[Path]:
