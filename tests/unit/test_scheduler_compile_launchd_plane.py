@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 WORKSPACE = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location(
     "scheduler_compile", WORKSPACE / "bin" / "scheduler-compile.py"
@@ -70,7 +72,22 @@ def test_every_active_launchd_entry_resolves_to_an_installed_label() -> None:
 
     jobs = _reg()["jobs"]
     entries = [j for j in jobs if "launchd" in (j.get("planes") or []) and j.get("status", "active") == "active"]
-    assert entries, "未找到 active launchd 登记 —— 测试前提不成立"
+    if not entries:
+        # T393 下线潮 (2026-12-05) 把整个 launchd 面退役: 22 条全数
+        # proposed + declared_only。本用例是**部署复核**, 没有对象时 skip
+        # 而不是 fail —— 但先把「退役编码统一」钉住, 免得 skip 变成纯放弃。
+        # 将来若重新启用, entries 非空即自动恢复上面那套原判据。
+        launchd = [j for j in jobs if "launchd" in (j.get("planes") or [])]
+        off_encoding = [
+            f"{j['name']}={j.get('status')}/{j.get('reality')}"
+            for j in launchd
+            if (j.get("status"), j.get("reality")) != ("proposed", "declared_only")
+        ]
+        assert not off_encoding, (
+            "launchd 面无 active 条目, 但退役编码不统一 (应全为 proposed/declared_only): "
+            + ", ".join(off_encoding)
+        )
+        pytest.skip("launchd 面已整体退役 (T393, 2026-12-05) —— 无 active 条目, 部署复核无对象")
 
     missing = []
     for j in entries:

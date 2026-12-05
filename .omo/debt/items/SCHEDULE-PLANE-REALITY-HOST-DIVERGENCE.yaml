@@ -1,5 +1,5 @@
 id: "SCHEDULE-PLANE-REALITY-HOST-DIVERGENCE"
-title: "排程/常驻面声明 installed, 本机实装 0 —— Phase 3 把 cron/launchd/resident 迁到 mini-home-01 但仓内无记录"
+title: "cron 登记面 62 条声明 installed / resident 水位停摆, 本机实装 0 —— Phase 3 迁 mini-home-01 但仓内无记录 (launchd 侧已由 T393 退役收口)"
 dimension: "governance"
 subdimension: "consistency"
 domain: "infrastructure"
@@ -44,9 +44,7 @@ description: >-
      61 缺失最省事的反應就是 `--install`, 那会让同一批 job 在权威机上再跑一遍
      (双跑)。本条把这个陷阱显式登记, 免得下一个人 (或下一个 agent) 白跑一轮或
      制造双跑。
-  2. `tests/unit/test_scheduler_compile_launchd_plane.py` 的两条用例
-     (`test_every_active_launchd_entry_resolves_to_an_installed_label` /
-     `test_launchd_bidirectional_drift_structure`) 现在红。
+  2. ~~两条 launchd 部署复核用例红~~ —— **2026-12-05 已收口**, 见下。
 
      **2026-12-05 订正**: 它们**不是**「hermetic 测试泄漏 host 状态」那一族 ——
      该文件 docstring 自己写明「本文件整体含 host 态用例 (读 `~/Library/LaunchAgents`),
@@ -55,6 +53,12 @@ description: >-
      不是缺陷。给它们加注入缝 (同文件 `test_shadow_segment_never_blocks_the_gate`
      对 crontab 侧的做法) 只会把「有没有部署」这个唯一信号抹掉 —— 本条原写的
      「launchd 侧照抄即可」是错的, 在此撤回。
+
+     **2026-12-05 收口**: 本条查明根因后, T393 (#5802) 已把 launchd 面**整体退役**
+     入册 —— 22 条登记全数 `proposed` + `declared_only`, `services.yaml` 同步
+     `enabled: false`, 机器侧 plist 全部在 `~/Library/LaunchAgents/disabled/`
+     (82 份, 2026-12-04 21:12/21:23/21:48 三波)。即: 本条不是「该修机器」,
+     而是**登记面落后于机器**, T393 追上了。随后 #5807 修掉了退役打破的 6 处用例前提。
 
   3. resident 常驻 daemon 也停了 —— 5 份水位
      (`.omo/_delivery/resident-orchestrator/watermarks/` 的 decision / execute /
@@ -68,19 +72,18 @@ description: >-
   的声明; 本机读数天然对不上。故本条不是要求把 61 条装回本机, 也不是要求把部署
   复核做成 hermetic, 而是要求**把迁移记录进仓**, 让这三类红有明确归属。
 decision_needed: >-
-  ① 把「cron/launchd 平面的权威机」写进仓内声明面。机制已存在, 不需要新造:
+  ① **仍未做**: 把「cron 平面的权威机」写进仓内声明面。机制已存在, 不需要新造:
   registry 条目有 `hosts` 字段 (现成先例 `work-agent-respire-mbp-watchdog`:
   `hosts: ['mini', 'Mac-mini']`), 由 `bin/lib/cron_normalize.py::host_scoped_jobs`
   消费 —— 未声明 `hosts` = 全部机器, 声明了 = 仅列出的机器; 主机名取自
   `CRON_HOST` 或 `socket.gethostname()` (本机实测 `mbp`)。给迁移过去的条目补上
-  权威机名, 本机的 `--status` 就会把它们过滤掉, 61 缺失成为**预期**而非告警。
+  权威机名, 本机的 `--status` 就会把它们过滤掉, 62 缺失成为**预期**而非告警。
   **前置**: 得先有权威机那份「哪些条目归它」的清单 —— 本机无从判定 (迁移是选择性的,
   例如 `fix-remotes` / `workspace-wip-guard` 仍由本机 `cron-hourly.sh` 跑), 凭猜写
   `hosts` 会把仍该在 mbp 跑的条目也排除掉。
-  ② 那两条部署复核用例与 `check-resident-status.py`: 保持读 host (别改成
-  hermetic), 但应只在权威机上跑 —— 在 ① 落地后给它们加同口径的 host 作用域
-  判定, 或明确标注「须在权威机执行」。resident 侧同样适用: 水位停在迁移那一刻,
-  在本机修不出结果。
+  ② ~~launchd 部署复核用例~~ 已收口 (T393 退役入册 + #5807 通用例); 剩下
+  `check-resident-status.py` 仍读 host: 水位停在迁移那一刻, 在本机修不出结果 ——
+  要么在 ① 落地后加同口径 host 作用域, 要么明确标注「须在权威机执行」。
 history:
 - at: "2026-12-05T06:45:00+00:00"
   action: identify
@@ -104,4 +107,13 @@ history:
     (与 Phase 3 迁移同一分钟), 本机已无 resident 作业 —— 于是
     check-resident-status 也红, 同一根因。title / affected_roots /
     evidence_refs / decision_needed 同步。
+  actor: "governance-agent"
+- at: "2026-12-05T09:15:00+00:00"
+  action: update
+  note: >-
+    后果 2 收口: T393 (#5802) 把 launchd 面整体退役入册 (22 条 proposed +
+    declared_only, services.yaml enabled=false, plist 全在
+    ~/Library/LaunchAgents/disabled/ 共 82 份) —— 即本条查明后登记面追上了机器。
+    #5807 修掉退役打破的 6 处用例前提。title 与 decision_needed 收窄到仍剩的
+    cron 62 条 + resident 水位。
   actor: "governance-agent"
