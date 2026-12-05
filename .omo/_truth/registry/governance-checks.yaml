@@ -265,7 +265,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=mof_stage_gate | 代码引用 427 处（如 lib/documents_signals_preflight.py,
       .github/workflows/task-schema-enforce.yml）| history fire=0（drift/ssot 型检查，fire
       非其活性指标）——活跃规则，非死规则'
@@ -291,7 +291,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=bos_resolve | 代码引用 686 处（如 bin/plan/closeout-audit.py,
       lib/documents_signals_preflight.py）| history fire=0（drift/ssot 型检查，fire 非其活性指标）——活跃规则，非死规则'
   - id: CR-L2-TASK-DELIVERABLE
@@ -338,7 +338,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=drift_audit | 代码引用 198 处（如 lib/batch_bet_closeout.py,
       lib/documents_zcode_state_relocation.py）| history fire=0（drift/ssot 型检查，fire
       非其活性指标）——活跃规则，非死规则'
@@ -365,7 +365,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=audit_chain | 代码引用 526 处（如 .githooks/pre-commit,
       lib/documents_signals_preflight.py）| history fire=0（drift/ssot 型检查，fire 非其活性指标）——活跃规则，非死规则'
   - id: CR-X3-DEBT-TIER
@@ -436,7 +436,7 @@ gac:
     remediation: Remove duplicated value from markdown; reference the SSOT file instead
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=ssot_pointer | 代码引用 348 处（如 .githooks/pre-commit,
       lib/documents_signals_preflight.py）| history fire=0（drift/ssot 型检查，fire 非其活性指标）——活跃规则，非死规则'
   - id: CR-L2-DIRECT-IO
@@ -460,7 +460,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=direct_io_gate | 代码引用 549 处（如 lib/documents_signals_preflight.py,
       lib/documents_predictor_preflight.py）| history fire=0（drift/ssot 型检查，fire 非其活性指标）——活跃规则，非死规则'
   - id: CR-X4-DOC-SSOT
@@ -490,7 +490,7 @@ gac:
     remediation: Remove duplicated value from markdown; reference the SSOT file instead
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=ssot_pointer | 代码引用 1283 处（如 .githooks/pre-commit,
       bin/sync-submodules.sh）| history fire=0（drift/ssot 型检查，fire 非其活性指标）——活跃规则，非死规则'
   - id: CR-L2-SURFACES-INTEGRITY
@@ -546,7 +546,7 @@ gac:
     remediation: Remove duplicated value from markdown; reference the SSOT file instead
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=ssot_pointer | 代码引用 67 处（如 lib/documents_learning_control_plane.py,
       .github/workflows/mof-update.yml）| history fire=0（drift/ssot 型检查，fire 非其活性指标）——活跃规则，非死规则'
   - id: CR-X2-GAC-BOOTSTRAP
@@ -571,7 +571,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=drift_audit | 代码引用 1103 处（如 lib/documents_signals_preflight.py,
       lib/monthly_healthcheck.py）| history fire=0（drift/ssot 型检查，fire 非其活性指标）——活跃规则，非死规则'
   - id: CR-X2-GOVERNANCE-SEMANTIC-GATE
@@ -597,7 +597,7 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     justification: '[v10 评审 keep] check_type=schema_integrity | 代码引用 1148 处（如 lib/documents_signals_preflight.py,
       lib/documents_kos_preflight.py）| history fire=0（drift/ssot 型检查，fire 非其活性指标）——活跃规则，非死规则'
   - id: CR-X1-GOD-MODULE-LIMIT
@@ -624,8 +624,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-27'
-    justification: '[ADR-0431 D2] CR-X1-GOD-MODULE-LIMIT — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/ssot/check-god-module.py + advisory-checks-upgrade.py 引用'
   - id: CR-L0-MATRIX-PORT-CONSISTENCY
     dimension: X4
     layer: meta
@@ -697,8 +697,8 @@ gac:
     remediation: Add tests for uncovered code or adjust coverage threshold
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-30'
-    justification: '[ADR-0431 D2] CR-X4-TEST-COVERAGE — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 锚在位: tests/ 面 + advisory-checks-upgrade.py 引用'
   - id: CR-X4-ADR-LINKS
     dimension: X3
     layer: L2
@@ -797,8 +797,8 @@ gac:
     remediation: Align declared state with actual state; update SSOT or code
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-12-04'
-    justification: '[ADR-0431 D2] CR-X4-DOC-CLAIMS — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/mof/check-doc-claims.py + gac-local-gate.py 调用'
   - id: CR-M4-BOOTSTRAP-REFLEX
     dimension: X1
     layer: meta
@@ -1179,8 +1179,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-26'
-    justification: '[ADR-0431 D2] CR-PY-MUTABLE-DEFAULT — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/gac-hook-pre-edit.py::_check_mutable_default (L311, L117 调用链活, PR#196 引入)'
   - id: CR-PRINCIPLE-ENFORCEMENT
     relates_to:
     - CR-PR-DESCRIPTION-NON-EMPTY
@@ -1677,8 +1677,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-27'
-    justification: '[ADR-0431 D2] CR-X4-SUBMODULE-POINTER-INTEGRITY — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/check-submodule-pointer-integrity.py, gac-gate.yml + advisory-checks-upgrade.py 引用'
   - id: CR-X4-MESH-EXECUTOR-RELIABILITY
     relates_to:
     - CR-P76-7-1-LLM-ADVISORY-ONLY
@@ -2035,8 +2035,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-30'
-    justification: '[ADR-0431 D2] CR-CI-SURFACE-SSOT — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/check-ci-surfaces.py (executor) + governance-check.yml 引用, ci-surfaces.yaml SSOT'
   - id: CR-X2-EVIDENCE-FRESHNESS
     relates_to:
     - CR-X2-PROJECT-HEALTH-FRESHNESS
@@ -2174,8 +2174,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-30'
-    justification: '[ADR-0431 D2] CR-RESIDENT-STATUS-01 — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/check-resident-status.py (2026-12-05 #5808 修复, 12 测试钉)'
   - id: CR-RESIDENT-MOF-SYNC-01
     dimension: X4
     layer: L0
@@ -2224,8 +2224,8 @@ gac:
     remediation: Investigate check failure and apply targeted fix
     related_runbooks: []
     added_at: '2026-08-28'
-    review_before: '2026-11-30'
-    justification: '[ADR-0431 D2] CR-RESIDENT-BOS-01 — 待补存在理由 (90 天内补齐)'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/check-resident-bos.py + gac-worktree.sh 引用'
   # [T10-06 幻影待决 2026-09-27] 声明的 check-age-*.py 从未建；agent-cell 现存仅 smoke；owner 表态: AGE-v2 活跃则立项实现，否则退役
   - id: CR-AGE-BOS-01
     dimension: X1
@@ -2348,6 +2348,10 @@ gac:
     expected: Check CR-AGE-EVENT-01 must pass without violations
     remediation: Add missing event subscriptions to cell_handler.py.
     related_runbooks: []
+    added_at: '2026-08-28'
+    review_before: '2027-03-05'
+    justification: '[ADR-0431 D2] CR-AGE-EVENT-01 — AGE-v2 Cell 规范保留为 declared 态（BET-Y2Q4-T10-362
+      descope, retired 名单 T10-07; 2026-12-05 补齐漏网的期限字段, 同族 AGE 补齐格式）'
   - id: CR-GITLINK-BUMP-SQUASH-MAIN
     created_at: '2026-08-30'
     version: 1.0.0
@@ -2438,11 +2442,13 @@ gac:
       add -A 误 stage 子仓旧指针——同型三次（cockpit/omlxc/omo）均被 gate 拦截；事故→规则流水线首例人工入册（ADR-0443
       v3）'
     added_at: '2026-08-31'
-    review_before: '2026-11-29'
+    review_before: '2027-03-05'
     created_at: '2026-08-31'
     version: 1
     lifecycle: active
     adr: ADR-0201
+    justification: '(2026-12-05 验锚收窄续期) push 期 check-submodule-rewind.py (gitlink-ancestry)
+      覆盖核心风险; pitfall PITFALL-COO-003 (3/5) 继续跟踪; alias-map 已注收窄'
   - id: CR-HARNESS-STRUCTURE
     dimension: X4
     layer: L2
@@ -2458,9 +2464,9 @@ gac:
     - CR-HARNESS-SECTION-COMPLETENESS
     - CR-HARNESS-DIMENSION-COVERAGE
     - CR-HARNESS-IMPL-RATE
-    justification: Phase 8 合并 — 结构完整性统一检查 (章节 + 维度 + 实现率)
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/harness-compliance-check.py 12 章节完整性校验 (L107)'
     added_at: '2026-09-01'
-    review_before: '2026-12-01'
+    review_before: '2027-03-05'
     created_at: '2026-09-01'
     version: 2
     lifecycle: active
@@ -2480,9 +2486,9 @@ gac:
     relates_to:
     - CR-HARNESS-SFOP-SLOT
     - CR-HARNESS-MOF-CONSTRAINT
-    justification: Phase 8 合并 — MOF 集成统一检查 (S 槽位 + MOF 约束)
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/harness-compliance-check.py SFOP S 槽位 + MOF 约束校验 (L124)'
     added_at: '2026-09-01'
-    review_before: '2026-12-01'
+    review_before: '2027-03-05'
     created_at: '2026-09-01'
     version: 2
     lifecycle: active
@@ -2501,9 +2507,9 @@ gac:
     relates_to:
     - CR-HARNESS-PROBE-STANDARDIZATION
     - CR-HARNESS-VALUE-LOOP
-    justification: Phase 8 合并 — 运营统一检查 (Probe + 价值循环)
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/harness-compliance-check.py Probe + 价值循环校验'
     added_at: '2026-09-01'
-    review_before: '2026-12-01'
+    review_before: '2027-03-05'
     created_at: '2026-09-01'
     version: 2
     lifecycle: active
@@ -2524,9 +2530,9 @@ gac:
     - CR-HARNESS-KNOWN-DEBT
     - CR-HARNESS-OMO-SYNC
     - CR-HARNESS-ANTI-CORROSION
-    justification: Phase 8 合并 — 治理统一检查 (已知债 + OMO 同步 + 防腐)
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/harness-compliance-check.py 已知债 + 防腐校验'
     added_at: '2026-09-01'
-    review_before: '2026-12-01'
+    review_before: '2027-03-05'
     created_at: '2026-09-01'
     version: 2
     lifecycle: active
@@ -2613,7 +2619,8 @@ gac:
     adr: ADR-0457
     created_at: '2026-11-10'
     added_at: '2026-11-10'
-    review_before: '2026-11-24'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/check-cron-interpreter-executability.py (T393 同域)'
     version: 1.0.0
     lifecycle: active
   - id: CR-X2-GATE-DETAIL-CONTRACT
@@ -2643,7 +2650,8 @@ gac:
     adr: ADR-0457
     created_at: '2026-11-10'
     added_at: '2026-11-10'
-    review_before: '2026-12-01'
+    review_before: '2027-03-05'
+    justification: '(2026-12-05 验锚续期) 实现在位: bin/gac/check-gate-detail-contract.py + gac-local-gate.py 调用'
     version: 1.0.0
     lifecycle: active
   - id: CR-X2-PITFALLS-INDEX-INTEGRITY
