@@ -47,7 +47,7 @@ DAEMON_TICKED_ROLES = frozenset(
 )
 
 
-def resident_role_state_roots() -> dict[str, Path | None]:
+def resident_role_state_roots() -> dict[str, Path | None] | None:
     """enabled 的 resident 角色 → 该服务声明的状态根 (未声明则 None = 检出根)。
 
     角色 id 形如 `resident.decision`, 水位文件形如 `resident-decision.json`,
@@ -60,11 +60,11 @@ def resident_role_state_roots() -> dict[str, Path | None]:
     try:
         import yaml  # 局部导入: 该脚本此前零 yaml 依赖
     except ImportError:
-        return {}
+        return None  # 读取失败 (无依赖) → 调用方 fail-closed 退回全量判活
     try:
         docs = [d for d in yaml.safe_load_all(SERVICES_REGISTRY.read_text(encoding="utf-8")) if d]
     except (OSError, Exception):
-        return {}
+        return None  # 读取失败 → fail-closed, 与「读到但空」必须可分 (2026-12-05)
     roots: dict[str, Path | None] = {}
     for doc in docs:
         services = doc.get("services") if isinstance(doc, dict) else None
@@ -109,7 +109,20 @@ def check_daemon_watermark() -> tuple[bool, str]:
     宁可误报也不静默豁免。
     """
     roots = resident_role_state_roots()
-    enabled = set(roots) or None
+    if roots is None:
+        # 注册表读取失败 (无 yaml 依赖 / 文件坏) → fail-closed 退回全量判活
+        # (宁可误报也不静默豁免 —— 原设计语义保留)
+        roots = {}
+        enabled = None
+    else:
+        enabled = set(roots) or None
+        if enabled is None:
+            # 注册表读到了, 但 enabled 判活集真空 —— resident 体系整体停用
+            # (2026-12-04 下线潮退役, T393)。无判活对象, 豁免 + advisory 报告。
+            return True, (
+                "enabled resident roles = 0 (体系整体停用, 2026-12-04 下线潮 "
+                "BET-Y2Q4-T10-393) — no liveness object, never_ticked=true"
+            )
 
     # 判活范围 = daemon 会推进水位的角色 ∩ 在册 enabled 的角色。
     #   · 不看 enabled=False 的角色: 它们已停用, 水位本就不再推进
