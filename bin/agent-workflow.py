@@ -725,6 +725,8 @@ def _find_command(argv: list[str]) -> tuple[str, int]:
         "refresh-packet",
         "projection-sync",
         "projection-check",
+        "preflight-recovery",
+        "recover-unclaimed-run",
     }
     index = 0
     while index < len(argv):
@@ -1030,6 +1032,35 @@ def wrapped_main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     _install_patches()
     command, cmd_at = _find_command(argv)
+    if command in {"preflight-recovery", "recover-unclaimed-run"}:
+        if "--help" in argv or "-h" in argv:
+            if command == "preflight-recovery":
+                print("usage: agent-workflow.py preflight-recovery RUN_ID [--registry PATH] [--json]")
+            else:
+                print(
+                    "usage: agent-workflow.py recover-unclaimed-run RUN_ID"
+                    " --preflight-digest sha256:... --confirm-by-principal DECISION_ID"
+                    " [--registry PATH] [--json]"
+                )
+            return 0
+        run_id = _positional_after(argv, cmd_at)
+        registry_arg = _flag(argv, "--registry")
+        try:
+            registry = load_registry(Path(registry_arg)) if registry_arg else load_registry()
+            if command == "preflight-recovery":
+                result = _wf_life.preflight_recovery(registry, run_id)
+            else:
+                result = _wf_life.recover_unclaimed_run(
+                    registry,
+                    run_id,
+                    preflight_digest=_flag(argv, "--preflight-digest") or "",
+                    confirm_by_principal=_flag(argv, "--confirm-by-principal") or "",
+                )
+        except WorkflowError as exc:
+            print(f"agent-workflow: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+        return 0
     start_preflight = None
     if command in {"projection-sync", "projection-check"}:
         if "--help" in argv or "-h" in argv:
