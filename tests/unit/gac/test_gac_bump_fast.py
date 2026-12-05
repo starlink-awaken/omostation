@@ -37,8 +37,10 @@ def _run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedP
         # 把 stderr 带进异常: `CalledProcessError` 默认只给命令与退出码, 而 git 的
         # 失败原因**全在 stderr** —— 旧实现在 CI 上只看到 `exit status 128`, 无从判断
         # 是协议、权限还是别的 (2026-12-05 实测: 一个 128 被先后猜成两种原因)。
-        raise subprocess.CalledProcessError(
-            result.returncode, cmd, output=result.stdout, stderr=result.stderr
+        raise AssertionError(
+            f"{' '.join(cmd)} 失败 rc={result.returncode}\n"
+            f"--- stdout ---\n{result.stdout}\n"
+            f"--- stderr ---\n{result.stderr}"
         )
     return result
 
