@@ -105,8 +105,16 @@ class PhysicalLogicalAuditTests(unittest.TestCase):
         findings = m.audit_omo_assets()
         self.assertEqual(findings, [])
 
+    @unittest.skipUnless(
+        shutil.which("launchctl"),
+        "launchctl 是 macOS 专属 —— Linux CI 上无此可执行文件, 本条判据无对象",
+    )
     def test_launchd_missing_label(self):
-        """Plist with label not in launchctl list → drift."""
+        """Plist with label not in launchctl list → drift.
+
+        `audit_launchd` 直接起 `launchctl`; 缺席时抛 FileNotFoundError 而不是
+        「没测成」—— 加这道 skip 让它显形 (2026-12-05 接进 CI 时实测)。
+        """
         plist = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
