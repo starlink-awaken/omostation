@@ -26,7 +26,7 @@ class TempGitRepo:
         """创建 bare repo"""
         self.bare_repo = self.root / "bare.git"
         subprocess.run(
-            ["git", "init", "--bare", str(self.bare_repo)],
+            ["git", "init", "--bare", "-b", "main", str(self.bare_repo)],
             check=True,
             capture_output=True,
         )
