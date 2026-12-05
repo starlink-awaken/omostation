@@ -383,6 +383,12 @@ jobs:
           #     test_documents_learning_control{,_plane} (用例内相对路径 + 子模块布局)。
           #     同批 test_worktree_janitor 的 5 个 error 已修 (裸仓 HEAD 指向 init.defaultBranch,
           #     见 #5821 同根因), 保留在清单内。
+          # 2026-12-06 追加 tests/unit 48 件（同判据；计时 56 件里 52 件 <5s + rc=0，剔除 4 件
+          #   CI 必红: test_b4b_ruler_path_discriminator / test_gen_service_canonical_warning
+          #   (install_root() / canonical_root() 在 runner 必失败) /
+          #   test_panorama_runtime_scheduler (launchd 缺席) /
+          #   test_reference_cell_direct_local_schedule (用例 patch 的 HOME 未生效到生产代码)。
+          #   验证: cwd=projects/omo + CI 依赖面 225 passed / 1 skipped。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -722,6 +728,54 @@ jobs:
             ../../tests/test_zhixing_portfolio_pinned_local.py \
             ../../tests/test_zhixing_search_history_mvp.py \
             ../../tests/test_zhixing_wrapper_base_source.py \
+            ../../tests/unit/mof/test_generate_brief_no_host_paths.py \
+            ../../tests/unit/ssot/test_consumer_index.py \
+            ../../tests/unit/ssot/test_corrosion_learner.py \
+            ../../tests/unit/ssot/test_proposal_to_adr_status.py \
+            ../../tests/unit/test_arch_health_meter_no_false_zero.py \
+            ../../tests/unit/test_b2_port_43195_registered.py \
+            ../../tests/unit/test_b4b_spine_seam_reachability.py \
+            ../../tests/unit/test_bos_uri_verify_manual_skip.py \
+            ../../tests/unit/test_brief_state_root_resolution.py \
+            ../../tests/unit/test_check_pitfalls_index.py \
+            ../../tests/unit/test_collector_interpreter_pin.py \
+            ../../tests/unit/test_cron_normalize.py \
+            ../../tests/unit/test_diff_debt_marker_pattern.py \
+            ../../tests/unit/test_doc_l0_mapping_denominator.py \
+            ../../tests/unit/test_environment_collector_diagnostic.py \
+            ../../tests/unit/test_fix_orphan_locks.py \
+            ../../tests/unit/test_gac_worktree_advice_paths.py \
+            ../../tests/unit/test_gac_worktree_subcommand_dispatch.py \
+            ../../tests/unit/test_gen_service_e4_host_axis.py \
+            ../../tests/unit/test_hardcode_scan_precision.py \
+            ../../tests/unit/test_l0_lazy_proxy_code_only.py \
+            ../../tests/unit/test_llm_advisory_only_code_only.py \
+            ../../tests/unit/test_llm_call_detection_code_only.py \
+            ../../tests/unit/test_llm_gateway_only_exemptions.py \
+            ../../tests/unit/test_mesh_routing_heuristic.py \
+            ../../tests/unit/test_multica_collector.py \
+            ../../tests/unit/test_orchestrator_base_candidates.py \
+            ../../tests/unit/test_panorama_asset_contract_guard.py \
+            ../../tests/unit/test_panorama_debt_source.py \
+            ../../tests/unit/test_panorama_experience_network.py \
+            ../../tests/unit/test_panorama_output_root.py \
+            ../../tests/unit/test_panorama_runtime_observed_at.py \
+            ../../tests/unit/test_project_health_freshness.py \
+            ../../tests/unit/test_resident_wrappers_frozen_uv.py \
+            ../../tests/unit/test_resolve_not_stub_scans_repo_root_only.py \
+            ../../tests/unit/test_ruff_scope_stable_anchor.py \
+            ../../tests/unit/test_ruflo_collector_diagnostic.py \
+            ../../tests/unit/test_runtime_drift_guard.py \
+            ../../tests/unit/test_scene_journey_autogen_validate.py \
+            ../../tests/unit/test_scheduler_compile_reality_probe.py \
+            ../../tests/unit/test_scheduler_compile_workspace_root.py \
+            ../../tests/unit/test_script_registry_descriptions.py \
+            ../../tests/unit/test_tool_registry_audit_naming_alias.py \
+            ../../tests/unit/test_tool_registry_audit_package_role.py \
+            ../../tests/unit/test_workflow_orca_collector_diagnostics.py \
+            ../../tests/unit/test_zhixing_migrate_runtime_convergence.py \
+            ../../tests/unit/test_zhixing_publish_producer_binding.py \
+            ../../tests/unit/test_zhixing_publish_runtime_convergence.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
