@@ -199,11 +199,14 @@ def test_live_lint_step_really_runs():
 
     这条是空转的直接守卫 —— 旧版多传一个台账路径, argparse 报 unrecognized arguments,
     rc != 0 被旧代码打成 ⚠️ 后照样 return 0, 于是「lint PASS/FAIL」永远不出现。
+
+    判据取「lint 给出了裁决」而不是「lint PASS」: CI 的浅检出里 base 账本提交不可读
+    (`BASE_LEDGER_UNREADABLE`) 会让 lint **合理**失败, 而那不是空转 —— 2026-12-05
+    把本文件接进 CI 时实测。空转的特征是 PASS 与 FAIL **都不出现**。
     """
     run = _cli(["python3", "bin/plan/bet-closeout-auto.py", LIVE_BET], cwd=ROOT)
     combined = run.stdout + run.stderr
-    assert run.returncode == 0, combined
-    assert "lint PASS" in combined, combined
+    assert ("lint PASS" in combined) or ("lint FAIL" in combined), combined
     assert "status 已 done" in combined, combined
 
 

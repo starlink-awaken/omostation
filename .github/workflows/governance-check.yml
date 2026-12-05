@@ -346,6 +346,12 @@ jobs:
           #   为什么必须是真实入口而不是抽函数体: 仓内先例 (PR #4513) 是「派发 case 的分支被
           #   替换掉, 而用例从生产脚本抽函数体直接调 ⇒ 派发死了它全程绿, 空转 7 周」——
           #   抽函数体的用例钉不住接线顺序, 而本缺陷恰恰只在接线顺序上。
+          # 2026-12-05 追加 tests/bin/ 全 15 件: 该目录**此前 100% 不在任何 CI 路径上** ——
+          # 其中 test_drift_face_detector.py 正是 prune_runs 顶层状态判定那个缺陷
+          # (2026-12-05, 非行锚子串把已关闭 run 的嵌套 status 当成 run 状态, 290 个子串
+          # 命中里 289 个是已关闭 run) 的唯一判据, 而它只在本地跑。
+          # 三处装置复跑均 121 passed: 本机常规 / `HOME=<空> + env -u OMOSTATION_*`
+          # (uv run --no-project 供依赖) / 全新 worktree (最接近 CI 的干净检出)。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -402,6 +408,21 @@ jobs:
             ../../tests/test_health_trend_chart.py \
             ../../tests/test_gac_worktree_release_prune.py \
             ../../tests/unit/test_zhixing_host_probe_cli_shape.py \
+            ../../tests/bin/test_auto_bump_doc_governance_budget.py \
+            ../../tests/bin/test_auto_fix_loop_b11.py \
+            ../../tests/bin/test_auto_fix_loop.py \
+            ../../tests/bin/test_bet_closeout_auto.py \
+            ../../tests/bin/test_claim_suggester.py \
+            ../../tests/bin/test_cross_repo_status.py \
+            ../../tests/bin/test_drift_face_detector.py \
+            ../../tests/bin/test_frontmatter_coverage.py \
+            ../../tests/bin/test_health_predict.py \
+            ../../tests/bin/test_materialize_agent_brief.py \
+            ../../tests/bin/test_physical_logical_audit.py \
+            ../../tests/bin/test_prune_zombies.py \
+            ../../tests/bin/test_registry_alias_resolver.py \
+            ../../tests/bin/test_scene_card_autogen.py \
+            ../../tests/bin/test_ssot_check_evidence_uncaught_oserror.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
