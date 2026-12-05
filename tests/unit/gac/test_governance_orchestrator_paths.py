@@ -49,7 +49,10 @@ def test_every_repo_file_reference_resolves() -> None:
     assert not missing, f"这些 REPO / '<file>' 引用指向不存在的文件: {missing}"
 
 
-def test_compliance_check_reaches_all_five() -> None:
+def test_compliance_check_reaches_all_five(tmp_path, monkeypatch) -> None:
+    # compliance_check 会跑 gac-drift, 后者加载 rule-vitality-tracker 并写
+    # .omo/state/rule-vitality.jsonl —— 不重定向就把门禁产物写进仓库 (2026-12-03 实测)。
+    monkeypatch.setenv("OMO_RULE_VITALITY_LOG", str(tmp_path / "rule-vitality.jsonl"))
     m = _load()
     r = m.compliance_check()
     assert r["total"] == 5

@@ -18,10 +18,23 @@ try:
 except ImportError:
     yaml = None  # type: ignore[assignment]
 
-WORKSPACE = Path(__file__).resolve().parents[2]
-DEFAULT_REGISTRY = WORKSPACE / ".omo/_truth/registry/predictive-governance.yaml"
-DEFAULT_METRICS = WORKSPACE / ".omo/state/metrics-store.jsonl"
-DEFAULT_OUTPUT = WORKSPACE / ".omo/state/runtime/predictive-governance.json"
+CHECKOUT = Path(__file__).resolve().parents[2]
+DEFAULT_REGISTRY = CHECKOUT / ".omo/_truth/registry/predictive-governance.yaml"
+
+
+def default_metrics_file() -> Path:
+    """读面: canonical 优先、legacy 兜底 (ADR-0456); 每次调用重新解析, 不冻结成常量。"""
+    return projection_read(
+        CHECKOUT, "metrics_store", registry_root=CHECKOUT, state_root=_state_root()
+    )[0]
+# 写面在**调用时刻**解析 (ADR-0456): 见 cross-domain-trend.py 同条注释。
+DEFAULT_OUTPUT_REL = Path(".omo/state/runtime/predictive-governance.json")
+sys.path.insert(0, str(CHECKOUT / "bin" / "lib"))
+from repo_root import state_root as _state_root  # noqa: E402
+
+
+def default_output() -> str:
+    return str(_state_root() / DEFAULT_OUTPUT_REL)
 
 
 def _now_iso() -> str:
@@ -209,14 +222,18 @@ def main() -> int:
         default=str(DEFAULT_REGISTRY),
         help="Predictive governance registry YAML",
     )
-    parser.add_argument("--metrics-file", default=str(DEFAULT_METRICS), help="Metrics JSONL path")
-    parser.add_argument("--output", default=str(DEFAULT_OUTPUT), help="Output JSON path")
+    parser.add_argument("--metrics-file", default=None, help="Metrics JSONL path")
+    parser.add_argument(
+        "--output",
+        default=None,
+        help="Output JSON path (默认 <state_root()>" + str(DEFAULT_OUTPUT_REL) + ")",
+    )
     parser.add_argument("--simulate-threshold", type=int, help="Simulate threshold value for a check")
     parser.add_argument("--check", help="Check name for simulation")
     args = parser.parse_args()
 
     registry = _load_registry(Path(args.registry))
-    metrics_file = Path(args.metrics_file)
+    metrics_file = Path(args.metrics_file) if args.metrics_file else default_metrics_file()
 
     if args.simulate_threshold is not None:
         check = args.check or "check-submodule-rewind"
@@ -224,7 +241,7 @@ def main() -> int:
     else:
         output = generate_prediction(registry, metrics_file)
 
-    out_path = Path(args.output)
+    out_path = Path(args.output) if args.output else Path(default_output())
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(output, indent=2, ensure_ascii=False))

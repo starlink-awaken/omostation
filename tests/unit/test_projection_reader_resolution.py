@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import json
+import os
 import sys
 import time
 from datetime import UTC, datetime, timedelta
@@ -113,6 +114,123 @@ def test_projection_read_uses_state_root_for_canonical_and_checkout_for_legacy(t
         checkout, "health", registry_root=checkout, state_root=runtime
     )
     assert (selected, source) == (legacy, "legacy")
+
+
+def test_projection_write_path_seeds_canonical_from_legacy_when_absent(tmp_path):
+    """写侧: canonical 缺席而 legacy 有数据时先种子一次, 否则历史断成两截。"""
+    module = _load_repo_root()
+    checkout = tmp_path / "checkout"
+    runtime = tmp_path / "runtime"
+    _write_projection_registry(checkout, canonical=".omo/state/runtime/health.yaml")
+    legacy = checkout / ".omo/state/health.yaml"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text("history", encoding="utf-8")
+
+    target = module.projection_write_path(
+        checkout, "health", registry_root=checkout, state_root=runtime
+    )
+    assert target == runtime / ".omo/state/runtime/health.yaml"
+    assert target.read_text(encoding="utf-8") == "history"
+
+
+def test_projection_write_path_appends_legacy_tail_when_canonical_is_stale(tmp_path):
+    """canonical 是 legacy 的陈旧前缀时, 把缺的行按 legacy 顺序补齐 (不覆盖已有行)。
+
+    实测形态 (2026-12-03, 本机 anomaly_events): canonical 11 行 / legacy 25 行,
+    共同前缀 11 —— 读者 canonical 优先, 不补齐就会漏掉 legacy 那 14 行。
+    """
+    module = _load_repo_root()
+    checkout = tmp_path / "checkout"
+    runtime = tmp_path / "runtime"
+    _write_projection_registry(checkout, canonical=".omo/state/runtime/health.yaml")
+    legacy = checkout / ".omo/state/health.yaml"
+    canonical = runtime / ".omo/state/runtime/health.yaml"
+    legacy.parent.mkdir(parents=True)
+    canonical.parent.mkdir(parents=True)
+    canonical.write_text("a\nb\n", encoding="utf-8")
+    legacy.write_text("a\nb\nc\nd\n", encoding="utf-8")
+    os.utime(canonical, (1_000_000_000, 1_000_000_000))
+    os.utime(legacy, (1_000_000_001, 1_000_000_001))
+
+    target = module.projection_write_path(
+        checkout, "health", registry_root=checkout, state_root=runtime
+    )
+    assert target.read_text(encoding="utf-8") == "a\nb\nc\nd\n"
+
+
+def test_projection_write_path_keeps_canonical_only_lines(tmp_path):
+    """补齐是追加, 不是覆盖: canonical 自己有而 legacy 没有的行必须留下。"""
+    module = _load_repo_root()
+    checkout = tmp_path / "checkout"
+    runtime = tmp_path / "runtime"
+    _write_projection_registry(checkout, canonical=".omo/state/runtime/health.yaml")
+    legacy = checkout / ".omo/state/health.yaml"
+    canonical = runtime / ".omo/state/runtime/health.yaml"
+    legacy.parent.mkdir(parents=True)
+    canonical.parent.mkdir(parents=True)
+    canonical.write_text("a\ncanon-only\n", encoding="utf-8")
+    legacy.write_text("a\nb\n", encoding="utf-8")
+    os.utime(canonical, (1_000_000_000, 1_000_000_000))
+    os.utime(legacy, (1_000_000_001, 1_000_000_001))
+
+    target = module.projection_write_path(
+        checkout, "health", registry_root=checkout, state_root=runtime
+    )
+    lines = target.read_text(encoding="utf-8").splitlines()
+    assert "canon-only" in lines and "b" in lines
+
+
+def test_projection_write_path_does_nothing_when_legacy_is_not_newer(tmp_path):
+    """canonical 比 legacy 新 (正常写者形态) ⇒ 不动它。"""
+    module = _load_repo_root()
+    checkout = tmp_path / "checkout"
+    runtime = tmp_path / "runtime"
+    _write_projection_registry(checkout, canonical=".omo/state/runtime/health.yaml")
+    legacy = checkout / ".omo/state/health.yaml"
+    canonical = runtime / ".omo/state/runtime/health.yaml"
+    legacy.parent.mkdir(parents=True)
+    canonical.parent.mkdir(parents=True)
+    canonical.write_text("a\nfresh\n", encoding="utf-8")
+    legacy.write_text("a\nb\n", encoding="utf-8")
+    os.utime(legacy, (1_000_000_000, 1_000_000_000))
+    os.utime(canonical, (1_000_000_001, 1_000_000_001))
+
+    target = module.projection_write_path(
+        checkout, "health", registry_root=checkout, state_root=runtime
+    )
+    assert target.read_text(encoding="utf-8") == "a\nfresh\n"
+
+
+def test_projection_write_path_without_state_root_writes_the_checkout(tmp_path):
+    """不传 state_root 时 canonical 挂检出 —— 与 projection_read 同口径, 不读环境变量。"""
+    module = _load_repo_root()
+    legacy = tmp_path / ".omo/state/health.yaml"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text("history", encoding="utf-8")
+
+    target = module.projection_write_path(tmp_path, "health", registry_root=ROOT)
+    assert target == tmp_path / ".omo/state/runtime/health.yaml"
+    assert target.read_text(encoding="utf-8") == "history"
+
+
+def test_projection_write_then_read_round_trips_through_canonical(tmp_path):
+    """写读成对: 写者种子出的 canonical, 读侧必须读到它 (而不是回到 legacy)。"""
+    module = _load_repo_root()
+    checkout = tmp_path / "checkout"
+    runtime = tmp_path / "runtime"
+    _write_projection_registry(checkout, canonical=".omo/state/runtime/health.yaml")
+    legacy = checkout / ".omo/state/health.yaml"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text("history", encoding="utf-8")
+
+    written = module.projection_write_path(
+        checkout, "health", registry_root=checkout, state_root=runtime
+    )
+    written.write_text("history+new", encoding="utf-8")
+    selected, source = module.projection_read(
+        checkout, "health", registry_root=checkout, state_root=runtime
+    )
+    assert (selected, source) == (written, "canonical")
 
 
 def test_missing_projection_registry_uses_packaged_fallback(tmp_path):

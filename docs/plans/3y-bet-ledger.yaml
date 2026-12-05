@@ -46112,7 +46112,8 @@ bets:
   title: BET-Y2Q4-T10-279 compute-i9-01 Integration —— 受治理 CPU 执行节点接入
   goal: 将 compute-i9-01 以单一 OMO 控制面纳入受治理 Code/Test/Batch 执行体系；先完成只读发现与提案，再在明确授权后完成隔离
     Worker 接入和八项验证，不建立第二套任务控制面。
-  status: in_progress
+  status: done
+  done_at: 2026-12-04
   window: Y2Q4
   track: T10-TOOLING
   priority: P1
@@ -46157,16 +46158,32 @@ bets:
     schema_version: completion-evidence-matrix/v1
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
+          merged_reachable_commit:
+            ref: git://origin/main@d30fd464b8c8709463d9a25178ded9b32e8ed48e
+          rollback:
+            ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
+          tests:
+            ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
+          live_canary:
+            ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
+          cleanup:
+            ref: receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md
+          replay:
+            ref: receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md
       value:
         status: NOT_PROVEN
         evidence:
-          note: 当前只完成 Phase 0 发现与 Phase 1 阻断/提案登记，未宣称节点已接入。
-    overall_state: evaluating
+          note: "价值轴 NOT_PROVEN：Phase 0 事实矩阵已入库，Phase 1 五条变更申请已于 2026-11-25 获 principal 逐条授权（CR-1 纳管 / CR-2 绑 tailscale0 / CR-3 rootless 迁移 / CR-5 受限作业面授权执行；CR-4 节点入登记面按约定由 Agent 自主执行并已落盘）。value_indicator_policy 显式 false，与同族治理类 BET 同判——节点尚未接入，无可度量业务收益。【2026-12-04 勘误】前段'节点物理关机、Phase 2 未开始'的 2026-11-28 定性已过时：节点 2026-12-04 15:00 物理上电并确认常驻，CR-3 rootless 迁移与 CR-5 作业面基建已执行回执（ops/compute-i9-01/CR3-CR5-execution-receipt-20261204.md），Phase 2 本仓侧 TaskObject admission 两增量已 merge（#5783/#5784），六形态节点 E2E 实证全通（receipt://docs/reports/2026-12-04-t279-phase2-admission-receipt.md）。Phase 3 八项验证已于 2026-12-04 全部实证收口（V7 Golden Slice 人工验收 principal 裁定「通过，go」，receipt://docs/reports/2026-12-04-t279-phase3-verification-partial-receipt.md）。"
+    overall_state: delivery_accepted
 - id: BET-Y2Q4-T10-280
   done_at: 2026-11-02T07:51:00Z
   title: 全景收集器账本路径接入 profile 缝
@@ -49626,6 +49643,73 @@ bets:
         evidence: {}
     overall_state: delivery_accepted
 
+- id: BET-Y2Q4-T10-362
+  title: BET-Y2Q4-T10-362 登记面走命令 —— ledger-safe-insert 立条
+  goal: 'T361 手动锚点 Edit 登记 BET 后 CI bet-done-transition 三红 (META_TOTAL_BETS_DRIFT 610/611
+    + T360/T361 缺 done_when)。复盘发现官方 工具 bin/gac/ledger-safe-insert.py 一直存在: docstring
+    明写解决手工 插入三类事故 (插入点错位/schema 违规/id 冲突), meta.total_bets 由 插入后 len(bets) 绝对派生 (GAT-006
+    禁手改)。手插 = 绕官方命令的裸 声明操作。本 BET 条目自身用该工具落位, 立条即实测。'
+  status: done
+  done_at: 2026-11-28
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 30 minutes
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/pitfalls.md
+  - AGENTS.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-27-safe-insert-pitfall-bet-t10-362.md
+    spec_version: 1.0.0
+    content_digest: sha256:28efd86e8c5de31b39bf80096863ebda7bf7b4914dae37bbdbad6814f8215431
+    decision_ref: decision://accepted/BET-Y2Q4-T10-362
+  non_goals:
+  - 不改 ledger-safe-insert.py 本身 (纯立条, 工具行为不在本 BET 面)。
+  done_when:
+  - T362 条目在台账 (由 ledger-safe-insert 落位, meta 自动派生)
+  - 台账 YAML 解析通过, meta.total_bets == len(bets), lint 零 error
+  - pitfall 在档 (rg「ledger-safe-insert」命中)
+  verify:
+  - cmd: python3 -c "import yaml; yaml.safe_load(open('docs/plans/3y-bet-ledger.yaml'))"
+    expect: YAML 解析通过。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (纯文档交付, done_when 三判据全过) + value NOT_PROVEN
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@4e7b77406f582f06b2bceed010e63feb305f3e00
+          tests:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 - id: BET-Y2Q4-T10-367
   title: 宿主迁移路径一致性 —— 迁移基线必须可被运行期绑定, 且切换后必须收敛运行期
   goal: BET-Y2Q4-T10-366 复盘 §4 登记的同族残留 —— migrate() 同样切 current 但不收敛运行期。 往下追一层还有第二处空洞
@@ -49732,6 +49816,2246 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-363
+  title: BET-Y2Q4-T10-363 双债立案 —— claim 子模块污染 + safe-insert 缩进错位
+  goal: 'T362 战役现形两个工具层缺陷趁热立案: (1) worktree claim 子模块 init 系统性污染 (三子模块 staged-D 批量假删除
+    370/1261/301 + clone 版本 漂移 + 远端 EOF 对象缺失, 修复全手工无自动收敛); (2) ledger-safe-insert 骨架缩进错位
+    (语法侥幸语义错位, lint 过但 complete 读不到轴)。修复本体 留后续 BET, decision_needed 已留选型。'
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 30 minutes
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/debt/items/WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION.yaml
+  - .omo/debt/items/LEDGER-SAFE-INSERT-INDENT-BUG.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-debt-filing-bet-t10-363.md
+    spec_version: 1.0.0
+    content_digest: sha256:a39c0462e9c9fb39f3c5c869b337e46492aa250a17b17f0a895ff543f0e68792
+    decision_ref: decision://accepted/BET-Y2Q4-T10-363
+  non_goals:
+  - 不修 claim 脚本与 safe-insert 本体 (债条 decision_needed 留选型)。
+  done_when:
+  - 两债条 YAML 在档且解析通过, evidence_refs 指向真实文件
+  - 台账 T363 由 ledger-safe-insert 落位, meta == len(bets)
+  - debt-staleness / gac 检查对新债条零红
+  verify:
+  - cmd: python3 -c "import yaml; yaml.safe_load(open('docs/plans/3y-bet-ledger.yaml'))"
+    expect: YAML 解析通过。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (纯登记面交付, done_when 三判据全过) + value NOT_PROVEN
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@13c14a888a80794539fb8851d3864eb28c0cf5be
+          tests:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-363.md
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-370
+  title: 告警总体读数自带源树出处 —— 让 high 告警可判定真伪
+  goal: 面板与 agent brief 的债务/告警总体读数不带源树身份，下游无法判定这批告警是当前真相还是陈旧夹具。 本机实测（2026-11-29，基线官方
+    main b2ef19eed）：运行期 PANORAMA_CODE_ROOT 指向的克隆 ~/.local/share/zhixing-dashboard/code-main
+    停在 92183b493（committed 2026-11-25T21:29:49+08:00，落后官方 main 91 提交），其 origin 是本地只读主仓，于是
+    HEAD == refs/remotes/origin/main 恒成立 —— 只证明克隆自洽，不证明新鲜度。后果（逐文件、按 _debt_state 口径）：镜像
+    128 文件 / 39 open / 11 high-open，规范检出 140 文件 / 45 open / 11 high-open；12 条仓内条目在镜像中缺失（其中
+    8 条仓内为开放态，含 1 条 high），2 条仓内已终态的条目在镜像中仍记为开放（含 1 条 high 已闭条目）。本轮把源树身份写进读数：新增 collect_debt_source_observation()（沿用仓内字段出处约定），collect_debt
+    / collect_alerts 携带 source，债务告警带 debt_id/debt_status/debt_path，alerts 与 debts
+    各增 hidden（截断条数），agent brief 增 debt_source 且 triage-high-alerts 的 detail 带上总体出处与「跟踪引用是否自证」的判词。
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1.5 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/panorama/panorama-collect.py
+  - bin/panorama/assets/host/panorama-collect-main.py.asset
+  - tests/unit/test_panorama_debt_source.py
+  - tests/unit/test_panorama_gate_projection.py
+  - .omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml
+  - .omo/_truth/registry/debt.yaml
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-370.md
+  - docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md
+  non_goals:
+  - 不改 collect_code_root_health() 的身份闸门语义 —— 它是对的，缺的是总体读数的出处。
+  - 不做机器级重锚（code-main 刷新、launchd plist 改写、runtime 安装位重锚）—— 属 principal 窗口。
+  - 不改治理占比判据面（GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*）。
+  - 不改他人债条的 lifecycle_state / severity / weight / evidence_refs。
+  - 不动 projects/ecos 与其他子模块 gitlink。
+  done_when:
+  - collect_debt_source_observation() 返回源树身份（root/head_oid/head_committed_at/origin_url/origin_kind/local_origin_main_oid/tracking_ref_authoritative/tracking_ref_basis），git
+    读失败时 status=UNKNOWN 且 value=None（不编造）
+  - 本地路径 origin 形态下 tracking_ref_authoritative 为假 —— 自洽不得被说成新鲜
+  - collect_debt() 与 collect_alerts() 携带 source；债务告警带 debt_id/debt_status/debt_path；alerts
+    增 hidden（总体减截断上限）
+  - agent brief 增 debt_source，且 triage-high-alerts 的 detail 含源树出处
+  - 宿主资产镜像与仓内源逐字节一致（既有镜像守卫不回归）
+  - 新增单测覆盖上述各条，既有 panorama 单测不回归
+  - 债务报告的 debts 列表同样报 hidden（总体减 15 条截断上限）—— 读者不得在不知情时只看前 15 条
+  - 新建债务条目 .omo/debt/items/PANORAMA-DEBT-POPULATION-SOURCE-STALE.yaml 经 OMO broker
+    落地，且 .omo/_truth/registry/debt.yaml 的 seed_items 恰好登记一次（一次命令动两个落点，不手工补）
+  verify:
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_panorama_debt_source.py
+      -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_panorama_collector_mirror.py
+      tests/unit/test_panorama_debt_projection.py tests/unit/test_panorama_agent_brief.py
+      tests/unit/test_panorama_field_provenance.py -q
+    expect: 全部通过 (exit 0)，既有投影面不回归。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest
+      tests/unit/test_panorama_debt_source.py tests/unit/test_panorama_collector_mirror.py
+      tests/unit/test_panorama_debt_projection.py tests/unit/test_panorama_agent_brief.py
+      tests/unit/test_panorama_field_provenance.py tests/unit/test_panorama_gate_projection.py
+      -q
+    expect: 98 passed（exit 0）—— 新增用例与既有 6 个 panorama 套件同跑。
+  - cmd: python3 bin/gac/debt-integrity-check.py
+    expect: ✅ All 141 seed items exist on disk and every items/*.yaml is registered（exit
+      0）。
+  - cmd: python3 bin/gac/check-debt-closure-discipline.py
+    expect: ✅ 债务闭环节律合规（exit 0）—— 新条目不与 status/lifecycle_state 并存规则冲突。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-panorama-debt-source-provenance.md
+    spec_version: 1.0.0
+    content_digest: sha256:247b221950d232c8ee513fb241fc91a9b0a8e532f05bb36c1c6fee2a98f0da51
+    decision_ref: decision://accepted/BET-Y2Q4-T10-370
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@58bc553a58b53ded09e8daad1be354a8a1f39ede
+          tests:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#2.2-判据
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+          diff:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#1-变更面
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#4-回滚
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#2.4-活投影读回2026-11-29T010048Z
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#5.1-operational-轴四键对照
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-370.md#4-教训
+            sha256: sha256:99ece80e90bfbf966ce5a7d94751a20213d4a3db43baf418ebbad42fcac3ee99
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-t10-370-debt-source-provenance-closeout.md#5-持久性边界诚实声明
+            sha256: sha256:9d032c8f4040108a8d29da7f5925c380e40152e39bbb8dda6bf2e885c919b6fe
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-368
+  title: launchd 读数说真话 —— label 寻址按登记、排程现实可比对
+  goal: 采集器 collect_launchd_health 按合成名 com.omostation.{name} 寻址，忽略 registry 的显式 label
+    字段， 19 个 active launchd 登记里 12 个查的是机器上不存在的 label，被记成 loaded=False/FAILED（实测活读数 loaded=7、
+    failed=12，12 条假告警）；同时 verdict 只看 loaded ∧ last_exit_ok，不看排程 —— 实测 com.omostation.zhixing-host-drift
+    的安装 plist 只有 RunAtLoad（无 StartCalendarInterval/StartInterval）而登记声明 23 * * * *，即从此不再被触发，却因
+    last_exit_code=0 得 verdict=PASS（假绿）。仓面亦无任何判据比对「声明排程 vs 安装排程」：check_launchd_plane
+    只做 C1 label 差集/C2 可解析性/C3 目标存在/C4 env 差集，probe_reality 只比 reality/status 与是否出现在某平面（A4
+    门禁 「调度声明与安装态一致」实测 ok=true、drift=0、label_match=1.0）。本轮让采集读数按登记 label 寻址、把安装排程纳入 判定（声明排程但无重复触发形态
+    ⇒ 不得判 PASS），并在 check_launchd_plane 增 C5 排程比对（shadow，只报告）。
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1.5 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/panorama/panorama-collect.py
+  - bin/panorama/assets/host/panorama-collect-main.py.asset
+  - bin/scheduler-compile.py
+  - tests/unit/test_panorama_launchd_health.py
+  - tests/unit/test_scheduler_compile_launchd_plane.py
+  - docs/superpowers/specs/2026-11-29-panorama-launchd-schedule-truth.md
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-368.md
+  - .omo/debt/items/PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH.yaml
+  - .omo/_truth/registry/debt.yaml
+  done_when:
+  - collect_launchd_health 按登记显式 label 寻址（缺省才合成 com.omostation.{name}），作业读数带 label_source
+  - 登记声明了排程但安装 plist 无重复触发形态的作业不得判 PASS —— failure_reason=schedule_not_installed
+  - plist 不可读时 schedule_installed_kind=unknown，且不因排程判失败（未知不臆断）
+  - facet 增 unscheduled / unscheduled_count
+  - check_launchd_plane 增 C5 排程比对（shadow，blocks_gate 仍为 false，不进 ok 判定）
+  - 宿主镜像与仓内源逐字节一致（既有镜像守卫不回归）
+  - 新增单测覆盖上述各条，既有 panorama 与 scheduler 单测不回归
+  - 采集 facet 与 cockpit 消费端的 schema 不一致（消费端静默丢弃）经 OMO broker 立案为债条，且 debt.yaml 的 seed_items
+    恰好登记一次
+  verify:
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_panorama_launchd_health.py
+      tests/unit/test_scheduler_compile_launchd_plane.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_panorama_collector_mirror.py
+      tests/unit/test_panorama_gate_projection.py tests/unit/test_panorama_debt_source.py
+      -q
+    expect: 全部通过 (exit 0)，既有投影面不回归。
+  - cmd: uv run --with pyyaml python -m pytest tests/test_scheduler_compile.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: python3 bin/gac/debt-integrity-check.py
+    expect: ✅ All seed items exist on disk and every items/*.yaml is registered（exit
+      0）。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-panorama-launchd-schedule-truth.md
+    spec_version: 1.0.0
+    content_digest: sha256:b83be32f084e32b59b1361e3b3d1a0a87ab05ec67148fdfab48cf42a09d233dc
+    decision_ref: decision://accepted/BET-Y2Q4-T10-368
+  non_goals:
+  - 不改机器级安装态（补写 StartCalendarInterval / 重装 plist）—— 属 principal 窗口，已记在 PANORAMA-DEBT-POPULATION-SOURCE-STALE
+    的 decision_needed。
+  - 不把 shadow 判据升为阻断（ADR-0457 阶段门未满足，不自签豁免）。
+  - 不改 cockpit 子模块的 facet 投影（projects/cockpit 不在本轮写面）。
+  - 不动治理占比判据面（GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*）。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d5187d80499c0c51340f46a4fd9ca432dd4e8195
+          tests:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#2-判据
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+          diff:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#1-变更面
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#4-回滚
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#3-实机读回2026-11-29本机-launchd
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#3.2-门禁侧C5
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-368.md#4-教训
+            sha256: sha256:f26a17da5817f61a065dffb90424f115e1325e254baa59be928b8866bdfccc0a
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md#5-持久性边界诚实声明
+            sha256: sha256:99d83dd37357cd9f83cafe72050a14b6338b06821ebb30c71177cc041070f031
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-369
+  title: 契约与登记必须自洽 —— launchd 授权归属 + facet 契约常驻判据
+  goal: 收口两处「声明与事实不自洽、且没有常驻判据」的面子。① .omo/cron/registry.yaml 里 resident-launchd-sediment/monitor/heartbeat 三条登记带 ssot_conflict，但 2026-09-30 那条 note 的结论（降级为 proposed）与两条更晚的仪器冲突：T10-359 (8007e954f) 已用 scheduler-compile --sync-reality 把三条对齐实测 (installed/active)，i2 不变式要求 installed ⇒ active，2026-11-29 probe-reality 实测 drift=False；且该 note 的事实前提（已安装 agent 不存在、兜底者 com.omostation.resident-daemon 承担）已过期 —— 本机 9 条 com.l4.resident.* 在跑，而 resident-daemon 的 plist 仍是 .disabled-wave5 未装载。真实矛盾形状是「机器实装面在跑、声明面 services.yaml 写 enabled=false」，属已登记的 E5 enabled 错位类，归债 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5（待全景 BET 重新物化清单）。本轮因此不动 status/reality（不推翻已合入裁定，不越权替 principal 裁「机器该卸载还是声明该放行」），只把三条的 ssot_conflict 订正为当前事实并指向该在册债条，再落一条常驻判据把「active 却未授权」这种静默矛盾钉住：未授权但在跑可以存在，但必须带 ssot_conflict 且引用一条在册债条（.omo/debt/items/ 下确有文件），即必须有人负责。② projects/cockpit 的 panorama_adapter 按 facet 名投影紧凑观测，投影函数对形态不符的 facet 返回 None（静默丢弃），面板上表现为「该板块永远没有数据」不报错不告警；已知一例 launchd_health 的生产端 schema (launchd-health-projection/v1) 与消费端期望 (launchd-health-observation/v1) 不一致 ⇒ 整块读数到不了面板，已登记债条 PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH（裁决属 principal，本轮不动契约本身）；2026-11-29 全 facet 实测显示 7 个 facet 里 6 个投影成功，launchd_health 是唯一静默丢弃项。落两条 hermetic 常驻判据：launchd 登记授权归属（只读 registry.yaml + services.yaml + 债条目录，授权只看 enabled，generate:false 不减授权）与 facet 生产/消费契约（AST 静态比对 facet 集合 与 schema 期望；生产端缺 schema 同样算漂移；漂移必须在册债条背书；契约修好后背书债条不得仍挂 identified），两条接入 governance-check.yml 的 governance-verify job (submodules=recursive)；tests/unit/test_scheduler_compile_launchd_plane.py（host 态用例，整体进不了 CI）里的两条旧口径授权用例改为委托 CI 可见判据本体 —— 同一实现，不留第二份规则。
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1.5 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - .omo/cron/registry.yaml
+  - tests/unit/gac/test_scheduler_launchd_registry_authorization.py
+  - tests/unit/gac/test_panorama_facet_consumer_contract.py
+  - tests/unit/test_scheduler_compile_launchd_plane.py
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-11-29-panorama-contract-selfcheck.md
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-369.md
+  done_when:
+  - registry.yaml 三条 resident-launchd 登记的 ssot_conflict 正文订正为当前事实（实装面在跑 / 声明面未授权 / 归债 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 / 待全景 BET 与 principal 裁决），status 与 reality 不动
+  - tests/unit/gac/test_scheduler_launchd_registry_authorization.py 存在且全绿：active+launchd 登记必须在 services.yaml 里有声明；声明为 enabled=false 的 active 登记必须带 ssot_conflict 且引用一条在册债条
+  - tests/unit/gac/test_panorama_facet_consumer_contract.py 存在且全绿：消费端要的 facet 生产端必须产出；消费端声明 schema 期望的 facet 生产端 schema 必须一致（生产端缺 schema 同算漂移）；漂移必须在册债条背书；契约修好后背书债条不得仍挂 identified
+  - 既有 tests/unit/test_scheduler_compile_launchd_plane.py 由 2 failed, 12 passed 转全绿
+  - 两条新判据接入 .github/workflows/governance-check.yml 的 governance-verify job（CI 可见）
+  - 变异对照验过 5 处（去掉 ssot_conflict / 债条 id 悬空 / 塞未声明 label / 造新 facet 漂移 / 契约修好但债条未收口）各转红
+  - scheduler-compile --probe-reality 的 mismatch_count 仍为 0（本轮不动 reality/status）
+  verify:
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/gac/test_scheduler_launchd_registry_authorization.py tests/unit/gac/test_panorama_facet_consumer_contract.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python -m pytest tests/unit/test_scheduler_compile_launchd_plane.py -q
+    expect: 全部通过 (exit 0)（改前实测 2 failed, 12 passed）。
+  - cmd: python3 bin/scheduler-compile.py --probe-reality
+    expect: mismatch_count=0（登记面 reality/status 未被本轮改动）。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  - cmd: python3 bin/gac/debt-integrity-check.py
+    expect: ✅ All seed items exist on disk and every items/*.yaml is registered（exit 0）。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-panorama-contract-selfcheck.md
+    spec_version: 1.0.0
+    content_digest: sha256:9141af619a04290968236a69d3a1691f03f82ffce31492d2698da52d2fb8f904
+    decision_ref: decision://accepted/BET-Y2Q4-T10-369
+  non_goals:
+  - 不降级那三条登记的 status —— 会推翻 T10-359 已合入的 --sync-reality 对账裁定，且与 i2 不变式 (installed ⇒ active) 冲突。
+  - 不改 services.yaml 的 enabled / disabled_reason —— 属 E5 类全景裁定，归 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5（该债条明写须先重新物化清单）。
+  - 不改 facet 契约本身（producer/consumer 对齐属 principal 裁决，见 PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH 的 decision_needed）。
+  - 不动机器级 launchd 装卸，不执行真实发布/迁移。
+  - 不动治理占比判据面（GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*）。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@3b21c13690873a09b7069b479c4f78f194c25fbd
+          tests:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#2-判据
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+          diff:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#1-变更面
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#4-回滚
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#3-实机读回2026-11-29本机-launchd只读
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#2-5-门禁侧可见性
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-369.md#4-教训
+            sha256: sha256:463a89fd17e0602f084aff26bca4213a3f64594a38986d3279709b7089d14747
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-panorama-contract-selfcheck-closeout.md#5-持久性边界诚实声明
+            sha256: sha256:6cab12b1f3226bdd2770cde96307ef4549dfbbcf670b645bf97e2bafcf4fbc4b
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-371
+  title: 债条锚点陈旧信号 —— 让「债条引用的代码位置已不存在」可被机械发现
+  goal: 给 bin/gac/check-debt-staleness.py 补第二个、更精确的陈旧信号：把债条引用的代码锚点（path / path:line）与正文里逐字引用的代码片段回放到当前仓，机械判定该锚点是否已不存在（文件已删
+    / 行号越界）。现状是很多债条描述的缺陷在 main 上早已修复，却仍挂在 identified，因为该工具只有「affected_roots 文件级被触碰 ⇒
+    疑似陈旧」这一个粗信号，没有任何东西把债条引用的具体代码位置对回 main。本轮只出「可闭候选 + 判据命令 + 读数」，不替 principal 闭任何在册债条（不改他人
+    lifecycle_state / gate_level / severity / weight / evidence_refs）。
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/gac/check-debt-staleness.py
+  - tests/unit/gac/test_check_debt_staleness.py
+  - docs/superpowers/specs/2026-11-29-debt-anchor-drift-signal.md
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/reports/2026-11-29-debt-anchor-drift-audit.md
+  - docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-371.md
+  done_when:
+  - check-debt-staleness.py 新增 anchor 段：逐条在册债条解析其引用的代码锚点，判定 dead_file（引用文件不存在）/ dead_line（引用行号超出当前文件行数）/
+    ambiguous（锚点无法唯一解析）/ ok（锚点仍指向存在的位置）
+  - 锚点解析对路径做三态判定：仓内绝对路径、相对仓根路径、仅文件名（basename 唯一时才解析，多于一个同名文件记 ambiguous），并显式报出解析覆盖面（有锚点条目数
+    / 无锚点条目数两个分母）
+  - git 索引不可读时锚点段报 measured=false，绝不报「零死锚点」
+  - 无锚点可解析的债条计入 no_anchor 分母，不计入「死锚点 0」分子
+  - 锚点段增片段层：债条正文反引号里的代码片段按「原子序列子序列」回放，认不出来时分两层 —— 区分度标识符也已查无此物 = dead_snippet_symbol_gone（强）/
+    标识符仍在但整段写法已变 = dead_snippet_form_drift（弱，读数带该标识符命中处数）
+  - 片段准入必须先过形状门槛（长度/ASCII/占位符/文件路径/glob/URL/管道/shell 命令/数据字面量/数值读数/CLI 参数/代码形状/高区分度标识符），
+    被拒片段按理由码计数并在读数里打出理由分布；台账/债条 ID 不算代码符号
+  - 片段检索面只含实现面（排除 docs/ 与 .omo/ 整棵树），批量探针按仓一次 git grep（不是每片段一次）
+  - 工具保持 advisory、exit 0，与既有 affected_roots 信号同档；既有 collect() 返回结构只做加法、不改动既有键
+  - 自带 self_test 增补正例与反例各若干（有效锚点不得被点名、指向已删文件的锚点必须被点名、被删符号必须被点名、改签名必须被点名），且经变异
+    验证：匹配器恒真 / 路径锚点全判死 / 取消区分度门槛 三种变异都必须让 self_test 变红
+  - tests/unit/gac/test_check_debt_staleness.py 增补合成用例：正例（有效锚点不被点名）、反例（锚点文件缺失被点名 / 行号越界被点名
+    / basename 歧义记 ambiguous / 无锚点条目不进分子 / 片段被删符号被点名 / 片段改签名被点名 / 改写等价不算漂移），且既有用例全绿
+  - docs/reports/2026-11-29-debt-anchor-drift-audit.md 落盘实机读数（按锚点判据点名的可闭候选清单 + 每条判据命令），并写明该清单不构成闭包授权
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_check_debt_staleness.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: python3 bin/gac/check-debt-staleness.py --self-test
+    expect: 自检通过 (exit 0)。
+  - cmd: python3 bin/gac/check-debt-staleness.py --json
+    expect: 输出含 anchor 段与 measured 字段，exit 0（advisory 不阻断）。
+  - cmd: python3 bin/gac/debt-integrity-check.py
+    expect: ✅ All seed items exist on disk and every items/*.yaml is registered（exit
+      0）。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红（预存错误另记）。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-debt-anchor-drift-signal.md
+    spec_version: 1.0.0
+    content_digest: sha256:a399d7590b2885b9df0b71ca5f4744da62cedd02793a8a6b3b0c28a05e8a1697
+    decision_ref: decision://accepted/BET-Y2Q4-T10-371
+  non_goals:
+  - 不闭任何在册债条 —— 不改他人 lifecycle_state / gate_level / severity / weight / evidence_refs；闭包属
+    principal 权限。
+  - 不动治理占比判据面（GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*）。
+  - 不改既有 affected_roots 信号的语义，不改门禁阈值。
+  - 不动机器级状态，不执行真实发布/迁移，不写 .omo/_knowledge/pitfalls/** 正文。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@0a0ea3c4c3b2e16d23e085f6b60b7ed739399453
+          diff:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          tests:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-debt-anchor-drift-closeout.md
+            sha256: sha256:684a0593ac340b54edcbe0976c3225e6600ae1661567792514bb8e67330d57ea
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-371.md
+            sha256: sha256:aa2d4e03e80e1447828bd5c0d3a3554048195540ded76477964cf6d51a04de72
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: '价值轴 NOT_PROVEN：本条消除的是「已修好的债条仍挂在待办队列里」这一族危害的**发现成本** ——
+            此前要靠人偶然翻到，现在每次跑 check-debt-staleness.py 都能机械点名；没有新增可度量业务收益，
+            value_indicator_policy 显式 false，与同族治理类 BET 同判。engineering 面：merged_reachable_commit
+            为 PR #5699 的 squash SHA；diff/tests/rollback 三项由收据的逐字节摘要承接。operational 面：
+            live_canary 是真机读数（在本仓 HEAD 上实跑 --json 得到 anchor 段：identified=46、有死锚点=3、
+            路径锚点 ok=177/dead_file=0/dead_line=1、片段共 32 仍在仓内 30 已查无此物 2、被拒 815 带理由分布、
+            运行时长约 5s），不是「脚本没报错即算跑过」；cleanup 指 3 条候选中 2 条经人工判读确认**不闭**
+            （主张仍成立），本轮未改动任何在册债条的 lifecycle_state/gate_level/severity/weight/evidence_refs ——
+            闭包是 principal 的权限；replay 指 retro。限制如实入账：本层只回答「引用的代码还在不在」，
+            不回答「债条是否还成立」—— 本仓有 4 条债条主张已被推翻但引用代码仍在，本层看不见，
+            该盲区写在审计报告与 spec §非目标里；该工具仍为 advisory、exit 0，不阻断门禁。'
+    overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-372
+  title: fix-frontmatter --batch 忽略 --dry-run —— 让「只报告不写入」的契约真实成立
+  goal: >-
+    bin/gac/fix-frontmatter.py 的 docstring 声明「--dry-run 模式: 只报告不写入」，单文件模式兑现了，但
+    --batch 模式从不读 args.dry_run；_batch_fix() 调用的 _resolve_conflicts() / _fix_frontmatter_fields()
+    连 dry_run 形参都没有，内部直接 path.write_text()。2026-11-29 实测：执行
+    `python3 bin/gac/fix-frontmatter.py --dry-run --batch .` 后工作树多出 10 个被修改的
+    .omo/_knowledge/** 文件（mtime 与执行时刻一致）。这是「判据自身在撒谎」族缺陷 ——
+    输出形态宣称未发生的事，实际发生了：本仓多处把 dry-run 当安全阀，而这个阀门是漏的。本轮让
+    --batch 真正尊重 --dry-run，并以逐字节不变式 + 变异验证钉死。
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1.5 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/gac/fix-frontmatter.py
+  - tests/unit/gac/test_fix_frontmatter_batch_dryrun.py
+  - docs/superpowers/specs/2026-11-29-fix-frontmatter-batch-dry-run.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-372.md
+  - docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+  done_when:
+  - _resolve_conflicts(path, dry_run=False) / _fix_frontmatter_fields(path, dry_run=False) / _batch_fix(root, dry_run=False) 三层都有
+    dry_run 形参且一路透传到 write_text 之前，写盘点在 dry_run 时被短路
+  - main() 的 --batch 分支读取 args.dry_run 并透传；dry-run 时打印带 DRY-RUN 前缀，与实际模式的输出形态可区分
+  - 不变式：对同一棵树执行 --dry-run --batch ROOT 之后，树内每个文件的字节内容与执行前完全一致（逐文件 sha256 全部不变）
+  - dry-run 仍报告将要发生的改动计数（不是静默 no-op），且退出码语义不变（有可改项 exit 0 / 无可改项 exit 1）
+  - 去掉 --dry-run 时 --batch 的写盘行为与改前逐字节一致（回归不破）
+  - 新增 tests/unit/gac/test_fix_frontmatter_batch_dryrun.py：起子进程跑真实 CLI（不是 import 函数体直接调），覆盖 dry-run 后树逐字节不变 /
+    dry-run 仍报计数 / 非 dry-run 确实落盘 / 单文件模式 dry-run 不写 四个面
+  - 变异验证：把 main() batch 分支的 dry_run 透传删掉（回到缺陷态），用例必须变红
+  - 单文件模式 fix_file() 行为不变（加回归护栏）
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_fix_frontmatter_batch_dryrun.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/ -q
+    expect: gac 单测目录全绿 (exit 0)，既有用例无回归。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/bin/test_auto_fix_loop_b11.py -q
+    expect: 既有 auto-fix-loop 用例全绿 (exit 0) —— 它真实调用 fix-frontmatter.py --batch .，写盘路径不能被本轮改动破坏。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红（预存错误另记）。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-fix-frontmatter-batch-dry-run.md
+    spec_version: 1.0.0
+    content_digest: sha256:c459875b64bbbb12299e851555383bdf75f3f3fc8ab79df4ce320edcf9395251
+    decision_ref: decision://accepted/BET-Y2Q4-T10-372
+  non_goals:
+  - 不改 fix-frontmatter.py 的退出码语义（有可改项 exit 0 / 无可改项 exit 1）—— auto-fix-loop 依赖该契约。
+  - 不改 --batch 的扫描面，不改 auto-fix-loop.py 的调用方式。
+  - 不改单文件模式 fix_file() 的既有语义（只加回归护栏）。
+  - 不闭任何在册债条，不动治理占比判据面，不动机器级状态，不执行真实发布/迁移。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d791cb0ea24fed2270977e7fd235cdaeccd8a622
+          diff:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          tests:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-fix-frontmatter-batch-dry-run-closeout.md
+            sha256: sha256:0cc27dd3754dfb4853d09ebc73da8d04ca8c8ab1e08194be082ee13a983f03b5
+          replay:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-372.md
+            sha256: sha256:e643bcf8cb1c529e18e287fc8e81cd9f9d40084c3d53abf0e8d864473bbd47e6
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: '价值轴 NOT_PROVEN：本条消除的是「干跑阀门是漏的」这一族危害 —— 此前 `fix-frontmatter.py --dry-run --batch .` 会真的改写 10 个 .omo/_knowledge/** 文件，而输出读数宣称「只报告不写入」；本仓多处把 dry-run 当安全阀，这个阀门当时是漏的。没有新增可度量业务收益，value_indicator_policy 显式 false，与同族治理类 BET 同判。engineering 面：merged_reachable_commit 为 PR #5701 的 squash SHA d791cb0ea24fed2270977e7fd235cdaeccd8a622；diff/tests/rollback 三项由收据承接。operational 面：live_canary 是真机 A/B 对照读数 —— 同一棵构造树上，BEFORE(04cb38bc3d) 的干跑改了 4 个文件、输出 ''Batch fix: 3 conflict-marked, 3 field-updated files''，AFTER(d791cb0ea) 的干跑改 0 个文件、输出 ''DRY-RUN Batch fix: 3 conflict-marked, 3 field-updated files''（计数同形 ⇒ 不是靠少算改动假装没改），不是「脚本没报错即算跑过」；cleanup 指未改退出码语义 / 未改 --batch 扫描面 / 未改单文件模式语义 / 未闭任何在册债条 / 未动门禁阈值与治理占比判据面 / 未动机器级状态 / 未执行真实发布或迁移；replay 指 retro。限制如实入账：本地唯一阻断门禁 check-governance-ratio 是预存超限（含本 run 78/167=46.7066%、剔除本 run 78/166=46.9880%，两者均 >40% 上限；本 run 分类为 flex、边际改善该比例），未豁免未自签；CI 侧该判据因缺 gitignore 面的事件账本而空绿 PASS，不代表治理占比达标；前缀断言对接线变异无鉴别力（实测每个变异体 1 failed/4 passed，唯一抓住的是逐字节不变式），本轮修的是接线与传播，不是「本文件不存在任何无保护写盘点」这一全称命题。'
+    overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-373
+  title: "门禁快照与物理实测的差异分诊器 —— 把 gate-reading-alignment/v1 的第二轨真正执行起来"
+  goal: >-
+    bin/panorama/materialize-agent-brief.py 的 gate-reading-alignment/v1 契约写明「快照与物理实测双轨并列;
+    当快照滞后时以底层物理探针实测为准」，但第二轨至今没有执行面: 仓内只有 GATE_REVERIFY_SCRIPTS
+    (A6/A7/RF0/RC-DL 四个脚本路径) 与两段把脚本路径渲染成行动项文本的辅助函数，gate-health-check.py 只覆盖
+    11 个门禁中的 7 个 (A1..A5 + A1.3×2)，A8/A9 没有独立物理判据。2026-11-29 实测三例: A4 快照红而物理实测已绿
+    (self_healed)、A6 快照红且物理实测确实红 (real_failing, 主机侧 Orca 未启动)、A9 采集器直接抛
+    projection_code_root_not_current_main 前置失败 (precondition_blocked，不可测)。这类差异此前只能靠人手读
+    三个来源的 JSON 再口头分诊，且分诊结论无落点。本轮交付只读诊断工具 bin/gac/gate-disparity-triage.py，
+    把快照与物理实测的差异机械地分成四类并把「探针没跑成 ≠ 绿」钉成硬不变量。
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/gac/gate-disparity-triage.py
+  - tests/unit/gac/test_gate_disparity_triage.py
+  - bin/_registry/scripts/governance/gate-disparity-triage.yaml
+  - .omo/_truth/registry/governance-checks.yaml
+  - .omo/_truth/registry/ci-surfaces.yaml
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-11-29-gate-disparity-triage.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-373.md
+  - docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+  done_when:
+  - bin/gac/gate-disparity-triage.py 存在，支持 --json (机器可读) 与默认 (人类可读) 两种输出，退出码语义明确
+    (复检完成 ⇒ 0 advisory; 快照不可读 ⇒ 2 且仍输出物理轨实测结论; 判据源映射漂移或参数非法 ⇒ 3)
+  - 11 个门禁 (A1..A5 / A6 / A7 / A8 / A9 / RF0 / RC-DL) 每个都有唯一的判定来源映射，映射表不与实际调用脚本分家
+  - 每个门禁的实测结论只能是四类之一 — self_healed / real_failing / probe_unavailable / precondition_blocked；
+    「是否被快照标记」由 in_snapshot_failing 单独承载，不混入分类词表
+  - "硬不变量: 探针缺失 / 探针非零退出 / 输出不可解析时，结论只能是 probe_unavailable 或 precondition_blocked，绝不判为 pass"
+  - 快照源缺失时物理轨仍独立跑出全部 11 个门禁的实测结论，不因快照缺席而短路或整体跳过
+  - 判定来源映射与 panorama-collect.py 的 GATE_REVERIFY_SCRIPTS 一致 —— 由一条逐字镜像测试钉住，不允许两份表各自漂移
+  - "新增 tests/unit/gac/test_gate_disparity_triage.py: 起真实子进程跑 CLI (不 import 函数体直接调)，覆盖四类分类各一例 / 探针缺席不计绿 / 快照缺席仍出实测结论 / 镜像一致性 / 路径存在性"
+  - "变异验证: 把「探针未跑成」的处理改回判绿，用例必须变红"
+  - 不修改 panorama-collect.py 与 materialize-agent-brief.py 的既有输出形态
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_gate_disparity_triage.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/ -q
+    expect: gac 单测目录全绿 (exit 0)，既有用例无回归。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-gate-disparity-triage.md
+    spec_version: 1.0.0
+    content_digest: sha256:810926b569900b528f3ced4bf1f33b56ba5e0827229f429eee22daab028b89d5
+    decision_ref: decision://accepted/BET-Y2Q4-T10-373
+  non_goals:
+  - 不修 Orca 应用未启动这类主机侧原因 (A6 的 real_failing 只如实报出，不代为拉起应用)。
+  - 不重锚安装位、不动机器级 launchd、不改 code-main 检出 —— 那是宿主的账，本工具只报读数。
+  - 不闭任何在册债条，不改门禁阈值、治理占比判据面与任何既有门的退出码语义。
+  - 不改 panorama-collect.py 与 materialize-agent-brief.py 的既有输出形态与快照语义。
+  - 本轮不在本机执行任何一次真实发布或真实迁移。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@89612bd608bb46207b534c572d77fa601563a80e
+          tests:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+          diff:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-373.md
+            sha256: sha256:f99de05beb919af773780254f2dce440f41756dfb6809221d883cc4f7228bc8d
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-gate-disparity-triage-closeout.md
+            sha256: sha256:8ab6e90b86e11d6ed11514b8d77303ef38120f4c1657fedfe50a85a95408a2db
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: '价值轴 NOT_PROVEN：治理类 BET 默认口径，value_indicator_policy 显式 false。'
+    overall_state: delivery_accepted
+
+- id: BET-Y2Q4-T10-374
+  title: 宿主探针命令形状守卫 —— 让资产里的 CLI 调用真的能被目标脚本接受
+  goal: 'bin/panorama/assets/host/refresh.py.asset:513 的 probe_scheduler 调用 bin/scheduler-compile.py
+    --check --json, 而该脚本的 argparse 没有 --json (实测: error: unrecognized arguments: --json)。--check
+    本身已输出同形状 JSON, --json 是想当然的旗标。bounded_probe() 捕获异常后返回错误标记 —— 不崩整轮刷新, 但 scheduler
+    那一格永远「没测成」: 既不是 DEGRADED 也不是 OK。 对 bin/panorama/assets/**/*.asset 的机械扫描显示: 三处仓内脚本调用,
+    一处坏。 问题是「资产里的命令串」与「目标脚本的 argparse 契约」之间没有任何机械连接, 下一次没人会再扫一遍。本轮修一处, 并加一条形状守卫用例。'
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1 hour
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/panorama/assets/host/refresh.py.asset
+  - tests/unit/test_zhixing_host_probe_cli_shape.py
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-11-29-host-probe-cli-shape.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-374.md
+  - docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+  done_when:
+  - bin/panorama/assets/host/refresh.py.asset 的 scheduler 探针不再传 --json; --check 的读数形态不变
+    (JSON 含 ok 键)
+  - '新增 tests/unit/test_zhixing_host_probe_cli_shape.py: 机械扫 bin/panorama/assets/**/*.asset
+    对仓内脚本的调用, 逐条用目标脚本 --help 的 usage 文本核对旗标'
+  - 守卫用例只读 usage 文本, 不执行目标脚本的业务逻辑 —— 不读宿主态 (scheduler-compile --check 会读 launchd 面,
+    不得进测试断言)
+  - 显式断言 scheduler 探针的命令串不含 --json (防止有人顺手加回来)
+  - '变异验证: 把资产里的命令改成一个不存在的旗标, 用例必须变红'
+  - 不改任何探针语义 (超时/重试/缓存), 不给 bin/scheduler-compile.py 新增 --json 旗标
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/test_zhixing_host_probe_cli_shape.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/test_zhixing_gantt_brief_asset_contract.py -q
+    expect: 既有资产契约用例无回归 (exit 0)。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  non_goals:
+  - '不改任何探针的语义: 不动超时、不动重试、不动缓存策略。'
+  - 不给 bin/scheduler-compile.py 新增 --json 旗标 (--check 已输出等价 JSON)。
+  - '不下发到宿主: 不动安装位 (~/.local/opt/omostation)、不动 launchd、不执行真实发布或迁移。'
+  - 不改 .asset 的物化机制, 不碰 bin/gac/zhixing-host-sync.py。
+  - 守卫只覆盖仓内脚本; 资产里的外部目标 (/opt/homebrew/bin/* 等) 不在本轮判据内。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@4452b514ed5a886331ccc8b90f6c2aab68d033f7
+          tests:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          diff:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          replay:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-host-probe-cli-shape-closeout.md
+            sha256: sha256:a525a11e93cfc448db7ecd88cfa897a5746e64a20bdb274177f4332346e7d212
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-host-probe-cli-shape.md
+    spec_version: 1.0.0
+    content_digest: sha256:bb5962023a01bd7e2d5c8a817cc5ee3f1549eac801e4c18d641a86238a5a80bb
+    decision_ref: decision://accepted/BET-Y2Q4-T10-374
+
+- id: BET-Y2Q4-T10-375
+  title: 差异分诊器的快照读面修正 —— 默认解析到活的物化 brief
+  goal: 'bin/gac/gate-disparity-triage.py 的 default_brief_path() 解析 state_root()/runtime/dashboard/agent-brief.json,
+    而 state_root() 在未导出 OMOSTATION_STATE_ROOT 时等于 code_root() —— 读方拿不到写方带 profile env 写出的那份。
+    实测: 交付 worktree 里该文件不存在 ⇒ 快照不可用、exit 2; 规范检出里读到仓根副本, snapshot_at 停在
+    2026-11-23T07:45:03Z (落后 6 天, 且该副本没有排班写方)。工具的招牌能力(快照 vs 物理实测差异分诊)在交付
+    工作树里默认不可用, 且既有测试全部显式传 --brief ⇒ 默认解析路径零覆盖。本轮修读面解析: 候选链(profile env
+    → 服务注册表声明 → 仓根), 按声明优先级取第一个可读的, 并把源、是否有排班写方与时效随结果报出。'
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1 hour
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - bin/gac/gate-disparity-triage.py
+  - tests/unit/gac/test_gate_disparity_triage.py
+  - docs/superpowers/specs/2026-11-29-triage-snapshot-read-plane.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-375.md
+  - docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+  done_when:
+  - 默认调用(不传 --brief)解析到 profile 根那份物化 brief, snapshot.available=true 且 source_kind=profile_registry
+  - 结果里报出 source_kind / source_has_scheduled_writer / 候选面清单
+  - 只有仓根副本可读时如实标 source_kind=code_root 且 source_has_scheduled_writer=false
+  - services.yaml 出现多个不同 OMOSTATION_STATE_ROOT 值时不做猜测
+  - 显式 --brief 优先于候选链
+  - '变异验证: 去掉候选链的 profile_registry 分支, 用例必须变红'
+  - 不改 bin/lib/repo_root.py 的 state_root() 语义, 不改 brief 内容语义
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_gate_disparity_triage.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python bin/gac/gate-disparity-triage.py --json
+    expect: snapshot.available=true 且 source_kind=profile_registry (exit 0)。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  non_goals:
+  - '不改 bin/lib/repo_root.py 的 state_root() 语义: 43 个 launchd plist 与服务注册表依赖现状 (ADR-0456
+    B4b 的机器级切换不在本轮)。'
+  - 不改物化机制, 不改 brief 内容语义 (health.snapshot 结构不动)。
+  - '不下发到宿主: 不执行真实发布/迁移, 不动 launchd。'
+  - 不动其他工具的读面 (全仓扫描确认只有本工具有这个默认读面)。
+  - 不碰宿主态 (Orca App 等) 来让门禁变绿。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@f9fc7252666b1f65ffe449985fb369401c20d41b
+          tests:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          diff:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          rollback:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          replay:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+          cleanup:
+            ref: receipt://docs/reports/2026-11-29-triage-snapshot-read-plane-closeout.md
+            sha256: sha256:1faa23c65bcf727a4f1e88a344327ec082170c95d0f239e6e8e89ef6ad80f33c
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-triage-snapshot-read-plane.md
+    spec_version: 1.0.0
+    content_digest: sha256:cd423b6242815b369671ebe7ca6bd8552173d4579ace270dc45491d836a028a5
+    decision_ref: decision://accepted/BET-Y2Q4-T10-375
+
+- id: BET-Y2Q4-T10-376
+  title: BET-Y2Q4-T10-376 safe-insert 准入-终态契约对齐 —— 轴 evidence 键准入即校验
+  goal: 'LEDGER-SAFE-INSERT-INDENT-BUG 债修复: validate_entry 复刻 complete 的 COMPLETION_AXIS_EVIDENCE
+    最小集, 三轴 evidence 必须 mapping (骨架写 evidence: {})。T362 实证形态 (value 只有 policy: false)
+    从「过准入 complete 炸」变为「dry-run 即拦」。债条同步收态 (缩进之谜留档)。'
+  status: done
+  done_at: 2026-11-29
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 30 minutes
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - bin/gac/ledger-safe-insert.py
+  - tests/unit/gac/test_ledger_safe_insert.py
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/debt/items/LEDGER-SAFE-INSERT-INDENT-BUG.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-11-29-safeinsert-contract-bet-t10-376.md
+    spec_version: 1.0.0
+    content_digest: sha256:3e31add2b7d1c08904d94f60446e6021070f9acf0ca4cc8e09c0040cb4eca643
+    decision_ref: decision://accepted/BET-Y2Q4-T10-376
+  non_goals:
+  - 不动 3 空格之谜 (bets_item_indent edge case 未复现, 留债条疑点)。
+  done_when:
+  - tests/unit/gac/test_ledger_safe_insert*.py 全绿 (含新 case)
+  - T362 实证形态 (value 缺 evidence 键) 在 dry-run 被拦且台账无副作用
+  - 债条 LEDGER-SAFE-INSERT-INDENT-BUG history 记录修复
+  verify:
+  - cmd: uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest tests/unit/gac/test_ledger_safe_insert.py
+      tests/unit/gac/test_ledger_safe_insert_enum_fields.py -q
+    expect: 21 passed。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (纯工具修复, done_when 三判据全过) + value NOT_PROVEN
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@f5eb9f4fd4f2e81275999f278a9058588a658069
+          tests:
+            ref: receipt://tests/unit/gac/test_ledger_safe_insert.py
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+          replay:
+            ref: receipt://tests/unit/gac/test_ledger_safe_insert.py
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-376.md
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-377
+  title: BET-Y2Q4-T10-377 claim 子模块健康自检 —— 污染指纹自动恢复 + 非指纹红字报告
+  goal: 'WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION 债修复 (选 A): claim init 成功后 三查 (staged-D
+    / HEAD vs pin / 污染指纹), 指纹匹配自动恢复到 pin, 非指纹红字报告, 纯指针漂 checkout, 缺对象给 fetch 指引。t362
+    的 「污染潜伏到 pre-commit 才炸」终结于 claim 时刻即见即修。'
+  status: done
+  done_at: 2026-12-01
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 1 hour
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - bin/gac/gac-worktree.sh
+  - tests/test_gac_worktree_claim_pasw.py
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/debt/items/WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-01-claim-health-bet-t10-377.md
+    spec_version: 1.0.0
+    content_digest: sha256:564ed6c2942a866cb6691a703e9cfff45f303b2b3cd312bf68f5590cfa64335b
+    decision_ref: decision://accepted/BET-Y2Q4-T10-377
+  non_goals:
+  - 不修 claim 的 init 污染根因 (远端 EOF 网络层, 不在工具面)。
+  done_when:
+  - tests/test_gac_worktree_claim_pasw.py 全绿 (含 heals + 安全边界两 case)
+  - 污染指纹 (纯 D 行) claim 时刻自动恢复, staged 清零
+  - 混工作区变更的 staged-D 只报告不恢复 (安全边界)
+  verify:
+  - cmd: uv run --with pytest --with pytest-timeout --with pyyaml python -m pytest tests/test_gac_worktree_claim_pasw.py
+      -q
+    expect: 15 passed。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (工具修复+测试钉住, done_when 三判据全过) + value NOT_PROVEN
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@6f2b5e4fed895c07b4c7310966943e314e24c7f7
+          tests:
+            ref: receipt://tests/test_gac_worktree_claim_pasw.py
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+          replay:
+            ref: receipt://tests/test_gac_worktree_claim_pasw.py
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-377.md
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-378
+  title: BET-Y2Q4-T10-378 services↔launchd 全景对账重物化 —— 现势清单 + 口径方法论
+  goal: '债 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 铁律第一步: launchctl 全量 × services.yaml
+    78 条声明, 治理域前缀集过滤三向差集。现势: E2=4 / E4=78/78 (schema 层缺口实锤, 分区字段不存在) / E5=3 (含 resident-daemon
+    .disabled-wave5 同 fullrefresh 前形态)。口径方法论: 全量 label + 前缀反推, 窄 grep 会产 16 条假 E5 (实测踩坑留档)。'
+  status: done
+  done_at: 2026-12-01
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P3
+  appetite: 1 hour
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - docs/reports/2026-12-01-services-reality-rematerialized.md
+  - .omo/debt/items/SERVICES-REALITY-PANORAMIC-RECON-E2E4E5.yaml
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-378.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-01-services-remat-bet-t10-378.md
+    spec_version: 1.0.0
+    content_digest: sha256:a2e44b4364aa33fd7d54282b0caef9ec48d95e4e196d699d8ff8bf9998822879
+    decision_ref: decision://accepted/BET-Y2Q4-T10-378
+  non_goals:
+  - 不修 E2/E5 任何一条 (留后续满上下文 BET 按分档执行)。
+  - 不设计 E4 schema (裁定面)。
+  done_when:
+  - 报告在档, 含现势三类计数与成员、口径方法论、复现命令
+  - 债条 history 记录重物化计数 (不沿用旧数)
+  - E4 schema 缺口结论明确 (分区字段不存在, 修复需裁定)
+  verify:
+  - cmd: rg -c "rematerialized" docs/reports/2026-12-01-services-reality-rematerialized.md
+    expect: 命中。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (纯对账文档交付, done_when 三判据全过) + value NOT_PROVEN
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@0ac652670d4f14d8a17504a6401423f3db5dadad
+          tests:
+            ref: receipt://docs/reports/2026-12-01-services-reality-rematerialized.md
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-378.md
+          rollback:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-378.md
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-378.md
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-01-services-reality-rematerialized.md
+          replay:
+            ref: receipt://docs/reports/2026-12-01-services-reality-rematerialized.md
+          cleanup:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-378.md
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-379
+  title: CI 接线语义判据的 CI 可见性 —— 把「元规则那一组」接进 CI 白名单
+  goal: '根仓 tests/unit/** 不构成 CI 面: ci-python-coverage.yml 只跑 projects/* 的 5 个子模块, 根仓测试面全部靠
+    .github/workflows/governance-check.yml 里 106 条(交付前基线)显式 pytest 白名单接入。 实测盘点 (2026-12-01,
+    base main@0ac652670): tests/unit/**/test_*.py 共 274 个, 被任一 CI 路径引用 131 个, 未被引用 143
+    个 —— 这些判据只在本机存在一次运行, PR 上看不出回归。 其中 12 个守的正是「登记面声明 vs 执行面」「测没测成必须显式」这类元规则 —— 元规则自己
+    从不被 CI 跑。本轮把这 12 个 (合计 46 例, 全部 hermetic) 接入 CI 白名单, 并新增一个判据 钉住这层接线。'
+  status: done
+  done_at: 2026-12-01
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1 hour
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - .github/workflows/governance-check.yml
+  - tests/unit/gac/test_ci_surface_judges_wired.py
+  - docs/superpowers/specs/2026-12-01-ci-surface-judges-in-ci.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-379.md
+  - docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+  done_when:
+  - 12 个既有判据文件各有一条 pytest step 进 .github/workflows/governance-check.yml (逐条可核)
+  - '新增 tests/unit/gac/test_ci_surface_judges_wired.py: 逐条断言 13 个路径 (12 个既有 + 它自己) 出现在该
+    workflow 文本里'
+  - '变异验证: 从 workflow 文本里删掉其中任一 pytest 路径, 新判据必须变红; 复原后转绿'
+  - 12 个既有判据文件在干净检出里全部通过 (实测 46 例)
+  - bin/gac/check-ci-surfaces.py 在改动后无新增红
+  - 不改任何被接线判据文件的内容, 不改 ci-surfaces.yaml 的任何条目, 不改门禁阈值
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_ci_surface_judges_wired.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/test_ci_surfaces_check_tool_scope.py tests/unit/test_ci_surfaces_false_wiring_invocation.py
+      tests/unit/test_ci_surfaces_wired_count_note.py tests/unit/test_ci_surfaces_wired_semantics.py
+      tests/unit/test_gate_broken_skip_report.py tests/unit/gac/test_not_measured_reason_vocabulary.py
+      tests/unit/gac/test_check_evidence_honest_closure_not_measured.py tests/unit/gac/test_check_severity_registry_not_measured.py
+      tests/unit/gac/test_check_work_landed_not_measured.py tests/unit/gac/test_gac_local_gate_not_measured.py
+      tests/unit/gac/test_dependency_baseline_not_measured.py tests/unit/test_doc_link_check_not_measured.py
+      -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  non_goals:
+  - '不做交付前基线的 143 个孤儿的一次性接入: 断言宿主运行态的 (如读 ~/Library/LaunchAgents, CI 是 ubuntu-latest ⇒ 接入即红)、需要
+    macOS 工具链的、长耗时的三类不在本轮判据面内。'
+  - 不改任何被接线判据文件的内容 —— 本轮是接线, 不是修判据。
+  - 不改 bin/gac/check-ci-surfaces.py 的口径, 不改 .omo/_truth/registry/ci-surfaces.yaml 的任何条目。
+  - 不改门禁阈值 (GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*)。
+  - 不动机器级 launchd / crontab, 不执行任何真实发布或真实迁移。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@9cfef2969b3070e7131f7d41098b3b9772881b7d
+          tests:
+            ref: receipt://docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+            sha256: sha256:3651905ebdc961cb3520410d705cd714c10554046f14bea6ddfc2ea6949440f9
+          diff:
+            ref: receipt://docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+            sha256: sha256:3651905ebdc961cb3520410d705cd714c10554046f14bea6ddfc2ea6949440f9
+          rollback:
+            ref: receipt://docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+            sha256: sha256:3651905ebdc961cb3520410d705cd714c10554046f14bea6ddfc2ea6949440f9
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+            sha256: sha256:3651905ebdc961cb3520410d705cd714c10554046f14bea6ddfc2ea6949440f9
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+            sha256: sha256:3651905ebdc961cb3520410d705cd714c10554046f14bea6ddfc2ea6949440f9
+          replay:
+            ref: receipt://docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+            sha256: sha256:3651905ebdc961cb3520410d705cd714c10554046f14bea6ddfc2ea6949440f9
+          cleanup:
+            ref: receipt://docs/reports/2026-12-01-ci-surface-judges-in-ci-closeout.md
+            sha256: sha256:3651905ebdc961cb3520410d705cd714c10554046f14bea6ddfc2ea6949440f9
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-01-ci-surface-judges-in-ci.md
+    spec_version: 1.0.0
+    content_digest: sha256:8db55417cfd45a6a67419697887c431edaf417e74770e18763d4be9aaaa62588
+    decision_ref: decision://accepted/BET-Y2Q4-T10-379
+- id: BET-Y2Q4-T10-380
+  title: BET-Y2Q4-T10-380 lb-worker 入仓登记 (CR-1a) + CR-2 收紧形态同步入册
+  goal: 'T279 CR-1(a) 授权执行 (2026-12-02 节点恢复可达): app.py 原样取回 (981 行, py_compile 过) +
+    CR-2 收紧后 systemd unit (LB_WORKER_HOST= 100.99.19.109 tailscale0 专属) 入仓 ops/compute-i9-01/lb-worker/
+    + README (运行态/回滚/登记面关联)。同日先行完成: CR-2 远程收紧 (*:8080 → tailscale0, 备份在 /root/, health
+    验通) + CR-5 前置 D-5 查清 (无活跃 8443 出站)。'
+  status: done
+  done_at: 2026-12-02
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 1 hour
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - ops/compute-i9-01/lb-worker/app.py
+  - ops/compute-i9-01/lb-worker/lb-worker.service
+  - ops/compute-i9-01/lb-worker/README.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-380.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-02-lbworker-ingest-bet-t10-380.md
+    spec_version: 1.0.0
+    content_digest: sha256:d8fe1b36b9c1b22962eeb6ad73fcda482af920cc03f01971570a9af64b1da595
+    decision_ref: decision://accepted/BET-Y2Q4-T10-380
+  non_goals:
+  - 不做 Phase 2 契约改造 (TaskEnvelope/Claim/Lease)。
+  - 不做 CR-3 rootless 迁移 (授权在手, 独立执行)。
+  done_when:
+  - 三文件在档, python3 -m py_compile app.py 通过
+  - README 含 CR-2 回滚命令与登记面关联
+  - 台账 T380 由 safe-insert 落位
+  verify:
+  - cmd: python3 -m py_compile ops/compute-i9-01/lb-worker/app.py
+    expect: 编译通过。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted  # 派生态: eng VERIFIED + oper PROVEN (生产文件镜像入仓+远程实测, done_when 三判据全过) + value NOT_PROVEN
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@c96a8b67d83040186869cb3d5a690b1a2a547d02
+          tests:
+            ref: receipt://ops/compute-i9-01/lb-worker/app.py
+          diff:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-380.md
+          rollback:
+            ref: receipt://ops/compute-i9-01/lb-worker/README.md
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://ops/compute-i9-01/lb-worker/README.md
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/retros/BET-Y2Q4-T10-380.md
+          replay:
+            ref: receipt://ops/compute-i9-01/lb-worker/lb-worker.service
+          cleanup:
+            ref: receipt://ops/compute-i9-01/lb-worker/README.md
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-381
+  title: 根仓判据 CI 可见性第二期 —— 剩余 131 个判据的触发面补齐 + 批量执行面 + 可见性不变量
+  goal: '上期 T10-379 把 12 个元规则判据接进 CI 白名单后, 根仓 tests/unit/** 仍有 131 个判据不被任何 CI 路径引用 (实测
+    2026-12-02, base main@015a240eb, 宽口径「路径出现在 workflow 全文」: 总数 275 / 被引用 144 / 未被引用
+    131; 严口径「被某个可执行 pytest 调用的目标覆盖」为 156, 见规格「口径必须分清」一节)。上期规格把大部分归因为「宿主态断言 / macOS 工具链
+    / 长耗时」而排除, 该归因没有实测支撑 —— 本轮先补测量: 131 个在 CI 等价环境 (有 .git + 子模块已初始化 + pydantic + 非临时根路径)
+    全跑一遍, 结果 129 全绿 / 2 恒跳过 / 0 真红, 单次批量调用 1047 passed + 63 skipped / 147 秒 ⇒ 旧的「不可接入」前提不成立,
+    真正的障碍是测量口径。更关键的是接线还缺两层: ①触发面 —— governance-check.yml 的 on.pull_request.paths 不含
+    tests/unit/**, 只改根仓判据的 PR 根本不触发这个 workflow, 新执行面形同虚设; ②可见性不是不变量 —— T10-379 的自证判据只钉
+    13 个硬编码路径, 往 tests/unit/ 新增判据而忘了接线 没有任何东西会红。本轮补齐: 触发面加 tests/unit/** (workflow 与
+    ci-surfaces.yaml 同步), 执行面把 131 个判据批量接进 CI (先 shadow 后阻断), 新增可见性不变量判据把「每个根仓判据都在某个
+    CI pytest 调用里」变成会红的不变量。交付态全树复测 (批量目标 tests/unit): 3277 passed / 63 skipped / 390.63
+    秒 / 0 真红。'
+  status: done
+  done_at: 2026-12-02
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  write_surfaces:
+  - .github/workflows/governance-check.yml
+  - .omo/_truth/registry/ci-surfaces.yaml
+  - tests/unit/gac/test_root_judges_ci_visible.py
+  - docs/superpowers/specs/2026-12-02-root-judges-ci-visible-phase2.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-381.md
+  - docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+  done_when:
+  - governance-check.yml 的 on.pull_request.paths 与 on.push.paths 均含 tests/unit/** (只改根仓判据的
+    PR 能触发)
+  - .omo/_truth/registry/ci-surfaces.yaml 的 workflow_triggers[governance-check.yml].paths
+    与 workflow 实际 paths 集合相等 (check-ci-surfaces.py 无 trigger-drift)
+  - '新增 tests/unit/gac/test_root_judges_ci_visible.py: 断言每个 tests/unit/**/test_*.py
+    都被某个 workflow 里可执行 pytest 调用的目标覆盖 (目标 = 该文件本身 / 其祖先目录 / 匹配它的 glob), 且 on: 块无重复事件键,
+    且本文件自身也被覆盖'
+  - '变异验证三条全部变红: ① 删掉批量 pytest step ⇒ 红 ② 从 on.pull_request.paths 删掉 tests/unit/** ⇒
+    红 ③ 复制 push: 块造成重复事件键 ⇒ 红; 复原 ⇒ 绿'
+  - 严口径下未接入的 156 个判据在批量目标 tests/unit 接入后归零; 全树在 CI 等价环境复测 3277 passed / 63 skipped /
+    390.63 秒 / 0 真红
+  - 不改任何被接线判据文件的内容, 不改门禁阈值, 不新增 CI workflow
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout --python 3.13 python
+      -m pytest tests/unit/gac/test_root_judges_ci_visible.py -q
+    expect: 全部通过 (exit 0)。
+  - cmd: uv run --with pyyaml python bin/gac/check-ci-surfaces.py --json
+    expect: 无新增 error / trigger-drift。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: 本条目无新增红 (预存错误另记)。
+  non_goals:
+  - 不改任何被接线判据文件的内容 —— 本轮是接线, 不是修判据。test_codex_worker_adapter.py 把 unsafe-codex-receipt-*.json
+    写进检出根、test_omp_worker_adapter.py 依赖本机 ~/.bun/bin/omp 这两个真缺陷单独开 BET。
+  - 不改门禁阈值 (GOVERNANCE_CEILING / WARN_THRESHOLD / GOVERNANCE_*)。
+  - 不动 check-governance-ratio.py 的判定口径 —— 「治理占比在 CI 里恒为 measured:false」是独立缺陷 (ADR-0249
+    的 40% 上限从未在 CI 被执行), 修法涉及「这面是否该入库」的政策判断, 另开 BET。
+  - 不新增 CI workflow, 不新增第二个 dispatcher。
+  - 不改 projects/omo / projects/ecos 子模块。
+  - 不动机器级 launchd / crontab, 不执行任何真实发布或真实迁移。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-02-root-judges-ci-visible-phase2.md
+    spec_version: 1.0.0
+    content_digest: sha256:93f126c0837231c99af4eec6c0683514d2bfba579994e82aa1d6becf95672d0d
+    decision_ref: decision://accepted/BET-Y2Q4-T10-381
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@0eefa2c11fe10eba0b2dd149b4de92257b602696
+          tests:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+          diff:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+          rollback:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-381.md
+            sha256: sha256:6398a8abb15b3abf1e5134e23ac58f3b79f0dc8655a71af5187067f4ed6e6da4
+          cleanup:
+            ref: receipt://docs/reports/2026-12-02-root-judges-ci-visible-phase2-closeout.md
+            sha256: sha256:7e16e6c9d25ac9be4bdda090f05f1e7fffa94e9d2a22e6638c33fdcee267c698
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: '价值轴 NOT_PROVEN：value_indicator_policy 显式 false —— 本 BET 是治理接线类任务，不产生可度量业务收益。工程轴以
+            合并可达 commit 0eefa2c11fe 为证；运营轴以真 CI 读数为证：PR #5728 的 26 个 checks = 23 pass + 3 skipping + 0 failure，
+            ubuntu shadow 批量 51 failed / 3228 passed / 64 skipped / 259.62 秒（红名单 10 个文件），本地全树 3277 passed / 63
+            skipped / 390.63 秒。'
+    overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-385
+  title: GAC-BOOTSTRAP 债推进第一批 —— 层6 接入 launchd 执行平面 + ci-surfaces 清 4 条零执行登记 + ci-local-fast
+    撤虚 push
+  goal: 'GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE 债 (in_progress, next_review 12-08)
+    的第一批推进。实机复跑 (2026-12-02, origin/main@3076a5591, canonical 完整检出): plane_coverage
+    7 violations = 6 declared_no_execution_plane + 1 dead_tool_registered_as_executed。三组定性处置
+    (用户 2026-12-02 会话 AskUserQuestion 双裁定「装(组A)」+「C 修 + B 撤」): (1) 组A cross-domain-trend/predictive-governance:
+    #5710 (11-29) 已在 services.yaml 声明 launchd 6h 排班 (generate: true, notes 自述「此前无任何
+    调用方」) 但宿主 plist 未装。本轮 host 侧补装 (gen-service-configs --write --only 两标签 + launchctl
+    bootstrap + kickstart 首跑), --check 已 0 drift (80 services), 首跑日志双落 (insufficient_data/insufficient_history
+    诚实报数)。但层6「cron 已装机作业」平面只读 .omo/cron/registry.yaml, 看不见 services.yaml 的 launchd 装机
+    —— 判据口径缺口, 本轮给层6 接入 launchd 平面 (services.yaml enabled:true 且宿主 plist 存在的工具视为已执行),
+    两 violations 随之消解。 (2) 组B anomaly-detector/alert-router/observability-events: Phase
+    6/9 时代 声明, 2026-08-17 后零接线零排期, 撤 ci-surfaces 登记 (owner 拍板)。 (3) 组C documents_domain_jobs
+    (被 check-ci-surfaces.py 等 3 脚本 import 的库, 误挂 gate surface) 撤登记; ci-local-fast (ADR-0407
+    Makefile 委托 runner, make ci-local-fast 真实存在) 撤虚 push trigger (.githooks/CI 两平面均无
+    接线, push 声明与事实不符)。 层3 入口判据修正 (无 __main__ ≠ 死工具的库/顶层执行/测试夹具三类豁免) 不在本批。另: 本 BET 原拟用
+    T10-384 号, 因并发会话在 main@c4c90c8e1 已 登记 T384 (completion-evidence 豁免) 改号 T385。'
+  status: done
+  done_at: 2026-12-03
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-02-gac-plane-bet-t10-385.md
+    spec_version: 1.0.0
+    content_digest: sha256:c03dac158f55dff665f5cbdea0457505c05a03abae55ce18964e0fa35bb2f86b
+    decision_ref: decision://accepted/BET-Y2Q4-T10-385
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#fresh_receipt
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          merged_reachable_commit:
+            ref: git://origin/main@c5f615e49f7b47b8f293995c919124d597b84673
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#cleanup
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          tests:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#replay
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#live_canary
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#fresh_receipt
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#cleanup
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+          replay:
+            ref: receipt://docs/reports/2026-12-03-gac-plane-bet-t385-closeout.md#replay
+            sha256: sha256:bef3b86a6b2def75278a16144ef46c9b01aad9f98e9d4833c2dc0ae36bb92019
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: "价值轴 NOT_PROVEN: 本批是治理债清偿 (GAC-BOOTSTRAP 第一批), 消除的是「登记声称执行而平面查无此人」的账实分叉与判据口径缺口, 无新增可度量业务收益; value_indicator_policy 显式 false, 与 T10-216/T10-219/T10-277/T10-279 同判。"
+  write_surfaces:
+  - bin/gac/gac-bootstrap.py
+  - .omo/_truth/registry/ci-surfaces.yaml
+  - tests/unit/test_gac_bootstrap_layers.py
+  - docs/superpowers/specs/2026-12-02-gac-plane-bet-t10-385.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-385.md
+  - .omo/debt/items/GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE.yaml
+  done_when:
+  - gac-bootstrap.py --json 的 plane_coverage.violations_count 从 7 降至 ≤1 (组A 两条经 launchd
+    平面消解; 组B 三条 + documents_domain_jobs 撤登记后不再入判; 余 ci-local-fast 待 manual 豁免机制另批)
+  - gen-service-configs.py --check 仍 0 drift (80 services); launchctl list 两服务可见
+  - 层6 新增 launchd 平面判定有单元测试且含变异钉 (拆掉 services.yaml 读取接线后测试转红)
+  - check-ci-surfaces.py 无新增 trigger-drift 红
+  - PR merge 入 main
+  verify:
+  - cmd: uv run --with pyyaml python bin/gac/gac-bootstrap.py --json
+    expect: plane_coverage.violations_count <= 1
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --check
+    expect: 0 drift
+  - cmd: uv run pytest tests/unit/test_gac_bootstrap_layers.py -q
+    expect: pass
+  non_goals:
+  - 不动层3 入口判据修正 (库豁免/顶层执行识别/test_* 剔除, 债内后续批次)
+  - 不撤 ci-local-fast 登记本体 (仅撤 push trigger; manual 豁免机制另批)
+  - 不处理 work-landed 2 run 的 sha 引用订正 (并发会话地盘)
+  - 不改 services.yaml 声明面 (组A 排班声明
+- id: BET-Y2Q4-T10-383
+  title: gac-worktree.sh release 的分支剪枝空转 —— 占用锁释放前解析分支名 + 真实入口回归判据
+  goal: 'release 臂的分支剪枝从未生效: 原实现先调 branch-release 删掉 claim JSON (分支名的唯一登记处), 之后才 resolve_branch_for
+    解析分支名 ⇒ 只能回退 work/<session> ⇒ prune_local_branch 拿到的对象 从来就是错的, 于是每次 release 都在主仓留一个残枝
+    (清理前实测: 本地 6 个 + 远端 3 个, 其中 2 个 远端已被上游删除)。本轮把分支名解析提到占用锁释放之前, 并把 worktree 存在/不存在两条路径收拢到
+    同一个剪枝调用点 (既有两处调用点的契约不得放宽); 另补一条走真实 CLI 入口的回归判据, 并把它接进 CI 顶层判据白名单 —— 判据不被任何 CI 路径跑等于不存在。治理腿实际执行的
+    workflow 为 governance-state-mutation —— bet-execution 的 root-gate 锁域被他人活锁持有而 fail-closed,
+    本轮未抢活锁 (抢锁需 human_gate 指纹, 属 principal 权限); 替换理由与原文见收据 §workflow。'
+  status: done
+  done_at: 2026-12-03
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: governance-state-mutation
+  write_surfaces:
+  - bin/gac/gac-worktree.sh
+  - tests/test_gac_worktree_release_prune.py
+  - .github/workflows/governance-check.yml
+  - docs/superpowers/specs/2026-12-02-release-branch-prune-noop.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-383.md
+  - docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+  done_when:
+  - 'release 在已登记分支 + worktree 存在时: 分支被删、worktree 被释放、claim JSON 被清 (用例 test_release_prunes_registered_branch)'
+  - 'release 在 worktree 已不存在时: 分支仍被剪 (用例 test_release_prunes_branch_when_worktree_already_gone)
+    —— 原实现此路径 exit 0 提前返回'
+  - 'release 在分支有未推送提交时: 分支保留 (用例 test_release_keeps_branch_with_unpushed_commits) ——
+    prune_local_branch 的安全网不被绕过'
+  - '变异自证: 把分支名解析挪回剪枝点之后 ⇒ 前两条变红; 复原 ⇒ 全绿 (用例 test_detector_catches_reverted_ordering)'
+  - prune_local_branch "$branch" || true 在脚本中仍恰好两处 (merge + release) —— 既有契约 tests/test_gac_worktree_merge_cleanup.sh
+    不得放宽
+  - '回归判据被 CI 真的执行: 接进 governance-check.yml 顶层判据白名单 (不点名即不存在)'
+  - 不改 merge 路径, 不改 prune_local_branch 判据, 不新增 CI workflow, 不新增第二个分支名来源
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest tests/test_gac_worktree_release_prune.py
+      -q
+    expect: 4 passed (exit 0)。
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: OK -- 无 errors (exit 0)。
+  non_goals:
+  - 不改 prune_local_branch 的「宁可留残枝, 不冒丢工风险」判据。
+  - 不改 merge 路径 —— 它本来就对 (post_merge_release 在 branch-release 之前解析分支名)。
+  - 不改 swarm_discipline.release_branch_lock 的语义 (删 claim JSON 是 D2 占用锁的正常收尾)。
+  - 不新增第二个分支名来源 —— 不从 worktree 的 HEAD 反推分支名, claim JSON 是唯一登记处。
+  - 不为本次修复清理未获授权的分支 —— 历史残枝清理是独立的一次性授权动作。
+  - 不新增 CI workflow, 不新增第二个 dispatcher。
+  - 不改 projects/omo / projects/ecos 子模块, 不动机器级 launchd / crontab, 不执行任何真实发布 或真实迁移。
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-02-release-branch-prune-noop.md
+    spec_version: 1.0.0
+    content_digest: sha256:54a9434034d7ec76345f70948032988071a43d14fe69b8dfb8912fd1ef17dca1
+    decision_ref: decision://accepted/BET-Y2Q4-T10-383
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@3ba038d76634ab3d2a09ad6c47bb0e2b6818dab1
+          tests:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+          diff:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+          rollback:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-383.md
+            sha256: sha256:4a9f9aa2d2bc31c4392f45358edb4b7ee2fbca3bc3b5ccb61707421da6763d22
+          cleanup:
+            ref: receipt://docs/reports/2026-12-02-release-branch-prune-noop-closeout.md
+            sha256: sha256:fa510a2ca82b4bf6b9ccc0183248562bcb57624501b995cce329c45fd3776ae9
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: '价值轴 NOT_PROVEN: value_indicator_policy 显式 false —— 本 BET 是治理工具缺陷修复,
+            不产生可度量业务收益。工程轴以合并可达 commit 3ba038d76634 为证; 运营轴以真 CI 读数为证: PR #5733 的 checks
+            全绿, 新判据 4 passed (CI 调用方式复现), 变异对照 2 failed → 复原 4 passed, bash tests/run-shell-suites.sh
+            22/22。'
+    overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-387
+  title: GAC-BOOTSTRAP 债第二批 —— 层3 入口判据三类豁免修正 + 层6 第七平面 Makefile (violations 清零)
+  goal: "GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE 债第二批 (T385 第一批后续, 11-24 review\
+    \ 裁定的判据修正本体)。实测 6 个层3 判死工具逐一定性 (2026-12-03 实证): convergence-pulse-verify.py 3 个顶层\
+    \ Expr 调用 (顶层可执行脚本, 模块级执行 不写 __main__ 字面); documents_domain_jobs.py / gac_severity.py\
+    \ 各有 2 个 bin/ 内生产 import 方 (库); rule-vitality-tracker.py / zhixing_host_sync.py\
+    \ 带 __all__ 导出声明 (库形态); test_agent_clone.py 为测试夹具 (test_ 前缀)。 判据修正三件 (与 :61 处理 __init__.py\
+    \ 的文件名先例对称): (1) GAC_TOOLS 剔除 test_*.py (测试夹具不是 GaC 工具); (2) 判死候选先做库豁免探测: 带 __all__\
+    \ 导出 或 被 bin/ 内其它工具 import\n    → 库, 不以 __main__ 论生死 (import 探测仅对判死候选做, 不全量扫);\n\
+    (3) AST 顶层执行识别: 模块体存在顶层 Expr/Call (非函数/类体内) → 活。 层6 第七平面「Makefile」: Makefile 是本仓真实执行编排面\
+    \ (ADR-0407 的 make ci-local-fast 委托白纸黑字), 扫 Makefile 文本 .py token 同构接入 (_norm_hit),\
+    \ ci-local-fast 最后一条 violation 自然消解。 预期交付态: 层3 dead 6→0 (真死仍判: 语法错/读失败), plane_coverage\
+    \ violations 1→0 —— GAC-BOOTSTRAP 债的层3/层6 本体面清零, 债可评估收口 (收口另批)。"
+  status: done
+  done_at: 2026-12-03
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-387.md
+    spec_version: 1.0.0
+    content_digest: sha256:f334ce9f80f7ca5c2414d66bb045c4056cd76c7d28dd52f85ec885df49ffff57
+    decision_ref: decision://accepted/BET-Y2Q4-T10-387
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#fresh_receipt
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          merged_reachable_commit:
+            ref: git://origin/main@04fbb679ae09a87b41e90d31a3f61943aa25d8cb
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#cleanup
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          tests:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#replay
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#live_canary
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#fresh_receipt
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#cleanup
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+          replay:
+            ref: receipt://docs/reports/2026-12-03-gac-alive-bet-t387-closeout.md#replay
+            sha256: sha256:d31617cf1f68dfeff7331e97211a94ffac49a1b3df6ce267b2d1dacbba32ea50
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: "价值轴 NOT_PROVEN: 治理债清偿 (GAC-BOOTSTRAP 第二批), 判据失明修正与平面补全, 无新增可度量业务收益; value_indicator_policy 显式 false, 与 T10-216/219/277/279/385 同判。"
+  write_surfaces:
+  - bin/gac/gac-bootstrap.py
+  - tests/unit/test_gac_bootstrap_layers.py
+  - docs/superpowers/specs/2026-12-03-gac-alive-bet-t10-387.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-387.md
+  - .omo/debt/items/GAC-BOOTSTRAP-REGISTERED-NO-EXECUTION-PLANE.yaml
+  done_when:
+  - check_tools_alive dead 清单为空 (历史 6 误判全收编) 且 GAC_TOOLS 不含 test_*.py 且 instrument_dead
+    恒 False (total 不锁基线数, 分母随工具增减浮动)
+  - gac-bootstrap.py --json plane_coverage.violations_count == 0 (层6 Makefile 平面消解 ci-local-fast)
+  - 层3 三类豁免与层6 Makefile 平面各有单元测试 + 变异钉 (拆掉任一接线对应测试转红)
+  - tests/unit/test_gac_bootstrap_layers.py 全套绿 + check-ci-surfaces 无新红
+  - PR merge 入 main
+  verify:
+  - cmd: uv run --with pyyaml python bin/gac/gac-bootstrap.py --json
+    expect: tools.dead 为空 且 plane_coverage.violations_count == 0
+  - cmd: uv run --with pyyaml --with pytest-timeout pytest tests/unit/test_gac_bootstrap_layers.py
+      -q
+    expect: pass
+  non_goals:
+  - 不做 GAC-BOOTSTRAP 债的收口/关闭 (violations 清零后债的生命周期裁定另批)
+  - 不动层4 (indexed integrity) 与层6 其它平面口径
+  - 不把 Makefile 平面泛化到任意 make 目标 (只按 Makefile 文本 token 匹配, 与 hooks 平面同构)
+  - 不处理全景 E2/E4/E5 (SERVICES-REALITY-PANORAMIC-RECON 债, 全景 BET 执行时重物化)
+- id: BET-Y2Q4-T10-386
+  title: 锁生命周期收敛 —— start 写序竞态 + acquire_locks 失败泄漏（活锁被误归档 / 无主锁残留）
+  goal: '上一轮 BET-Y2Q4-T10-383 收口实测到两个耦合的治理缺陷，本轮一起收敛。 缺陷 1（防线侧，主仓）：`projects/omo/src/omo/workflow/lifecycle.py:1202`
+    先写 scope 锁、 `:1206` 才写 run 记录，且写入非原子 ⇒ 半写/未落盘的 run 记录对读侧不可见；而 `bin/gac/fix-orphan-locks.py:47`
+    的孤儿判据正是「lock.run_id 不在 runs 面可见集合」， 该脚本又被 `diagnostics.py:460-482` 的 `compliance_report()`
+    以 `--apply` 自动调用 ⇒ 任何一次 `agent-workflow.py compliance` 都能把活锁 `shutil.move` 进 `locks/.archive/`，
+    同 scope 的第二个 run 得以进入 ⇒ 两条 run 同时在同一路径上工作。 缺陷 2（根因侧，子模块）：`lifecycle_locks.py` 的
+    `except WorkflowError: raise` 跳过了 `except Exception` 分支里对已写锁的 `unlink` ⇒ 撞活锁时本次已建的锁留在盘上，
+    而失败的 start 压根没有 run 记录 ⇒ 无主锁；它能挡住后续同 scope 的 run 直到 TTL（24h）。 实证不是一次性事故：`.omo/_delivery/agent-workflows/locks/.archive/`
+    里现存 12 把 `bet_BET-Y2Q4-T10-*.lock.yaml`（231/249/253/348/349/357/364/370/372/382/383/385），
+    最后一把是本轮开工前 20 分钟由并发会话留下的。 两者必须一起收敛：只修其一都不闭环（只修清扫器 ⇒ 无主锁仍滞留；只修 acquire_locks ⇒ 清扫器仍能归档真实活锁）。修法：子模块侧回滚集合在任何失败路径上统一回收本次新建的锁
+    （续期分支的锁不受影响，既有契约不动）；主仓侧孤儿判据收紧为「run 记录不可见 **且** 锁可证明已死」——可见 run 集合回退到文件名主干（run 文件名即
+    `<run_id>.yaml`，半写文件不再让 自己的锁变孤儿），并引入锁自身的活性证据（`expires_at` 未过期 **或** `last_heartbeat`
+    未陈旧 （默认 4h，对齐 omo 侧 `_HEARTBEAT_STALE_SECONDS`）⇒ 持有者此刻仍可能活着 ⇒ 不归档）。'
+  status: done
+  done_at: 2026-12-03
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 3 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-lock-lifecycle-convergence.md
+    spec_version: 1.0.1
+    content_digest: sha256:b35e1421fc9180c31693ed4fd731d43780d0982b64cbc28821e1217ec740cecb
+    decision_ref: decision://accepted/BET-Y2Q4-T10-386
+  write_surfaces:
+  - bin/gac/fix-orphan-locks.py
+  - tests/unit/test_fix_orphan_locks.py
+  - bin/_registry/scripts/governance/fix-orphan-locks.yaml
+  - projects/omo
+  - docs/superpowers/specs/2026-12-03-lock-lifecycle-convergence.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-387.md
+  - docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md
+  non_goals:
+  - 不改 start_run 里「先加锁、后写 run 记录」的顺序（lock_scope_object_present 的不变量依赖它）
+  - 不改 acquire_locks 的活锁判定、僵尸接管与续期语义
+  - 不做 run 记录的原子写改造
+  - 不清理 .archive/ 里的历史归档锁
+  - 不新增 CI workflow，不新增第二个 dispatcher
+  - 不动 projects/ecos 子模块，不动机器级 launchd/crontab
+  done_when:
+  - 子模块侧：acquire_locks 在第二个 scope 撞活锁时，第一个 scope 本次新建的锁被回收；对方的锁不受影响
+  - 子模块侧：既有契约 test_acquire_partial_failure_keeps_same_run_existing_lock 保持绿
+  - 主仓侧：run 记录文件损坏（半写）时其锁不被判成孤儿（文件名主干回退）
+  - 主仓侧：run 记录不存在但锁未过期时，其锁不被判成孤儿
+  - 主仓侧：run 记录不存在、锁已过期但心跳未陈旧时，其锁不被判成孤儿（TTL 过期 ≠ 持有者已死）
+  - 主仓侧：run 记录不存在、锁已过期且心跳陈旧时仍被判成孤儿并归档；不可归属（无 run_id）的锁照旧归档
+  - 变异对照：去掉活性判据则「活锁保护」用例红；去掉文件名主干回退则「半写保护」用例红
+  - 子模块 PR 与主仓 PR 均 CI 全绿并 squash 合并
+  - 台账 done + completion_evidence 齐备、retro 五问齐全、workflow closeout 留痕
+  verify:
+  - cmd: cd projects/omo && PYTHONPATH="$PWD/src:$PWD" uv run --no-project --with pytest
+      --with pyyaml --with pydantic pytest tests/test_workflow_locks.py -q
+    expect: 全部用例通过（含新增的活锁回收用例）。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest tests/unit/test_fix_orphan_locks.py
+      -q
+    expect: 全部用例通过（含三条孤儿判据用例与两条变异对照）。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@39b6e169a936c8d6fb9bb4254e1513dfd7044d49
+          tests:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#tests
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+          diff:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#diff
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#rollback
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#live_canary
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#fresh_receipt
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-386.md
+            sha256: sha256:41ca4be259ccb6d1faf1ed9d8eeb183bf84d9f885fed60853bd43dc98bdaae00
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-lock-lifecycle-convergence-closeout.md#cleanup
+            sha256: sha256:8e6f64a76bd86ec4541deae3b093f14f73bef7d664c9298ac7e73fd7b5adfc0e
+      value:
+        status: NOT_PROVEN
+        evidence:
+          note: '价值轴 NOT_PROVEN: value_indicator_policy 显式 false —— 本 BET 是治理工具缺陷修复,
+            不产生可度量业务收益。工程轴以合并可达 commit 39b6e169a936 (PR #5746 squash) 为证; 运营轴以真读数为证:
+            旧清扫器在 fixture 树上判出 3 把孤儿（其中 2 把是活锁）vs 新清扫器只判 1 把（真死锁）;
+            PR #5746 CI 20 passed / 0 failed, 其 shadow 档批量 pytest 3240 passed 且本轮 9 条新用例不在失败名单内;
+            子模块锁套件 69 passed。'
+    overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-388
+  title: 运行记录先于锁落盘 —— 关闭「活锁无主」窗口（生产者侧收敛）
+  goal: 上一轮 BET-Y2Q4-T10-386 的规格在「不做」小节显式留了两项另立：(1) 不改 `start_run` 里「先加锁、后写 run 记录」的顺序；(2)
+    不做 run 记录的原子写改造。本轮把它们收掉，并补上误归档活锁的自愈通道。 残留实测（2026-12-03 收口后审计）：归档面 21 把锁里 4 把 TTL
+    仍有效（T382/T383/T385/T387），逐把核对后确认它们**不是**活锁被误归档 —— run 记录与 start 事件都不存在 ⇒ 是失败 start
+    留下的无主锁（缺陷 2 的旧形态，被旧判据顺带清掉）；今天没有发生 「活锁被归档 ⇒ 两 run 同域并行」。 但**窗口本身仍在**：`projects/omo/src/omo/workflow/lifecycle.py:1202`
+    先建锁、 `:1206` 才写 run 记录（且非原子）、`:1224` 才写 start 事件 ⇒ 窗口内读侧看不到持有者，旧判据清扫器（陈旧工作树里仍有 5
+    棵带 90 行版本）会把活锁当孤儿归档；同时 9 棵工作树里 5 棵的 `projects/omo` 检出仍停在旧 pin ⇒ 缺陷 2 的旧形态仍在 生产，今日
+    4 把无主锁就是它的产物。 跨树修不动：改 `bin/**` 会把 `make gac-local-gate`（required，当前红）、 改 `projects/**`
+    会把 `check-submodule-hygiene.py --strict`（required）拉进并发会话的 verify 判定面 ⇒ 直接打断其 closeout。
+    修法：把 run 记录改成**先于锁**原子落盘（临时文件 + os.replace），使「锁存在 ⇒ 持有者可见」成为生产者 的不变量 —— 任何判据（旧的、新的）都不会再把活锁当孤儿，同时关掉旧判据的误伤通道，不依赖对方工作树是否收敛；加锁失败
+    时回收刚落盘的记录（不留无锁幽灵 run）；`write_run` 改原子写。主仓侧增量补「误归档检测 + 显式恢复」（只读报告列出 持有者仍 active 的归档锁，显式开关可放回活锁面，且不覆盖已被他人占用的
+    scope 路径），不动 386 已落地的归档判据。
+  status: done
+  done_at: 2026-12-03
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 3 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-run-record-before-lock.md
+    spec_version: 1.0.0
+    content_digest: sha256:3c047fe17a632d71122201ce9d75d31280b8dce1cb7c53fd390598befb924c5a
+    decision_ref: decision://accepted/BET-Y2Q4-T10-388
+  write_surfaces:
+  - bin/gac/fix-orphan-locks.py
+  - tests/unit/test_fix_orphan_locks.py
+  - bin/_registry/scripts/governance/fix-orphan-locks.yaml
+  - projects/omo
+  - docs/superpowers/specs/2026-12-03-run-record-before-lock.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-388.md
+  - docs/reports/2026-12-03-run-record-before-lock-closeout.md
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@14b7f0dda36863500cc6167bbe9760673b8a8b1b
+          tests:
+            ref: repo://tests/unit/test_fix_orphan_locks.py
+            sha256: sha256:f953e4fe73cc2009e109c464937aec7ef93a469052badf32cef9f267760a34a6
+          diff:
+            ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
+          rollback:
+            ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
+          fresh_receipt:
+            ref: repo://.omo/receipts/affected-lockpub388.json
+            sha256: sha256:31717b6463deefaf9bd8344732a34e1dc56b2939aae95b02de7b7a5532de4047
+          replay:
+            ref: repo://.omo/_knowledge/retros/BET-Y2Q4-T10-388.md
+            sha256: sha256:dc0bf98b26425945d742052dccf86111e28fbf6daef0389f6ef59c4df6403bd6
+          cleanup:
+            ref: repo://docs/reports/2026-12-03-run-record-before-lock-closeout.md
+            sha256: sha256:2ab51083e67303738392b43a353ab8995ff9b05daa1e769467e875bcddc1e467
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+  non_goals:
+  - 不改 claim 路径（claim_run）的「先加锁、后写记录」顺序 —— lock_scope_object_present 的不变量依赖它
+  - 不改 acquire_locks 的活锁判定、僵尸接管与续期语义
+  - 不改 386 已落地的清扫器归档判据（只读检测与显式恢复是增量职责）
+  - 不清理 .archive/ 里的历史归档锁（21 把是历史证据，不在本 BET 写面内）
+  - 不写并发会话的工作树（会污染其 verify 判定面、打断其 closeout）
+  - 不新增 CI workflow，不新增第二个 dispatcher
+  - 不动 projects/ecos 子模块，不动机器级 launchd/crontab
+  done_when:
+  - 子模块侧：start 过程中锁被创建的那一刻，run 记录文件已存在且可解析
+  - 子模块侧：start 撞活锁失败后，盘面无 run 记录残留、无本次新建的锁残留，对方锁不受影响
+  - 子模块侧：write_run 后目录内无临时文件残留，记录可解析；既有锁套件 69 条保持绿
+  - 主仓侧：清扫器对「锁存在 + run 记录可见且 active」判为非孤儿
+  - 主仓侧：归档面里持有者 run 仍 active 的锁被只读报告列出；显式恢复开关可放回活锁面且不覆盖他人占用的 scope 路径
+  - 主仓侧：--dry-run JSON 结构只增量不破坏，--apply 归档行为不变
+  - 变异对照：去掉「记录先于锁」则顺序用例红；去掉失败回收则残迹用例红；去掉原子写则原子性用例红
+  - 子模块 PR 与主仓 PR 均 CI 全绿并 squash 合并
+  - 台账 done + completion_evidence 齐备、retro 五问齐全、workflow closeout 留痕
+  verify:
+  - cmd: cd projects/omo && PYTHONPATH="$PWD/src:$PWD" uv run --no-project --with pytest
+      --with pyyaml --with pydantic pytest tests/test_workflow_start_publication.py
+      tests/test_workflow_locks.py -q
+    expect: 全部用例通过（含新增的顺序/残迹/原子性用例）。
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout python -m pytest tests/unit/test_fix_orphan_locks.py
+      -q
+    expect: 全部用例通过（含误归档检测与显式恢复用例）。
+- id: BET-Y2Q4-T10-389
+  title: 修复 check-work-landed 对 GitHub PR URL 的识别
+  goal: 仅接受与 workspace origin repository 匹配的 GitHub /pull/<number> URL 作为本仓 PR 落地凭证，修正已合并 PR URL 被误判的问题，同时保留裸 PR 编号和 SHA 判据。
+  status: done
+  done_at: 2026-12-04
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  value_indicator_policy: false
+  objective_ref: OBJ-TRUST
+  workflow: bet-execution
+  underlying_workflow: governance-state-mutation
+  write_surfaces:
+  - bin/gac/check-work-landed.py
+  - tests/test_gac/test_check_work_landed.py
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-03-check-work-landed-pr-url.md
+  - docs/superpowers/plans/2026-12-03-check-work-landed-pr-url.md
+  - docs/operations/workflow-waiver-2026-12-03-bet-389-registration.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-389.md
+  done_when:
+  - GitHub pull URL 仅当 owner/repo 匹配 workspace 的 origin GitHub remote 时提取为 PR 引用；其他仓库 URL 不可证明本仓落地。
+  - 既有裸 hash-number 引用、SHA 提取和 landing 判据保持不变。
+  - 回归测试证明同仓库已合并 PR URL 识别为 landed、异仓库同号 PR URL 不被接受、未落地 SHA 仍 blocking。
+  - 当前 origin/main 包含 PR #5553 合并提交；不修改任何历史 workflow-run evidence。
+  - 当前 CLI canary、fresh receipt、replay 与临时文件 cleanup 的实际结果记入 BET-389 retro；本地 CLI 读数不声称生产部署。
+  - 仅提交 BET-389 登记的写面，push 隔离分支并创建 PR；不合并。
+  - 变更保持在登记写面；不修改其他 BET 交付。
+  verify:
+  - cmd: uv run --with pyyaml --with pytest --with pytest-timeout pytest tests/test_gac/test_check_work_landed.py -q
+    expect: All focused check-work-landed tests pass, including sibling-repository URL rejection.
+  - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
+    expect: BET ledger schema and accepted spec binding are valid.
+  non_goals:
+  - Do not edit historical workflow-run YAML, JSON, or evidence or synthesize authorization.
+  - Do not change governance-ratio thresholds, denominator, waivers, ledger ingestion, or authorization semantics.
+  - Do not change bin quota baselines or delete, rename, or migrate bin scripts.
+  - Do not modify BET-Y2Q4-T10-382, -383, or -388 deliverables or Studio/network/machine state.
+  - Do not merge the PR without separate user authorization.
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-check-work-landed-pr-url.md
+    spec_version: 1.1.0
+    content_digest: sha256:1f76ee3dc6b25b6f473baf61127fb4523fc52f2dcac10f1a5bb8adaf600e1273
+    decision_ref: decision://accepted/BET-Y2Q4-T10-389
+  circuit_breaker: Stop if the workspace origin cannot be identified or if a sibling-repository PR URL would be treated as local landing evidence; preserve bare-PR and SHA semantics and do not modify historical run evidence or other gates.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-04-check-work-landed-bet-t389-closeout.md#fresh_receipt
+            sha256: sha256:be634bd1fddf79ddedc1b0a63fd2c2ed3bf96df06dcb5541a87c766efc73b2ea
+          merged_reachable_commit:
+            ref: git://origin/main@c4be983ae27577a218fc6315b58bf7939e0b1d00
+          rollback:
+            ref: receipt://docs/reports/2026-12-04-check-work-landed-bet-t389-closeout.md#cleanup
+            sha256: sha256:be634bd1fddf79ddedc1b0a63fd2c2ed3bf96df06dcb5541a87c766efc73b2ea
+          tests:
+            ref: receipt://docs/reports/2026-12-04-check-work-landed-bet-t389-closeout.md#replay
+            sha256: sha256:be634bd1fddf79ddedc1b0a63fd2c2ed3bf96df06dcb5541a87c766efc73b2ea
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-04-check-work-landed-bet-t389-closeout.md#live_canary
+            sha256: sha256:be634bd1fddf79ddedc1b0a63fd2c2ed3bf96df06dcb5541a87c766efc73b2ea
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-04-check-work-landed-bet-t389-closeout.md#fresh_receipt
+            sha256: sha256:be634bd1fddf79ddedc1b0a63fd2c2ed3bf96df06dcb5541a87c766efc73b2ea
+          cleanup:
+            ref: receipt://docs/reports/2026-12-04-check-work-landed-bet-t389-closeout.md#cleanup
+            sha256: sha256:be634bd1fddf79ddedc1b0a63fd2c2ed3bf96df06dcb5541a87c766efc73b2ea
+          replay:
+            ref: receipt://docs/reports/2026-12-04-check-work-landed-bet-t389-closeout.md#replay
+            sha256: sha256:be634bd1fddf79ddedc1b0a63fd2c2ed3bf96df06dcb5541a87c766efc73b2ea
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-390
+  title: 全景对账轻批 —— E2 四条登记对齐/回填 + E5 三条镜像修 disabled (SERVICES-REALITY-PANORAMIC 第一批)
+  goal: 'SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 债第一批 (轻批, 全景收口计划见 Plans/robust-exploring-raccoon.md,
+    用户两轮 grilling 七决策拍板)。 前置事实 (T378 重物化 12-01 + 2026-12-03 侦察实测): E2 四条全在装 —— agora-sse/cockpit-dashboard
+    为双胞胎形态 (旧条目 enabled=false 停用声明 + com.omostation.* 新前缀实装且活跑, cockpit-dashboard pid
+    3041), scene-signal-poller (publisher 镜像仓 900s poll) 与 qwythos-1m-auxiliary (外部
+    llama-server Qwythos-9B 1M ctx port 18083 常驻) 真未登记; E5 三条物理已禁用 (plist 挪 disabled/
+    或 archived/ 子目录) 而 声明仍 enabled=true —— resident-daemon 系原主力, wave5 停用后单角色 job 群
+    (sediment/monitor/heartbeat) 接住职能, 复活会重复消费 (TASK-F54F176A 先例)。 本批七条逐条裁定修 (修复哲学:
+    声明对修现实/现实对镜像回填): (1) agora.sse 条目 label 对齐 com.omostation.agora-sse + enabled 翻
+    true + note 记双胞胎合并史; (2) cockpit.dashboard 同款 (原「待 ADR-0456」裁定 闭环); (3)(4) scene-signal-poller/qwythos-1m-auxiliary
+    镜像回填新条目 (qwythos 照 lmstudio 外部服务登记形态); (5) resident-daemon 镜像修 enabled=false + disabled_reason
+    记替代关系; (6)(7) lmstudio/lms-pin 机械修 enabled=false + note 记 disabled/ 子目录既成形态。 E4
+    (顶层 host 键 schema 演进) 留重批 BET#2。'
+  status: done
+  done_at: 2026-12-03
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-e2e5-light-bet-t10-390.md
+    spec_version: 1.0.0
+    content_digest: sha256:7701df675b2d76bf84c5951a2d70ca109f819809222de8b05eb7a58b8c42edec
+    decision_ref: decision://accepted/BET-Y2Q4-T10-390
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 3 hours
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#fresh_receipt
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          merged_reachable_commit:
+            ref: git://origin/main@b54f6b1549b608412d5c7856d0ad665bf94aa5b1
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#cleanup
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          tests:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#replay
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#live_canary
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#fresh_receipt
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#cleanup
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+          replay:
+            ref: receipt://docs/reports/2026-12-03-panoramic-recon-light-bet-t390-closeout.md#replay
+            sha256: sha256:afbfa664511ddfa99000639449d296efe38b0a3f4cbb8d7a34c925ced469cdcb
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  write_surfaces:
+  - .omo/_truth/registry/services.yaml
+  - docs/superpowers/specs/2026-12-03-e2e5-light-bet-t10-390.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-390.md
+  - .omo/debt/items/SERVICES-REALITY-PANORAMIC-RECON-E2E4E5.yaml
+  done_when:
+  - gen-service-configs.py --reality-check 的 E2/E5 findings 全部清零 (仅余 E4 类)
+  - gen-service-configs.py --check 0 drift (80 services) 且 --validate 0 violations
+  - scheduler-compile.py --probe-reality 无 services 面新增 drift
+  - 七条逐条裁定证据入 note/disabled_reason (可追溯)
+  - PR merge 入 main
+  verify:
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --reality-check
+    expect: E2/E5 findings = 0
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --check
+    expect: 0 drift
+  non_goals:
+  - E4 顶层 host 键 schema 演进与工具 host 轴检查 (重批 BET#2)
+  - 不动 launchd_namespace 前缀集与 exempt_labels 语义
+  - '不在宿主装载/卸载任何 plist (本批只动声明面; 唯一现实面例外: 无)'
+  - 债收口 (resolved) 留重批完成后
+- id: BET-Y2Q4-T10-391
+  title: 12 条高危告警分诊 —— 五类口径与逐条分类结论
+  goal: Panorama 的 Agent Brief 给出待办「Triage 11 high-severity alert(s); classify real
+    debt separately from stale fixtures」。权威面（主仓 .omo/debt/items/，HEAD 92b6bf8f3）实测是
+    50 条开放债务、其中 12 条 severity=high； 11 来自告警总体所读的那棵冻结镜像克隆。这 12 条 high 债务里混着五类不同东西 ——
+    真缺陷且此刻正红、 真缺陷但此刻读数为绿、陈旧装置（装置已退役而登记面还在）、依赖硬件/挂载窗口因而无法判定、只等一个人裁决 —— 混在一张清单里既不能决定优先级，也不能决定
+    「谁该动手、动哪个面」。本 BET 定义一套 5 类分诊口径（A 真债·当前红 / B 真债·当前绿 / C 陈旧装置 / D 硬件窗口 / E 裁决窗口；硬约束是不得以「测不了」记绿、不得以「门禁绿」记绿、每条分类必须挂
+    ≥1 条 可复跑 check），对这 12 条逐条定案（分类 + 证据 + 处置归属），并额外识别出告警面自身的两个陈旧装置 —— M1 是 orchestrator
+    的 BASE_KEYS 不含 ci/alerts 且无采集器产出这两个键，导致 current.json 的 ci/alerts 从 previous 逐字节骑forward
+    再重打新鲜时间戳，产生假红「Submodule Freshness Gatekeeper (2/3)」而 live gh run list 实测 0 失败；M2
+    是告警总体读自落后 166 提交、FETCH_HEAD 已 187.2h 未更新、origin 指向本地路径 故「已是最新」自证的镜像克隆，导致 39/11 对
+    50/12，且恰好漏掉两条当前 high（含「描述这份陈旧总体的那条债」 本身）、多出一条已消解的 high。交付面为口径规格 + 分类结论报告 + 48 条可复跑
+    check 的机器可读证据面。 .omo scope 已于 2026-12-03T07:52:41Z 由前持有者释放给本会话（前 run
+    20261203T034508Z-governance-state-mutation-d36c3a2c 关闭时移交）⇒ retro 与收口回执在收口腿落盘；
+    .omo/debt/** 登记面的订正与新债登记仍留在延后清单 —— 该目录不在本 BET 写面内。
+  status: done
+  done_at: 2026-12-03
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: project-doc-change
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-03-high-alert-triage.md
+    spec_version: 1.0.0
+    content_digest: sha256:5774a0d4a1ef9025409474a42793254636b87ee37a28e5e7383be32c57d4cfec
+    decision_ref: decision://accepted/BET-Y2Q4-T10-391
+  write_surfaces:
+  - docs/superpowers/specs/2026-12-03-high-alert-triage.md
+  - docs/reports/2026-12-03-high-alert-triage.md
+  - docs/reports/2026-12-03-high-alert-triage-evidence.json
+  - docs/reports/2026-12-03-high-alert-triage-closeout.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-391.md
+  done_when:
+  - 12 条 high 债务逐条有分类（5 类之一）、处置归属与至少一条可复跑 check，全部 check 落在 docs/reports/2026-12-03-high-alert-triage-evidence.json。
+  - 5 类分诊口径写进规格，含三条硬约束（不得以「测不了」记绿、不得以「门禁绿」记绿、每条分类必须挂可复跑 check），可被后续同类分诊直接复用。
+  - 告警面自身的两个陈旧装置（M1 —— current.json 的 ci/alerts 孤儿键；M2 —— 冻结镜像克隆的总体读数）被显式记录，含机制、后果与归属面，且不挂靠这
+    12 条中的任何一条。
+  - 延后项逐条写明原因、延后到的面与「为什么现在不能动」，其中包含 .omo/debt/** 登记面的订正与新债登记。
+  - 证据面可被第三方按每条 check 自带的命令复跑核对。
+  verify:
+  - cmd: python3 bin/plan/bet-ledger.py lint
+    expect: 台账 lint 通过；BET-Y2Q4-T10-391 必填字段与 spec binding 齐备，无重复 id、无非法枚举。
+  - cmd: python3 bin/ssot/doc-ssot-lint.py --json
+    expect: 文档 SSOT lint 通过；新规格与报告的指针与 frontmatter 有效。
+  - cmd: python3 -c "import json;d=json.load(open('docs/reports/2026-12-03-high-alert-triage-evidence.json'));assert
+      len(d['checks'])>=30;assert all(c.get('command') and c.get('reading') for c in
+      d['checks'])"
+    expect: 证据面可解析、check 条数达标、每条带 command 与 reading。
+  - cmd: make gac-local-gate
+    expect: 本地治理门禁通过；若为预存红则如实记入 evidence 并在报告里点明。
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d0fff917706ec8db520ea9f222ed0d9a74680bd3
+          tests:
+            ref: repo://docs/reports/2026-12-03-high-alert-triage-evidence.json#checks
+            sha256: sha256:85d8b57bad2997105fa5f8338f80f6802e0e7b9e530b76626edeb972a13294b1
+          diff:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#diff
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          rollback:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#rollback
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#live_canary
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#fresh_receipt
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          replay:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#replay
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+          cleanup:
+            ref: receipt://docs/reports/2026-12-03-high-alert-triage-closeout.md#cleanup
+            sha256: sha256:dc2365a940f515b91fc3a7f1ee33d6d0d6af3464d3391c2c2755b95b6ab0212d
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+    overall_state: delivery_accepted
+  non_goals:
+  - 不改 .omo/debt/** 登记面 —— 该目录不在本 BET 写面内；订正 STORAGE-MINI-INTERNAL-NO-RECURRING-BACKUP
+    的 decision_needed 与新登记 M1/M2 两条债均延后。
+  - 不改 dashboard collector / orchestrator 的 BASE_KEYS / 不重锚 code-main 镜像克隆。
+  - 不改 launchd 排班、不动 mini 的 crontab 与 TCC 权限、不执行任何真实发布或真实迁移。
+  - 不 force-take 他人活锁 —— root-gate scope 被活 run 持有；.omo scope 已释放给本会话，只取 retro 单路径。
+  - 不新增 CI workflow、不新增第二个 dispatcher。
+  - 不改 projects/omo / projects/ecos 子模块内容。
+- id: BET-Y2Q4-T10-392
+  title: 全景对账重批 —— E4 host 键 + 27 条未分区裁定 + 6 条陈旧 exempt 清理 (SERVICES-REALITY-PANORAMIC
+    第二批)
+  goal: 'SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 债第二批 (重批, 全景收口计划见 Plans/robust-exploring-raccoon.md,
+    用户两轮 grilling 七决策)。第一批 (T390, #5761/#5763/#5764) 已清 E2/E5; 本批清 E4 全部残差后债收口。 E4 三件
+    (2026-12-03/04 主仓+宿主实测): (1) 顶层 host 键缺失 —— schema 零 hosts 字段而 385 条全本机, 修法 Q4 拍板:
+    正文区顶层加 host: mbp-7 (LocalHostName 实测) + host_note, 工具 --reality-check 加 E4-host
+    轴 (缺失红/不匹配红, 防声明被拿到别机误用), 不做逐条 hosts (YAGNI); (2) 27 条未分区 label —— 2026-12-04 plist
+    逐条实测源码位置, 全部在 omostation 检出外, 无一进 workspace_prefixes, 全走 exempt_labels 既有 形态: external
+    21 条 (~/local-ops|~/dotfiles|~/.local/bin 私有运维仓、 第三方 app、私有 AI 栈, 照 aictl-verify/phosphene/magpie
+    先例) + owned 6 条 (hermes gateway/localbrain 族/benchq-watch, principal 个人 域, 照 decision-svc/lifeos.pulse
+    先例); (3) 6 条陈旧 exempt 双确认 绝迹 (launchctl=0 + plist 无) —— fleetops×2/concept-weave/funes-push/
+    phosphene/quota-monitor 从登记删。收口: 债 resolved (close_reason 引 T378 重物化 + T390 轻批 +
+    本批, governance-state-mutation 通道)。'
+  status: done
+  done_at: 2026-12-04
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-04-e4-heavy-bet-t10-392.md
+    spec_version: 1.0.1
+    content_digest: sha256:3de147e71a89d879d3c660c3fd3720c263a6182cfbc5e56d3dfc7ff2350f6089
+    decision_ref: decision://accepted/BET-Y2Q4-T10-392
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 3 hours
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          diff:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#fresh_receipt
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          merged_reachable_commit:
+            ref: git://origin/main@55ff27384d64536758c26d2d294c225ed01b9982
+          rollback:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#cleanup
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          tests:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#replay
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#live_canary
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#fresh_receipt
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          cleanup:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#cleanup
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+          replay:
+            ref: receipt://docs/reports/2026-12-04-panoramic-recon-heavy-bet-t392-closeout.md#replay
+            sha256: sha256:4f61fabbcb7d4a2098adb7da6787f59d7a6f17b8ca2c8b87b339289745173ce8
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  write_surfaces:
+  - .omo/_truth/registry/services.yaml
+  - bin/mof/gen-service-configs.py
+  - tests/unit/test_gen_service_e4_host_axis.py
+  - docs/superpowers/specs/2026-12-04-e4-heavy-bet-t10-392.md
+  - docs/plans/3y-bet-ledger.yaml
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-392.md
+  - .omo/debt/items/SERVICES-REALITY-PANORAMIC-RECON-E2E4E5.yaml
+  done_when:
+  - gen-service-configs.py --reality-check 的 E2/E5/E4 findings 全清零且 exit 0 (前缀 0 未分区
+    + exempt 0 陈旧 + host 轴绿)
+  - gen-service-configs.py --check 0 drift (82 services) 且 --validate 0 violations
+  - 债条 SERVICES-REALITY-PANORAMIC-RECON-E2E4E5 resolved 入账
+  - 27+6 逐条裁定证据在 exempt_labels reason (源码位置可追溯)
+  - PR merge 入 main
+  verify:
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --reality-check
+    expect: E2/E4/E5 findings = 0, exit 0
+  - cmd: uv run --with pyyaml python bin/mof/gen-service-configs.py --check
+    expect: 0 drift
+  non_goals:
+  - 逐条 hosts 字段 (YAGNI, Q4 拍板顶层 host 键)
+  - 不动 workspace_prefixes 既有 11 前缀
+  - 不动宿主任何 plist (纯声明面 + 工具面)
+  - E6「未落到声明根 5 条」观察项 (非阻塞, 另案)
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -49870,7 +52194,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 613
+  total_bets: 638
   windows:
   - Y1Q1
   - Y1Q2
