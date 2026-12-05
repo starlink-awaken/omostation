@@ -244,3 +244,16 @@ history:
     落地后转 `active`（复核点 2026-12-08）。写plane 基线按 shrink-only 同步
     （删 8 行 / 分桶 `.omo/state` 94→85 / 门禁 157·149·105 → 148·141·99）。
   actor: "governance-agent"
+- at: "2026-12-05T04:30:00+00:00"
+  action: review
+  note: >-
+    **omo-health-refresh 退役跟进 (2026-12-04 下线潮, BET-Y2Q4-T10-393)**: 本债条
+    12-02 记录的「omo-health-refresh 已修 (env 补 OMOSTATION_STATE_ROOT)」因该排程
+    整体退役而失效 —— system_health.yaml 快照自此无自动写手, 实测 stale 至 69.0h
+    (state-freshness WARN, score 50)。2026-12-05 手动 `omo state refresh`
+    (projects/omo/.venv/bin/omo) 验证刷新链路本身健在: 7 services updated,
+    stale 69.0h→0.0h, score 50→100, gate PASS。缺口从「写手 env 配置错」转为
+    「无自动写手」: 若 system_health 新鲜度再次成为门禁信号 (当前 WARN 不阻塞,
+    SLA 48h), 需在统一调度面 (~/.local/bin/schedulers/) 重挂 omo-health-refresh
+    或将 state-freshness 检查降级为 event-driven。挂账观察, 不开新工程。
+  actor: "governance-agent"

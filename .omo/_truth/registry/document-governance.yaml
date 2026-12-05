@@ -2,9 +2,16 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-11-29
+last-reviewed: 2026-12-05
 ---
 
+# 2026-12-05 复审 (governance-agent):
+#   雷达 7d SLA 触发: 真复审 = 重跑 doc-governance-check 全量扫描 (4963 files,
+#   ok=true, 0 errors) + 清偿 3 条 warning (389 waiver 的 lifecycle current→history
+#   非法枚举; 389 plan 缺 frontmatter 补 status/lifecycle/plan/owner/bet_id 四件);
+#   终读 0 errors / 0 warnings。预算机制 (9 条 warning_exceptions) 与 surface 设界
+#   沿 2026-11-28 版不变, 未动 review_days。
+#
 # 2026-11-29 复审 (governance-team):
 #   雷达 14d SLA 预先复审: 校验 surface 预算、doc-governance-check 全量扫描与雷达前瞻指标;
 #   确认 projects/agora/BOUNDARY.md 及 omo-governance-surfaces.yaml 保持同步更新。
