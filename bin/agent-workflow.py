@@ -277,6 +277,14 @@ from typing import Any
 # Resolve workspace and add omo src to PYTHONPATH dynamically
 WORKSPACE = Path(__file__).resolve().parents[1]
 
+# 前置缺席的退出码 = `bin/gac/gac-local-gate.py::CHECK_SKIP_EXIT_CODE`。
+# 门禁里 8 个 `agent-workflow-*` check 都跑本脚本; 子模块未检出是**输入没备齐**,
+# 不是检查失败。用 78 让门禁记 `[SKIP]` (显形、不翻转 gate), 而不是 `[FAIL]`。
+# 旧码 2 与「真回归」同形, 代价是 sgf-policy 不得不把这 5 条标成 `broken: true`
+# —— 而它们在标准 `gac-worktree.sh claim` (会 init 子模块) 的 worktree 里
+# 实跑全部 rc=0, 于是 5 项自检在最该起作用的环境里从不运行 (2026-12-05 实测)。
+PREREQ_ABSENT_EXIT = 78
+
 
 def _require_pkg_src(rel: str, package: str, missing: str) -> Path:
     """挂上**必需**的子模块 src；未检出（或只检出到空目录）时给可读诊断而非裸 traceback。
@@ -288,6 +296,8 @@ def _require_pkg_src(rel: str, package: str, missing: str) -> Path:
     两处守卫的 docstring 记的就是这个现象：「与真回归同形」）。
     判据取**包目录**而不是 `src/` 本身：半初始化的子模块（有目录、无内容）同样
     要报，否则等于漏掉最常见的形态。
+
+    退出码取 `PREREQ_ABSENT_EXIT` (78) 而非 2: 见该常量上方的说明。
     """
     path = WORKSPACE / rel
     if not (path / package).is_dir():
@@ -295,7 +305,7 @@ def _require_pkg_src(rel: str, package: str, missing: str) -> Path:
             f"bin/agent-workflow.py: {rel} 未检出（{missing}）—— "
             f"先 `git submodule update --init {rel.rsplit('/src', 1)[0]}`\n"
         )
-        raise SystemExit(2)
+        raise SystemExit(PREREQ_ABSENT_EXIT)
     return path
 
 
