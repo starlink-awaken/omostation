@@ -3,7 +3,7 @@ schema: md/v1
 status: active
 lifecycle: history
 owner: governance
-last-reviewed: 2026-11-27
+last-reviewed: 2026-12-05
 ---
 
 # Workspace Agent Pitfalls —— 历史实证避坑档案
@@ -490,3 +490,5 @@ last-reviewed: 2026-11-27
 - **判据先问：我的对象还在吗 —— 为空/为零必须是有名有姓的状态（2026-12-05，T393 下线潮 + 门禁 broken 清理实战）**：**证据** —— ① `check_launchd_plane` 在 0 条 active launchd 登记时返回 `registered_count: 0` 且 `missing_installed_count: 0` —— 与「一切正常」逐字同形；同族的还有 `install-cron-plane.py --status` 只比 active 子集（22 条 proposed 不在比对范围 ⇒ 读数漂亮而缺口整块消失）。② T393 把 launchd 面整体退役（22 条登记转 `proposed`、82 份 plist 进 `~/Library/LaunchAgents/disabled/`）后，6 条用例红：它们全把「对象存在」当默认前提（`assert agents, "否则本用例恒绿"` / `assert entries, "测试前提不成立"`）。③ `sgf-policy.yaml` 里 5 条 `agent-workflow-*` 标 `broken: true`，理由「worktree 状态不完整, 依赖不全」；实测标准 `gac-worktree.sh claim`（会 init 子模块）的 worktree 里 **5 条全部 rc=0**，只有 `SKIP_SUBMODULE_INIT=1` 才失败 —— 标志把「输入没备齐」误记成「检查失败」，于是 5 项自检在本该最有用的环境里从不运行。**判据** —— 判据必须能分三态：**对象在且通过 / 对象在且失败 / 对象不在（显式状态，带计数与原因）**。任何「为空可以」的位置，紧挨着就要有一条「为空的原因必须明确」的断言，否则「空」与「正常」同形。**纪律** —— 把 `assert X, "否则本用例恒绿"` 改写成「X 为空 ⇒ 先断言前提编码/前提状态，再 skip」；环境类缺失用门禁的 `CHECK_SKIP_EXIT_CODE`（78）表达（门禁记 `[SKIP]`：显形、不翻转 gate），既不要让它掉进「失败」桶，也不要靠手工 `broken` 标志把整条检查关停 —— 后者会随着环境修好而变成长期静默的盲区。
 
 - **新建 worktree 满屏 `D` 坏 index —— 先确认 claim 是否还在跑，别当损坏去 `reset --hard`（2026-12-05，本会话 4 次自伤）**：**证据** —— `gac-worktree.sh claim` 要 `git submodule update --init --depth 1` 克隆 **17 个子模块**，本机实测 **超过 600s**；后台进程到点被杀之后，worktree 留下的是**浅克隆且未检出**的子模块 —— `git -C projects/<sub> status` 里成百条 `D`（实测 agora 550 / cockpit 891 / cockpit-ui 559 / bus-foundation 130），主仓 `git status --porcelain` 满屏 `M projects/*`。**判据** —— 这种状态与「真损坏」逐字同形，但**一条命令就能复原**：`git submodule update --init <path>`（实测 165s 恢复 `projects/omo`）。**纪律** —— ① 判「worktree 坏了」之前先看 claim 进程还在不在（`pgrep -f "gac-worktree.sh claim <session>"`）；② **初始化完成前不要**跑 `git submodule foreach reset --hard` —— 那会与仍在进行的 init 抢同一个工作树（本会话多次在 claim 未结束时去「修」子模块，风险大于收益，且它正是我把瞬态误判成损坏的原因）；③ AGENTS.md §7 第 ⑤ 类给的 `reset --hard` 只适用于 **claim 已经结束**的坏 index。
+
+- **聚合判据在空输入上恒真 ——「没有检查被执行」与「全部通过」同形（2026-12-06，omo verify vacuous-ok 修复）**：**证据** —— `omo` 的 `build_verify_report` 用 `all(result["ok"] for result in results)` 汇总，`results` 为空时 `all()` 恒真 ⇒ 只要 `claim_coverage` ok 就报 `ok=True`；而 closeout 把 verify 的 ok 当门禁（`lifecycle.py`: `closeout blocked: verify failed`），于是**未覆盖的改动可以沉默通过**。`agent-workflows/_root.yaml` 的 31 条 `diff_checks` **无一条 `always: true`** ⇒「改动不匹配任何 paths」是常见路径，不是边角。**判据**：① 凡「汇总式」判据（`all`/`any`/`sum`/`min`）必须显式区分「输入为空」与「输入全过」—— 空输入要有名有姓（`check_count == 0` + `reason`），不能折叠成通过；② 收紧前先问「哪种空是正常的」—— closeout 未传 `--file` 时 `from_diff` 强制为 True，worktree 无已跟踪改动 ⇒ **改动列表为空是常见形态**，收紧必须加 `normalized_files` 非空条件，否则误伤（#271 实证：主仓 `test_worktree_status_and_closeout_read_through_canonical_anchor` 因此红，closeout rc=2）；③ 修完要在**消费侧**验证（closeout 的退出码），只跑单元测试看不见。
