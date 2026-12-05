@@ -360,7 +360,9 @@ def _write_mos_decision_outcome(entry: dict[str, Any]) -> str | None:
             sys.path.insert(0, omo_src)
         from omo.omo_belief import MOSBeliefManager
 
-        manager = MOSBeliefManager(root=ROOT)
+        # 运行态面: 不显式传 root —— 由 MOSBeliefManager 跟随 state_root() (ADR-0456),
+        # 未声明 profile 时与 ROOT 逐字节相同, 声明后落 state 根, 不写进检出。
+        manager = MOSBeliefManager()
         do_id = manager.record_decision_outcome(
             decision_type=f"scene:{entry.get('scene_id', 'unknown')}",
             input_summary=f"run_id={entry.get('run_id', '')}",

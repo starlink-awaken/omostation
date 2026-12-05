@@ -5,8 +5,20 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 JOURNEY_ENGINE = ROOT / "bin" / "ssot" / "journey-engine.py"
+
+
+@pytest.fixture(autouse=True)
+def _isolate_omo_state_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """journey-engine 经 subprocess 调 omo CLI 写 agent-beliefs（运行态面）。
+
+    不隔离会把 `.omo/state/agent-beliefs/{audit.log,index.yaml}` 写进检出，被零污染
+    守卫拦下。omo 的 belief 写侧根是 `state_root()`（ADR-0456），故用 env 隔离。
+    """
+    monkeypatch.setenv("OMOSTATION_STATE_ROOT", str(tmp_path / "omo-state"))
 
 # Load journey-engine via importlib (hyphen in filename)
 _spec = importlib.util.spec_from_file_location("journey_engine", str(JOURNEY_ENGINE))

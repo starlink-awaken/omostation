@@ -395,6 +395,11 @@ jobs:
           #   先接 19 件, 全量 398 件复跑暴露 2 件顺序/污染红, 已剔除:
           #     test_ecos_dynamic_workflow (mocked 用例在全量下断言失败) /
           #     test_delivery_journey_e2e (全量下 collection error)。
+          # 2026-12-06 追加 tests/scene_v2/test_bos_dispatch.py: 它经 journey-engine 的
+          #   subprocess 调 omo CLI 写 agent-beliefs (运行态面)。污染修法两处 ——
+          #   ① omo MOSBeliefManager 默认根改 state_root() (子仓 #272, 本 PR bump gitlink);
+          #   ② bin/ssot/scene-outcome-recorder.py 不再硬编码 root=ROOT。
+          #   用例侧加 autouse fixture 设 OMOSTATION_STATE_ROOT 指向 tmp。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -799,6 +804,7 @@ jobs:
             ../../tests/scene_v2/test_scene_card_registry_connector.py \
             ../../tests/scene_v2/test_scene_graph.py \
             ../../tests/test_gac/test_check_work_landed.py \
+            ../../tests/scene_v2/test_bos_dispatch.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
