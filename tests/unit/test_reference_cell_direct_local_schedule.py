@@ -41,8 +41,9 @@ def test_reference_cell_smoke_is_registered_twelve_hour_launchd_job() -> None:
     assert job["planes"] == ["launchd"]
     # T393 下线潮 (2026-12-05 登记, 机器侧 2026-12-04 三波): plist 已入
     # ~/Library/LaunchAgents/disabled/, 按退役形态编码。
+    # 2026-12-05 retired 枚举转正 (T393 retro follow-up), 钉随宿主现实更新。
     assert job["reality"] == "declared_only"
-    assert job["status"] == "proposed"
+    assert job["status"] == "retired"
     assert job["sfop_slot"] == "S"
     assert job["command"] == command
 

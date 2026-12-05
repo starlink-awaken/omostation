@@ -426,6 +426,11 @@ def check_drift(installed_lines: list[str] | None = None) -> dict:
 
 
 _INSTALLED_REALITIES = frozenset({"installed", "crontab_installed"})
+# T393 下线潮常态化 (2026-12-05, retro follow-up): status 新增 retired 枚举 ——
+# 全下线场景不再挪用 proposed (本义「待装机」) 表达「已退役」。retired 条目:
+# 不编译 (active_plane_jobs 天然排除)、不参与 drift 对账 (probe 豁免 ——
+# 实装面没有它属预期而非漂移)、sync-reality 不得把它刷回 proposed。
+_RETIRED_STATUS = "retired"
 _LAUNCHD_CLI_ALIASES: tuple[tuple[str, str], ...] = (
     ("omo debt refresh", "omo.omo_debt_cli"),
 )
@@ -525,6 +530,24 @@ def probe_reality(
             installed_count += 1
         else:
             declared_only_count += 1
+
+        # retired 条目豁免 drift 对账: 语义就是「不在实装面」, 不装 ≠ 漂移。
+        # 但若 retired 条目竟然在实装面 (observed installed), 那是「复活未改登记」——
+        # 照样报 drift, 让 sync-reality 把 status 刷回 active。
+        if declared_status == _RETIRED_STATUS and not observed_planes:
+            entries.append(
+                {
+                    "name": name,
+                    "declared_reality": declared_reality,
+                    "declared_status": declared_status,
+                    "observed_reality": observed_reality,
+                    "observed_planes": observed_planes,
+                    "matched_label": matched_label,
+                    "drift": False,
+                    "retired_exempt": True,
+                }
+            )
+            continue
 
         declared_installed = declared_reality in _INSTALLED_REALITIES
         drift = declared_installed != bool(observed_planes)
@@ -647,6 +670,11 @@ def sync_reality(
             else obs
         )
         new_status = "active" if obs == "installed" else "proposed"
+        # retired 保号: 不在实装面的 retired 条目本就被 probe 豁免 (不进 mismatches),
+        # 这里只会出现「retired 却在实装面」的复活场景 —— 那是登记错误, 不该静默刷成
+        # active 掩盖「谁把它装回来的」, 保 retired 让人工过目。
+        if m["declared_status"] == _RETIRED_STATUS and obs == "declared_only":
+            continue
         upd = {
             "name": m["name"],
             "old_reality": m["declared_reality"],
