@@ -75,6 +75,14 @@ def _parent_with_submodule(tmp_path: Path) -> Path:
     _git(parent, "config", "user.email", "t@x")
     _git(parent, "config", "user.name", "t")
     _git(parent, "-c", "protocol.file.allow=always", "submodule", "add", str(sub), "sub")
+    # `submodule add` 是**重新克隆**, 克隆件只带默认 config —— 起源仓的局部
+    # user.email/user.name 不会跟过来。而本文件的用例会在 parent/sub 里继续
+    # commit (如 test_ahead_checkout_keeps_the_original_wording), 那条命令
+    # 此前靠**全局** `~/.gitconfig` 才成功: `HOME=<空目录>` 或未配全局身份的
+    # CI _runner 上直接 rc=128 (2026-12-05 实测)。这里补局部身份, 让 fixture
+    # 自洽, 与本文件既有的 hermetic 口径一致。
+    _git(parent / "sub", "config", "user.email", "t@x")
+    _git(parent / "sub", "config", "user.name", "t")
     _git(parent, "commit", "-q", "-m", "pin v2")
     return parent
 
