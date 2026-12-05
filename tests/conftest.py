@@ -68,12 +68,18 @@ def _watched_roots() -> list[tuple[Path, str]]:
         sys.path.insert(0, str(checkout / "bin" / "lib"))
         from repo_root import canonical_root  # noqa: PLC0415
 
-        canonical = Path(canonical_root()).resolve()
+        canonical: Path | None = Path(canonical_root()).resolve()
     except Exception:
-        canonical = checkout
+        # 解析不到 canonical (CI / 新克隆: 没有 `~/Workspace`) ⇒ 这里**不是**那个
+        # 有后台写者的活生产面 ⇒ 检出仍按 "all" 报, 守卫强度不降。
+        canonical = None
     if canonical == checkout:
+        # 这里**就是** canonical: 活的生产面, 修改多来自后台写者且不可归因 ⇒ 只报新增。
         return [(checkout, "created")]
-    return [(checkout, "all"), (canonical, "created")]
+    roots = [(checkout, "all")]
+    if canonical is not None:
+        roots.append((canonical, "created"))
+    return roots
 
 
 def _roots() -> list[Path]:
