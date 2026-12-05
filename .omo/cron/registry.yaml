@@ -16,8 +16,8 @@ jobs:
     schedule: "0 3 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/log-rotate.py --daily >> runtime/cron/log-rotate.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -30,8 +30,8 @@ jobs:
     schedule: "30 4 * * *"
     command: 'cd "$HOME/Workspace" && make worktree-prune >> runtime/cron/branch-prune.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -46,8 +46,8 @@ jobs:
     schedule: "0 7 * * 1"
     command: 'cd "$HOME/Workspace" && make hygiene-patrol >> runtime/cron/weekly-hygiene.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: 纯登记债务补齐，无冲突。
@@ -61,8 +61,8 @@ jobs:
       src/ecos/ssot/tools/mof-kems-bridge.py --freshness >>
       $HOME/Workspace/runtime/cron/kems-freshness.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: 纯登记债务补齐，无冲突。
@@ -73,16 +73,16 @@ jobs:
       cd $HOME/Workspace/projects/ecos && python3 src/ecos/ssot/tools/mof-sla.py
       --snapshot-only >> $HOME/Workspace/runtime/cron/mof-sla-m0.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
   - name: cli-availability-probe-6h
     schedule: "15 */6 * * *"
     command: 'cd "$HOME/Workspace" && bash bin/cli-availability-probe.sh >> runtime/cron/cli-availability-probe.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: CLI 可用性探针 (每 6 小时 00/06/12/18:15, BET-Y1Q4-T13)；满足 T13 的 6h 回归发现窗口。
@@ -91,8 +91,8 @@ jobs:
     schedule: "20 6 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ops/cli.py check-signals >> runtime/cron/ops-signal-drift.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: ops check-signals 每日巡检 (每日 06:20, BET-Y1Q4-T16)，已在 crontab -l 运行，补齐登记。
@@ -158,8 +158,8 @@ jobs:
     schedule: "50 4 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/drift-face-detector.py --json >> runtime/cron/drift-face-detector.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: BET-Y2Q4-SH-1 self-healing layer — daily drift face scan; runs detect only, no fix.
@@ -168,8 +168,8 @@ jobs:
     schedule: "55 4 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/auto-pruner.py --apply --class runs >> runtime/cron/auto-pruner.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: 'BET-Y2Q4-SH-1 auto-pruner — daily close stale runs (active + 锁缺席 + >48h)。ephemeral 类已移出本条 —— 它移动**被跟踪**的 docs/reports/*.md, 与「主工作区只读」冲突; 归档走 bin/ssot/doc-lifecycle.py archive (worktree + PR)。2026-12-05 修复 prune_runs 顶层状态判定后启用 —— 旧实现用子串判定, 真实面 290 个命中里 289 个是已关闭 run 的嵌套 status 字段, --apply 会去改那 289 个的嵌套字段。'
@@ -179,8 +179,8 @@ jobs:
     schedule: "0 7 * * 1"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/drift-face-detector.py --json && python3 bin/ssot/auto-pruner.py --apply --class runs >> runtime/cron/drift-face-weekly.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: 'BET-Y2Q4-SH-1 weekly drift sweep (周一 07:00) — detect 全类 + prune 仅 runs 类。原命令不带 --class 会 prune 全类 (含移动被跟踪 docs 的 ephemeral), 已收敛。'
@@ -193,8 +193,8 @@ jobs:
       cd "$HOME/Workspace" && bash projects/l4-kernel/scripts/harness-cron.sh
       >> runtime/cron/l4-harness-cron.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: K
     reconciliation_note: >-
@@ -390,8 +390,8 @@ jobs:
     schedule: "0 1 * * *"
     command: 'cd "$HOME/Workspace" && PYTHONPATH="$HOME/Workspace"/projects/omo/src:"$HOME/Workspace"/projects/bus-foundation/src: /opt/homebrew/bin/python3 bin/ssot/proposal-to-adr.py >> "$HOME/Workspace"/.omo/_delivery/resident-orchestrator/proposal-to-adr.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -407,8 +407,8 @@ jobs:
     schedule: "10 2 * * *"
     command: 'cd "$HOME/Workspace" && PYTHONPATH="$HOME/Workspace"/projects/omo/src:"$HOME/Workspace"/projects/bus-foundation/src: /opt/homebrew/bin/python3 bin/ssot/system-health-check.py --emit >> "$HOME/Workspace"/.omo/_delivery/resident-orchestrator/health.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -424,8 +424,8 @@ jobs:
     schedule: "0 */6 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/gac/execution-environment-steward.py >> "$HOME/Workspace"/runtime/cron/execution-environment-steward.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -488,8 +488,8 @@ jobs:
     schedule: "0 4 * * *"
     command: 'cd "$HOME/Workspace" && make worktree-hygiene >> runtime/cron/worktree-hygiene.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: worktree 卫生日检 (每日 04:00)，已在 crontab -l 运行，补齐登记。
@@ -499,8 +499,8 @@ jobs:
     schedule: "13 7 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/gac/debt-review-scheduler.py >> runtime/cron/debt-review.log 2>&1 # omostation-debt-review (债务定期复审调度, 2026-09-20)'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >-
@@ -512,8 +512,8 @@ jobs:
     schedule: "30 7 * * 1"
     command: 'cd "$HOME/Workspace" && make worktree-hygiene-retire >> runtime/cron/worktree-hygiene.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -530,8 +530,8 @@ jobs:
     schedule: "0 5 * * *"
     command: 'cd "$HOME/Workspace" && make hygiene-dir >> runtime/cron/hygiene-dir.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: 目录卫生日检 (每日 05:00)，已在 crontab -l 运行，补齐登记。
@@ -540,8 +540,8 @@ jobs:
     schedule: "0 6 * * 3"
     command: 'cd "$HOME/Workspace" && make ssot-guardian >> runtime/cron/ssot-sync.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: SSOT 守护 (每周三 06:00)，已在 crontab -l 运行，补齐登记。
@@ -550,8 +550,8 @@ jobs:
     schedule: "5 4 * * *"
     command: 'cd "$HOME/Workspace" && /opt/homebrew/bin/python3.13 bin/ssot/gen-capability-registry.py --publish >> runtime/cron/capability-registry-sync.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >-
@@ -564,8 +564,8 @@ jobs:
     schedule: "0 6 * * 1"
     command: 'cd /Users/xiamingxing/Workspace && python3 bin/ssot/calibration-engine.py daily >> runtime/cron/scene-calibration.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: 场景校准引擎 (每周一 06:00)，已在 crontab -l 运行，补齐登记。
@@ -574,8 +574,8 @@ jobs:
     schedule: "15 6 * * *"
     command: 'cd /Users/xiamingxing/Workspace && python3 bin/ssot/scene-v3-registry.py generate >> runtime/cron/scene-registry.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: 场景注册同步 (每日 06:15)，已在 crontab -l 运行，补齐登记。
@@ -621,7 +621,7 @@ jobs:
       效果: meta-doctor stale_beats 1→0, composite health_score 46→73, governance_anomaly 20→0。
   - name: omo-state-sync
     schedule: "5 * * * *"
-    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/omostation-periodic-batch.sh >> /Users/xiamingxing/.local/log/schedulers/omostation-periodic-batch.log 2>&1'
+    command: 'cd /Users/xiamingxing/Workspace && /Users/xiamingxing/Workspace/projects/omo/.venv/bin/omo state sync >> runtime/cron/omo-state-sync.log 2>&1'
     planes: [crontab]
     reality: declared_only
     note: '2026-12-05 并入 omostation-periodic-batch 批登记 (同 schedule+command 唯一性不变量 — 一条 crontab 行不得两条 active 登记, 否则作业跑多遍)。本条目 retired 化保留语义痕迹: 其运行时使命 (health.yaml/governance-data.json 投影写入, prod 状态根 ADR-0456) 由批内 step omo-state-sync 承载, 手动验证 state sync ok=true + state.yaml task 计数同步。'
@@ -654,8 +654,8 @@ jobs:
     schedule: "23 * * * *"
     command: 'cd /Users/xiamingxing/Workspace && python3 bin/gac/zhixing-panel-sync.py ensure --quiet >> runtime/cron/zhixing-panel-sync.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: "织星驾驶舱场景面板幂等自愈 (每小时第 23 分)；ensure 现内嵌 host-file 漂移检查，避免依赖 setuid crontab 重装。部署目录不受版本控制, 面板曾被他 agent 覆盖 2 次; 资产版本化于 bin/panorama/assets/scene-panel.html。"
@@ -664,8 +664,8 @@ jobs:
     schedule: "17 * * * *"
     command: 'cd /Users/xiamingxing/Workspace && python3 bin/gac/workspace-wip-guard.py snapshot --reason cron-hourly --quiet && python3 bin/gac/workspace-wip-guard.py protect >> runtime/cron/wip-snapshot.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: "主工作区 WIP 快照 (每小时第 17 分) — 共享工作区被并发会话切换/覆盖时兜底; 2026-09-17 实证改动丢失事故。"
@@ -674,8 +674,8 @@ jobs:
     schedule: "20 3 * * *"
     command: 'cd /Users/xiamingxing/Workspace && python3 bin/ssot/scene-history.py export && python3 bin/ssot/scene-history.py backup && python3 bin/ssot/scene-history.py verify >> runtime/cron/scene-history.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: "场景历史耐久性 (每日 03:20) — 持久导出 + 本地快照(保留14) + 行数暴跌检测; verify 失败退出非零, 防 2026-09-17 校准数据静默清空复发。"
@@ -839,8 +839,8 @@ jobs:
       agent-workflow-status uv run --with pyyaml python bin/agent-workflow.py
       status --json >> runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -851,8 +851,8 @@ jobs:
       bin/gac/governance-evolution.py status --json >>
       runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -863,8 +863,8 @@ jobs:
       bin/gac/governance-evolution.py packages --json >>
       runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -874,8 +874,8 @@ jobs:
       cd "$HOME/Workspace" && uv run --with pyyaml python
       bin/mof/m4-health-score.py --emit >> runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -885,8 +885,8 @@ jobs:
       cd "$HOME/Workspace" && uv run --with pyyaml python
       bin/agent-workflow.py doctor --json >> runtime/cron/operating-rhythm-daily.log 2>&1
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -894,8 +894,8 @@ jobs:
     schedule: "5 10 * * 1"
     command: 'cd "$HOME/Workspace" && bin/mof/mof-drift >> runtime/cron/operating-rhythm-weekly.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -924,8 +924,8 @@ jobs:
     schedule: "35 10 * * 1"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/weekly-review.py --post-inbox >> runtime/cron/weekly-review.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -935,8 +935,8 @@ jobs:
       cd "$HOME/Workspace" && bash bin/gac/heartbeat-wrapper.sh drift-sweep
       python3 bin/gac/drift-sweep.py --json >> runtime/cron/drift-sweep.log 2>&1
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -947,8 +947,8 @@ jobs:
       capability-ownership python3 bin/gac/check-capability-ownership.py --json
       >> runtime/cron/capability-ownership.log 2>&1
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -956,8 +956,8 @@ jobs:
     schedule: "30 8 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/observability-events.py adapters run >> runtime/cron/observability-daily.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -970,8 +970,8 @@ jobs:
       runtime/cron/observability-daily.log 2>&1 && python3 bin/gac/alert-router.py
       --window 20 >> runtime/cron/observability-daily.log 2>&1
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -981,8 +981,8 @@ jobs:
     # 2026-12-04: 去掉 `--json` —— meta-doctor 没有该参数 (它总是输出单行 JSON),
     # 原声明会让这条每日作业天天 exit 2。同 anomaly-detector 那例。
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: v1 registry 与 operating-rhythm-crontab 各有一份几乎相同定义, 已收敛为这一条。
@@ -991,8 +991,8 @@ jobs:
     schedule: "30 9 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/gac/unified-health-score.py --sync >> runtime/cron/operating-rhythm-daily.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -1000,8 +1000,8 @@ jobs:
     schedule: "0 9 * * 1"
     command: 'cd "$HOME/Workspace" && python3 bin/gac/rules-lifecycle.py >> .omo/_log/rules-lifecycle.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: ADR-0431 D2 要求的规则生命周期扫描, 目前完全没有在跑。
@@ -1010,8 +1010,8 @@ jobs:
     schedule: "30 6 * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/scene-v3-guardrail.py validate-all --allow-forward-refs >> runtime/cron/scene-guardrail.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
 
@@ -1019,8 +1019,8 @@ jobs:
     schedule: "*/15 9-18 * * 1-5"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/scene-signal-poller.py poll >> runtime/cron/scene-signal-poll.log 2>&1'
     planes: [crontab]
-    reality: crontab_installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     note: "工作日 9-18 点每 15 分钟轮询邮件信号并触发场景 (assisted+ live, shadow dry-run)"
@@ -1029,8 +1029,8 @@ jobs:
     schedule: "23 * * * *"
     command: 'cd "$HOME/Workspace" && python3 bin/ssot/fix-remotes.py >> runtime/cron/remote-hygiene.log 2>&1 # omostation-remote-hygiene (origin 污染幂等自愈, 2026-09-13 实证事故)'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -1042,8 +1042,8 @@ jobs:
     schedule: "*/5 * * * *"
     command: 'cd /Users/xiamingxing/.local/share/zhixing-dashboard && python3 panorama_cache.py >> /tmp/panorama_cron.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -1072,8 +1072,8 @@ jobs:
     schedule: '45 5 * * *'
     command: 'cd "$HOME/Workspace" && /opt/homebrew/bin/python3.13 bin/ssot/check-mcptool-impl-drift.py --publish >> runtime/cron/mcptool-drift-report.log 2>&1'
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: governance-team
     sfop_slot: S
     reconciliation_note: >
@@ -1097,8 +1097,8 @@ jobs:
     command: >-
       /opt/homebrew/bin/python3 /Users/xiamingxing/local-ops/bin/todo-sync >> /Users/xiamingxing/.local/log/todo-sync.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: local-ops
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1108,8 +1108,8 @@ jobs:
     command: >-
       /opt/homebrew/bin/python3 /Users/xiamingxing/local-ops/bin/magpie-quota-patrol.py >> /Users/xiamingxing/.local/log/magpie-quota-patrol.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: local-ops
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1119,8 +1119,8 @@ jobs:
     command: >-
       /usr/bin/python3 /Users/xiamingxing/local-ops/bin/observer-daily.py >> /Users/xiamingxing/.local/log/observer-daily.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: local-ops
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1130,8 +1130,8 @@ jobs:
     command: >-
       /opt/homebrew/bin/python3 /Users/xiamingxing/local-ops/bin/magpie-key-watch >> /Users/xiamingxing/.local/log/magpie-key-watch.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: local-ops
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1141,8 +1141,8 @@ jobs:
     command: >-
       /Users/xiamingxing/.local/share/local-ops/dev-venv/bin/python3 /Users/xiamingxing/local-ops/bin/test-all >> /Users/xiamingxing/.local/log/test-all.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: local-ops
     sfop_slot: S
     reconciliation_note: "2026-11-24 收敛 (CRON-INTERPRETER-LITERAL-UNFOLDABLE-DOUBLE-RUN): dev-venv/bin/python 改用同 venv 下 dev-venv/bin/python3 软链, normalize_interpreter 可折回比较键。"
@@ -1152,8 +1152,8 @@ jobs:
     command: >-
       /opt/homebrew/bin/python3 $HOME/Project/work-agent/scripts/sched_health_check.py >> $HOME/.local/log/sched-health.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: work-agent
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1163,8 +1163,8 @@ jobs:
     command: >-
       /opt/homebrew/bin/python3 $HOME/Project/work-agent/scripts/weekly_adjudication_check.py >> $HOME/.local/log/sched-health.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: work-agent
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1174,8 +1174,8 @@ jobs:
     command: >-
       /opt/homebrew/bin/python3 $HOME/Project/work-agent/scripts/kems_reflux_candidates.py >> $HOME/.local/log/kems-daily.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: work-agent
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1185,8 +1185,8 @@ jobs:
     command: >-
       /opt/homebrew/bin/python3 /Users/xiamingxing/Project/work-agent/scripts/cards_prune_orphans.py --apply >> /Users/xiamingxing/.local/log/cards-daily.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: work-agent
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1196,8 +1196,8 @@ jobs:
     command: >-
       /opt/homebrew/bin/python3 $HOME/Project/work-agent/scripts/daily_readings.py >> $HOME/.local/log/daily-readings.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: work-agent
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1227,8 +1227,8 @@ jobs:
     command: >-
       /usr/bin/python3 $HOME/Workspace/projects/runtime/scripts/kems-v3/kems-pipe-accept.py >> $HOME/.local/log/kems-daily.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: runtime-kems-v3
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1238,8 +1238,8 @@ jobs:
     command: >-
       /usr/bin/python3 $HOME/Workspace/projects/runtime/scripts/kems-v3/kems-follow.py --domains all >> $HOME/.local/log/kems-daily.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: runtime-kems-v3
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1249,8 +1249,8 @@ jobs:
     command: >-
       /usr/bin/python3 $HOME/Workspace/projects/runtime/scripts/kems-v3/kems-frontmatter.py --domain work-weijian >> $HOME/.local/log/kems-daily.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: runtime-kems-v3
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1260,8 +1260,8 @@ jobs:
     command: >-
       cd /Users/xiamingxing/Workspace/projects/omo && /opt/homebrew/bin/python3 -c "import sys; sys.path.insert(0,'src'); from omo.omo_cards import main; sys.exit(main(['generate']))" >> /Users/xiamingxing/.local/log/cards-daily.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: omo
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1271,8 +1271,8 @@ jobs:
     command: >-
       cd /Users/xiamingxing/Workspace/projects/ecos && /opt/homebrew/bin/python3 src/ecos/ssot/tools/mof-enforce.py >> /Users/xiamingxing/.local/log/cards-daily.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: ecos
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1282,8 +1282,8 @@ jobs:
     command: >-
       /bin/bash /Users/xiamingxing/Workspace/bin/ssot/anchor-install-root.sh --check >> /Users/xiamingxing/.local/log/anchor-install-root.log 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: ssot
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
@@ -1293,12 +1293,100 @@ jobs:
     command: >-
       bash /Users/xiamingxing/dotfiles/menubar/nightly-patrol.sh >/dev/null 2>&1
     planes: [crontab]
-    reality: installed
-    status: active
+    reality: declared_only
+    status: retired
     owner: dotfiles
     sfop_slot: S
     reconciliation_note: 2026-11-01 补登记 (10-24 crontab 重写事故恢复时核实); 命令抄自实际 crontab 行。
 
+  - name: cron-6h
+    schedule: "15 */6 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-6h.sh >> /Users/xiamingxing/.local/log/schedulers/cron-6h.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: cron-nightly
+    schedule: "45 3 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-nightly.sh >> /Users/xiamingxing/.local/log/schedulers/cron-nightly.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: cron-morning-prep
+    schedule: "25 8 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-morning-prep.sh >> /Users/xiamingxing/.local/log/schedulers/cron-morning-prep.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: cron-operating-rhythm
+    schedule: "50 8 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-operating-rhythm.sh >> /Users/xiamingxing/.local/log/schedulers/cron-operating-rhythm.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: cron-weekly
+    schedule: "40 6 * * 1"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-weekly.sh >> /Users/xiamingxing/.local/log/schedulers/cron-weekly.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+  - name: cron-fast
+    schedule: "*/10 * * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-fast.sh >> /Users/xiamingxing/.local/log/schedulers/cron-fast.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 补登 — 下线潮 (T393) 后即在 crontab 运行的原始 schedulers 行, 此前未登记 (check orphan 4 的真相)。登记面补齐, 非新挂载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: cron-hourly
+    schedule: "17 * * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-hourly.sh >> /Users/xiamingxing/.local/log/schedulers/cron-hourly.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 补登 — 下线潮 (T393) 后即在 crontab 运行的原始 schedulers 行, 此前未登记 (check orphan 4 的真相)。登记面补齐, 非新挂载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: cron-clash-sync
+    schedule: "20 9,21 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-clash-sync.sh >> /Users/xiamingxing/.local/log/schedulers/cron-clash-sync.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 补登 — 下线潮 (T393) 后即在 crontab 运行的原始 schedulers 行, 此前未登记 (check orphan 4 的真相)。登记面补齐, 非新挂载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: cron-mbp-daily
+    schedule: "30 3 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-mbp-daily.sh >> /Users/xiamingxing/.local/log/schedulers/cron-mbp-daily.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 补登 — 下线潮 (T393) 后即在 crontab 运行的原始 schedulers 行, 此前未登记 (check orphan 4 的真相)。登记面补齐, 非新挂载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
 open_decisions:
   - id: D2
     question: worktree-hygiene 是否要把 --stale-days 3 补回 make 目标? branch-prune 频率日/周哪个对?
