@@ -52176,14 +52176,22 @@ bets:
     在案 + note 时间戳在案 + plist 确在 disabled/'
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: pending_start
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit: {ref: 'git://origin/main@272475083e1580241d694b95beb213ad6d853a1e'}
+          tests: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
+          diff: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
+          rollback: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md#verify'}
+          fresh_receipt: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
+          replay: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md#replay'}
+          cleanup: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
       value:
         status: NOT_PROVEN
         evidence: {}
