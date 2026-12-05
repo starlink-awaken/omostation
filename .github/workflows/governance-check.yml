@@ -357,6 +357,19 @@ jobs:
           # `cd projects/omo` 之后跑 ⇒ interface_check 恒 False); codex-worker-adapter
           # 的 execution_clone 曾用 BSD 专属的 `cp -c`; 三处用例前提在 CI 不成立。
           # 注意: 注释只能写在 pytest 那行**之前** —— 写进反斜杠续行中间会被 `#` 截断。
+          # 2026-12-06 追加 196 件 (判据: 逐文件计时 30s 上限, 本地 <5s + rc=0 + 不在本块)。
+          #   顶层 tests/test_*.py 整批不可行 —— 400s 只到 6%, 全量约 1 小时; 同目录快慢混杂
+          #   ⇒ 按目录接等于整批接, 故按文件逐个接。
+          #   49 件慢/未接: 10 件撞 30s 上限 (rc=124) —— agent_clone_hardening / cleanup_guard /
+          #     clone_lifecycle / external_resource_catalog / gac_worktree_claim_pasw /
+          #     governance_health_monitor / maturity_align / projection_fullrefresh_sync_mvp /
+          #     spec_binding_lint / strategy_check; 其余 5-28s 或本机 rc≠0 (宿主态依赖)。
+          #     接线它们会把本 job 从 ~7 分钟推到小时级。
+          #   6 件在「CI 依赖面 (pytest + pytest-timeout + pyyaml) + 无 ~/Workspace」下不可判定,
+          #     已剔除: test_render_formats (需 rich) / test_gen_service_configs (canonical_root
+          #     在 runner 必抛 RuntimeError) / test_capability_sync (需 Xcode python3.9) /
+          #     test_signal_bus (需 pytest-asyncio) / test_zhixing_ecosystem_hud +
+          #     test_zhixing_panel_sync (需部署态 current 符号链接)。覆盖留在本地, 不进 CI。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -511,6 +524,202 @@ jobs:
             ../../tests/unit/gac/test_sync_submodules_push_invalid_transient.py \
             ../../tests/unit/gac/test_worktree_hygiene_audit.py \
             ../../tests/unit/gac/test_tests_conftest_watch_policy.py \
+            ../../tests/test_adr0443_convergence_skeleton.py \
+            ../../tests/test_adr4443_v2_observability.py \
+            ../../tests/test_adr_coverage_regex.py \
+            ../../tests/test_adr_frontmatter_backfill.py \
+            ../../tests/test_affected_graph.py \
+            ../../tests/test_agent_clone_reinstall.py \
+            ../../tests/test_agent_workflow_projection.py \
+            ../../tests/test_anti_corrosion_detector.py \
+            ../../tests/test_anti_corrosion_patrol.py \
+            ../../tests/test_architecture_check.py \
+            ../../tests/test_architecture_perception_skill_command.py \
+            ../../tests/test_architecture_workflow.py \
+            ../../tests/test_batch2_physical_recovery.py \
+            ../../tests/test_bet_ledger_d0.py \
+            ../../tests/test_bet_ledger_surface.py \
+            ../../tests/test_bet_portfolio_canary.py \
+            ../../tests/test_bet_portfolio_completion.py \
+            ../../tests/test_bet_portfolio_migration.py \
+            ../../tests/test_bet_portfolio_projection.py \
+            ../../tests/test_bin_quota_diff.py \
+            ../../tests/test_bin_scripts_convergence_audit.py \
+            ../../tests/test_bos_deprecated_count.py \
+            ../../tests/test_bos_legacy_domains.py \
+            ../../tests/test_bos_neural_mesh_owner.py \
+            ../../tests/test_capability_federation_audit.py \
+            ../../tests/test_capability_mcp_server_load.py \
+            ../../tests/test_capability_native_execution_receipt.py \
+            ../../tests/test_capability_native_inspection.py \
+            ../../tests/test_capability_trace_binding.py \
+            ../../tests/test_change_lane_check.py \
+            ../../tests/test_check_entry_doc_claims.py \
+            ../../tests/test_check_silent_workflows.py \
+            ../../tests/test_check_test_collection.py \
+            ../../tests/test_ci_surfaces.py \
+            ../../tests/test_collab_recommend_mode.py \
+            ../../tests/test_commit_assist_e2e.py \
+            ../../tests/test_compass_isc3.py \
+            ../../tests/test_compass_radar_concurrency.py \
+            ../../tests/test_compass_radar_dedup.py \
+            ../../tests/test_compass_radar_history.py \
+            ../../tests/test_compass_radar_t1005.py \
+            ../../tests/test_compass_radar_worktree_prune.py \
+            ../../tests/test_compound_attribution_report.py \
+            ../../tests/test_convergence_provenance.py \
+            ../../tests/test_cross_repo_consistency_literal.py \
+            ../../tests/test_cross_repo_consistency_orphan.py \
+            ../../tests/test_cross_repo_consistency_pending.py \
+            ../../tests/test_current_state_coherence.py \
+            ../../tests/test_debt_closure_discipline.py \
+            ../../tests/test_debt_dashboard_mirror_sync.py \
+            ../../tests/test_delegation_alias_check.py \
+            ../../tests/test_delegation_preflight.py \
+            ../../tests/test_delivery_g_del.py \
+            ../../tests/test_design_asset_adapter.py \
+            ../../tests/test_dflash2_speculative.py \
+            ../../tests/test_dlp_guard.py \
+            ../../tests/test_doc_auto_update.py \
+            ../../tests/test_doc_claims.py \
+            ../../tests/test_doc_legs.py \
+            ../../tests/test_doc_review_legs.py \
+            ../../tests/test_documents_boundary_check.py \
+            ../../tests/test_documents_bridge_preflight.py \
+            ../../tests/test_documents_change_ledger.py \
+            ../../tests/test_documents_chatgpt_tunnel.py \
+            ../../tests/test_documents_claude_desktop_config.py \
+            ../../tests/test_documents_client_recovery_relocation.py \
+            ../../tests/test_documents_client_sync.py \
+            ../../tests/test_documents_codex_profile.py \
+            ../../tests/test_documents_concept_weave_preflight.py \
+            ../../tests/test_documents_consumer_audit.py \
+            ../../tests/test_documents_content_plane_migration_check.py \
+            ../../tests/test_documents_controller_preflight.py \
+            ../../tests/test_documents_convergence_preflight.py \
+            ../../tests/test_documents_daily_health_preflight.py \
+            ../../tests/test_documents_domain_index.py \
+            ../../tests/test_documents_domain_owner_job.py \
+            ../../tests/test_documents_domain_project_check.py \
+            ../../tests/test_documents_freshness_owner.py \
+            ../../tests/test_documents_kos_preflight.py \
+            ../../tests/test_documents_learning_control.py \
+            ../../tests/test_documents_learning_control_plane.py \
+            ../../tests/test_documents_ocr_preflight.py \
+            ../../tests/test_documents_predictor_preflight.py \
+            ../../tests/test_documents_runtime_quarantine.py \
+            ../../tests/test_documents_signals_preflight.py \
+            ../../tests/test_documents_zcode_config.py \
+            ../../tests/test_documents_zcode_state_relocation.py \
+            ../../tests/test_documents_zed_profile.py \
+            ../../tests/test_e2_sweep_closeout.py \
+            ../../tests/test_embedding_mps.py \
+            ../../tests/test_episode_source_aggregator.py \
+            ../../tests/test_event_bus.py \
+            ../../tests/test_event_loop_lint.py \
+            ../../tests/test_evidence_smoke_paths.py \
+            ../../tests/test_expiry_radar.py \
+            ../../tests/test_external_activation_preflight.py \
+            ../../tests/test_external_connection_fabric_registry.py \
+            ../../tests/test_external_scene_trial.py \
+            ../../tests/test_external_scene_trial_review.py \
+            ../../tests/test_failover_controller.py \
+            ../../tests/test_fix_debt_fields.py \
+            ../../tests/test_gac_consensus_schema.py \
+            ../../tests/test_gac_coverage_lint.py \
+            ../../tests/test_gac_drift_indexed_rule.py \
+            ../../tests/test_gac_worktree_lifecycle.py \
+            ../../tests/test_gac_worktree_lifecycle_integration.py \
+            ../../tests/test_gap_governance_s5.py \
+            ../../tests/test_gate_concurrent_isolation.py \
+            ../../tests/test_gbrain_collab_blackboard.py \
+            ../../tests/test_gen_help_docs_mcp_index.py \
+            ../../tests/test_generate_brief_workspace_output.py \
+            ../../tests/test_github_publication_effect_owner.py \
+            ../../tests/test_god_module_lint.py \
+            ../../tests/test_governance_evolution.py \
+            ../../tests/test_governance_ratio.py \
+            ../../tests/test_governance_workflow_failure_signal.py \
+            ../../tests/test_heartbeat_wrapper.py \
+            ../../tests/test_hitl_cockpit_integration.py \
+            ../../tests/test_hitl_proposal.py \
+            ../../tests/test_hitl_v11.py \
+            ../../tests/test_hitl_v11_lock.py \
+            ../../tests/test_im_triage.py \
+            ../../tests/test_internal_scene_trial.py \
+            ../../tests/test_journey_runner_validate.py \
+            ../../tests/test_l0_x2_c05_advisory.py \
+            ../../tests/test_l3_remediation.py \
+            ../../tests/test_latency_stats.py \
+            ../../tests/test_m1_closeout_report.py \
+            ../../tests/test_main_workspace_commit_guard.py \
+            ../../tests/test_memory_tombstone_guard.py \
+            ../../tests/test_mof_capabilities_drift.py \
+            ../../tests/test_mof_deepen_smoke.py \
+            ../../tests/test_multica_as0_topology.py \
+            ../../tests/test_network_path.py \
+            ../../tests/test_north_star_meter_v2.py \
+            ../../tests/test_ocr_layout.py \
+            ../../tests/test_omo_runtime_stamp_policy.py \
+            ../../tests/test_ops_check_signals.py \
+            ../../tests/test_ops_cli.py \
+            ../../tests/test_ops_liveness.py \
+            ../../tests/test_p76_principles.py \
+            ../../tests/test_personal_space_registry.py \
+            ../../tests/test_phase_gate_check.py \
+            ../../tests/test_physical_mesh.py \
+            ../../tests/test_physical_recovery_live_drill.py \
+            ../../tests/test_physical_suspend_reminder.py \
+            ../../tests/test_pipeline_e2e.py \
+            ../../tests/test_pitfall_coo_fixes.py \
+            ../../tests/test_policy_radar.py \
+            ../../tests/test_provider_conformance.py \
+            ../../tests/test_quarantine_retention_policy.py \
+            ../../tests/test_requirement_iteration_gate.py \
+            ../../tests/test_root_directory_governance.py \
+            ../../tests/test_scene_calibration_fallback.py \
+            ../../tests/test_scene_card_candidates.py \
+            ../../tests/test_scene_card_document.py \
+            ../../tests/test_scene_card_intake.py \
+            ../../tests/test_scene_card_lifecycle_check.py \
+            ../../tests/test_scene_card_parser_callers.py \
+            ../../tests/test_scene_history_durability.py \
+            ../../tests/test_scene_journey_autogen.py \
+            ../../tests/test_scene_metrics_purity.py \
+            ../../tests/test_scene_metrics_pytest_fallback.py \
+            ../../tests/test_scene_outcome_value_v2_bridge.py \
+            ../../tests/test_scene_preflight_lock_semantics.py \
+            ../../tests/test_scene_signal_connector_resolution.py \
+            ../../tests/test_scene_signal_poller_reliability.py \
+            ../../tests/test_scheduler_compile.py \
+            ../../tests/test_shared_context.py \
+            ../../tests/test_single_writer_lease_broker.py \
+            ../../tests/test_skills_coverage.py \
+            ../../tests/test_sunset_redirector.py \
+            ../../tests/test_swarm_discipline.py \
+            ../../tests/test_sweep_index.py \
+            ../../tests/test_sweep_tools.py \
+            ../../tests/test_sync_bet_digests_integrity.py \
+            ../../tests/test_sync_planned_to_done.py \
+            ../../tests/test_tailscale_heartbeat.py \
+            ../../tests/test_task_projection_headers.py \
+            ../../tests/test_task_tree_consistency.py \
+            ../../tests/test_validate_runbook_refs.py \
+            ../../tests/test_value_operator_doctor.py \
+            ../../tests/test_verify_scan_source.py \
+            ../../tests/test_weekly_review.py \
+            ../../tests/test_workspace_watch_dispatch.py \
+            ../../tests/test_workspace_wip_guard.py \
+            ../../tests/test_workspace_wip_guard_protect.py \
+            ../../tests/test_worktree_janitor.py \
+            ../../tests/test_write_owner_audit_range.py \
+            ../../tests/test_yaml_roundtrip_edit.py \
+            ../../tests/test_zhixing_host_sync.py \
+            ../../tests/test_zhixing_host_sync_publish.py \
+            ../../tests/test_zhixing_portfolio_pinned_local.py \
+            ../../tests/test_zhixing_search_history_mvp.py \
+            ../../tests/test_zhixing_workflow_observer_runtime.py \
+            ../../tests/test_zhixing_wrapper_base_source.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
