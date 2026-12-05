@@ -2,8 +2,10 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-09-25
+last-reviewed: 2026-11-28
 type: ssot
+review-state: content-reviewed
+content-reviewed-at: 2026-11-28
 ---
 
 # 5+3+1 架构治理宪章 v1.0
@@ -244,5 +246,5 @@ Agent 启动:
 
 ---
 
-*宪章版本: v1.0 | 生效日期: 2026-06-06 | 下次审查: 2026-12-24*
+*宪章版本: v1.0 | 生效日期: 2026-06-06 | 下次审查: 2027-02-26 (2026-11-28 真复审后按 90 天 SLA 重算)*
 *审批人: 夏明星 | SSOT 位置: `.omo/_truth/governance-charter-v1.md`*

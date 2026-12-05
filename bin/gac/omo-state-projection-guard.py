@@ -51,9 +51,20 @@ def load_projection_registry() -> dict[str, dict[str, str]]:
 
 
 def probe(path_str: str) -> dict[str, object]:
+    """探测 canonical 落点 —— **state 写面** (ADR-0456), 不是检出。
+
+    registry 里 `canonical` 声明的是 state 写面 (`state_root()/.omo/state/runtime/**`),
+    与 `repo_root.projection_read()` 的读侧语义一致; 旧实现探 `WORKSPACE / path`
+    (检出), 于是即便写方按 ADR-0456 落在 state 根, 本守卫也永远看不见 ——
+    2026-12-01 实测: 两条写手已落 state 根, 守卫仍报 canonical_missing。
+    未声明 profile 时 `state_root() == code_root()`, 读数与旧实现逐字节相同。
+    """
     if not path_str:
         return {"path": "", "exists": False, "kind": "missing", "size": 0}
-    path = WORKSPACE / path_str
+    sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
+    from repo_root import state_root  # noqa: E402
+
+    path = Path(state_root()) / path_str
     if not path.exists():
         return {"path": path_str, "exists": False, "kind": "missing", "size": 0}
     size = path.stat().st_size
@@ -78,6 +89,11 @@ def probe(path_str: str) -> dict[str, object]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Runtime projection plane guard")
     parser.add_argument("--json", action="store_true", help="emit JSON report")
+    parser.add_argument(
+        "--advisory",
+        action="store_true",
+        help="只报告不阻断 (exit 0); 供 ci-check-runner 登记为 advisory 用",
+    )
     args = parser.parse_args()
 
     registry = load_projection_registry()
@@ -149,7 +165,7 @@ def main() -> int:
         for finding in findings:
             print(f"  [{finding['severity']}] {finding['kind']}: {finding}")
 
-    return 0 if ok else 1
+    return 0 if (ok or args.advisory) else 1
 
 
 if __name__ == "__main__":
