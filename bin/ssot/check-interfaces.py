@@ -19,7 +19,7 @@ tables to generate Pydantic models at runtime"）。
 7. `Field` 不得为空，且同一模型内不得重复
 8. 模型名在文档内不得重复
 
-用法：
+用法（默认契约文档由本文件的 __file__ 解析，与 cwd 无关）：
   python3 bin/ssot/check-interfaces.py                 # 检查默认路径
   python3 bin/ssot/check-interfaces.py --json          # JSON 输出
   python3 bin/ssot/check-interfaces.py --path <file>   # 指定契约文档
@@ -42,7 +42,13 @@ import re
 import sys
 from pathlib import Path
 
-DEFAULT_CONTRACT = Path(".omo") / "standards" / "interface_contract.md"
+# 契约文档的默认位置**由本文件的 __file__ 解析**, 不用 cwd 相对路径。
+# 旧值 `Path(".omo") / "standards" / ...` 只在「恰好在仓库根跑」时才对:
+# 换任何一个 cwd (CI 的 pytest 块在 `cd projects/omo` 之后跑, governance-orchestrator
+# 的 compliance_check 也不保证调用方 cwd) 就报「契约文档不存在」并 exit 1 ——
+# 2026-12-05 实测: 仓库根通过 / `projects/omo` 下必失败。
+WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONTRACT = WORKSPACE_ROOT / ".omo" / "standards" / "interface_contract.md"
 
 KNOWN_TYPES = {"string", "int", "float", "bool", "dict", "list"}
 HEADER = "| Field | Type | Description |"
