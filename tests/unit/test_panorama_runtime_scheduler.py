@@ -98,8 +98,11 @@ def test_panorama_server_is_keepalive_only_and_cannot_overwrite_projection() -> 
 def test_panorama_refresh_uses_deployed_collector_bound_to_canonical_root() -> None:
     job = _job("panorama-dashboard-refresh")
     assert job["planes"] == ["launchd"]
-    assert job["status"] == "active"
-    assert job["reality"] == "installed"
+    # T393 下线潮 (2026-12-05 登记, 机器侧 2026-12-04 21:12/21:23/21:48 三波):
+    # plist 已入 ~/Library/LaunchAgents/disabled/, 故按退役形态编码。
+    # 本用例的实体是「collector 绑 canonical root」, 由下面的 payload 断言承担。
+    assert job["status"] == "proposed"
+    assert job["reality"] == "declared_only"
 
     payload = _payload(REFRESH_PLIST)
     assert payload["RunAtLoad"] is False

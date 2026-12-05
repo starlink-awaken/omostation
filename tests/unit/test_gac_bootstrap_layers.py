@@ -39,6 +39,16 @@ def _boot():
     return mod
 
 
+def _declared_enabled(service_id: str) -> bool:
+    """services.yaml 里该服务的 enabled —— 判「前提消失」是否合法, 别拿 skip 藏回归。"""
+    services = ROOT / ".omo" / "_truth" / "registry" / "services.yaml"
+    for doc in yaml.safe_load_all(services.read_text(encoding="utf-8")):
+        for svc in (doc or {}).get("services", []):
+            if isinstance(svc, dict) and svc.get("id") == service_id:
+                return bool(svc.get("enabled"))
+    raise AssertionError(f"{service_id} 不在 services.yaml")
+
+
 # ---------------------------------------------------------------- 层3
 
 
@@ -493,6 +503,18 @@ def test_l6_launchd_plane_real_registry_hits_projection_writers() -> None:
     if not launchd["available"]:
         pytest.skip("宿主 launchd 域缺席 (CI 等价环境), 真面钉只在 mac 本机跑")
     named = {v["tool"] for v in r["violations"]}
+    writers = {
+        "bin/gac/cross-domain-trend.py": "omostation.cross-domain-trend",
+        "bin/gac/predictive-governance.py": "omostation.predictive-governance",
+    }
+    withdrawn = {t for t in writers if t in named}
+    if withdrawn:
+        # 前提漂移 (本用例 docstring 已声明这种情形要跟着改): 只有**登记面也停用了**
+        # 才接受前提消失; 若服务仍 enabled 却被点名, 那是平面覆盖检测坏了,
+        # 不许用 skip 把回归藏起来。
+        still_enabled = [writers[t] for t in sorted(withdrawn) if _declared_enabled(writers[t])]
+        assert not still_enabled, f"服务仍 enabled 却被点名 ⇒ 平面覆盖检测回归: {still_enabled}"
+        pytest.skip(f"投影写手已下线 (T393), launchd 平面不再覆盖: {sorted(withdrawn)}")
     assert "bin/gac/cross-domain-trend.py" not in named, "已装机投影写手仍被点名"
     assert "bin/gac/predictive-governance.py" not in named, "已装机投影写手仍被点名"
 
