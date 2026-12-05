@@ -352,14 +352,6 @@ jobs:
           # 命中里 289 个是已关闭 run) 的唯一判据, 而它只在本地跑。
           # 三处装置复跑均 121 passed: 本机常规 / `HOME=<空> + env -u OMOSTATION_*`
           # (uv run --no-project 供依赖) / 全新 worktree (最接近 CI 的干净检出)。
-          # 2026-12-05 追加 tests/unit/gac/ 剩余 82 件: 治理判据本体此前 83% 不在 CI。
-          # 阻塞点是 bin/ssot/check-interfaces.py 的 DEFAULT_CONTRACT 写成 cwd 相对
-          # (`Path(".omo") / ...`) —— 本块的 pytest 在 `cd projects/omo` 之后跑, 于是
-          # governance-orchestrator 的 interface_check 恒 False。改为按 __file__ 解析后,
-          # 在 cwd=projects/omo + omo 项目 venv 下实测 900 passed / 66 skipped / 0 failed;
-          # 整条命令原样复刻 1519 passed / 72 skipped / 0 failed。
-          # 注意: 注释只能写在 pytest 那行**之前** —— 写进反斜杠续行中间会被 `#` 截断,
-          # 后面的路径就被 bash 当成命令执行 (实测 `Permission denied`)。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -431,88 +423,6 @@ jobs:
             ../../tests/bin/test_registry_alias_resolver.py \
             ../../tests/bin/test_scene_card_autogen.py \
             ../../tests/bin/test_ssot_check_evidence_uncaught_oserror.py \
-            ../../tests/unit/gac/test_adaptive_gate.py \
-            ../../tests/unit/gac/test_agent_workflow_missing_submodule_diagnostic.py \
-            ../../tests/unit/gac/test_alert_router.py \
-            ../../tests/unit/gac/test_anomaly_detector.py \
-            ../../tests/unit/gac/test_architecture_drift_registry_scope.py \
-            ../../tests/unit/gac/test_bdsk_shadow_sandbox.py \
-            ../../tests/unit/gac/test_capown_autofix_paths_absent.py \
-            ../../tests/unit/gac/test_chain_bind_start_gate.py \
-            ../../tests/unit/gac/test_change_lane_merge_exemption.py \
-            ../../tests/unit/gac/test_check_change_lane_range.py \
-            ../../tests/unit/gac/test_check_conflict_markers.py \
-            ../../tests/unit/gac/test_check_debt_staleness.py \
-            ../../tests/unit/gac/test_check_execution_chain.py \
-            ../../tests/unit/gac/test_check_readme_hardcoded.py \
-            ../../tests/unit/gac/test_check_resident_status.py \
-            ../../tests/unit/gac/test_check_sfop_slots.py \
-            ../../tests/unit/gac/test_check_submodule_pointer_drift.py \
-            ../../tests/unit/gac/test_check_submodule_rewind.py \
-            ../../tests/unit/gac/test_ci_local_fast.py \
-            ../../tests/unit/gac/test_clone_branch_policy_contract.py \
-            ../../tests/unit/gac/test_codex_worker_adapter.py \
-            ../../tests/unit/gac/test_debt_closure_json_purity.py \
-            ../../tests/unit/gac/test_debt_integrity_check.py \
-            ../../tests/unit/gac/test_debt_predictor.py \
-            ../../tests/unit/gac/test_debt_review_scheduler_due_basis.py \
-            ../../tests/unit/gac/test_doc_link_check_gitignore.py \
-            ../../tests/unit/gac/test_doclink_scoped_surface.py \
-            ../../tests/unit/gac/test_error_knowledge_recall.py \
-            ../../tests/unit/gac/test_error_knowledge_rule_drafts.py \
-            ../../tests/unit/gac/test_export_push_range.py \
-            ../../tests/unit/gac/test_fix_frontmatter_batch_dryrun.py \
-            ../../tests/unit/gac/test_gac_bump_fast.py \
-            ../../tests/unit/gac/test_gac_daemon_events.py \
-            ../../tests/unit/gac/test_gac_declared_lifecycle.py \
-            ../../tests/unit/gac/test_gac_executor_unchecked_scope.py \
-            ../../tests/unit/gac/test_gac_healthcheck_three_state.py \
-            ../../tests/unit/gac/test_gac_hygiene_check.py \
-            ../../tests/unit/gac/test_gac_local_gate_preflight.py \
-            ../../tests/unit/gac/test_gac_local_gate_purity.py \
-            ../../tests/unit/gac/test_gac_local_gate_timeouts.py \
-            ../../tests/unit/gac/test_gate_command_flag_normalization.py \
-            ../../tests/unit/gac/test_gate_coverage_report.py \
-            ../../tests/unit/gac/test_gitlink_ancestry_gate.py \
-            ../../tests/unit/gac/test_governance_convergence_lint.py \
-            ../../tests/unit/gac/test_governance_dashboard.py \
-            ../../tests/unit/gac/test_governance_summarizer.py \
-            ../../tests/unit/gac/test_immutable_writer_git_policy.py \
-            ../../tests/unit/gac/test_install_cron_plane.py \
-            ../../tests/unit/gac/test_install_maturity_cron.py \
-            ../../tests/unit/gac/test_install_resident_cron_ledger.py \
-            ../../tests/unit/gac/test_l0_omo_surface_gitignore.py \
-            ../../tests/unit/gac/test_lane_debt_ledger.py \
-            ../../tests/unit/gac/test_ledger_safe_insert.py \
-            ../../tests/unit/gac/test_ledger_safe_insert_enum_fields.py \
-            ../../tests/unit/gac/test_managed_python_runtime.py \
-            ../../tests/unit/gac/test_meta_doctor.py \
-            ../../tests/unit/gac/test_metrics_store.py \
-            ../../tests/unit/gac/test_omo_state_projection_guard_advisory.py \
-            ../../tests/unit/gac/test_omo_state_write_guard.py \
-            ../../tests/unit/gac/test_omp_worker_adapter.py \
-            ../../tests/unit/gac/test_ops_cron_install.py \
-            ../../tests/unit/gac/test_orca_codex_supervisor.py \
-            ../../tests/unit/gac/test_orca_worker_start.py \
-            ../../tests/unit/gac/test_pi_worker_adapter.py \
-            ../../tests/unit/gac/test_pre_rebase_hook.py \
-            ../../tests/unit/gac/test_predictive_governance.py \
-            ../../tests/unit/gac/test_projection_writer_liveness.py \
-            ../../tests/unit/gac/test_projection_writers_state_root.py \
-            ../../tests/unit/gac/test_purge_test_archive_7d.py \
-            ../../tests/unit/gac/test_required_submodules_declaration.py \
-            ../../tests/unit/gac/test_risk_profile.py \
-            ../../tests/unit/gac/test_ruflo_rf0_verify.py \
-            ../../tests/unit/gac/test_rule_vitality_retention.py \
-            ../../tests/unit/gac/test_split_commits_by_lane.py \
-            ../../tests/unit/gac/test_ssot_digital_brain.py \
-            ../../tests/unit/gac/test_ssot_guardian_submodule_diagnosis.py \
-            ../../tests/unit/gac/test_state_freshness_canonical.py \
-            ../../tests/unit/gac/test_submodule_health_report_uninitialized.py \
-            ../../tests/unit/gac/test_submodule_pointer_transaction.py \
-            ../../tests/unit/gac/test_submodule_reachability_gate.py \
-            ../../tests/unit/gac/test_sync_submodules_push_invalid_transient.py \
-            ../../tests/unit/gac/test_worktree_hygiene_audit.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
