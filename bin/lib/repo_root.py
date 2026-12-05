@@ -19,6 +19,9 @@
                             映射单源自 .omo/_truth/registry/runtime-projections.yaml,
                             不要写死 legacy 路径 —— ADR-0129 Phase 2 之后 legacy 那份
                             在 fresh checkout 里根本不存在, 在生产机上又是冻结的。
+  写运行态投影(同上一份登记表的 canonical) →
+    projection_write_path(code_root, name, state_root=state_root()),
+                            写侧只写 canonical(挂 state 写面); 缺副本时从 legacy 种子一次。
   问"在跑的到底是哪棵树的码" → assert_import_root(<pkg>.__file__) / import_root_report();
                             venv 的 site-packages/*.pth 会把导入根钉死在某个检出上,
                             它不跟 cwd 走 —— ADR-0456 :246。
@@ -48,6 +51,7 @@ import argparse
 import importlib.util
 import json
 import os
+import shutil
 import sys
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
@@ -421,6 +425,59 @@ def projection_read(
     return base / legacy_rel, "legacy"
 
 
+def projection_write_path(
+    root: Path | str,
+    name: str,
+    *,
+    registry_root: Path | None = None,
+    state_root: Path | str | None = None,
+    seed: bool = True,
+) -> Path:
+    """写侧解析: 该写哪个文件 —— canonical, 挂 state 写面 (ADR-0456)。
+
+    与 `projection_read` 成对: 读侧 canonical 优先、legacy 兜底; 写侧只写 canonical,
+    并在 canonical 缺席、或 legacy 比它更新时**补齐** —— 否则「新 canonical 从零起、
+    legacy 被读侧永久让位」会把历史断成两截。
+
+    补齐的语义是**追加缺行, 不是覆盖** (2026-12-03 实证): 本机 `anomaly_events` 的
+    canonical 是 legacy 的严格前缀 (11 vs 25 行, 共同前缀 11) —— 只复制会在 canonical
+    已有新行时把它们冲掉, 只在校验「缺席」又会把 legacy 的 14 行新数据永远挡在读者
+    之外。故按行内容去重后按 legacy 顺序追加, 保持 canonical 已有行不动。
+
+    这是**写者**侧的解析器, 不是定位器: 它允许 materialize(建父目录 + 补齐), 因为
+    "写之前先保证落点存在" 是写者的本分。纯定位请用 `projection_rels`。
+
+    `state_root=None` 时 canonical 挂 root(检出), 与 `projection_read` 同口径, 不读
+    环境变量; 要 profile 感知必须显式传 `state_root=state_root()`。
+    """
+    base = Path(root)
+    canonical_rel, legacy_rel = projection_rels(name, registry_root=registry_root)
+    canonical = Path(state_root) / canonical_rel if state_root is not None else base / canonical_rel
+    if not seed:
+        return canonical
+    legacy = base / legacy_rel
+    if not legacy.is_file():
+        return canonical
+    if not canonical.is_file():
+        canonical.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(legacy, canonical)
+        return canonical
+    if legacy.stat().st_mtime <= canonical.stat().st_mtime:
+        return canonical
+    have = set(canonical.read_text(encoding="utf-8").splitlines())
+    missing = [
+        line
+        for line in legacy.read_text(encoding="utf-8").splitlines()
+        if line not in have
+    ]
+    if missing:
+        canonical.parent.mkdir(parents=True, exist_ok=True)
+        with canonical.open("a", encoding="utf-8") as handle:
+            for line in missing:
+                handle.write(line + "\n")
+    return canonical
+
+
 def state_file_read(relative: str | Path, *, root: Path | str | None = None) -> Path:
     """同一个相对路径在两根都有份时的读取侧解析: state 根优先, 检出兜底。
 
@@ -522,6 +579,7 @@ __all__ = (
     "projection_name_for",
     "projection_read",
     "projection_rels",
+    "projection_write_path",
     "roots_report",
     "state_file_read",
     "state_root",

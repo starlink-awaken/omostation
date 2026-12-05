@@ -14,13 +14,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 from _shared import ROOT, load_yaml, read_jsonl, utc_now
 
 CONFIG_PATH = ROOT / ".omo" / "_truth" / "registry" / "predictive-governance.yaml"
-METRICS_PATH = ROOT / ".omo" / "state" / "metrics-store.jsonl"
+
+sys.path.insert(0, str(ROOT / "bin" / "lib"))
+from repo_root import projection_read, state_root as runtime_state_root  # noqa: E402
+
+
+def metrics_path() -> Path:
+    """读面: canonical 优先、legacy 兜底 (ADR-0456); 每次调用重新解析, 不冻结成常量。"""
+    return projection_read(ROOT, "metrics_store", registry_root=ROOT, state_root=runtime_state_root())[0]
 
 
 def _load_config() -> dict[str, Any]:
@@ -28,7 +36,7 @@ def _load_config() -> dict[str, Any]:
 
 
 def _load_metrics() -> list[dict[str, Any]]:
-    return read_jsonl(METRICS_PATH)
+    return read_jsonl(metrics_path())
 
 
 def _aggregate(entries: list[dict[str, Any]], window: int) -> dict[str, float]:

@@ -78,6 +78,13 @@ code/state 双根；`omo_paths` + 9 处 `DEFAULT_LEDGER` + `OMO_PRINCIPAL_ID` �
 | `.omo/_knowledge/**` | 62 | 排除 —— 署名文档/历史面，随检出 |
 | `runtime/**` | 50 | **纳入** 门禁 |
 
+> 2026-12-02 第七次复核（BET-Y2Q4-T10-385，PR #5736）：`bin/gac/gac-bootstrap.py`
+> 层6 接入 launchd 平面新增 `SERVICES_REGISTRY = WORKSPACE / ".omo" / "_truth" /
+> "registry" / "services.yaml"` 一处新钉检出根站点 ⇒ `.omo/_truth` 桶
+> **162 → 163**（2026-11-24 T10-351 曾 164→162）。`SPEC_MARKER_READINGS` 已按同一
+> 次扫描重签（ISC-1 同源）。本表其余四桶读数（103/78/62/50）为 2026-11-05 时点
+> 快照，与当前基线（94/71/60/45）的滞后是既有账面债，不在本批范围。
+
 纳入部分 = **153 个行级站点 / 143 个 (文件, 拼出的整条相对路径) 去重对 / 95 个文件**（全表 455 站点 —— 2026-11-02 第四次复核实测，与 §1 表逐桶相加一致；2026-10-29 那次写的 455 与其自己表内相加得 456，差 1 处未复算出处，见上方复核注）。
 与既有 `tests/unit/test_system_yaml_write_plane.py` 的重叠 = **1 处**
 （`bin/gac/architecture-check.py:47` 的 `.omo/state/system.yaml`）—— 该文件在邻居门禁里已被判为

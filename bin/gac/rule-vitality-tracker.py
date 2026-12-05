@@ -7,13 +7,18 @@ Each line: {rule_id, gate_check, timestamp, evaluated, violated, enforcement, du
 from __future__ import annotations
 
 import json
+import os
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
-VITALITY_PATH = WORKSPACE_ROOT / ".omo" / "state" / "rule-vitality.jsonl"
+# 与 OMO_MAIL_HISTORY / OMO_VALUE_LOG 同族的环境重定向缝: 单测跑门禁时不写仓库。
+VITALITY_PATH = Path(
+    os.environ.get("OMO_RULE_VITALITY_LOG")
+    or (WORKSPACE_ROOT / ".omo" / "state" / "rule-vitality.jsonl")
+)
 
 
 def _utc_now() -> str:

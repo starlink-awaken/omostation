@@ -1,0 +1,57 @@
+id: PANORAMA-COLLECT-REGISTRY-KEY-MISMATCH
+title: collect_predictive() 读 predictive-governance.yaml 找 metrics/horizons, 而该 registry
+  从来没有这两个键 —— 大屏 predictive 面板的 metrics/horizons 恒为空
+dimension: governance
+subdimension: consistency
+domain: infrastructure
+scope: workspace
+severity: medium
+weight: 0.1
+entropy_class: low
+lifecycle_state: closed
+owner: governance-team
+affected_roots:
+- .omo/_truth/registry/predictive-governance.yaml
+- bin/panorama/panorama-collect.py
+evidence_refs:
+- bin/panorama/panorama-collect.py:4594 collect_predictive() —— docs = yaml.safe_load_all(predictive-governance.yaml)
+  之后只取 d.get(metrics, []) 与 d.get(horizons, {})
+- '.omo/_truth/registry/predictive-governance.yaml 实际键集 (2026-12-03 实测): version /
+  description / model / features / recommendations / simulation —— **无 metrics, 无
+  horizons**'
+- 'bin/panorama/panorama-collect.py:5824 `"predictive": collect_predictive()` —— 进大屏
+  payload, 故该面板这两个字段恒空'
+- '两个实现都不读 simulation: bin/gac/predictive-governance.py 只读 model / recommendations;
+  bin/ssot/predictive-governance.py 只读 model.confidence_threshold / model.window /
+  recommendations'
+mitigation_refs: []
+opened_at: '2026-12-03'
+last_reviewed_at: '2026-12-03'
+next_review_at: '2027-01-03'
+gate_level: none
+description: "同一份 registry, 一侧声明 `features` / `recommendations` / `simulation`, 另一侧的读者\
+  \ 找 `metrics` / `horizons` —— 两边都对, 但**键名不匹配**, 于是读者永远取到空。\n这不是「字段没人读」(那条已由 #5760\
+  \ 删掉 `output:`), 而是**读者找错名字**: 即使把 `output:` 全删干净, 这个面板照样是空的。\n两条修法方向, 需 owner/登记方裁决:\
+  \ 1. **改读者**: `collect_predictive()` 改读真实键 (`features` 当 metrics; `recommendations`\n\
+  \   可映射成 horizons 或另立字段) —— 前提是确认大屏该面板要展示什么;\n2. **改声明**: 给 registry 补 `metrics`\
+  \ / `horizons` 两段 —— 但那是**为了让一个可能\n   过时的读者能取到东西**而造数据, 属本末倒置, 不推荐。\n\n在裁决前本条只做登记,\
+  \ 不动任何一侧。"
+decision_needed: '`collect_predictive()` 是**陈旧读者**还是**registry 缺段**? 判据: 该面板在大屏上 是否仍被使用、以及它该展示什么。若面板已无用,
+  方向应是退读者而非补数据。'
+history:
+- at: '2026-12-03T07:35:00+00:00'
+  action: identify
+  note: '起源: #5760 删 registry 死字段时发现同文件的 `simulation:` 也无人读, 顺查 `panorama-collect.py`
+    这个消费者, 发现它取的键根本不在 registry 里。 实测读数: registry 键集 = {version, description, model,
+    features, recommendations, simulation}; 读者取 metrics + horizons ⇒ 恒空。'
+  actor: governance-agent
+- at: '2026-12-03T08:43:22.802308+00:00'
+  action: close
+  note: '读者侧修复: collect_predictive() 改按 registry 真实键取 (features/recommendations/model),
+    不再取不存在的 metrics/horizons'
+  actor: governance-agent
+closed_at: '2026-12-03T08:43:22.802164+00:00'
+close_reason: '读者侧修复: collect_predictive() 改按 registry 真实键取 (features/recommendations/model),
+  不再取不存在的 metrics/horizons'
+resolution_evidence: payload['predictive'] 实测无任何消费者 (无面板/无 TS/JS 引用) ⇒ 改读者无损; 原实现取的两个键
+  registry 从来没有, 面板恒空。分支 agent/governance-agent/fix-collect-predictive (PR 待开)

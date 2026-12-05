@@ -185,7 +185,9 @@ def _registry(path: Path, *, strict: bool) -> Path:
     # 写成 "com.l4." 会让分区把本仓服务判成 unmanaged_unknown —— 那是 fixture 错，
     # 不是 E6 的判定。
     path.write_text(
-        yaml.safe_dump({"services": [svc], "launchd_namespace": {"workspace_prefixes": ["com.l4"]}},
+        yaml.safe_dump({"services": [svc], "launchd_namespace": {"workspace_prefixes": ["com.l4"]},
+                        # T392 host 轴: fixture 模拟合法注册表形态 (真实注册表必须有 host 键)
+                        "host": "mbp-7"},
                        allow_unicode=True),
         encoding="utf-8",
     )
@@ -208,6 +210,8 @@ def _call_reality(registry: Path, launchd: Path, roots: dict, script: Path, monk
         return [row]
 
     monkeypatch.setattr(MOD, "enumerate_launchd_plists", _enumerate)
+    # T392 host 轴: 注入本机名, 不依赖 scutil (CI 无 scutil 时 fail-closed 会染红 E6 断言)
+    monkeypatch.setattr(MOD, "local_hostname", lambda: "mbp-7")
     return MOD.reality_check(
         registry,
         launchd,

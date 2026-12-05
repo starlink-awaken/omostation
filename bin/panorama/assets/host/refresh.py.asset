@@ -510,7 +510,11 @@ def probe_resident():
 
 def probe_scheduler():
     from collectors.scheduler import _run_cmd
-    obj = json.loads(_run_cmd([PYTHON, "-B", "bin/scheduler-compile.py", "--check", "--json"], timeout=15, cwd=WORKSPACE))
+    # scheduler-compile.py 的 argparse 没有 --json: --check 本身就输出单行 JSON
+    # ({"ok": ..., "drift_count": ...})。多传一个不存在的旗标会让 argparse 以
+    # "unrecognized arguments" 退出, 探针读数永远拿不到 —— 形状守卫见
+    # tests/unit/test_zhixing_host_probe_cli_shape.py
+    obj = json.loads(_run_cmd([PYTHON, "-B", "bin/scheduler-compile.py", "--check"], timeout=15, cwd=WORKSPACE))
     source = (WORKSPACE / "bin/scheduler-compile.py").read_text()
     root_defect = "WORKSPACE = Path(__file__).resolve().parents[2]" in source
     return {**obj, "state": "OBSERVED" if obj["ok"] else "DEGRADED", "observed_at": now(),

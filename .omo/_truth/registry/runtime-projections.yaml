@@ -46,6 +46,12 @@ projections:
     description: Append-only governance metrics time series (JSONL) for adaptive threshold and trend analysis
     canonical: .omo/state/runtime/metrics-store.jsonl
     legacy: .omo/state/metrics-store.jsonl
+    # 2026-12-03: 写读面已迁移 —— 3 个写者 (gac-local-gate / metrics-store /
+    # observability-events) 与全部读者均改经 repo_root.projection_write_path /
+    # projection_read (显式 state_root)。仍标 pending: 本机 canonical 存着一份与 legacy
+    # 同字节的陈旧副本, 写者下次运行才真正落到 canonical; 落地后转 active。
+    # 见 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER。
+    state: pending
     generator: gac-local-gate --metrics / metrics-store.py
     lane: runtime_snapshot
 
@@ -53,14 +59,18 @@ projections:
     description: Anomaly events JSONL emitted by anomaly-detector from metrics-store.jsonl
     canonical: .omo/state/runtime/anomaly-events.jsonl
     legacy: .omo/state/anomaly-events.jsonl
+    # 2026-12-03: 写者 anomaly-detector 与读者 alert-router 均已改经
+    # repo_root.projection_write_path / projection_read(显式 state_root), 映射单源即本表。
+    # 写者已启用并排程 (anomaly-alert-daily, cron 每日 08:45; 2026-12-05 核实首跑前
+    # canonical 已由手动执行落地: 6147B, 领先 legacy 4848B)。
+    # **仍标 pending, 不转 active**: 转 active 等于宣称「迁移完成」, 而在声明了
+    # OMOSTATION_STATE_ROOT 的上下文下 canonical 仍缺席 (实测守卫报 halt) —— 那时
+    # registry 的声明就与实际不符, 正是本仓最忌讳的「声明 ≠ 实际」。
+    # 翻转条件: 排程首跑落地 + 2026-12-08 复核 (届时若声明 profile 也迁完, 才转 active)。
+    # metrics_store 未迁 (canonical 存着一份与 legacy 同字节的陈旧副本, 单方面改读面
+    # 会让读者切到陈旧面), 见 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER。
+    state: pending
     generator: anomaly-detector.py
-    lane: runtime_snapshot
-
-  governance_dashboard:
-    description: Governance metrics dashboard data (JSON) generated from metrics-store.jsonl
-    canonical: .omo/state/runtime/governance-dashboard.json
-    legacy: .omo/state/runtime/governance-dashboard.json
-    generator: governance-dashboard.py --metrics-dashboard
     lane: runtime_snapshot
 
   cross_domain_trend:

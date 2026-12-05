@@ -7,15 +7,25 @@ scope: "workspace"
 severity: "medium"
 weight: 0.15
 entropy_class: "medium"
-lifecycle_state: "identified"
+lifecycle_state: "resolved"
 owner: "governance-team"
 affected_roots: []
 evidence_refs:
 - .omo/_truth/registry/services.yaml  # 全景声明面 (78 launchd services, generate:false observe-only 族为主)
 - docs/reports/2026-10-29-t16-launchd-unmanaged-inventory-classification.md  # T16-01 分类盘点先例 (W31/E36/R15/D0)
 - .omo/_truth/registry/services.yaml::omostation.zhixing-projection-fullrefresh  # E5 六分之一, 2026-11-26 已复活修复 (host 侧, 声明本就正确)
+close_reason: >-
+  全景收口三链完成 ( Plans/robust-exploring-raccoon.md, 用户两轮 grilling 七决策):
+  T378 (12-01) 重物化定性 E2=4/E4=31/E5=6; T390 轻批 (#5761/#5763/#5764,
+  12-03) E2 四条对齐/回填 + E5 六条镜像修, 双清零; T392 重批 (12-04) E4
+  host 键单机契约显式化 + 28 条未分区逐条裁定 (25 external + 2 owned +
+  1 新装收编, 源码位置证据入 reason) + 6 条陈旧 exempt 清理 (双确认绝迹)。
+  终验: --reality-check E1-E5 全清 exit 0 (E4 prefix_ok=True, host 轴绿,
+  unparseable_exempted=10 透明观测), --check 0 drift (82), --validate
+  0 violations。计数系 sweep 时点读数的铁律全程遵守 (每批重物化后动手)。
+closed_at: "2026-12-04"
 opened_at: "2026-11-26"
-last_reviewed_at: "2026-11-26"
+last_reviewed_at: "2026-12-04"
 next_review_at: "2026-12-10"
 gate_level: none
 x1_policy_ref: ""
@@ -42,3 +52,13 @@ history:
     T359「全部推进」轮立案 (BET-Y2Q4-T10-359)。同日连带: cron registry
     三条 resident drift 经 --sync-reality 原子回写修复 (该面独立于本债
     的 services 面); fullrefresh 复活 (host 侧)。
+- at: "2026-12-01T09:30:00+00:00"
+  action: review
+  note: >-
+    T378 重物化 (债条铁律践行): E2=4 (agora-sse/cockpit-dashboard/
+    scene-signal-poller/qwythos-1m-auxiliary, 成员较立案移动) /
+    E4=78/78 (schema 层缺口实锤, 分区字段不存在) / E5=3
+    (resident-daemon .disabled-wave5 同 fullrefresh 前形态 /
+    lmstudio 按需不跑 / lms-pin 待查)。口径方法论: launchctl 全量
+    label + 声明面前缀集反推治理域 —— 窄 grep 词表会产生 16 条假 E5
+    (实测踩坑留档)。详见 docs/reports/2026-12-01-services-reality-rematerialized.md。

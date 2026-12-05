@@ -5,7 +5,8 @@ last-reviewed: 2026-10-29
 ---
 services:
 - id: governance.watch
-  enabled: true
+  enabled: false
+  notes: '[T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   scheduler: launchd
   runtime_root: install
   trigger: watchpaths
@@ -85,7 +86,7 @@ services:
   depends_on: []
   disabled_reason: "manual 能力注册项, 非守护进程 (BET-Y1Q4-T14)"
 - id: lmstudio.server
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.lmstudio.server.plist
   scheduler: launchd
@@ -113,6 +114,8 @@ services:
     endpoint: http://localhost:1234/health
     max_stale_hours: 24
   depends_on: []
+  notes_mirror: "2026-12-03 镜像修 (BET-Y2Q4-T10-390): plist 已在 ~/Library/LaunchAgents/disabled/ 子目录按需不跑 (外部服务, T378 分档 mechanical), 声明对齐物理形态。"
+
 - id: omlxc.daemon
   enabled: true
   generate: false
@@ -246,64 +249,61 @@ services:
     stderr: ~/omlx-orchestration/logs/autostart-agent.err.log
   notes: 已退役；本地运行时启动与模型驻留由 omlxc.daemon 管理。 保留 config_source/program 作为只读归档与回滚记录。
 - id: agora.sse
-  enabled: false
+  enabled: true
   generate: false
-  config_source: services.yaml + wrapper (ADR-0435 判例第四例修复 2026-09-08)
+  config_source: 手写 plist (publisher 部署面, ~/Library/LaunchAgents/com.omostation.agora-sse.plist)
   scheduler: launchd
   trigger: keepalive
-  label: com.agora.sse
+  label: com.omostation.agora-sse
   program:
-    interpreter: /bin/bash
-    entrypoint: lib/agora-sse.sh
-    args: []
+    entrypoint: /Users/xiamingxing/.local/opt/omostation/projects/agora/.venv/bin/agora-mcp
+    args:
+    - --sse
   resilience:
-    keepalive: always
+    keepalive: crashed
   run_at_load: true
   ports:
   - 7431
   outputs:
-    stdout: ~/.agora/logs/sse-stdout.log
-    stderr: ~/.agora/logs/sse-stderr.log
+    stdout: ~/.local/log/omostation/agora-sse.log
+    stderr: ~/.local/log/omostation/agora-sse.log
   notes: Agora MCP (SSE 模式, :7431)。BOS 的 mcp_proxy 能力由本进程按需 spawn stdio 子进程承载 —— 它们不监听独立端口,
-    不要在 bos-services 里给它们写 http endpoint (见 omostation-agora#19)。
+    不要在 bos-services 里给它们写 http endpoint (见 omostation-agora#19)。2026-12-03 双胞胎合并
+    (BET-Y2Q4-T10-390)—— 旧 com.agora.sse 停用声明与 publisher 部署面 com.omostation.* 实装合一,
+    label 对齐实装, program/outputs 按宿主 plist 实测回填。
   liveness:
     signal: http
     endpoint: http://localhost:7431/health
     max_stale_hours: 24
 - id: cockpit.dashboard
-  enabled: false
+  enabled: true
   generate: false
-  config_source: 手写 plist (~/Library/LaunchAgents/com.cockpit.dashboard.plist)
+  config_source: 手写 plist (publisher 部署面, ~/Library/LaunchAgents/com.omostation.cockpit-dashboard.plist)
   scheduler: launchd
   trigger: keepalive
-  label: com.cockpit.dashboard
+  label: com.omostation.cockpit-dashboard
   program:
-    interpreter: uv
-    entrypoint: projects/cockpit
+    entrypoint: /Users/xiamingxing/.local/opt/omostation/projects/cockpit/.venv/bin/python
     args:
-    - python
     - -m
     - cockpit.dashboard_server
-    - --host
-    - 127.0.0.1
-    - --port
-    - '8090'
   resilience:
     keepalive: crashed
   run_at_load: true
   ports:
   - 8090
   outputs:
-    stdout: .omo/_delivery/cockpit-dashboard-stdout.log
-    stderr: .omo/_delivery/cockpit-dashboard-stderr.log
+    stdout: ~/.local/log/omostation/cockpit-dashboard.log
+    stderr: ~/.local/log/omostation/cockpit-dashboard.log
   notes: Cockpit Web 面板 :8090 (含 /api/svc/* 服务控制面)。 注意 8090 会自增占用 809x, 本地模型端口已避让到
-    818x/819x 段。
+    818x/819x 段。2026-12-03 双胞胎合并 (BET-Y2Q4-T10-390)—— 原「待 ADR-0456」不加载裁定随
+    publisher 部署面实装闭环 (venv 已建, pid 3041 实跑), label 对齐 com.omostation.* 实装,
+    program/outputs 按宿主 plist 实测回填。
   liveness:
     signal: http
     endpoint: http://localhost:8090/health
     max_stale_hours: 24
   depends_on: []
-  disabled_reason: "刻意不加载: BET 台账约束「不切换人类 UI 入口」, 待 ADR-0456; 解释器 venv cockpit-dashboard-py314 亦不存在 (TASK-F54F176A, 2026-09-28)"
 - id: docker.observability-db
   enabled: false
   generate: false
@@ -325,7 +325,7 @@ services:
   depends_on: []
   disabled_reason: "docker compose 栈未运行, 重启由 compose 管理 (BET-Y1Q4-T14)"
 - id: omostation.morning-brief
-  enabled: true
+  enabled: false
   generate: true
   run_at_load: true  # launchd 不补跑睡眠中错过的 Calendar 触发, 唤醒后由本属性补跑(脚本幂等跳过)
   scheduler: launchd
@@ -337,14 +337,14 @@ services:
     interpreter: stable-python3
     entrypoint: bin/bc-os/policy_radar.py
     args: [--generate-morning-brief]
-  notes: 每日业务与技术早报(BET-Y1Q4-T7-03); 2026-09-29 起含督办台账超期/临期与当日邮件简报
+  notes: 每日业务与技术早报(BET-Y1Q4-T7-03); 2026-09-29 起含督办台账超期/临期与当日邮件简报 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   outputs:
     stdout: ~/.local/log/morning-brief.log
     stderr: ~/.local/log/morning-brief.log
   environment:
     OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
 - id: omostation.spine-daily-ingress
-  enabled: true
+  enabled: false
   generate: true
   run_at_load: true
   scheduler: launchd
@@ -356,7 +356,7 @@ services:
     interpreter: stable-python3
     entrypoint: scripts/tools/spine-daily-ingress.py
     args: [--ingress]
-  notes: 北极星主干真值流业务自进化每日感知与排程 (BET-Y1Q3-T10-105/115/116, ADR-0203)
+  notes: 北极星主干真值流业务自进化每日感知与排程 (BET-Y1Q3-T10-105/115/116, ADR-0203) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   outputs:
     stdout: ~/.local/log/spine-daily-ingress.log
     stderr: ~/.local/log/spine-daily-ingress.log
@@ -646,6 +646,7 @@ services:
   disabled_reason: "manual 能力注册项, 非守护进程 (BET-Y1Q4-T14)"
 - id: resident.sediment
   enabled: false
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -664,13 +665,13 @@ services:
   outputs:
     stdout: runtime/logs/resident-sediment-stdout.log
     stderr: runtime/logs/resident-sediment-stderr.log
-  notes: Resident 记忆沉淀 — 成功/关闭事件→知识草稿 (2min)
+  notes: Resident 记忆沉淀 — 成功/关闭事件→知识草稿 (2min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: runtime/logs/resident-sediment-stdout.log
     max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.decision
-  enabled: true
+  enabled: false
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -696,12 +697,12 @@ services:
   run_at_load: true
   depends_on:
   - resident.orchestrator
-  notes: Resident 大脑决策 — 失败事件→决策提案 (2min)
+  notes: Resident 大脑决策 — 失败事件→决策提案 (2min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.decision.plist
     max_stale_hours: 2
 - id: resident.execute
-  enabled: true
+  enabled: false
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -727,12 +728,13 @@ services:
   run_at_load: true
   depends_on:
   - resident.orchestrator
-  notes: Resident 手执行 — 执行请求→pi-worker (批准门) (2min)
+  notes: Resident 手执行 — 执行请求→pi-worker (批准门) (2min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.execute.plist
     max_stale_hours: 2
 - id: resident.monitor
   enabled: false
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -748,13 +750,14 @@ services:
   run_at_load: true
   depends_on:
   - resident.orchestrator
-  notes: Resident 眼睛监控 — 可观测/告警事件→告警通道 (2min)
+  notes: Resident 眼睛监控 — 可观测/告警事件→告警通道 (2min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.monitor.plist
     max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.heartbeat
   enabled: false
+  generate: false  # 2026-12-03 (T390 补): plist 源头是 11-25 手写部署 (.local/opt 安装根), 本条目为记录面 —— 缺此键曾致 --check 假 drift
   scheduler: launchd
   trigger: interval
   interval_sec: 120
@@ -770,13 +773,13 @@ services:
   run_at_load: true
   depends_on:
   - resident.orchestrator
-  notes: Resident 心脏心跳 — 存活/心跳事件→活性台账 (2min)
+  notes: Resident 心脏心跳 — 存活/心跳事件→活性台账 (2min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.heartbeat.plist
     max_stale_hours: 2
-  disabled_reason: "单角色 job 未加载; 同职能由 com.omostation.resident-daemon (omo resident daemon, 全 topic) 承担, `make resident-status` health=ok (sediment 192 runs/0 fail); 再启用会重复消费 (TASK-F54F176A, 2026-09-28)"
+  disabled_reason: null  # 2026-12-03 (BET-Y2Q4-T10-390): 旧停用账与实装现实相反 (单角色 job 在装且活跃, T385 probe-reality 实证), enabled 对齐实装; 旧账全文见 git 历史 (TASK-F54F176A 语境已由 omostation.resident-daemon 条目承接)。
 - id: resident.event_ingest
-  enabled: true
+  enabled: false
   scheduler: launchd
   trigger: interval
   interval_sec: 300
@@ -801,12 +804,12 @@ services:
   run_at_load: true
   depends_on:
   - omo.sync_daemon
-  notes: Resident 事件摄入 — workflow-mesh→bus_foundation→event-ledger (5min)
+  notes: Resident 事件摄入 — workflow-mesh→bus_foundation→event-ledger (5min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.event-ingest.plist
     max_stale_hours: 1
 - id: resident.signals
-  enabled: true
+  enabled: false
   scheduler: launchd
   trigger: interval
   interval_sec: 300
@@ -830,13 +833,13 @@ services:
     keepalive: crashed
     throttle_interval: 300
   run_at_load: true
-  notes: Resident 个人信号 — personal-signals 轮询→事件流 (5min)
+  notes: Resident 个人信号 — personal-signals 轮询→事件流 (5min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.signals.plist
     max_stale_hours: 1
   depends_on: []
 - id: resident.inbox
-  enabled: true
+  enabled: false
   scheduler: launchd
   trigger: interval
   interval_sec: 300
@@ -860,13 +863,13 @@ services:
     keepalive: crashed
     throttle_interval: 300
   run_at_load: true
-  notes: Resident 感知 inbox — 感知文件夹轮询→事件流 (5min)
+  notes: Resident 感知 inbox — 感知文件夹轮询→事件流 (5min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.inbox.plist
     max_stale_hours: 1
   depends_on: []
 - id: resident.promote
-  enabled: true
+  enabled: false
   scheduler: launchd
   trigger: interval
   interval_sec: 600
@@ -892,7 +895,7 @@ services:
   run_at_load: true
   depends_on:
   - resident.sediment
-  notes: Resident 知识晋升 — sediment 草稿→主题 retro 候选 (10min)
+  notes: Resident 知识晋升 — sediment 草稿→主题 retro 候选 (10min) [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: /Users/xiamingxing/Library/LaunchAgents/com.l4.resident.promote.plist
     max_stale_hours: 2
@@ -1412,7 +1415,7 @@ services:
   depends_on: []
   disabled_reason: "docker compose 栈未运行, 重启由 compose 管理 (BET-Y1Q4-T14)"
 - id: mail.daemon
-  enabled: true
+  enabled: false
   scheduler: launchd
   runtime_root: install
   trigger: interval
@@ -1430,7 +1433,7 @@ services:
     stderr: ~/.local/log/mail-daemon-stderr.log
   environment:
     OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
-  notes: 邮件感知 daemon — 每 30min 读邮件→LLM 分类→任务提取
+  notes: 邮件感知 daemon — 每 30min 读邮件→LLM 分类→任务提取 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   liveness:
     signal: runtime/logs/mail-daemon-stdout.log
     max_stale_hours: 2
@@ -5446,6 +5449,7 @@ services:
   ports:
   - 7456
 - label: com.l4.bet-claim-gc
+  enabled: false
   description: BET 认领广播 TTL 自清理 (T10-139 claim-gc; 7d 过期视为放弃)
   interval_sec: 86400
   program:
@@ -5456,7 +5460,7 @@ services:
     keepalive: crashed
     throttle_interval: 3600
   run_at_load: false
-  notes: T10-139 四件套的调度补全 (T10-140 迭代); claim 过期清理只删广播文件不动 ledger status
+  notes: T10-139 四件套的调度补全 (T10-140 迭代); claim 过期清理只删广播文件不动 ledger status [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
   scheduler: launchd
   runtime_root: install
   environment:
@@ -5465,6 +5469,7 @@ services:
   trigger: interval
   disabled_reason: "manual 能力注册项, 非守护进程 (BET-Y1Q4-T14)"
 - id: agora.daemon
+  enabled: false
   label: com.agora.daemon
   description: Agora 2.0 A2A 事件总线 daemon (:7432) — I0 服务网格枢纽
   scheduler: launchd
@@ -5484,7 +5489,7 @@ services:
   outputs:
     stdout: ~/.agora/logs/daemon-stdout.log
     stderr: ~/.agora/logs/daemon-stderr.log
-  notes: '2026-09-10 修复 exit 78: 旧手写 plist WorkingDirectory 指向已清理的 T1-12 worktree
+  notes: '2026-09-10 修复 exit 78: 旧手写 plist WorkingDirectory 指向已清理的 T1-12 worktree [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
     + 裸 python3 无依赖。ADR-0435 模式收编 (wrapper + 注册表 + 生成器)。'
 - id: cron.ops_signal_drift_check
   enabled: true
@@ -5575,10 +5580,10 @@ services:
     - OLLAMA_HOST
     - 127.0.0.1:11434
   run_at_load: true
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omlxc.watchdog
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omlxc.watchdog.plist
   content_digest: sha256:4297d14deea98f57d37c2f463aed4b6ebd6ff870b0a37af65afb91ba1803305d
@@ -5614,11 +5619,11 @@ services:
   outputs:
     stdout: /tmp/model-scheduler.out.log
     stderr: /tmp/model-scheduler.err.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 未 bootstrap (launchctl print 不可见)。 程序路径不在规范检出内 (外部依赖或用户域脚本)。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 未 bootstrap (launchctl print 不可见)。 程序路径不在规范检出内 (外部依赖或用户域脚本)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
   disabled_reason: "macOS 系统设置「允许在后台」已关闭 (sfltool dumpbtm: disallowed), launchd 不加载; 注册表对齐现实, 重新允许后改回 true (TASK-F54F176A, 2026-09-28)"
 - id: omostation.agent-cell-pool-live-smoke
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.agent-cell-pool-live-smoke.plist
   content_digest: sha256:4148d3f94a27e8e7d0349a4b24d4c7aa04b3b6484ed8349f36f701bb677df289
@@ -5636,10 +5641,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/Workspace/runtime/cron/agent-cell-pool-live-smoke.log
     stderr: /Users/xiamingxing/Workspace/runtime/cron/agent-cell-pool-live-smoke.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.agent-cell-semantic-smoke
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.agent-cell-semantic-smoke.plist
   content_digest: sha256:47c6aaaacdf9c70744e060ccc5cd851c909fc19cc8ae640441da6e9dc62553eb
@@ -5657,10 +5662,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/Workspace/runtime/cron/agent-cell-semantic-smoke.log
     stderr: /Users/xiamingxing/Workspace/runtime/cron/agent-cell-semantic-smoke.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.agent-tick-daemon
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.agent-tick-daemon.plist
   content_digest: sha256:81177587a4531367c7abe53cb2414565daf3fd616626bf7cd3ba3211953d29d8
@@ -5683,10 +5688,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/com.omostation.agent-tick-daemon.out.log
     stderr: /Users/xiamingxing/.local/log/com.omostation.agent-tick-daemon.err.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.autoloop-daily
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.autoloop-daily.plist
   content_digest: sha256:c91957903f1ea0772238188579620572ff962776c7b46e2761948d6cb89051ee
@@ -5705,10 +5710,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/com.omostation.autoloop-daily.out.log
     stderr: /Users/xiamingxing/.local/log/com.omostation.autoloop-daily.err.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.claims-observation-r0
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.claims-observation-r0.plist
   content_digest: sha256:b87a63511f850c05b858b891fcb7258f684a23c0fffa2b1e21da1d6cc36bc2aa
@@ -5723,10 +5728,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/share/zhixing-dashboard/claims-observation/sampler.log
     stderr: /Users/xiamingxing/.local/share/zhixing-dashboard/claims-observation/sampler.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.deadline-tracker
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.deadline-tracker.plist
   content_digest: sha256:33204ea585b6783b9c7cd463e35997d19ebbd33f0f2f2661cf97cbd237cd1df3
@@ -5745,10 +5750,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/com.omostation.deadline-tracker.out.log
     stderr: /Users/xiamingxing/.local/log/com.omostation.deadline-tracker.err.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.evolution-agent
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.evolution-agent.plist
   content_digest: sha256:c69441c79dcb7baedb7dd634a426414fed2c67af60e23eae88c4f85c3f957572
@@ -5767,10 +5772,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/com.omostation.evolution-agent.out.log
     stderr: /Users/xiamingxing/.local/log/com.omostation.evolution-agent.err.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.expiry-radar
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.expiry-radar.plist
   content_digest: sha256:4696c0d4096bc34b7c6d092d53780f25b78bf27ff255311d28eb8e882396f183
@@ -5828,13 +5833,14 @@ services:
   outputs:
     stdout: /Users/xiamingxing/Workspace/.omo/_log/mail-daemon.log
     stderr: /Users/xiamingxing/Workspace/.omo/_log/mail-daemon.err
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
   disabled_reason: "与 mail.daemon (com.l4.mail.daemon) 重复: 同一邮件任务每 30min 各跑一次; 保留生成器管理且代码更新(事件发射/cockpit 投影)的 com.l4.mail.daemon; 本机 plist 已 bootout 并移入 ~/Library/LaunchAgents/disabled/ (TASK-F54F176A, 2026-09-28)"
 - id: omostation.omo-health-refresh
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.omo-health-refresh.plist
+  content_digest: sha256:6b4522ecf012dbd7cd52e3d95a8240ee9bf7b8ecc154a3b40648bbbb46cb2c6f
   scheduler: launchd
   trigger: calendar
   label: com.omostation.omo-health-refresh
@@ -5852,9 +5858,15 @@ services:
     stale_beat 根因而注册到 launchd(每小时 :17), 但此前只有 .omo/cron/registry.yaml
     登记、services.yaml 无对应条目, 导致 #4585 的「services.yaml 为 SSOT」判据把它
     误判为未授权并降级。observe-only 形态(generate: false): plist 由本机侧维护,
-    本仓不生成 —— 与同批 T10-206 回填一致。
+    本仓不生成 —— 与同批 T10-206 回填一致。2026-12-02: EnvironmentVariables 补
+    OMOSTATION_STATE_ROOT（写面声明）—— `omo state refresh` 对 canonical 与 legacy 双写,
+    但 canonical 挂 state_root(), 缺该变量时 state_root()==code_root() 会把检出也写脏
+    (实测 15:17 排程跑过, 检出 `.omo/state/runtime/system_health.yaml` 被写), 而投影守卫
+    读 state 根 ⇒ 该投影一直报 canonical_missing。同 #5719 的 omo-state-sync; content_digest
+    同步为 6b4522ec…。
 - id: omostation.omo-debt-refresh
-  enabled: true
+  enabled: false
+  notes: '[T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   # 2026-11-09: generate false -> true。原值 (T10-206 observe-only 回填) 的前提是
   # 「plist 由本机手写/外部工具安装」—— 但 B4b 改道时本机那份被手工重写, `$NOW` 在改写中
   # 被展开成硬编码时间戳、`--now` 后的 `$NOW` 丢了, 于是每次运行都
@@ -5906,11 +5918,11 @@ services:
   outputs:
     stdout: /Users/xiamingxing/Workspace/runtime/dashboard/launchd.log
     stderr: /Users/xiamingxing/Workspace/runtime/dashboard/launchd.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 未 bootstrap (launchctl print 不可见)。 程序路径不在规范检出内 (外部依赖或用户域脚本)。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 未 bootstrap (launchctl print 不可见)。 程序路径不在规范检出内 (外部依赖或用户域脚本)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
   disabled_reason: ":43910 已由 com.omostation.sunset-redirector 接管 (302 → 织星驾驶舱), panorama-serve 退役; 数据采集 panorama-dashboard-refresh 仍在用(产出 runtime/dashboard/data.json + agent-brief.json) (TASK-F54F176A, 2026-09-28)"
 - id: omostation.panorama-dashboard-refresh
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.panorama-dashboard-refresh.plist
   content_digest: sha256:5fb99690dc29cada854bf8a87cb6b7c9b959c06da41d6ad08953f8d3b118779a
@@ -5926,10 +5938,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/Workspace/runtime/cron/panorama-dashboard-refresh.log
     stderr: /Users/xiamingxing/Workspace/runtime/cron/panorama-dashboard-refresh.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.problem-detector
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.problem-detector.plist
   content_digest: sha256:51d45066f9bc14cc856bb625f73cf16704b3704d754138ec268f389d99c5d77c
@@ -5947,10 +5959,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/com.omostation.problem-detector.out.log
     stderr: /Users/xiamingxing/.local/log/com.omostation.problem-detector.err.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.reference-cell-direct-local-smoke
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.reference-cell-direct-local-smoke.plist
   content_digest: sha256:983837086d75e09ab3749879979cb45f0578f0a79d3ae9edff25e0c3a832f76a
@@ -5976,7 +5988,7 @@ services:
   notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
   depends_on: []
 - id: omostation.resident-daemon
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.resident-daemon.plist
   content_digest: sha256:ec6a0be3d8fed632007aa0e5519b749f90321fe286113ede1fa3110be6809124
@@ -5994,10 +6006,12 @@ services:
   outputs:
     stdout: /tmp/resident-daemon.log
     stderr: /tmp/resident-daemon.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
+  disabled_reason: "wave5 停用 (plist 在 archived/, .disabled-wave5 形态); 原为全 topic 主力, 停用后职能由单角色 job 群 (com.l4.resident.heartbeat/monitor/sediment, 本批 enabled 对齐实装) 承担; 复活会重复消费 (TASK-F54F176A 先例)。2026-12-03 镜像修 (BET-Y2Q4-T10-390, 全景收口 Q6 裁定)。"
+
 - id: omostation.signal-poller
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.signal-poller.plist
   content_digest: sha256:d88644b0d502904ec6f13e6d612a9ae7ef5a1af875c18c7588eed0d53f9a013a
@@ -6019,10 +6033,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/com.omostation.signal-poller.out.log
     stderr: /Users/xiamingxing/.local/log/com.omostation.signal-poller.err.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.sunset-redirector
-  enabled: true
+  enabled: false
   generate: true
   runtime_root: install
   scheduler: launchd
@@ -6042,10 +6056,10 @@ services:
     stderr: ~/.local/log/sunset-redirector-stderr.log
   environment:
     OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
-  notes: '治理双核下线平稳过渡与端口导流守护器 (BET-Y2Q2-T11-04), B4b Batch 2 改道至安装位'
+  notes: '治理双核下线平稳过渡与端口导流守护器 (BET-Y2Q2-T11-04), B4b Batch 2 改道至安装位 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.tailscale-heartbeat
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.tailscale-heartbeat.plist
   content_digest: sha256:92a9312ee8d51dcf0280e93f00ed28a4127ca61642e30d9dad4bb36ae5cdea4a
@@ -6063,10 +6077,10 @@ services:
   outputs:
     stdout: /tmp/tailscale-heartbeat.log
     stderr: /tmp/tailscale-heartbeat.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.zhixing-dashboard
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.zhixing-dashboard.plist
   content_digest: sha256:4dbb22ddb419c1f9c9fbaa4e892c7e64441d6db41007c3eb9095b548aeb89718
@@ -6084,10 +6098,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/Workspace/runtime/dashboard/launchd-zhixing-43191.log
     stderr: /Users/xiamingxing/Workspace/runtime/dashboard/launchd-zhixing-43191.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.zhixing-dashboard-refresh
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.zhixing-dashboard-refresh.plist
   content_digest: sha256:ec994de1e8755bf121d508b4eeba69e2f43a170083f0fb6991d1182830bdfb72
@@ -6107,10 +6121,10 @@ services:
     # 原声明的 launchd-refresh.log 自 10-03 停更 (废弃路径, 非服务断流)
     stdout: /Users/xiamingxing/.local/log/com.omostation.zhixing-dashboard-refresh.out.log
     stderr: /Users/xiamingxing/.local/log/com.omostation.zhixing-dashboard-refresh.err.log
-  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。 2026-11-22: 该 plist 去掉了 OMOSTATION_ROOT（原指向安装位）—— 本进程只被 repo_root.canonical_root() 消费它, 而 probe_strategy 的读数面据此解析到规范检出 ~/Workspace（安装位按构造没有 delivery 数据面, 会让 strategy 恒 PARTIAL, 债条目 PANORAMA-A9-SOURCES-STALE-12D / #5430）。PANORAMA_ROOT 是另一个 env, 未动。 2026-11-26 T10-355 镜像回填: args/outputs 修正为实测 plist 现实 (程序走 current/orchestrator.py 随 release 切换; 日志 10 月初已搬至 ~/.local/log/ 且 out/err 分离) —— 原「日志断流 8 周」系声明视角假象, 服务全程健康。'
+  notes: 'BET-Y2Q4-T10-206 observe-only 回填: plist 由本机手写/外部工具安装, 本仓不生成 (generate: false); 登记是为了让「已装 label == 注册表」可证。 登记时 (2026-09-27) 状态 not running。 程序路径不在规范检出内 (外部依赖或用户域脚本)。 2026-11-22: 该 plist 去掉了 OMOSTATION_ROOT（原指向安装位）—— 本进程只被 repo_root.canonical_root() 消费它, 而 probe_strategy 的读数面据此解析到规范检出 ~/Workspace（安装位按构造没有 delivery 数据面, 会让 strategy 恒 PARTIAL, 债条目 PANORAMA-A9-SOURCES-STALE-12D / #5430）。PANORAMA_ROOT 是另一个 env, 未动。 2026-11-26 T10-355 镜像回填: args/outputs 修正为实测 plist 现实 (程序走 current/orchestrator.py 随 release 切换; 日志 10 月初已搬至 ~/.local/log/ 且 out/err 分离) —— 原「日志断流 8 周」系声明视角假象, 服务全程健康。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.zhixing-projection-republisher
-  enabled: true
+  enabled: false
   generate: true
   run_at_load: false  # 2026-10-10 热修现实: 未设 RunAtLoad
   scheduler: launchd
@@ -6138,7 +6152,7 @@ services:
     stderr: ~/.local/log/projection-republisher.log
   depends_on: [omostation.zhixing-dashboard]
 - id: omostation.zhixing-projection-fullrefresh
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.zhixing-projection-fullrefresh.plist
   content_digest: sha256:897f33b4b77d2492a1c7dd2d331f0175340330ac18e04773767b17a4e06c549c
@@ -6151,13 +6165,14 @@ services:
     interpreter: /opt/homebrew/bin/python3
     entrypoint: ~/.local/opt/omostation-publisher/bin/panorama/projection-full-refresh.py
     args: []
-  notes: 'BET-Y2Q4-T10-237 镜像面收官登记；保持 observe-only (generate: false)，config_source 为本机已安装 plist。最终形态由 Principal（夏明星 xiamingxing）于 2026-10-29 明确署名裁定：采纳官方 publisher driver / 180 秒形态（entrypoint 为 ~/.local/opt/omostation-publisher/bin/panorama/projection-full-refresh.py）。driver 继续承担锁 (revisions/.fullrefresh.lock)、防重入、remote 校验 (starlink-awaken/omostation.git) 与安全同步 (reset --hard origin/main)。盘上环境已于 B4b Batch 5 切道归零，去除临时日期 scratch 路径，绑定 install 代码根与 prod 状态根。结项凭据见 docs/reports/2026-10-29-t10-237-closeout-receipt.json。'
+  notes: 'BET-Y2Q4-T10-237 镜像面收官登记；保持 observe-only (generate: false)，config_source 为本机已安装 plist。最终形态由 Principal（夏明星 xiamingxing）于 2026-10-29 明确署名裁定：采纳官方 publisher driver / 180 秒形态（entrypoint 为 ~/.local/opt/omostation-publisher/bin/panorama/projection-full-refresh.py）。driver 继续承担锁 (revisions/.fullrefresh.lock)、防重入、remote 校验 (starlink-awaken/omostation.git) 与安全同步 (reset --hard origin/main)。盘上环境已于 B4b Batch 5 切道归零，去除临时日期 scratch 路径，绑定 install 代码根与 prod 状态根。结项凭据见 docs/reports/2026-10-29-t10-237-closeout-receipt.json。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   outputs:
     stdout: ~/.local/log/projection-fullrefresh.log
     stderr: ~/.local/log/projection-fullrefresh.log
   depends_on: []
 - id: omostation.zhixing-dashboard-watchdog
-  enabled: true
+  enabled: false
+  notes: '[T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.zhixing-dashboard-watchdog.plist
   content_digest: sha256:6badcc1e9d1cd6a5c08a3885a5cf59f1402847005681ddb20ccae8bf1c684565
@@ -6197,10 +6212,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/eg2-embeddings.log
     stderr: /Users/xiamingxing/.local/log/eg2-embeddings.log
-  notes: 'BET-Y2Q4-T10-246 observe-only 登记: plist 由外部运行时 ~/.local/share/eg2-runtime 自行安装与维护, 本仓不生成 (generate: false); 登记是为了让「本机已装 label == 注册表」可证 (E2 归零)。 键面 KeepAlive true + ThrottleInterval 10 + 3 个环境变量, 生成器可表达, 但本轮不接管内容也不动本机 launchd。 登记时 (2026-10-12) 状态 running。'
+  notes: 'BET-Y2Q4-T10-246 observe-only 登记: plist 由外部运行时 ~/.local/share/eg2-runtime 自行安装与维护, 本仓不生成 (generate: false); 登记是为了让「本机已装 label == 注册表」可证 (E2 归零)。 键面 KeepAlive true + ThrottleInterval 10 + 3 个环境变量, 生成器可表达, 但本轮不接管内容也不动本机 launchd。 登记时 (2026-10-12) 状态 running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.zhixing-brief-watchdog
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.zhixing-brief-watchdog.plist
   content_digest: sha256:16794d1ff99a86c6c9c39067c3ff00088895a817fabdabae0a24cfbb6dc632b6
@@ -6216,10 +6231,10 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/brief-watchdog-launchd.out.log
     stderr: /Users/xiamingxing/.local/log/brief-watchdog-launchd.err.log
-  notes: 'BET-Y2Q4-T10-246 observe-only 登记: plist 由 ~/dotfiles (commit a63eb64) 安装, 本仓不生成 (generate: false)。 plist 含 ProcessType: Background 而生成器不输出该键 —— 改 generate: true 会立即产生 E1 漂移, 所以必须保持 observe-only。 登记时 (2026-10-12) 状态 not running。'
+  notes: 'BET-Y2Q4-T10-246 observe-only 登记: plist 由 ~/dotfiles (commit a63eb64) 安装, 本仓不生成 (generate: false)。 plist 含 ProcessType: Background 而生成器不输出该键 —— 改 generate: true 会立即产生 E1 漂移, 所以必须保持 observe-only。 登记时 (2026-10-12) 状态 not running。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
 - id: omostation.zhixing-host-drift
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.zhixing-host-drift.plist
   content_digest: sha256:264f87a1dbec9af2dc9d327fa731574b43301b278f6cdcb066982f2986125a00
@@ -6267,7 +6282,7 @@ services:
   disabled_reason: "macOS 系统设置「允许在后台」已关闭 (sfltool dumpbtm: disallowed), launchd 不加载; 注册表对齐现实, 重新允许后改回 true (TASK-F54F176A, 2026-09-28)"
 
 - id: user.lms-pin-qwythos
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.user.lms-pin-qwythos.plist
   content_digest: sha256:74545fbb338afc909af5acb23c68a7f9cac50ba32e3c0caaf7d46942c429d80c
@@ -6283,11 +6298,12 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/lms-pin-qwythos-agent.log
     stderr: /Users/xiamingxing/.local/log/lms-pin-qwythos-agent.log
-  notes: '2026-11-07 observe-only 回填: plist 由本机 local-ops 外部工具安装, 本仓不生成 (generate: false); 登记为了让「已装 label == 注册表」可证 (E2 归零)。'
+  notes: '2026-11-07 observe-only 回填: plist 由本机 local-ops 外部工具安装, 本仓不生成 (generate: false); 登记为了让「已装 label == 注册表」可证 (E2 归零)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   depends_on: []
+  notes_mirror: "2026-12-03 镜像修 (BET-Y2Q4-T10-390): plist 已在 ~/Library/LaunchAgents/disabled/ 子目录按需不跑 (外部服务, T378 分档 mechanical), 声明对齐物理形态。"
 
 - id: omostation.resident-agent
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.resident-agent.plist
   content_digest: sha256:12482c702e5f82b537d51839254d07acf2d67a465d7b4a7fa01f7027f5c7f813
@@ -6319,7 +6335,7 @@ services:
     (2026-10-19) launchctl state active.'
   depends_on: []
 - id: omostation.resident-web
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.resident-web.plist
   content_digest: sha256:b5aa390d85fb5c655b2e52c840663da0e2c3c5a3517456c7d8ad025b09006a30
@@ -6343,7 +6359,7 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/resident-web.log
     stderr: /Users/xiamingxing/.local/log/resident-web.log
-  notes: 'BET-Y2Q4-T10-253 observe-only 登记: 本检出内按 label 全仓 grep 找不到写 com.omostation.resident-web 的代码路径,
+  notes: 'BET-Y2Q4-T10-253 observe-only 登记: 本检出内按 label 全仓 grep 找不到写 com.omostation.resident-web 的代码路径, [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
     安装者未归属 (不编造来源), 本仓注册表不生成 (generate: false). plist 含 WorkingDirectory 而 gen_launchd_plist 从不输出该键 —— 改
     generate: true 会立即产生 E1 漂移, 所以必须保持 observe-only. 登记时 (2026-10-19) launchctl state active.'
   provenance: 'BET-Y2Q4-T10-283 (2026-11-04) 订正三处与实盘不符的记录: ① program.args 的 sys.path 根 —— 实盘 plist 早在
@@ -6356,7 +6372,7 @@ services:
     的 /ports (T10-253 那句「本轮不写 ports 键」是单轮推迟, 使 ADR-0456 B2 的「未注册端口 0」按构造读不到 0)。'
   depends_on: []
 - id: omostation.mbp-night-patrol
-  enabled: true
+  enabled: false
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.mbp-night-patrol.plist
   content_digest: sha256:0d7da861584539b17c0ef835a3c3fe4f587ef0dae02b296ded929b9c6ba21b4a
@@ -6381,13 +6397,14 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/night-patrol.log
     stderr: /Users/xiamingxing/.local/log/night-patrol.log
-  notes: 'BET-Y2Q4-T10-253 observe-only 登记: 本检出内按 label 全仓 grep 找不到写 com.omostation.mbp-night-patrol 的代码路径,
+  notes: 'BET-Y2Q4-T10-253 observe-only 登记: 本检出内按 label 全仓 grep 找不到写 com.omostation.mbp-night-patrol 的代码路径, [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
     安装者未归属 (不编造来源), 本仓注册表不生成 (generate: false). plist 含 WorkingDirectory 而 gen_launchd_plist 从不输出该键 —— 改
     generate: true 会立即产生 E1 漂移. 每日 02:30 (StartCalendarInterval Hour 2 Minute 30), 无 RunAtLoad. 登记时 (2026-10-19)
     launchctl state active.'
   depends_on: []
 - id: omostation.panorama-compact-observation
-  enabled: true
+  enabled: false
+  notes: '[T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
   generate: false
   config_source: ~/Library/LaunchAgents/com.omostation.panorama-compact-observation.plist
   content_digest: sha256:4266a1f25994ad437a9ed8f3bfa8ef0bfc6b64456d7b57d33fef5e067eb4b199
@@ -6407,12 +6424,12 @@ services:
   outputs:
     stdout: /Users/xiamingxing/.local/log/panorama-compact-observation.log
     stderr: /Users/xiamingxing/.local/log/panorama-compact-observation.log
-  notes: 'BET-Y2Q4-T10-253 observe-only 登记: 本检出内按 label 全仓 grep 只命中脚本登记 bin/_registry/scripts/governance/compact-observation.yaml,
+  notes: 'BET-Y2Q4-T10-253 observe-only 登记: 本检出内按 label 全仓 grep 只命中脚本登记 bin/_registry/scripts/governance/compact-observation.yaml, [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
     没有写这份 plist 的代码路径, 安装者未归属 (不编造来源), 本仓注册表不生成 (generate: false). 键面 (StartInterval 240 + RunAtLoad + EnvironmentVariables)
     生成器可表达, 但本轮不接管内容也不动本机 launchd. 登记时 (2026-10-19) launchctl state active pid 44438.'
   depends_on: []
 - id: omostation.test-archive-purge-7d
-  enabled: true
+  enabled: false
   generate: false
   config_source: bin/ops/launchd/com.omostation.test-archive-purge-7d.plist
   content_digest: sha256:b36857f0444ce996e1c1c0ae0cf851056274d56799207b87a495803a83781d10
@@ -6466,10 +6483,10 @@ services:
   depends_on: []
 
 - id: omostation.omo-state-sync
-  enabled: true
+  enabled: false
   generate: false
   config_source: bin/ops/launchd/com.omostation.omo-state-sync.plist
-  content_digest: sha256:191b69e2647d3032b7243da0181bf2e104c4801184189edcd8211a3fdcf5bff2
+  content_digest: sha256:60ffaf9a0dd6afdc2a9d35bb8d78ea2f59bec843f0ebd7c28d0974b3aa9d77c6
   scheduler: launchd
   trigger: calendar
   calendar:
@@ -6487,12 +6504,14 @@ services:
   outputs:
     stdout: /Users/xiamingxing/Workspace/runtime/cron/omo-state-sync.log
     stderr: /Users/xiamingxing/Workspace/runtime/cron/omo-state-sync.log
-  notes: 'BET-Y2Q4-T10-258 observe-only 登记: 与前 4 条不同, 本条安装者可归属 —— 本仓 bin/ops/launchd/com.omostation.omo-state-sync.plist
+  notes: 'BET-Y2Q4-T10-258 observe-only 登记: 与前 4 条不同, 本条安装者可归属 —— 本仓 bin/ops/launchd/com.omostation.omo-state-sync.plist [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
     与本机已装文件逐字节同源 (host sha256 与 content_digest 同一), 入库 commit 5aa728f90 (2026-10-19T07:33:35Z) 早于 host
     文件 mtime 07:35:46Z。本仓注册表仍不生成 (generate: false) —— plist 含 WorkingDirectory 而 gen_launchd_plist 从不输出该键,
     改 generate: true 会立即产生 E1 漂移, 且本轮不动本机 launchd。调度 StartCalendarInterval Minute 27 加 RunAtLoad; 登记时
     (2026-10-19) launchctl print 可读到该 job, job state exited / last exit code 0。program 与 outputs 里的 Workspace 字面量按现状登记,
-    改道属 ADR-0456 B4b 另一批。'
+    改道属 ADR-0456 B4b 另一批。2026-12-01: EnvironmentVariables 补
+    OMOSTATION_STATE_ROOT（写面声明; 命令本身早已按它解析, 缺的只是这个环境变量 ——
+    实测不设时 health/brief/governance-data 全部落回检出, state 根一份都没有）。'
   depends_on: []
 
 # ── launchd 命名空间分区 (BET-Y2Q4-T10-206) ─────────────────────────────────
@@ -6505,7 +6524,7 @@ services:
 # 于是 --check 在零服务上「漂移 0」通过 —— 门禁自己变成假绿。
 
 - id: omostation.agent-brief-materialize
-  enabled: true
+  enabled: false
   generate: true
   run_at_load: true
   scheduler: launchd
@@ -6516,7 +6535,7 @@ services:
   program:
     interpreter: stable-python3
     entrypoint: bin/panorama/materialize-agent-brief.py
-  notes: '入口层 Agent Brief 真数据物化 (BET-Y2Q4-T1-05): 从活的 projection revision 原样复制,
+  notes: '入口层 Agent Brief 真数据物化 (BET-Y2Q4-T1-05): 从活的 projection revision 原样复制, [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
     generated_at 逐字保留不重打戳, 附 provenance; 源缺失/哈希不符则不写并以非 0 退出。
     只在 mini 装 (MBP 没有 zhixing-dashboard state root)。取代 auto-pruner 的 TTL 刷新 —— 那只改时间戳不改内容,
     是假绿。'
@@ -6527,6 +6546,57 @@ services:
     # 2026-11-25 回填本机实际 PATH (镜像副本, 正式化搭下个治理 BET; 语义对比治好假红后的真漂移现形)
     PATH: /Users/xiamingxing/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
     OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
+
+- id: omostation.cross-domain-trend
+  enabled: false
+  generate: true
+  scheduler: launchd
+  trigger: interval
+  interval_sec: 21600
+  label: com.omostation.cross-domain-trend
+  program:
+    interpreter: stable-python3
+    entrypoint: bin/gac/cross-domain-trend.py
+    args: []
+  run_at_load: false
+  outputs:
+    stdout: ~/.local/log/cross-domain-trend.log
+    stderr: ~/.local/log/cross-domain-trend.log
+  environment:
+    PATH: /Users/xiamingxing/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+    OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
+  notes: >-
+    runtime 投影 cross_domain_trend 的写方 (2026-11-29 接线)。生成器早就在本仓
+    (bin/gac/cross-domain-trend.py, DEFAULT_OUTPUT 指向 .omo/state/runtime/...), 但
+    此前**无任何调用方**, 产物只在 canonical 检出里、14 天未更新。写面经
+    repo_root.state_root() 在调用时刻解析, 故本条目声明的 OMOSTATION_STATE_ROOT
+    决定落点 (未声明时与历史布局逐字节相同)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
+  depends_on: []
+
+- id: omostation.predictive-governance
+  enabled: false
+  generate: true
+  scheduler: launchd
+  trigger: interval
+  interval_sec: 21600
+  label: com.omostation.predictive-governance
+  program:
+    interpreter: stable-python3
+    entrypoint: bin/gac/predictive-governance.py
+    args: []
+  run_at_load: false
+  outputs:
+    stdout: ~/.local/log/predictive-governance.log
+    stderr: ~/.local/log/predictive-governance.log
+  environment:
+    PATH: /Users/xiamingxing/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+    OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
+  notes: >-
+    runtime 投影 predictive_governance 的写方 (2026-11-29 接线)。与 cross-domain-trend
+    同批: 生成器在仓、无调用方, 产物 19 天未更新。写面同样经 state_root() 调用时刻解析。
+    注意它读的是 .omo/state/metrics-store.jsonl (该投影的 legacy 路径, 消费者在用),
+    故本条目的产出要等 metrics_store 有数据后才有内容 —— 见 METRICS-STORE-PIPELINE-UNWIRED。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]
+  depends_on: []
 
 - id: user.omlx-smart-gateway
   enabled: true
@@ -6559,6 +6629,65 @@ services:
     plist 无 EnvironmentVariables 键。本仓不生成 (generate: false) —— 入口脚本归个人工具所有, 注册表登记现实而不主张写权;
     改 generate: true 会让本仓取得覆盖手装 plist 的能力, 那不是本轮要的「可证」。'
 
+- id: omostation.scene-signal-poller
+  enabled: false
+  notes: '[T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]'
+  generate: false
+  config_source: 手写 plist (~/Library/LaunchAgents/com.omostation.scene-signal-poller.plist, publisher 部署面)
+  scheduler: launchd
+  trigger: interval
+  interval_sec: 900
+  label: com.omostation.scene-signal-poller
+  program:
+    interpreter: stable-python3
+    entrypoint: /Users/xiamingxing/.local/opt/omostation/bin/ssot/scene-signal-poller.py
+    args:
+    - poll
+  run_at_load: true
+  outputs:
+    stdout: /Users/xiamingxing/.local/log/omostation/com.omostation.scene-signal-poller.log
+    stderr: /Users/xiamingxing/.local/log/omostation/com.omostation.scene-signal-poller.log
+  environment:
+    PATH: /Users/xiamingxing/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+    OMOSTATION_ROOT: /Users/xiamingxing/.local/opt/omostation
+    OMOSTATION_STATE_ROOT: /Users/xiamingxing/.local/state/omostation/prod
+  notes: "2026-12-03 镜像回填 (BET-Y2Q4-T10-390, 全景收口): publisher 部署面 900s scene 信号轮询, E2 孤儿收编 —— 长期在装未登记 (T378 重物化点名)。 [T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录, BET-Y2Q4-T10-393]"
+- id: user.qwythos-1m-auxiliary
+  enabled: false
+  generate: false
+  config_source: 手写 plist (~/Library/LaunchAgents/com.user.qwythos-1m-auxiliary.plist)
+  scheduler: launchd
+  trigger: run_at_load
+  label: com.user.qwythos-1m-auxiliary
+  program:
+    interpreter: /opt/homebrew/bin/llama-server
+    entrypoint: /opt/homebrew/bin/llama-server
+    args:
+    - -m
+    - /Users/xiamingxing/.local/models/empero-ai/Qwythos-9B-v2-MTP-Q8_0.gguf
+    - --host
+    - 127.0.0.1
+    - --port
+    - '18083'
+    - -c
+    - '1048576'
+    - -np
+    - '1'
+    - -ngl
+    - '99'
+    resilience:
+      keepalive: always
+  run_at_load: true
+  ports:
+  - 18083
+  outputs:
+    stdout: /tmp/qwythos-1m-auxiliary.out.log
+    stderr: /tmp/qwythos-1m-auxiliary.err.log
+  notes: "2026-12-03 镜像回填 (BET-Y2Q4-T10-390, 全景收口): 外部推理服务 llama-server (Qwythos-9B 1M ctx, loopback :18083, KeepAlive 常驻, pid 3030 实证), E2 孤儿收编 —— 照 lmstudio 外部服务登记形态。"
+
+# 单机契约显式化 (BET-Y2Q4-T10-392, E4-host 轴): 本注册表只对 mbp-7 这台机的
+# launchd 现实负责; 被拿到别的机器使用时 --reality-check 的 host 轴当场红。
+host: mbp-7
 launchd_namespace:
   workspace_prefixes:
     - com.aetherforge
@@ -6574,47 +6703,44 @@ launchd_namespace:
     - com.user
   dev_label_prefix: com.omostation.dev.
   exempt_labels:
-    - label: com.local.aictl-verify-daily
-      classification: external
-      reason: 本地算力栈每日回归 (aictl verify quick), 属私有运维工具仓, 不归本仓生成/管理
-    - label: com.local.aictl-verify-weekly
-      classification: external
-      reason: 本地算力栈每周回归 (aictl e2e cockpit 场景), 属私有运维工具仓, 不归本仓生成/管理
-    - label: com.local.phosphene
-      classification: external
-      reason: pinokio 拉取的第三方 app (~/pinokio/api/phosphene.git); aetherforge 以外部服务适配它, 不接管其生命周期
     - label: com.yetone.magpie
       classification: external
       reason: 第三方划词翻译应用 Magpie.app 自注册启动项 (2026-10-04 实测已安装且加载, launchctl PID 1980); 本仓不生成也不接管
-    - label: com.learningevolution.concept-weave.monthly
-      classification: owned
-      reason: principal 个人工具 (2026-10-04 裁定; 原 ProgramArguments=/usr/bin/true 空转占位)
-    - label: com.lifeos.pulse
-      classification: owned
-      reason: principal 个人 PAI 域工具 (2026-10-04 裁定; 实测运行中 PID 94325)
-    - label: com.local.decision-svc
-      classification: owned
-      reason: principal 本地决策服务 (2026-10-04 裁定; 跑 ~/.local/share/decision-svc 自带 venv, 源码不在检出内)
-    - label: com.opencode.quota-monitor
-      classification: owned
-      reason: principal 个人 opencode 配额监控 (2026-10-04 裁定; 本仓作者写的脚本, 装在 ~/.config/opencode 下)
-    - label: com.local.funes-index
-      classification: owned
-      reason: principal 个人 funes 索引工具 (2026-10-05 裁定; 跑 ~/local-ops/bin/funes-index-all.sh, 源码不在检出内)
-    - label: com.local.funes-push
-      classification: owned
-      reason: principal 个人 funes 推送工具 (2026-10-05 裁定; 跑 ~/local-ops/bin/funes-push.sh, 源码不在检出内)
 
-    - label: com.macpaw.CleanMyMac5.Updater
-      classification: external
-      reason: 'CleanMyMac 5 自有更新器(第三方商业应用自行注册), 本仓不生成也不接管; 2026-09-30 同上按残留 ProgramArguments 重建, 未 load'
-
-    - label: com.fleetops.logrotate
-      classification: external
-      reason: 'fleet-ops 仓自有的日志轮转 (BET-Y2Q4-T10-271 principal 2026-10-26 署名补登)。argv = /usr/bin/env uv run --script /Users/xiamingxing/Project/fleet-ops/tools/rotate_logs.py；调度 Calendar + RunAtLoad、1 条环境变量（值不抄）、1052 B、mtime 2026-10-24T09:40:28Z、sha256:16 3dfc5058ecb20b4d；仓内 bin/ops/launchd/ 无镜像，本仓既不生成也不接管其生命周期；实测 launchctl 未加载该 job。'
-    - label: com.fleetops.sync
-      classification: external
-      reason: 'fleet-ops 仓自有的状态同步 (BET-Y2Q4-T10-271 principal 2026-10-26 署名补登)。argv = /bin/sh /Users/xiamingxing/Project/fleet-ops/tools/sync_state.sh；调度 StartInterval + RunAtLoad、无环境变量、722 B、mtime 2026-10-23T13:56:08Z、sha256:16 8e761c20773b6720；仓内无 plist 镜像，源码在其它工程线的仓，本仓不生成也不接管；实测 launchctl 未加载该 job。'
     - label: com.localbrain.ops-engine
       classification: external
       reason: 'work-agent 仓自有的运维引擎 (BET-Y2Q4-T10-271 principal 2026-10-26 署名补登，指定按 external 处理，与同前缀 #13—#16 的待署名条目分开)。argv = /usr/bin/python3 /Users/xiamingxing/Project/work-agent/scripts/ops_engine/main.py，WorkingDirectory 同目录；调度 RunAtLoad + KeepAlive、2 条环境变量（值不抄）、2045 B、mtime 2026-10-21T08:45:37Z、sha256:16 3f92fb4459fdadda；仓内无 plist 镜像。⚠️ 与上两条不同，本条实测 launchctl 正在运行 —— 归 external 只表示本仓不生成不接管，不构成对本仓管辖权的裁定。'
+    - label: com.work-agent.acme-renew
+      classification: external
+      reason: work-agent 生态 acme 证书续期 (~/.local/state/work-agent/acme/renew-unit-tls.sh, 照 localbrain 族 ops-engine 先例); 2026-12-04 16:33 实测新装 —— 宿主 local-ops/work-agent 安装器活跃写入中, 全景对账后新装条目按生态先例即时收编
+    - label: ai.multica.daemon
+      classification: external
+      reason: 第三方 app Multica 自注册 daemon (/Applications/Multica.app), 照 com.yetone.magpie 先例; 本仓不生成不接管
+    - label: ai.risense.respire.runtime.494086b6a54aeed7d0545953
+      classification: external
+      reason: 私有呼吸感运行时 (~/.rsrs/bin/rsrs runtime run), 源码不在检出内; 本仓不生成不接管
+    - label: com.local.codex-skills-sync
+      classification: external
+      reason: 私有运维仓 ~/local-ops/bin/codex-skills-sync; 不归本仓生成/管理
+    - label: com.local.ai-runtime-guard
+      classification: external
+      reason: 统一调度面自有脚本 (~/.local/bin/schedulers/local-ai-runtime-guard.sh, 2026-12-04 下线潮战役部署); 照 ops-engine T271 先例 external
+    - label: com.local.maintenance
+      classification: external
+      reason: 统一调度面自有脚本 (~/.local/bin/schedulers/local-maintenance.sh, 2026-12-04 下线潮战役部署); 照 ops-engine T271 先例 external
+    - label: com.localbrain.scheduled-jobs
+      classification: external
+      reason: 统一调度面自有脚本 (~/.local/bin/schedulers/localbrain-scheduled-jobs.sh, 2026-12-04 下线潮战役部署); 照 ops-engine T271 先例 external
+    - label: com.work-agent.pve-audit-role
+      classification: external
+      reason: work-agent 生态自有审计工具 (~/.local/share/work-agent/pve-audit-role.v1.glB16pg4/publish.py); 照 ops-engine T271 先例 external
+    - label: com.local.hawkui-fleet
+      classification: external
+      reason: 个人 hawkui 项目 (uv run --project); 不归本仓生成/管理
+    - label: com.local.respire-super-env
+      classification: external
+      reason: principal 私有环境 (~/.local/bin/respire-super-env.sh); 不归本仓生成/管理
+    - label: ai.hermes.gateway
+      classification: owned
+      reason: LifeOS Hermes sidecar (osascript -l JavaScript), 照 com.lifeos.pulse「principal 个人 PAI 域工具」先例; 源码不在本仓检出内
+
