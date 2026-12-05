@@ -21,9 +21,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).parents[2]
 TOOL = REPO_ROOT / "bin" / "mof" / "gen-service-configs.py"
 MARKER = Path("docs") / "project-registry.yaml"
+
+sys.path.insert(0, str(REPO_ROOT / "bin" / "lib"))
+from repo_root import canonical_root  # noqa: E402
 
 
 def _make_decoy_canonical(tmp_path: Path) -> Path:
@@ -66,7 +71,16 @@ def test_json_stdout_protocol_untouched(tmp_path):
 
 
 def test_canonical_self_no_warning():
-    """规范检出自身运行 (无 OMOSTATION_ROOT 诱饵) 不出警告。"""
+    """规范检出自身运行 (无 OMOSTATION_ROOT 诱饵) 不出警告。
+
+    只在**本检出就是 canonical_root()** 时成立。worktree 里 canonical 是
+    `~/Workspace`, 工具出于设计会警告 (见 `repo_root.canonical_root` 的报错
+    文案: 不许 `__file__` 反推, 那会把 worktree 路径写死进机器配置) —— 那时
+    本用例的前提不成立, 跳过而不是谎报通过。本仓要求 worktree 开发, 这条
+    区分是必需的。
+    """
+    if REPO_ROOT.resolve() != canonical_root().resolve():
+        pytest.skip(f"本检出 {REPO_ROOT} 不是 canonical_root() ({canonical_root()}) —— 工具按设计会警告")
     env = {k: v for k, v in os.environ.items() if k != "OMOSTATION_ROOT"}
     result = subprocess.run(
         [sys.executable, str(TOOL), "--check", "--json"],

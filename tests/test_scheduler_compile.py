@@ -378,7 +378,15 @@ def test_compile_launchd_uses_same_active_filter_as_crontab() -> None:
     sc = _load_compile_module()
     jobs = _load_registry_jobs()
     agents = sc.compile_launchd(jobs)
-    assert agents, "registry 应编译出 launchd agent, 否则本用例恒绿"
+    if not agents:
+        # T393 下线潮 (2026-12-05) 后 launchd 面整体退役: 22 条全 proposed+
+        # declared_only, 编译产物为空是**正确**的。但「为空」必须有一个已知
+        # 原因, 否则下面的活跃集比对与反证会一起恒绿。
+        launchd = [j for j in jobs if "launchd" in (j.get("planes") or [])]
+        assert launchd and all(
+            (j.get("status"), j.get("reality")) == ("proposed", "declared_only")
+            for j in launchd
+        ), "launchd 编译产物为空, 但登记面不是统一退役编码 —— 为空原因不明"
     by_name = {j.get("name"): j for j in jobs}
     for label in agents:
         job = by_name.get(label.removeprefix("com.omostation."))
@@ -563,7 +571,14 @@ def test_compile_launchd_interpreter_matches_crontab_resolution(tmp_path) -> Non
     sc = _load_compile_module()
     jobs = _load_registry_jobs()
     agents = sc.compile_launchd(jobs)
-    assert agents, "registry 应编译出 launchd agent, 否则本用例恒绿"
+    if not agents:
+        # 同 test_compile_launchd_uses_same_active_filter_as_crontab 的说明:
+        # T393 后 launchd 面整体退役, 产物为空是正确的, 但原因必须明确。
+        launchd = [j for j in jobs if "launchd" in (j.get("planes") or [])]
+        assert launchd and all(
+            (j.get("status"), j.get("reality")) == ("proposed", "declared_only")
+            for j in launchd
+        ), "launchd 编译产物为空, 但登记面不是统一退役编码 —— 为空原因不明"
     by_label = {
         f"com.omostation.{j['name']}": j
         for j in cn.active_plane_jobs(jobs, "launchd")

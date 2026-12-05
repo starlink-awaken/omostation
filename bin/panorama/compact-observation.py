@@ -189,11 +189,20 @@ def _valid_result(name: str, value: object) -> dict[str, Any]:
     elif name == "launchd_health":
         jobs = value.get("jobs")
         registry_digest = value.get("registry_sha256")
+        verdict = value.get("verdict")
+        # `EMPTY` 是采集器对「本机没有活跃 launchd 作业」的正式读数, 不是故障:
+        # T393 下线潮 (2026-12-04 三波) 把 launchd 面整体迁入
+        # ~/Library/LaunchAgents/disabled/ 后, 这个面在本机**必然**为空。
+        # 旧契约只认 PASS/DEGRADED/FAILED 且要求 jobs 非空 ⇒ facet 永久
+        # invalid_payload (面板显示「未验证」, 而真相是「没有对象可验证」)。
+        # 双向钉住: 空产物只许 EMPTY, EMPTY 也只许空产物 —— 仍是非空转判据。
+        empty = not jobs
         if (
             not isinstance(jobs, list)
-            or not jobs
+            or (empty and verdict != "EMPTY")
+            or (verdict == "EMPTY" and not empty)
             or value.get("facet_state") not in {"LIVE", "PARTIAL"}
-            or value.get("verdict") not in {"PASS", "DEGRADED", "FAILED"}
+            or verdict not in {"PASS", "DEGRADED", "FAILED", "EMPTY"}
             or not isinstance(registry_digest, str)
             or len(registry_digest) != 64
             or any(not isinstance(job, dict) or not isinstance(job.get("label"), str) for job in jobs)
