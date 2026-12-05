@@ -411,8 +411,9 @@ jobs:
           #   断言服务健康与 banner, 单跑绿) —— 宿主态, 剔除。
           # 再追加 7 件 5-8s 用例 (CI 口径逐个实测绿, 合计 167 passed / 69s):
           #   bet_portfolio_graph / hardcoded_ports / start_cockpit_dashboard /
-          #   zhixing_orchestrator_deadline / zhixing_personal_progress_truth /
-          #   north_star_v4 / gac_branch_protection。
+          #   zhixing_personal_progress_truth / north_star_v4 / gac_branch_protection。
+          #   test_zhixing_orchestrator_deadline 剔除: test_default_max_load_tracks_cpu_count
+          #   断言 max_load == cpu_count, 本机 18 核 / runner 4 核 ⇒ 宿主态。
           #   test_git_publication_effect_owner 同批 3 红 (名字含 no_push 却断言网络行为)
           #   —— 剔除。
           #   skip (omo 不在 sys.path) ⇒ 退出码 5; 本块在 cd projects/omo 下跑, omo 可导入。
@@ -839,7 +840,6 @@ jobs:
             ../../tests/test_bet_portfolio_graph.py \
             ../../tests/test_hardcoded_ports.py \
             ../../tests/test_start_cockpit_dashboard.py \
-            ../../tests/test_zhixing_orchestrator_deadline.py \
             ../../tests/test_zhixing_personal_progress_truth.py \
             ../../tests/test_north_star_v4.py \
             ../../tests/test_gac_branch_protection.py \
