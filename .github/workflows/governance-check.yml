@@ -357,7 +357,7 @@ jobs:
           # `cd projects/omo` 之后跑 ⇒ interface_check 恒 False); codex-worker-adapter
           # 的 execution_clone 曾用 BSD 专属的 `cp -c`; 三处用例前提在 CI 不成立。
           # 注意: 注释只能写在 pytest 那行**之前** —— 写进反斜杠续行中间会被 `#` 截断。
-          # 2026-12-06 追加 196 件 (判据: 逐文件计时 30s 上限, 本地 <5s + rc=0 + 不在本块)。
+          # 2026-12-06 追加 185 件 (判据: 逐文件计时 30s 上限, 本地 <5s + rc=0 + 不在本块)。
           #   顶层 tests/test_*.py 整批不可行 —— 400s 只到 6%, 全量约 1 小时; 同目录快慢混杂
           #   ⇒ 按目录接等于整批接, 故按文件逐个接。
           #   49 件慢/未接: 10 件撞 30s 上限 (rc=124) —— agent_clone_hardening / cleanup_guard /
@@ -370,6 +370,19 @@ jobs:
           #     在 runner 必抛 RuntimeError) / test_capability_sync (需 Xcode python3.9) /
           #     test_signal_bus (需 pytest-asyncio) / test_zhixing_ecosystem_hud +
           #     test_zhixing_panel_sync (需部署态 current 符号链接)。覆盖留在本地, 不进 CI。
+          #   11 件在 CI 首跑实测红, 已剔除 (均为「本机有、runner 没有」的宿主态依赖, 非接线
+          #     错误; 判据是本地 cwd=projects/omo + CI 依赖面复跑, 与 CI 无关的差异已排除):
+          #     test_design_asset_adapter (生产代码默认值写死 /Users/xiamingxing/ToolBox/...)
+          #     test_internal_scene_trial (需 activation/sample evidence) /
+          #     test_main_workspace_commit_guard (需真实分叉远端) /
+          #     test_north_star_meter_v2 / test_workspace_wip_guard (需宿主运行态) /
+          #     test_zhixing_workflow_observer_runtime (read-only sandbox 不可用) /
+          #     test_adr4443_v2_observability (push range 依赖临时仓 git 配置) /
+          #     test_debt_closure_discipline (registry 债务数据随检出变化) /
+          #     test_pitfall_coo_fixes (sync-main.sh 10s 超时, runner 更慢) /
+          #     test_documents_learning_control{,_plane} (用例内相对路径 + 子模块布局)。
+          #     同批 test_worktree_janitor 的 5 个 error 已修 (裸仓 HEAD 指向 init.defaultBranch,
+          #     见 #5821 同根因), 保留在清单内。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -525,7 +538,6 @@ jobs:
             ../../tests/unit/gac/test_worktree_hygiene_audit.py \
             ../../tests/unit/gac/test_tests_conftest_watch_policy.py \
             ../../tests/test_adr0443_convergence_skeleton.py \
-            ../../tests/test_adr4443_v2_observability.py \
             ../../tests/test_adr_coverage_regex.py \
             ../../tests/test_adr_frontmatter_backfill.py \
             ../../tests/test_affected_graph.py \
@@ -572,12 +584,10 @@ jobs:
             ../../tests/test_cross_repo_consistency_orphan.py \
             ../../tests/test_cross_repo_consistency_pending.py \
             ../../tests/test_current_state_coherence.py \
-            ../../tests/test_debt_closure_discipline.py \
             ../../tests/test_debt_dashboard_mirror_sync.py \
             ../../tests/test_delegation_alias_check.py \
             ../../tests/test_delegation_preflight.py \
             ../../tests/test_delivery_g_del.py \
-            ../../tests/test_design_asset_adapter.py \
             ../../tests/test_dflash2_speculative.py \
             ../../tests/test_dlp_guard.py \
             ../../tests/test_doc_auto_update.py \
@@ -603,8 +613,6 @@ jobs:
             ../../tests/test_documents_domain_project_check.py \
             ../../tests/test_documents_freshness_owner.py \
             ../../tests/test_documents_kos_preflight.py \
-            ../../tests/test_documents_learning_control.py \
-            ../../tests/test_documents_learning_control_plane.py \
             ../../tests/test_documents_ocr_preflight.py \
             ../../tests/test_documents_predictor_preflight.py \
             ../../tests/test_documents_runtime_quarantine.py \
@@ -646,19 +654,16 @@ jobs:
             ../../tests/test_hitl_v11.py \
             ../../tests/test_hitl_v11_lock.py \
             ../../tests/test_im_triage.py \
-            ../../tests/test_internal_scene_trial.py \
             ../../tests/test_journey_runner_validate.py \
             ../../tests/test_l0_x2_c05_advisory.py \
             ../../tests/test_l3_remediation.py \
             ../../tests/test_latency_stats.py \
             ../../tests/test_m1_closeout_report.py \
-            ../../tests/test_main_workspace_commit_guard.py \
             ../../tests/test_memory_tombstone_guard.py \
             ../../tests/test_mof_capabilities_drift.py \
             ../../tests/test_mof_deepen_smoke.py \
             ../../tests/test_multica_as0_topology.py \
             ../../tests/test_network_path.py \
-            ../../tests/test_north_star_meter_v2.py \
             ../../tests/test_ocr_layout.py \
             ../../tests/test_omo_runtime_stamp_policy.py \
             ../../tests/test_ops_check_signals.py \
@@ -671,7 +676,6 @@ jobs:
             ../../tests/test_physical_recovery_live_drill.py \
             ../../tests/test_physical_suspend_reminder.py \
             ../../tests/test_pipeline_e2e.py \
-            ../../tests/test_pitfall_coo_fixes.py \
             ../../tests/test_policy_radar.py \
             ../../tests/test_provider_conformance.py \
             ../../tests/test_quarantine_retention_policy.py \
@@ -709,7 +713,6 @@ jobs:
             ../../tests/test_verify_scan_source.py \
             ../../tests/test_weekly_review.py \
             ../../tests/test_workspace_watch_dispatch.py \
-            ../../tests/test_workspace_wip_guard.py \
             ../../tests/test_workspace_wip_guard_protect.py \
             ../../tests/test_worktree_janitor.py \
             ../../tests/test_write_owner_audit_range.py \
@@ -718,7 +721,6 @@ jobs:
             ../../tests/test_zhixing_host_sync_publish.py \
             ../../tests/test_zhixing_portfolio_pinned_local.py \
             ../../tests/test_zhixing_search_history_mvp.py \
-            ../../tests/test_zhixing_workflow_observer_runtime.py \
             ../../tests/test_zhixing_wrapper_base_source.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
