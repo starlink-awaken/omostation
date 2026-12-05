@@ -85,9 +85,15 @@ def test_i2_installed_reality_must_be_an_active_job() -> None:
 
 
 def test_the_three_2026_10_04_measurements_are_encoded() -> None:
-    """逐条向三探针实测纠偏：低报上修、高报降级、退役表达为 declared_only。"""
-    assert _job("panorama-dashboard-refresh")["status"] == "active"
-    assert _job("panorama-dashboard-refresh")["reality"] == "installed"
+    """逐条向三探针实测纠偏：低报上修、高报降级、退役表达为 declared_only。
+
+    2026-12-05 (T393): panorama-dashboard-refresh 原为「低报上修」样板
+    (active+installed); 2026-12-04 下线潮将其迁统一调度面, 现按退役形态
+    (proposed+declared_only) 编码 —— 钉随宿主现实更新, 三形态语义不变。
+    """
+    refreshed = _job("panorama-dashboard-refresh")
+    assert refreshed["status"] == "proposed"
+    assert refreshed["reality"] == "declared_only"
 
     retired = _job("panorama-dashboard")
     assert retired["status"] == "proposed"
