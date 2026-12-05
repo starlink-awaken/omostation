@@ -133,5 +133,7 @@ def test_real_registry_debt_refresh_weekly_is_active_launchd_installed() -> None
     entry = jobs["debt-refresh-weekly"]
     assert entry["label"] == "com.omostation.omo-debt-refresh"
     assert entry["planes"] == ["launchd"]
-    assert entry["reality"] == "installed"
-    assert entry["status"] == "active"
+    # 2026-12-05 (T393): 2026-12-04 下线潮迁统一调度面, 按退役形态重编码
+    # (proposed + declared_only), 钉随宿主现实更新。测试名保留历史语义。
+    assert entry["reality"] == "declared_only"
+    assert entry["status"] == "proposed"
