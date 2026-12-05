@@ -218,3 +218,43 @@ def test_declared_state_root_is_read_even_when_checkout_has_frozen_copy(tmp_path
     ok, detail = mod.check_daemon_watermark()
     assert ok, detail
     assert "degraded" not in detail
+
+
+# ---- 2026-12-05 (T393 收尾): 空 enabled 集双义分离 ------------------------
+# 回归背景: 修复前「读到但空」与「读取失败」混为一谈 —— resident 体系整体
+# 停用 (2026-12-04 下线潮) 后 gate 永红 (12h stale 误报)。
+
+
+def test_all_roles_disabled_reads_as_registry_retired_exempt(tmp_path, monkeypatch):
+    """注册表读到 + enabled 判活集真空 (体系退役) → 豁免, 不走全量 fallback。"""
+    mod = _load()
+    reg = tmp_path / "services.yaml"
+    reg.write_text(
+        "status: active\nlifecycle: ssot\n---\nservices:\n"
+        "- id: resident.sediment\n  enabled: false\n  scheduler: launchd\n"
+        "  label: com.l4.resident.sediment\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(mod, "SERVICES_REGISTRY", reg)
+    roots = mod.resident_role_state_roots()
+    assert roots == {}, "读到但空集应返回空 dict (而非 None)"
+    ok, detail = mod.check_daemon_watermark()
+    assert ok is True
+    assert "never_ticked" in detail
+
+
+def test_registry_unreadable_reads_as_failure_not_retired(tmp_path, monkeypatch):
+    """注册表读取失败 → None → fail-closed 全量判活 (宁可误报不静默豁免)。"""
+    mod = _load()
+    monkeypatch.setattr(mod, "SERVICES_REGISTRY", tmp_path / "nope-missing.yaml")
+    assert mod.resident_role_state_roots() is None
+
+
+def test_live_registry_current_state_is_exempt():
+    """现网现实钉: 当前 services.yaml (T393 后 resident 全停用) 必须豁免。
+
+    若未来 resident 体系复活 (enabled 恢复), 本钉应随现实更新。
+    """
+    mod = _load()
+    ok, detail = mod.check_daemon_watermark()
+    assert ok is True, detail
