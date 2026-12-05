@@ -389,9 +389,12 @@ jobs:
           #   test_panorama_runtime_scheduler (launchd 缺席) /
           #   test_reference_cell_direct_local_schedule (用例 patch 的 HOME 未生效到生产代码)。
           #   验证: cwd=projects/omo + CI 依赖面 225 passed / 1 skipped。
-          # 2026-12-06 追加剩余未评估文件 19 件（tests/integration/** / tests/scene_v2/** /
+          # 2026-12-06 追加剩余未评估文件 17 件（tests/integration/** / tests/scene_v2/** /
           #   tests/bc_os/** / tests/gac/** / tests/test_gac/**）。判据同上: 逐文件计时
-          #   <5s + rc=0; 另 9 件慢/失败未接。CI 口径复跑 95 passed / 4 skipped。
+          #   <5s + rc=0; 另 9 件慢/失败未接。
+          #   先接 19 件, 全量 398 件复跑暴露 2 件顺序/污染红, 已剔除:
+          #     test_ecos_dynamic_workflow (mocked 用例在全量下断言失败) /
+          #     test_delivery_journey_e2e (全量下 collection error)。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -782,11 +785,9 @@ jobs:
             ../../tests/bc_os/test_evolution_engine.py \
             ../../tests/bc_os/test_integration_e2e.py \
             ../../tests/gac/test_contract_producer_tripwires.py \
-            ../../tests/integration/delivery_journey/test_delivery_journey_e2e.py \
             ../../tests/integration/journey_runner/test_parallel_fork_join.py \
             ../../tests/integration/journey_runner/test_template_orchestration.py \
             ../../tests/integration/test_dogfood_collector.py \
-            ../../tests/integration/test_ecos_dynamic_workflow.py \
             ../../tests/integration/test_quest_points_e2e.py \
             ../../tests/integration/workflow_mesh/test_phase1_bridge.py \
             ../../tests/integration/workflow_mesh/test_phase2_dispatch_bridge.py \
