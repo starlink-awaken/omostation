@@ -94,6 +94,7 @@ seed_items:
 - .omo/debt/items/STATE-SHADOW-BIN-OMO-ORPHANED-DATA.yaml
 - .omo/debt/items/CRON-PLANE-PROPOSED-NO-EXECUTION.yaml
 - .omo/debt/items/SCHEDULE-PLANE-REALITY-HOST-DIVERGENCE.yaml
+- .omo/debt/items/RUNTIME-PROJECTIONS-WRITER-DISABLED.yaml
 - .omo/debt/items/DEPENDENCY-BASELINE-DRIFT-INVISIBLE.yaml
 - .omo/debt/items/GATE-SURFACE-POLICY-VS-DEFAULT-DIVERGENCE.yaml
 - .omo/debt/items/METRICS-STORE-PIPELINE-UNWIRED.yaml
