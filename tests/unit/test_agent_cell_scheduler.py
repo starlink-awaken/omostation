@@ -62,8 +62,8 @@ def test_agent_cell_smoke_is_declared_as_controlled_launchd_observation() -> Non
     assert job["schedule"] == "*/4 * * * *"
     assert job["planes"] == ["launchd"]
     # 2026-12-05 (T393): 2026-12-04 下线潮迁统一调度面, 排程按退役形态
-    # 重编码 (proposed + declared_only), 钉随宿主现实更新。
-    assert job["status"] == "proposed"
+    # 重编码。同日 retired 枚举转正 (T393 retro follow-up), 钉随宿主现实更新。
+    assert job["status"] == "retired"
     assert job["reality"] == "declared_only"
     assert "external_side_effects" not in job["command"]
 

@@ -13,7 +13,7 @@ REGISTRY = ROOT / ".omo" / "cron" / "registry.yaml"
 
 INSTALLED_REALITIES = {"installed", "crontab_installed"}
 KNOWN_REALITIES = INSTALLED_REALITIES | {"declared_only", "pending"}
-KNOWN_STATUSES = {"active", "proposed"}
+KNOWN_STATUSES = {"active", "proposed", "retired"}
 
 
 class _DuplicateKeyLoader(yaml.SafeLoader):
@@ -84,24 +84,39 @@ def test_i2_installed_reality_must_be_an_active_job() -> None:
     assert offenders == [], f"proposed 却声称 installed 的登记: {offenders}"
 
 
+def test_i4_retired_job_must_not_claim_installation() -> None:
+    """retired 语义 (T393 retro follow-up, 2026-12-05): 已退役条目不得声称装机。
+
+    retired 只能与 declared_only (或 pending) 搭配 —— 声称 installed 的 retired
+    是「复活未改登记」或「下线未收口」, 都该红。
+    """
+    offenders = [
+        job["name"] for job in JOBS
+        if job["status"] == "retired" and job["reality"] in INSTALLED_REALITIES
+    ]
+    assert offenders == [], f"retired 却声称 installed 的登记: {offenders}"
+
+
 def test_the_three_2026_10_04_measurements_are_encoded() -> None:
     """逐条向三探针实测纠偏：低报上修、高报降级、退役表达为 declared_only。
 
     2026-12-05 (T393): panorama-dashboard-refresh 原为「低报上修」样板
-    (active+installed); 2026-12-04 下线潮将其迁统一调度面, 现按退役形态
-    (proposed+declared_only) 编码 —— 钉随宿主现实更新, 三形态语义不变。
+    (active+installed); 2026-12-04 下线潮将其迁统一调度面, 退役形态按
+    proposed+declared_only 编码。同日 retired 枚举落地 (T393 retro follow-up):
+    21 条全下线条目转 retired+declared_only, retired 成退役的正规表达 ——
+    钉随宿主现实更新, 语义不变 (退役=不装不编不 drift)。
     """
     refreshed = _job("panorama-dashboard-refresh")
-    assert refreshed["status"] == "proposed"
+    assert refreshed["status"] == "retired"
     assert refreshed["reality"] == "declared_only"
 
     retired = _job("panorama-dashboard")
-    assert retired["status"] == "proposed"
+    assert retired["status"] == "retired"
     assert retired["reality"] == "declared_only"
     assert "sunset-redirector" in retired["reconciliation_note"]
 
     foundry = _job("knowledge-foundry-6h")
-    assert foundry["status"] == "proposed"
+    assert foundry["status"] == "retired"
     assert foundry["reality"] == "declared_only"
     assert "从未装机" in foundry["reconciliation_note"]
 

@@ -379,14 +379,18 @@ def test_compile_launchd_uses_same_active_filter_as_crontab() -> None:
     jobs = _load_registry_jobs()
     agents = sc.compile_launchd(jobs)
     if not agents:
-        # T393 下线潮 (2026-12-05) 后 launchd 面整体退役: 22 条全 proposed+
-        # declared_only, 编译产物为空是**正确**的。但「为空」必须有一个已知
-        # 原因, 否则下面的活跃集比对与反证会一起恒绿。
+        # T393 下线潮 (2026-12-05) 后 launchd 面整体退役: 22 条全退役编码, 编译产物
+        # 为空是**正确**的。但「为空」必须有一个已知原因, 否则下面的活跃集比对与
+        # 反证会一起恒绿。退役编码 2026-12-05 起为 retired+declared_only
+        # (T393 retro follow-up: retired 枚举落地, proposed 回归「待装机」本义)。
         launchd = [j for j in jobs if "launchd" in (j.get("planes") or [])]
-        assert launchd and all(
-            (j.get("status"), j.get("reality")) == ("proposed", "declared_only")
-            for j in launchd
-        ), "launchd 编译产物为空, 但登记面不是统一退役编码 —— 为空原因不明"
+
+        def _is_retired(j: dict) -> bool:
+            return j.get("status") in ("retired", "proposed") and j.get("reality") == "declared_only"
+
+        assert launchd and all(_is_retired(j) for j in launchd), (
+            "launchd 编译产物为空, 但登记面不是统一退役编码 —— 为空原因不明"
+        )
     by_name = {j.get("name"): j for j in jobs}
     for label in agents:
         job = by_name.get(label.removeprefix("com.omostation."))
@@ -394,13 +398,16 @@ def test_compile_launchd_uses_same_active_filter_as_crontab() -> None:
         assert job.get("status", "active") == "active", f"{label} 不是 active 却被编译"
         assert "launchd" in (job.get("planes") or []), f"{label} 不含 launchd 平面"
 
-    proposed = [
+    non_active = [
         j["name"] for j in jobs
         if j.get("status") != "active" and "launchd" in (j.get("planes") or [])
     ]
-    assert proposed, "registry 里应有 proposed 的 launchd 条目, 否则反证恒绿"
-    for name in proposed:
-        assert f"com.omostation.{name}" not in agents, f"proposed 条目 {name} 被编译进产物"
+    # 反证素材随退役编码演进: 2026-12-05 retired 枚举落地后, 全下线条目从
+    # proposed 转为 retired (proposed 回归「待装机」本义, 当前 launchd 面清零)。
+    # 反证恒不删: 非 active 条目 (retired/proposed) 不得编译进产物。
+    assert non_active, "registry 里应有非 active 的 launchd 条目, 否则反证恒绿"
+    for name in non_active:
+        assert f"com.omostation.{name}" not in agents, f"非 active 条目 {name} 被编译进产物"
 
 
 # ---------------------------------------------------------------------------
@@ -574,9 +581,11 @@ def test_compile_launchd_interpreter_matches_crontab_resolution(tmp_path) -> Non
     if not agents:
         # 同 test_compile_launchd_uses_same_active_filter_as_crontab 的说明:
         # T393 后 launchd 面整体退役, 产物为空是正确的, 但原因必须明确。
+        # 退役编码: retired+declared_only (2026-12-05 retired 枚举落地)。
         launchd = [j for j in jobs if "launchd" in (j.get("planes") or [])]
         assert launchd and all(
-            (j.get("status"), j.get("reality")) == ("proposed", "declared_only")
+            j.get("status") in ("retired", "proposed")
+            and j.get("reality") == "declared_only"
             for j in launchd
         ), "launchd 编译产物为空, 但登记面不是统一退役编码 —— 为空原因不明"
     by_label = {
