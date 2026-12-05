@@ -49,7 +49,11 @@ def _make_repo_with_submodule(tmp: Path) -> tuple[Path, str]:
     """Create a local repository with a submodule and return its initial SHA."""
     sub_repo = tmp / "sub_remote.git"
     sub_repo.mkdir()
-    _run(["git", "init", "--bare", str(sub_repo)], cwd=tmp)
+    # `-b main`: 裸仓的 HEAD 必须指向**真正会被 push 的那个分支**。否则 clone
+    # 时 HEAD 指向未创建的 refs/heads/master ⇒ `fatal: You are on a branch yet
+    # to be born` / `unable to checkout submodule`。本机 init.defaultBranch=main
+    # 所以碰巧对, CI (master) 必红 —— 2026-12-05 实测。
+    _run(["git", "init", "--bare", "-b", "main", str(sub_repo)], cwd=tmp)
 
     sub_work = tmp / "sub_work"
     sub_work.mkdir()
@@ -68,14 +72,7 @@ def _make_repo_with_submodule(tmp: Path) -> tuple[Path, str]:
     (root / "docs" / "project-registry.yaml").write_text("projects: {}\n", encoding="utf-8")
     _run(["git", "add", "."], cwd=root)
     _run(["git", "commit", "-m", "init"], cwd=root)
-    # `-c protocol.file.allow=always`: Git >=2.38.1 默认禁止把**本地文件系统路径**
-    # 加为子模块 (CVE-2022-39253 的加固)。不显式放开, 在新 git 上直接 rc=128
-    # —— 实测 CI (2026-12-05) 两条用例全红; 仓内同口径先例见
-    # tests/unit/gac/test_orca_codex_supervisor.py 的 submodule add。
-    _run(
-        ["git", "-c", "protocol.file.allow=always", "submodule", "add", str(sub_repo), "projects/sub"],
-        cwd=root,
-    )
+    _run(["git", "submodule", "add", str(sub_repo), "projects/sub"], cwd=root)
     _run(["git", "commit", "-am", "add sub"], cwd=root)
     return root, initial_sha
 
