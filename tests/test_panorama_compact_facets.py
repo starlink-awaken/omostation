@@ -19,6 +19,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -71,3 +73,29 @@ def test_every_admitted_facet_payload_passes_validation() -> None:
         except Exception as exc:  # noqa: BLE001
             invalid[facet] = f"{type(exc).__name__}: {exc}"
     assert not invalid, f"以下 facet 的产物不合契约: {invalid}"
+
+
+def test_launchd_health_accepts_empty_plane_only_with_empty_verdict() -> None:
+    """空 launchd 面 (T393 下线潮后) 必须能出合法产物, 且 EMPTY 与空 jobs 双向绑定。
+
+    旧契约要求 jobs 非空且 verdict ∈ {PASS,DEGRADED,FAILED} ⇒ 本机 launchd 面
+    整体退役 (plist 全数入 ~/Library/LaunchAgents/disabled/) 后, 这个 facet
+    永久 invalid_payload, 面板只能显示「未验证」—— 而真相是「没有对象可验证」。
+    这里双向钉住, 避免放宽成「任意空产物都算过」。
+    """
+    obs = _observer()
+    base = {
+        "schema": "launchd-health-projection/v1",
+        "available": True,
+        "facet_state": "PARTIAL",
+        "verdict": "EMPTY",
+        "registry_sha256": "a" * 64,
+        "jobs": [],
+    }
+    obs._valid_result("launchd_health", base)
+
+    with pytest.raises(obs.ObservationError):
+        obs._valid_result("launchd_health", {**base, "verdict": "PASS"})
+
+    with pytest.raises(obs.ObservationError):
+        obs._valid_result("launchd_health", {**base, "jobs": [{"label": "x"}]})

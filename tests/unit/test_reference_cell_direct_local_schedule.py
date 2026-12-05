@@ -39,8 +39,10 @@ def test_reference_cell_smoke_is_registered_twelve_hour_launchd_job() -> None:
     command = "PYTHONDONTWRITEBYTECODE=1 " + " ".join(_declared_program(_service()))
     assert job["schedule"] == "0 */12 * * *"
     assert job["planes"] == ["launchd"]
-    assert job["reality"] == "installed"
-    assert job["status"] == "active"
+    # T393 下线潮 (2026-12-05 登记, 机器侧 2026-12-04 三波): plist 已入
+    # ~/Library/LaunchAgents/disabled/, 按退役形态编码。
+    assert job["reality"] == "declared_only"
+    assert job["status"] == "proposed"
     assert job["sfop_slot"] == "S"
     assert job["command"] == command
 
