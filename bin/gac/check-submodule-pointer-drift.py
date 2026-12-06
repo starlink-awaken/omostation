@@ -134,6 +134,40 @@ def _is_shallow(sub_path: str) -> bool:
     return shallow.exists()
 
 
+# 声明面: 指针相同(aligned)不等于内容相同 —— 判据只比指针时, 一次 re-pin 就能让
+# 声明面里「pin 缺席而 origin/main 存在」的条目从根仓可见面消失且门禁仍绿
+# (债 OMO-DEBT-SUBMODULE-DRIFT-GATE-SILENCED-BY-POINTER-MOVE)。这里在 behind 分支
+# 附上声明面文件集差, 让「指针落后」与「内容缺口」分开可见。
+DECLARATION_SURFACES = {
+    "projects/ecos": "src/ecos/ssot/mof/m1/governance",
+}
+
+
+def declaration_surface_drift(sub_path: str, gitlink: str, origin_main: str) -> dict | None:
+    """比对 pin 与 origin/main 在声明面上的文件集 (fail-safe: 取不到即 unverifiable)。"""
+    decl = DECLARATION_SURFACES.get(sub_path)
+    if not decl:
+        return None
+    sub = REPO_ROOT / sub_path
+
+    def names(commit: str) -> set[str]:
+        out = _git("ls-tree", "-r", "--name-only", commit, "--", decl, cwd=sub)
+        return {line for line in out.splitlines() if line.strip()}
+
+    try:
+        pin, main = names(gitlink), names(origin_main)
+    except Exception:  # noqa: BLE001 — 对象缺失/浅克隆时不下结论
+        return {"unverifiable": True}
+    if not pin and not main:
+        # 子仓未检出/对象缺失时 ls-tree 返回空集, 与「两侧都无声明」同形 —— 必须报
+        # unverifiable, 否则「没核对」会被读成「无漂移」。
+        return {"unverifiable": True}
+    missing, extra = sorted(main - pin), sorted(pin - main)
+    if not missing and not extra:
+        return None
+    return {"missing_in_pin": missing, "extra_in_pin": extra}
+
+
 def check_drift(
     sub_path: str, from_head: bool = False, *, fetch: bool = True
 ) -> dict | None:
@@ -149,13 +183,17 @@ def check_drift(
         return {"submodule": sub_path, "status": "aligned", "gitlink": gitlink[:12]}
 
     if is_ancestor(gitlink, origin_main, sub_path):
-        return {
+        result = {
             "submodule": sub_path,
             "status": "behind",
             "gitlink": gitlink[:12],
             "origin_main": origin_main[:12],
             "detail": "gitlink is ancestor of origin/main (stale but reachable)",
         }
+        drift = declaration_surface_drift(sub_path, gitlink, origin_main)
+        if drift is not None:
+            result["content_drift"] = drift
+        return result
 
     if is_ancestor(origin_main, gitlink, sub_path):
         return {
