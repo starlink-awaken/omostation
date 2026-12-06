@@ -109,8 +109,8 @@ def _which_stable(name: str) -> str | None:
     临时 venv 提到 PATH 最前, 于是 `shutil.which("python3")` 返回
     `/Users/xiamingxing/.cache/uv/builds-v0/.tmpXXXX/bin/python3`, 随即被本模块
     自己的守卫判为违规。表现为 `service-config-validate` / `service-config-drift`
-    双双 FAIL, 且因为 service-config-drift 是 governance-semantic 的子检查,
-    连带把整个治理门禁翻转 —— **门禁用自身临时运行时污染了它要校验的产物**。
+    双双 FAIL, 且因为 service-config-validate 是 governance-semantic 的 blocking
+    子检查, 连带把整个治理门禁翻转 —— **门禁用自身临时运行时污染了它要校验的产物**。
 
     这不是配置漂移: 用稳定解释器直接跑同一命令 `violation_count=0`。
     """
