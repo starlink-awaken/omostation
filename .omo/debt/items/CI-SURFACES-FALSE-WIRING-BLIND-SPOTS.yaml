@@ -1,0 +1,144 @@
+id: CI-SURFACES-FALSE-WIRING-BLIND-SPOTS
+title: check-ci-surfaces 的 false-wiring 判定有两个盲点 —— 不跳过 status:orphan，且 cron 登记只当注解不当豁免
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: gac-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/gac/check-ci-surfaces.py
+- .omo/_truth/registry/ci-surfaces.yaml
+- .omo/debt/items/CI-SURFACE-FALSE-WIRING-PERCEPTION-COVERAGE.yaml
+mitigation_refs: []
+opened_at: '2026-12-06T15:12:12.995892+00:00'
+last_reviewed_at: '2026-12-06'
+next_review_at: '2026-12-20'
+gate_level: none
+history:
+- at: '2026-12-06T15:12:12.995892+00:00'
+  action: register
+  note: Registered debt item CI-SURFACES-FALSE-WIRING-BLIND-SPOTS.
+  actor: governance-agent
+- at: '2026-12-06T15:12:13.124463+00:00'
+  action: update_description
+  note: 'Updated description from '''' to ''`bin/gac/check-ci-surfaces.py` 的 `false-wiring`
+    判定（:300-336）在两类「其实没有
+
+    CI 执行面」的条目上仍会报警，而这两类在登记面里都有明确字段可辨。
+
+
+    【盲点一：不跳过 status: orphan】
+
+    `registered_tools` 的循环不看点位的 `status`。`alert-router` / `anomaly-detector` /
+
+    `documents_domain_jobs` 三条已 `status: orphan`（note 写明「撤执行声称转 orphan」,
+
+    BET-Y2Q4-T10-385 拍板退场），但它们仍 `workflow: gac-gate.yml` ⇒ 被判 false-wiring。
+
+    实测（2026-12-06, 子模块齐全）：`--check` 报 3 条 false-wiring, 全部是这三条 orphan。
+
+
+    【盲点二：cron 登记只当注解, 不当豁免】
+
+    `cron_tools = _cron_registered_tools()` 只用于在未接线名单里打印 `[cron 登记在跑]`
+
+    注解（:430）, **不参与 false-wiring 的判定**。于是一个 cron 在跑、但被声明成
+
+    `workflow: gac-gate.yml` 的工具仍报 false-wiring —— 而它确实有执行面, 只是不在 CI。
+
+
+    【盲点三：unwired 计数把 workflow:(none) 也算进去】
+
+    `unwired=14` 里含 6 条 `workflow: (none)` 的条目（perception-coverage /
+
+    governance-convergence-lint / gac-export-agents / gac-worktree.sh / lighthouse-stub
+    /
+
+    nfr-stub / log-rotate / observability-events / sync-submodule-pointers 等）。声明「无
+
+    CI 平面」的条目本就不该算「未接线」。
+
+
+    【现状】2026-12-06 #5890 更正了 6 条假 CI 接线声明后, `false-wiring` 归零, 所以这些
+
+    盲点**当前不产生噪声** —— 但它们是潜伏的假阳性源: 任何人为 orphan/legacy 工具声明一个
+
+    CI workflow, 或把 cron 工具登记进 ci-surfaces, 都会立刻触发误报。
+
+
+    【待裁（不代决）】
+
+    ① 让 false-wiring 跳过 `status: orphan`（最保守, 只改判据的准入）；
+
+    ② 把 `cron_registered` 作为豁免条件（要定义「cron 在跑就不算未接线」的语义）；
+
+    ③ 把 `unwired` 拆成 `declared_none` 与 `declared_missing` 两个计数（纯读数口径, 风险最低）。
+
+    ''.'
+  actor: governance-agent
+- at: '2026-12-06T15:12:29.659218+00:00'
+  action: update_refs
+  note: Updated refs (evidence=3, mitigation=0).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '`bin/gac/check-ci-surfaces.py` 的 `false-wiring` 判定（:300-336）在两类「其实没有
+
+  CI 执行面」的条目上仍会报警，而这两类在登记面里都有明确字段可辨。
+
+
+  【盲点一：不跳过 status: orphan】
+
+  `registered_tools` 的循环不看点位的 `status`。`alert-router` / `anomaly-detector` /
+
+  `documents_domain_jobs` 三条已 `status: orphan`（note 写明「撤执行声称转 orphan」,
+
+  BET-Y2Q4-T10-385 拍板退场），但它们仍 `workflow: gac-gate.yml` ⇒ 被判 false-wiring。
+
+  实测（2026-12-06, 子模块齐全）：`--check` 报 3 条 false-wiring, 全部是这三条 orphan。
+
+
+  【盲点二：cron 登记只当注解, 不当豁免】
+
+  `cron_tools = _cron_registered_tools()` 只用于在未接线名单里打印 `[cron 登记在跑]`
+
+  注解（:430）, **不参与 false-wiring 的判定**。于是一个 cron 在跑、但被声明成
+
+  `workflow: gac-gate.yml` 的工具仍报 false-wiring —— 而它确实有执行面, 只是不在 CI。
+
+
+  【盲点三：unwired 计数把 workflow:(none) 也算进去】
+
+  `unwired=14` 里含 6 条 `workflow: (none)` 的条目（perception-coverage /
+
+  governance-convergence-lint / gac-export-agents / gac-worktree.sh / lighthouse-stub
+  /
+
+  nfr-stub / log-rotate / observability-events / sync-submodule-pointers 等）。声明「无
+
+  CI 平面」的条目本就不该算「未接线」。
+
+
+  【现状】2026-12-06 #5890 更正了 6 条假 CI 接线声明后, `false-wiring` 归零, 所以这些
+
+  盲点**当前不产生噪声** —— 但它们是潜伏的假阳性源: 任何人为 orphan/legacy 工具声明一个
+
+  CI workflow, 或把 cron 工具登记进 ci-surfaces, 都会立刻触发误报。
+
+
+  【待裁（不代决）】
+
+  ① 让 false-wiring 跳过 `status: orphan`（最保守, 只改判据的准入）；
+
+  ② 把 `cron_registered` 作为豁免条件（要定义「cron 在跑就不算未接线」的语义）；
+
+  ③ 把 `unwired` 拆成 `declared_none` 与 `declared_missing` 两个计数（纯读数口径, 风险最低）。
+
+  '
