@@ -365,11 +365,16 @@ jobs:
           #     governance_health_monitor / maturity_align / projection_fullrefresh_sync_mvp /
           #     spec_binding_lint / strategy_check; 其余 5-28s 或本机 rc≠0 (宿主态依赖)。
           #     接线它们会把本 job 从 ~7 分钟推到小时级。
-          #   6 件在「CI 依赖面 (pytest + pytest-timeout + pyyaml) + 无 ~/Workspace」下不可判定,
-          #     已剔除: test_render_formats (需 rich) / test_gen_service_configs (canonical_root
-          #     在 runner 必抛 RuntimeError) / test_capability_sync (需 Xcode python3.9) /
+          #   5 件在「CI 依赖面 (pytest + pytest-timeout + pyyaml) + 无 ~/Workspace」下不可判定,
+          #     已剔除: test_render_formats (需 rich) / test_capability_sync (需 Xcode python3.9) /
           #     test_signal_bus (需 pytest-asyncio) / test_zhixing_ecosystem_hud +
           #     test_zhixing_panel_sync (需部署态 current 符号链接)。覆盖留在本地, 不进 CI。
+          #     (test_gen_service_configs 原在此列, 两条理由: ① canonical_root 在 runner
+          #     必抛 RuntimeError —— 7/24 条用例调 main() 时撞它; ② 另 2 条
+          #     `enumerate_launchd_plists` 用例依赖 /usr/bin/plutil, macOS 专属。
+          #     2026-12-07 各加一条 autouse fixture(钉 canonical_root 到 tmp_path)
+          #     与 @_plutil_only skipif, 整份文件与 CI 同构后接线; 实测 CI 口径
+          #     27 passed / 非 darwin 25 passed + 2 skipped。)
           #   11 件在 CI 首跑实测红, 已剔除 (均为「本机有、runner 没有」的宿主态依赖, 非接线
           #     错误; 判据是本地 cwd=projects/omo + CI 依赖面复跑, 与 CI 无关的差异已排除):
           #     test_design_asset_adapter (生产代码默认值写死 /Users/xiamingxing/ToolBox/...)
@@ -685,6 +690,7 @@ jobs:
             ../../tests/test_gate_concurrent_isolation.py \
             ../../tests/test_gbrain_collab_blackboard.py \
             ../../tests/test_gen_help_docs_mcp_index.py \
+            ../../tests/test_gen_service_configs.py \
             ../../tests/test_generate_brief_workspace_output.py \
             ../../tests/test_github_publication_effect_owner.py \
             ../../tests/test_god_module_lint.py \
