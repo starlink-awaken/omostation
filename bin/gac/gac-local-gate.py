@@ -805,7 +805,7 @@ _CHECK_TIMEOUTS = {g["id"]: g.get("timeout", _DEFAULT_CHECK_TIMEOUTS.get(g["id"]
 #
 # NOTE: `governance-semantic-gate` 曾列在此处, 理由写作 "evolution/release_ready
 # 是软信号" —— 该理由已失效, 且掩盖了脚本内部的分级:
-#   blocking=True (常规模式即阻断): gac-mof-validate / adr-coverage / service-config-drift
+#   blocking=True (常规模式即阻断): gac-mof-validate / adr-coverage / service-config-validate
 #   blocking=release-only:          agent-workflow-status / governance-evolution-packages
 #                                   (非 --release 时 blocking=False, 本就非阻断)
 # 把整个聚合器降级为 soft, 使上述 blocking 子检查的失败【无法翻转 gate】——

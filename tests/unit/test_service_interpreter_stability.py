@@ -11,8 +11,8 @@
     /Users/xiamingxing/.cache/uv/builds-v0/.tmpXXXXXX/bin/python3
 
 随即被本模块自己的守卫判为违规。级联后果: `service-config-validate` 与
-`service-config-drift` 双双 FAIL, 而 `service-config-drift` 是
-`governance-semantic` 的子检查, 于是**整个治理门禁被翻转**。
+`service-config-drift` 双双 FAIL, 而 `service-config-validate` 是
+`governance-semantic` 的 blocking 子检查, 于是**整个治理门禁被翻转**。
 
 即: 门禁用自身临时运行时污染了它要校验的产物, 再因产物失败 —— 一个不代表任何
 配置问题的环境伪影阻断全部交付。
