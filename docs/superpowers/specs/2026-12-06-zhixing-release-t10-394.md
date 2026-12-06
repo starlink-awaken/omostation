@@ -93,3 +93,48 @@ last-reviewed: 2026-12-06
 - current/plist 每轮 migrate 后已回滚 (直跑形态, 服务健康, 数据链活)
 - 死结挂观察项 ZHIXING-IDENTITY-AXIS-MISMATCH, 到期由人裁定
 - 本 BET 保持 in_progress, 待身份轴裁定后继续编排 步2-5
+
+## 考古终稿 (2026-12-06 21:50 — 推翻「身份轴错位」判断)
+
+**真凶**: migrate() 从不调用 _switch_current (它只在 publish():1108 / restore():1174 被调)。
+migrate 改写 plist entrypoint → current/live_server.py, 但 current symlink 从不建立。
+宿主 current 缺失时服务重启后 resolve 失败回直跑形态。
+
+**恒 drift 机理链**:
+1. 直跑形态 identity 走 git 判定 (resolve_dashboard_code_identity 的非受管分支):
+   git rev-parse + 工作树比对 —— 部署根的运行时文件 (revisions/ current.json 等)
+   天天变化 ⇒ 恒「脏」⇒ CODE_DRIFT 永真
+2. 受管形态走 managed_dashboard_identity (.zhixing-host-release.json + helper)
+   ⇒ root_oid 轴, 与 revision producer.root_oid **本来同轴** —— 轴没有断
+3. /health 的 producer 全 null 是 CODE_DRIFT 异常的**症状** (非 STALE 异常 ⇒
+   producer 字段 null 化返回), 不是原因
+
+**修复**: migrate 在 plist 改写前补 _switch_current(基线目录); rollback 的
+_restore_switch_state 已覆盖 current 回滚 (switch_snapshot 在 migrate 开头拍摄)。
+
+**观察项更正**: ZHIXING-IDENTITY-AXIS-MISMATCH 的「架构级身份轴错位」判断作废,
+改为「migrate 编排 bug (缺 current 切换)」, 修复量级从架构级降为函数级。
+
+## 考古终稿 v2 (2026-12-06 22:10 — 推翻 v1 的「缺 _switch_current」判断)
+
+**三个被逐一排除的假设**:
+1. ~~架构级身份轴错位~~ — 受管形态 managed identity 与 revision 判定同为内容轴
+2. ~~migrate 缺 _switch_current~~ — origin/main 版 migrate:101 行已有 (下午死结跑的是
+   主树陈旧版/旧 worktree 版, 均缺此行; origin/main 已被并发 PR 修过)
+3. ~~producer 绑定失配~~ — producer null 是 CODE_DRIFT 异常的症状 (非 STALE 异常
+   ⇒ producer 字段 null 化返回), 不是原因
+
+**终局机理 (实证)**: revision manifest 的 `dashboard_code_oid: None`。
+- live_server 判定链: binding[-1] = revision.dashboard_code_oid (期望) vs 服务 probe
+  实际身份 (88143d37, 受管基线的 content_oid) ⇒ None != 88143d37 ⇒ CODE_DRIFT 恒真
+- 字段供给链: 全量 publisher (collect) 会写 dashboard_code_oid; 但 **republisher
+  续期只重打 generated_at/fresh_until, 不写它** ⇒ 我 kick 出的 844c92d0 继承 null
+- coordinate_runtime 的 healthy 要求 code_drift=False ⇒ 收敛永死 ⇒ migrate 回滚循环
+
+**修复方向 (待裁定/立项)**: republisher 续期时从 current release 的身份 helper
+重算 dashboard_code_oid (续期即重绑, 语义最准); 备选: 编排 kick 改用全量 collect
+(慢, 26s+ 且带干净树强校验)。不采纳 live_server 对 None 期望降级 (弱化判据)。
+
+**考古教训**: 三次误判全部源于「在陈旧检出上读码」—— 主树 c670844 落后 origin/main
+20+ commits, 读到的 migrate 是旧版。读码判 bug 前必须先确认读的是哪个版本
+(本仓 source_tree_probe 的 stale 判定就是在防这个, 结果自己撞上)。
