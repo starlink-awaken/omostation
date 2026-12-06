@@ -7,6 +7,16 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# 守卫必须在 import 之前 —— 本文件模块级 import 了 agora / omo 两个子仓的源码,
+# 放在 import 之后等于没有守卫 (干净检出上先 ModuleNotFoundError, 轮不到 skip)。
+if not (ROOT / "projects/runtime/src/runtime/executor.py").exists():
+    pytest.skip(
+        f"runtime executor 缺席: {ROOT / 'projects/runtime/src/runtime/executor.py'} —— "
+        "先 `git submodule update --init` 对应子模块（检出形态, 不是回归）",
+        allow_module_level=True,
+    )
+
 for candidate in (
     ROOT / "projects/agora/src",
     ROOT / "projects/omo/src",
@@ -23,15 +33,6 @@ from omo.omo_external_receipt import record_external_receipt
 from omo.workflow_mesh import WorkflowMeshStore, new_workflow_event
 
 NOW = datetime(2026, 8, 2, tzinfo=UTC)
-
-
-
-if not (Path(__file__).resolve().parents[1] / "projects/runtime/src/runtime/executor.py").exists():
-    pytest.skip(
-        f"runtime executor 缺席: {Path(__file__).resolve().parents[1] / 'projects/runtime/src/runtime/executor.py'} —— "
-        "先 `git submodule update --init` 对应子模块（检出形态, 不是回归）",
-        allow_module_level=True,
-    )
 
 def _descriptor() -> dict:
     return {

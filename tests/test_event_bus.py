@@ -6,8 +6,18 @@ import asyncio
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "projects/omo/src"))
-from omo.event_bus import Event, PriorityEventBus, run_producer, stream_benchmark  # noqa: E402
+try:
+    from omo.event_bus import Event, PriorityEventBus, run_producer, stream_benchmark  # noqa: E402
+except ImportError:
+    # omo 内核不在 (projects/omo 未 init / 干净检出) —— 本模块整体依赖它,
+    # 缺席无可测, 是检出形态不是回归。
+    pytest.skip(
+        "omo 内核不在 (projects/omo 未 init / 干净检出)",
+        allow_module_level=True,
+    )
 
 
 def test_priority_high_beats_normal():
