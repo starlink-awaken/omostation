@@ -1417,12 +1417,17 @@ jobs:
         #        skip 守卫直接调 canonical_root() 必抛; 断言写窄成「必含 drift_count」。
         #     b. 已修 (#5911) test_gate_detail_contract.py 1 条 —— 不是宿主态, 是 #5814
         #        续期漏同步代码 ENFORCE_AFTER (方向相反: 已续期的规则提前转 blocking)。
-        #     c. 待设计 8 条: test_b4b_ruler_path_discriminator 4 (install_root() 未落位) /
-        #        test_cron_interpreter_executability 2 (真注册表 + 解释器) /
+        #     c. 已修 4 条 (同 PR 第三笔): test_b4b_ruler_path_discriminator ——
+        #        用 install_root() 自己的 env 缝 (OMOSTATION_INSTALL_ROOT + MARKER) 造
+        #        临时安装位, 不改「未落位就抛」那条立场。
+        #     d. 待裁 4 条: test_cron_interpreter_executability 2 (真注册表 + 解释器,
+        #        本机复现读数与 runner 不同, 需 runner 环境才能定性) /
         #        test_panorama_runtime_scheduler 1 + test_reference_cell_direct_local_schedule 1
-        #        (已**提交**的 runtime/cron/*.plist 与 host asset 内含作者主目录绝对路径;
-        #         host-literal 门只扫 tests/unit/**, 不覆盖这两处)。
-        #   升级阻断面前, c 组每条都要先决定「改宿主态为 hermetic」还是「显式 skip 并写明理由」。
+        #        (已**提交**的 runtime/cron/*.plist 与 host asset 内含作者主目录绝对路径)。
+        #        2026-12-07 实测: 全仓 70 个跟踪文件含该字面量 (多为文档/归档/registry
+        #        描述), 且已有 managed-host-asset 白名单门 —— 宿主字面量在本仓属**被接受的
+        #        设计**, 这两条不是缺陷, 需要的是「测试该用 Path.home() 派生还是显式 skip」的决定。
+        #   升级阻断面前, d 组每条都要先决定「改宿主态为 hermetic」还是「显式 skip 并写明理由」。
         continue-on-error: true
         run: python3 -m pytest tests/unit -q --timeout=600
       - name: Run full governance verification
