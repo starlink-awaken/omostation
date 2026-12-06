@@ -442,7 +442,12 @@ def check_plane_coverage(dead_tools: set[str] | None = None) -> dict:
             if not isinstance(job, dict):
                 continue
             cmd = str(job.get("command") or "")
+            # 批承载 (2026-12-06 调度面分层复活): 批条目 command 指宿主 .sh,
+            # 仓内脚本清单声明在 steps 字段 — command 与 steps 并集提取,
+            # 否则批形态装机条目提取出空集, 层6 cron 平面 paths=0 假红。
+            steps = job.get("steps") or []
             found = {t for t in _py_tokens(cmd) if t.endswith(".py")}
+            found |= {str(s) for s in steps if str(s).endswith(".py")}
             if str(job.get("reality") or "") in CRON_REACHED_REALITY:
                 cron_tokens |= found
             else:

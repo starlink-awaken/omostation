@@ -520,8 +520,12 @@ def test_l6_launchd_plane_real_registry_hits_projection_writers() -> None:
 
 
 def test_l6_launchd_plane_mutation_loses_hit_would_flag_writers() -> None:
-    """变异钉: 拆掉 services.yaml 读取接线 (常量指向空处) ⇒ 两个投影写手从
+    """变异钉: 拆掉 services.yaml 读取接线 (常量指向空处) ⇒ 投影写手从
     reached 掉回点名清单. 若接线退化 (读取被删/路径错), 本钉当场红 —— 假绿不可达.
+
+    2026-12-06 双接线形态 (调度面分层复活): cross-domain-trend 另有 cron 批
+    steps 接线 (omostation-periodic-batch 6h 槽) —— 拆 services 单线被批兜住
+    仍 reached; 双接线全拆 (services + cron registry) 才掉回点名。
     """
     b = _boot()
     r0 = b.check_plane_coverage()
@@ -530,8 +534,14 @@ def test_l6_launchd_plane_mutation_loses_hit_would_flag_writers() -> None:
     b.SERVICES_REGISTRY = b.WORKSPACE / ".omo" / "_truth" / "registry" / "no-such-services.yaml"
     r1 = b.check_plane_coverage()
     named = {v["tool"] for v in r1["violations"]}
-    assert "bin/gac/cross-domain-trend.py" in named, (
-        "拆掉 services.yaml 读取后已装机写手未被点名 ⇒ 接线根本没生效 (假绿)"
+    assert "bin/gac/cross-domain-trend.py" not in named, (
+        "拆 services 后批 steps 接线应兜住 cross-domain-trend (仍 reached)"
+    )
+    b.CRON_REGISTRY = b.WORKSPACE / ".omo" / "cron" / "no-such-registry.yaml"
+    r2 = b.check_plane_coverage()
+    named2 = {v["tool"] for v in r2["violations"]}
+    assert "bin/gac/cross-domain-trend.py" in named2, (
+        "双接线全拆 (services + cron) 仍未点名 ⇒ 接线根本没生效 (假绿)"
     )
 
 
