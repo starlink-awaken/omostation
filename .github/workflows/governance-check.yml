@@ -369,10 +369,12 @@ jobs:
           #     已剔除: test_render_formats (需 rich) / test_capability_sync (需 Xcode python3.9) /
           #     test_signal_bus (需 pytest-asyncio) / test_zhixing_ecosystem_hud +
           #     test_zhixing_panel_sync (需部署态 current 符号链接)。覆盖留在本地, 不进 CI。
-          #     (test_gen_service_configs 原在此列, 理由 canonical_root 在 runner 必抛
-          #     RuntimeError —— 7/24 条用例调 main() 时撞它。2026-12-07 给该文件加
-          #     autouse fixture 把 canonical_root 钉到 tmp_path, 整份文件与 CI 同构后接线;
-          #     实测 CI 口径 27 passed。)
+          #     (test_gen_service_configs 原在此列, 两条理由: ① canonical_root 在 runner
+          #     必抛 RuntimeError —— 7/24 条用例调 main() 时撞它; ② 另 2 条
+          #     `enumerate_launchd_plists` 用例依赖 /usr/bin/plutil, macOS 专属。
+          #     2026-12-07 各加一条 autouse fixture(钉 canonical_root 到 tmp_path)
+          #     与 @_plutil_only skipif, 整份文件与 CI 同构后接线; 实测 CI 口径
+          #     27 passed / 非 darwin 25 passed + 2 skipped。)
           #   11 件在 CI 首跑实测红, 已剔除 (均为「本机有、runner 没有」的宿主态依赖, 非接线
           #     错误; 判据是本地 cwd=projects/omo + CI 依赖面复跑, 与 CI 无关的差异已排除):
           #     test_design_asset_adapter (生产代码默认值写死 /Users/xiamingxing/ToolBox/...)
