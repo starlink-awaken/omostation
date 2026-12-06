@@ -4,10 +4,19 @@ import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "bin/panorama/panorama-collect.py"
 SMOKE_SCRIPT = ROOT / "bin/ssot/agent-cell-pool-live-smoke.py"
+
+_requires_omo = pytest.mark.skipif(
+    not (ROOT / "projects/omo/src/omo/__init__.py").is_file(),
+    reason=(
+        "omo 内核不在 (projects/omo 未 init / 干净检出) —— 这三条要跑 "
+        "agent-cell-pool-live-smoke 采集器 (它 import omo), 缺席无可测"
+    ),
+)
 
 
 def _module():
@@ -146,6 +155,7 @@ def test_malformed_state_is_visible_and_fail_closed(tmp_path, monkeypatch) -> No
     assert result["error"] == "ValueError"
 
 
+@_requires_omo
 def test_collector_projects_valid_receipt_chain(tmp_path, monkeypatch) -> None:
     panorama = _module()
     smoke = _smoke_module()
@@ -165,6 +175,7 @@ def test_collector_projects_valid_receipt_chain(tmp_path, monkeypatch) -> None:
     assert receipts["latest_receipt_digest"]
 
 
+@_requires_omo
 def test_collector_fails_closed_on_broken_receipt_chain(tmp_path, monkeypatch) -> None:
     panorama = _module()
     smoke = _smoke_module()
@@ -214,6 +225,7 @@ def test_collector_projects_semantic_verifier_fail_closed(tmp_path, monkeypatch)
     assert result["claims_authority_invoked"] is False
 
 
+@_requires_omo
 def test_agent_cell_pool_and_semantic_honor_omostation_state_root(tmp_path, monkeypatch) -> None:
     """OMOSTATION_STATE_ROOT declared, runtime files only in state_root → collector reads them."""
     code_root = tmp_path / "install_root"

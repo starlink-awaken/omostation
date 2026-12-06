@@ -30,7 +30,15 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSET = ROOT / "bin" / "claims-observation" / "sampler.py.asset"
 
 sys.path.insert(0, str(ROOT / "projects/omo/src"))
-from omo.workflow import claims_authority as ca  # noqa: E402
+try:
+    from omo.workflow import claims_authority as ca  # noqa: E402
+except ImportError:
+    # omo 内核不在 (projects/omo 未 init / 干净检出) —— 本模块整体依赖它,
+    # 缺席无可测, 是检出形态不是回归 (同 tests/unit/gac/ 的既有守卫)。
+    pytest.skip(
+        "omo 内核不在 (projects/omo 未 init / 干净检出)",
+        allow_module_level=True,
+    )
 
 T0 = datetime(2026, 9, 27, 4, 0, 0, tzinfo=UTC)
 
