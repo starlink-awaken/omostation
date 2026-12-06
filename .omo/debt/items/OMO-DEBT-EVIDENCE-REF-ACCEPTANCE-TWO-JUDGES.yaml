@@ -967,6 +967,25 @@ history:
     \ → 27**。\n\n⇒ §7 的 ③ 已闭。仍待裁的是 ①（把「一条 ref 算不算有效」收敛成单一函数 —— 会同时\n移动终态面 120 条与非终态面\
     \ 34 条）、②（两处都接受 `path:行号 (注解)` 写法）、\n④（立书写规范 + 批量补写他人条目）。本条不因 ③ 收口。\n'."
   actor: governance-agent
+- at: '2026-12-06T16:31:56+00:00'
+  action: mitigate
+  note: >-
+    **非终态面 ref 判定的健壮性已收敛到与终态面同一契约**（omo#281 / 主仓 #5905）。
+    `collect_stale_evidence_item_ids` 此前直接 `ref.exists()` / `ref.stat()`，而 `evidence_refs`
+    里写散文注解是既有用法且可任意长 —— 超长名在 Linux 抛 `ENAMETOOLONG`、macOS `Errno 63`，
+    只要 `any()` 没被前面的 ref 短路，整个债务度量平面就崩。新增 `_path_exists` /
+    `_path_mtime`（读不出 ⇒ False / None，不上抛），与终态面
+    `bin/ssot/_shared.py:_ref_is_existing_file` 同一契约：读不出当未命中 ⇒ 该条目判 stale（可见）。
+    **实测**：真实台账 155 条中非终态 34 条、192 条 ref，两条判定在真实语料上 **0 处分歧**
+    （差异只在「文本型证据兜底」与「mtime 新鲜度」两处规则，不在 ref 解析本身）；读数逐项不变
+    （stale 31 / debt_health 0.0 / pointer_entropy 0.94）。缺陷潜伏于真实条目
+    `DIRECT-IO-GATE-TWO-TREES-TWO-COPIES`（400 字 ref，因其前面的 ref 恰好都不存在所以 any 短路）。
+    **变异自证须在 Python 3.13 下复现**（3.14 的 `Path.exists()` 已把超长名内部吞成 False，
+    只有 `stat()` 仍抛；CI 与本机 .venv 都是 3.13）。
+    **未做**：① 单点定义（跨仓无法直接 import，需主仓侧镜像 + 对拍用例）、② 接受 `path:行号`
+    形态（实测 4 条非终态条目、12 条 ref 属该形态，两条判定都当成文件不存在）、④ 书写规范 ——
+    三条仍待裁。
+  actor: 'governance-agent'
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
