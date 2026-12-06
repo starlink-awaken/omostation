@@ -186,8 +186,11 @@ def test_compile_crontab_output_matches_registry_command_with_schedule_prefix() 
     module = _load_compile_module()
     jobs = _load_registry_jobs()
     out = module.compile_crontab(jobs)
+    # 样本集合与编译输入同口径: compile_crontab 先过 host_scoped (跨机并集里
+    # hosts 限定的条目不编本机), 断言样本同样过滤 — 否则 mini 专用条目
+    # (work-agent-respire-mbp-watchdog) 混进样本对不上本机产物恒红。
     active_jobs = [
-        j for j in jobs
+        j for j in module._host_scoped(jobs)
         if j.get("status") == "active" and "crontab" in j.get("planes", [])
     ]
     for j in active_jobs[:5]:

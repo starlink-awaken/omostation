@@ -108,8 +108,26 @@ def load_script_writers() -> dict[str, dict[str, object]]:
         for job in jobs:
             if not isinstance(job, dict) or job.get("status", "active") != "active":
                 continue
-            for token in GENERATOR_SCRIPT_RE.findall(str(job.get("command") or "")):
+            cmd = str(job.get("command") or "")
+            for token in GENERATOR_SCRIPT_RE.findall(cmd):
                 _entry(token)["cron"].append(str(job.get("name") or ""))
+            # 批承载 (2026-12-06 调度面分层复活): active 批条目 (.sh) 的批内脚本
+            # 同为活跃写者。两级数据源: ① registry `steps` 字段 (声明化, CI 可用);
+            # ② 宿主批脚本 run_step 语料 (存在时补充, 覆盖 steps 未收录的 step)。
+            # 只看 command 字面会把批承载写手 (anomaly-detector 等) 全部判死。
+            batch = GENERATOR_SCRIPT_RE.search(cmd)
+            batch_src = ""
+            if batch and batch.group(1).endswith(".sh"):
+                try:
+                    batch_src = (WORKSPACE / batch.group(1)).read_text(
+                        encoding="utf-8", errors="replace"
+                    )
+                except OSError:
+                    batch_src = ""
+            corpus = "\n".join(str(s) for s in (job.get("steps") or [])) + "\n" + batch_src
+            if corpus.strip():
+                for token in GENERATOR_SCRIPT_RE.findall(corpus):
+                    _entry(token)["cron"].append(f"{job.get('name') or 'batch'}::step")
     return writers
 
 

@@ -104,10 +104,14 @@ def test_loader_reads_nested_program_entrypoint(tmp_path: Path, monkeypatch) -> 
 
 
 def test_real_registry_flags_exactly_the_unwired_pair() -> None:
-    """真实登记面读数: 只有 cross_domain_trend / predictive_governance 无在跑写者。
+    """真实登记面读数: 只有 predictive_governance 无在跑写者。
 
     这条同时是「判据不是空转」的自证 —— 若哪天所有投影都有了写者, 它会红,
     提醒收紧或撤销本判据。
+
+    2026-12-06 批承载判活: cross_domain_trend (omostation-periodic-batch 6h 槽)
+    与 anomaly_events (cron-morning-prep) 自调度面分层复活后经批 step 判活,
+    退出 unwired 名单。
     """
     mod = _load()
     writers = mod.load_script_writers()
@@ -118,4 +122,4 @@ def test_real_registry_flags_exactly_the_unwired_pair() -> None:
         if (probe := mod.probe_writer(payload["generator"], writers)).get("checked")
         and probe["live"] is False
     )
-    assert unwired == ["cross_domain_trend", "predictive_governance"], unwired
+    assert unwired == ["predictive_governance"], unwired
