@@ -10,7 +10,7 @@ from __future__ import annotations
 import importlib
 import json
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -21,7 +21,9 @@ sys.path.insert(0, str(_ROOT / "bin" / "gac"))
 gdc = importlib.import_module("check-gate-detail-contract")
 
 WARN_ONLY = date(2026, 11, 10)
-AFTER = date(2026, 12, 2)
+# 限期由 registry 钉住（见 test_enforce_after_matches_governance_rule），这里从常量派生 ——
+# 写死过两次（2026-12-01 → 续期到 2027-03-05 时两处用例当场红）。
+AFTER = date.fromisoformat(gdc.ENFORCE_AFTER) + timedelta(days=1)
 
 
 def _plane(items: list[tuple[str, str, str]]) -> dict:
@@ -235,6 +237,8 @@ def test_main_writes_json_and_exits_zero_in_warn_period(tmp_path, capsys):
 def test_main_blocks_after_deadline(tmp_path, capsys):
     pub = tmp_path / "current.json"
     pub.write_text(json.dumps(_plane([("A1", "PASS", "}")])), encoding="utf-8")
-    rc = gdc.main(["--published", str(pub), "--revisions-dir", str(tmp_path / "none"), "--json", "--now", "2026-12-02"])
+    rc = gdc.main(["--published", str(pub), "--revisions-dir", str(tmp_path / "none"), "--json", "--now",
+        gdc.ENFORCE_AFTER,
+    ])
     assert rc == 1
     assert json.loads(capsys.readouterr().out)["verdict"] == "FAIL"
