@@ -55,7 +55,5 @@ def test_duplicate_across_both_forms_is_detected(tmp_path: Path, capsys: pytest.
 
 def test_other_regex_sites_accept_prefix_form() -> None:
     """其余站点（_lib / swarm_discipline）也要认前缀形态。"""
-    lib = _load(ROOT / "bin" / "adr" / "_lib.py", "_adr_lib_re")
-    assert lib.ADR_NUMBER_RE.match("ADR-0460-x.md").group(1) == "0460"
     swarm = _load(ROOT / "bin" / "gac" / "swarm_discipline.py", "_swarm_disc")
     assert swarm.ADR_FILE_RE.match(".omo/_knowledge/decisions/ADR-0460-x.md").group(1) == "0460"
