@@ -108,7 +108,27 @@ description: "**一句话：Dashboard 上「11 条 high 告警」读的不是当
   \ 的 launchd 影子检查只做四件事 —— C1 登记↔安装 label 差集、C2 plist 可解析性、C3 ProgramArguments 目标是否存在、C4\
   \ env 差集 —— **从不比对已装 plist 的排程键**。于是「声明了排程」与「真的按排程跑」之间没有任何断言，漂移巡检停摆 8 天无人知。 逐条实测\
   \ 19 条 active launchd 登记：18 条已装 plist 带 `StartCalendarInterval` 或 `StartInterval`，唯一例外正是\
-  \ `com.omostation.zhixing-host-drift`（两个键皆 None）⇒ 该缺口是单点而非普遍噪声，补「排程比对」判据的信号是干净的。\n"
+  \ `com.omostation.zhixing-host-drift`（两个键皆 None）⇒ 该缺口是单点而非普遍噪声，补「排程比对」判据的信号是干净的。\n\
+  \n## 2026-12-06 复测 —— 仪表盘自报 STALE，且「自证新鲜」的旧叙述要修正\n\n**镜像克隆**：`~/.local/share/zhixing-dashboard/code-main`\
+  \ HEAD = `a165289c3`，\n真实 `origin/main` = `b8c1c467c` ⇒ **落后 104 个提交**（本条 2026-11-29\
+  \ 记的是 91）。\n镜像内 `.omo/debt/items/*.yaml` = **147** 条，仓内 = **153** 条。\n\n**仪表盘自己的读数**（`~/.local/share/zhixing-dashboard/current.json`，\n\
+  `generated_at = 2026-12-04T13:45:40Z`）里的 `code_root_health`：\n\n```\nverdict:  \
+  \             STALE\nhead_oid:              a165289c35293a71c04f81afc5cf37288c091770\n\
+  origin_main_oid:       6f8881966840317b4f6cfaf01bbfd974706b487d   ← 官方远端\nlocal_origin_main_oid:\
+  \ a165289c35293a71c04f81afc5cf37288c091770   ← 克隆自带 ref\nremote_main_source:   \
+  \ github://starlink-awaken/omostation/refs/heads/main\ncomparison_scope:      official_remote_main\n\
+  behind_origin_main:    null\nauto_update_performed: false\nerror:              \
+  \   remote_commit_not_local\n```\n\n⇒ 本条原文「这份克隆被配置成 `HEAD == refs/remotes/origin/main`\
+  \ 恒真，于是新鲜度自证、\n**无告警降级**」**后半句要修正**：仪表盘**确实**报 `STALE`（`error: remote_commit_not_local`），\n\
+  并非无告警。仍然成立的是**后果**：债务/告警总体照从那棵陈旧树出数，`STALE` 只是一个\n没人接的字段 —— 与原文第二节「两个事实之间没有任何一处把它们连起来」一致。\n\
+  \n**新根因（本次查清）**：刷新作业被 T393 下线潮一起退役了。\n`com.omostation.zhixing-dashboard-refresh`\
+  \ 的日志\n（`~/.local/log/com.omostation.zhixing-dashboard-refresh.*.log`）**停在 2026-12-04\
+  \ 21:11**，\n正是 T393 三波禁用 launchd 的时间窗（21:12 / 21:23 / 21:48）。dashboard 本体还在跑\n（`com.omostation.zhixing-dashboard`\
+  \ 已加载），但**镜像不再被刷新**。\n`current.json` 的 `launchd_health`（同样是陈旧投影）记 `zhixing-dashboard-refresh`\n\
+  `loaded: true` / `state: not running`。\n\n**结论**：本条未闭。要闭需要裁定「Panorama 的刷新作业是否随 T393\
+  \ 一起退役」——\n若退役是决定，则仪表盘的债务/告警总体应改从真实检出取数（或明确标注「陈旧、不进决策」）；\n若不是，就要恢复刷新作业。刷新机制是现成的\n\
+  （`bin/gac/zhixing-host-sync.py` + `com.omostation.panorama-dashboard-refresh`），\n\
+  但动运行中的 dashboard 属机器面，未在本批执行。\n"
 decision_needed: '**裁决属 principal（属机器级操作，代理不代做）。** 合并后实测把待裁决项收敛为两组：
 
 
@@ -182,6 +202,114 @@ history:
   action: seen_again
   note: Observed debt PANORAMA-DEBT-POPULATION-SOURCE-STALE again (occurrence_count=3).
   actor: governance
+- at: '2026-12-06T10:24:47.106343+00:00'
+  action: update_description
+  note: "Updated description from '**一句话：Dashboard 上「11 条 high 告警」读的不是当前仓，而是一棵落后官方\
+    \ main 91 提交的镜像克隆， 而这份克隆被配置成 HEAD == refs/remotes/origin/main 恒真，于是新鲜度自证、无告警降级。**\n\
+    **一、读面在哪。** `bin/panorama/panorama-collect.py` 的 `collect_debt()` / `collect_alerts()`\
+    \ 都从 `CODE_ROOT/.omo/debt/items/*.yaml` 取总体。运行态 `CODE_ROOT` 由 `PANORAMA_CODE_ROOT`\
+    \ 指向 `~/.local/share/zhixing-dashboard/code-main`（托管镜像克隆），**不是**主仓检出。 实测（2026-11-29）该克隆：HEAD\
+    \ = `92183b493e010f3ec8fd30ce5e2b22b84d37f955` （committed 2026-11-25T21:29:49+08:00），而官方\
+    \ main = `b2ef19eed78397d1eb0af67a93e2a2d551530876` ⇒ **落后 91 个提交**。\n**二、为什么没人发现。**\
+    \ 该克隆的 `origin` 是本地路径 `/Users/xiamingxing/Workspace`， `refs/remotes/origin/main`\
+    \ 与 HEAD 逐字节相同 —— 「检出 == origin/main」在这棵树上恒真， 自洽被当成了新鲜。旁证：活的 `data.json`（generated_at\
+    \ 2026-11-29T00:27:37Z）里 `code_root_health = {verdict: UNAVAILABLE, error: repository_identity_mismatch,\
+    \ behind_origin_main: null}` —— 身份对不上官方仓这件事其实已被采集器读到， 但因为闸门判定在 `collect_code_root_health`\
+    \ 处以「不可用」收尾、 而债务/告警仍照常从那棵树出数，**两个事实之间没有任何一处把它们连起来**。\n**三、总体差多少（逐文件、按 `_debt_state`\
+    \ 口径）。**\n| 面 | 债务文件 | 开放 | high 且开放 | |---|---|---|---| | 镜像 `code-main` | 128\
+    \ | 39 | 11 | | 仓内（本次交付基线） | 140 | 45 | 11 |\n- 镜像**缺 12 条**（其中 8 条在仓内为开放态）：`GATE-DEFAULT-DUPLICATE-STATE-FRESHNESS`、\n\
+    \  `GATE-POLICY-SOURCE-COVERAGE-SKEW`、`GOD-MODULE-CI-TRIO-SUBMODULE-1500L`、\n\
+    \  `GOV-RATIO-MIS-SCOPED-WORKFLOW-START`、`RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER`(high)、\n\
+    \  `SERVICES-REALITY-PANORAMIC-RECON-E2E4E5`、`TESTS-CRON-SHIM-HANG-ORDER-DEPENDENT`、\n\
+    \  `TESTS-NETWORK-BOUND-DETECTOR-SLOWS-SUITE`；另 4 条在仓内已终态\n  （`COCKPIT-TOPOLOGY-OVERVIEW-MCP-TOOLS-BASELINE-RED`\
+    \ closed、\n  `CRON-CAPABILITY-SYNC-MAIN-DIRECT-COMMIT` resolved、\n  `PANORAMA-BRIEF-REPUBLISH-SECOND-BOUNDARY-FLAKE`\
+    \ resolved、\n  `PROJECT-ENTRY-FRONTMATTER-UNVALIDATED-GROWTH` closed）。\n- 镜像**把\
+    \ 2 条已在仓内终态的条目仍记为开放**：`DASHBOARD-TEMPLATE-CONTRACT-GAP`\n  （仓内 resolved）、`OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE`\n\
+    \  （仓内 closed，severity=high）—— 后者就是那条「high 告警其实已经不存在」。\n\n**四、为什么后果严重。** 选活入口（Agent\
+    \ Brief）据此排班与分诊： 「11 条 high」会被读成「当前有 11 件必须马上处理的事」， 而其中包含 1 件已闭、漏掉 1 件 high 开放债；漏掉的\
+    \ 8 条开放债在 brief 上根本不存在。 告警列表本身还截断到 30 条（总体 39），**截断量从未被报出来** —— 读者无法知道自己在看的是前\
+    \ 30 条。\n**五、本次已做（仓内，BET-Y2Q4-T10-370）。** 采集器改为**出处标注**而非**静默读数**： ① `collect_debt_source_observation()`\
+    \ 实测来源树的 HEAD / commit 时间 / origin 性质 / tracking ref 是否权威，镜像自证时标 `tracking_ref_basis=local_mirror_only`，\
+    \ git 读失败一律 UNKNOWN（不编数）；② 每条告警带 `debt_id` / `debt_status` / `debt_path`； ③ 告警与债务列表各报\
+    \ `hidden`（总体减截断上限）；④ Agent Brief 顶层与 triage 动作 逐条点明「读的是哪棵树、它的货币性未证」。**这让陈旧读面可见，但不能让镜像变新。**\n\
+    **六、合并后复核（2026-11-29T01:23–01:35Z 实测）：两个宿主平面执行的不是同一份采集器。**\n- 平面 A（publisher）：`~/.local/opt/omostation-publisher/bin/panorama/panorama-collect.py`\
+    \ sha256 `0c3e1099…`\n  （= 合并 `58bc553a` 的仓内副本，逐字节一致）→ state 根 brief 顶层已带 `debt_source`，`origin_kind=official_github`、\n\
+    \  `tracking_ref_authoritative=true`、`tracking_ref_basis=upstream_main`，code_root\
+    \ = publisher 检出，head_oid `be17f2fe8…`。\n  **本 BET 的出处标注已在真实数据源上生效。**\n- 平面 B（dashboard\
+    \ 部署面）：`~/.local/share/zhixing-dashboard/releases/8f43efed…/panorama-collect-main.py`\
+    \ sha256 `45046a1a…`\n  仍是 pre-BET 副本（部署根副本 `2855f76e…` 同）→ 连续两个 revision（01:30:23Z\
+    \ / 01:35:14Z）的 `data.json` 与 revision 内\n  `agent-brief.json` 均**无 `hidden`、无\
+    \ `debt_source`**，债务/告警读数仍是 `128 / 39 / 11` 的陈旧值。\n- 也就是说：**修复已到 publisher 平面，未到\
+    \ dashboard 部署面**；面板上的静默截断在生产面上仍在发生。\n**七、仓面盲区（2026-11-29 实测）：声明的排程没有任何机器检查背书。**\
+    \ `.omo/cron/registry.yaml` 的 `zhixing-host-drift-hourly-active` 声明 `schedule:\
+    \ \"23 * * * *\"` + `reality: installed` + `status: active`，而 `bin/scheduler-compile.py::check_launchd_plane`\
+    \ 的 launchd 影子检查只做四件事 —— C1 登记↔安装 label 差集、C2 plist 可解析性、C3 ProgramArguments 目标是否存在、C4\
+    \ env 差集 —— **从不比对已装 plist 的排程键**。于是「声明了排程」与「真的按排程跑」之间没有任何断言，漂移巡检停摆 8 天无人知。 逐条实测\
+    \ 19 条 active launchd 登记：18 条已装 plist 带 `StartCalendarInterval` 或 `StartInterval`，唯一例外正是\
+    \ `com.omostation.zhixing-host-drift`（两个键皆 None）⇒ 该缺口是单点而非普遍噪声，补「排程比对」判据的信号是干净的。\n\
+    ' to '**一句话：Dashboard 上「11 条 high 告警」读的不是当前仓，而是一棵落后官方 main 91 提交的镜像克隆， 而这份克隆被配置成\
+    \ HEAD == refs/remotes/origin/main 恒真，于是新鲜度自证、无告警降级。**\n**一、读面在哪。** `bin/panorama/panorama-collect.py`\
+    \ 的 `collect_debt()` / `collect_alerts()` 都从 `CODE_ROOT/.omo/debt/items/*.yaml`\
+    \ 取总体。运行态 `CODE_ROOT` 由 `PANORAMA_CODE_ROOT` 指向 `~/.local/share/zhixing-dashboard/code-main`（托管镜像克隆），**不是**主仓检出。\
+    \ 实测（2026-11-29）该克隆：HEAD = `92183b493e010f3ec8fd30ce5e2b22b84d37f955` （committed\
+    \ 2026-11-25T21:29:49+08:00），而官方 main = `b2ef19eed78397d1eb0af67a93e2a2d551530876`\
+    \ ⇒ **落后 91 个提交**。\n**二、为什么没人发现。** 该克隆的 `origin` 是本地路径 `/Users/xiamingxing/Workspace`，\
+    \ `refs/remotes/origin/main` 与 HEAD 逐字节相同 —— 「检出 == origin/main」在这棵树上恒真， 自洽被当成了新鲜。旁证：活的\
+    \ `data.json`（generated_at 2026-11-29T00:27:37Z）里 `code_root_health = {verdict:\
+    \ UNAVAILABLE, error: repository_identity_mismatch, behind_origin_main: null}`\
+    \ —— 身份对不上官方仓这件事其实已被采集器读到， 但因为闸门判定在 `collect_code_root_health` 处以「不可用」收尾、 而债务/告警仍照常从那棵树出数，**两个事实之间没有任何一处把它们连起来**。\n\
+    **三、总体差多少（逐文件、按 `_debt_state` 口径）。**\n| 面 | 债务文件 | 开放 | high 且开放 | |---|---|---|---|\
+    \ | 镜像 `code-main` | 128 | 39 | 11 | | 仓内（本次交付基线） | 140 | 45 | 11 |\n- 镜像**缺 12\
+    \ 条**（其中 8 条在仓内为开放态）：`GATE-DEFAULT-DUPLICATE-STATE-FRESHNESS`、\n  `GATE-POLICY-SOURCE-COVERAGE-SKEW`、`GOD-MODULE-CI-TRIO-SUBMODULE-1500L`、\n\
+    \  `GOV-RATIO-MIS-SCOPED-WORKFLOW-START`、`RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER`(high)、\n\
+    \  `SERVICES-REALITY-PANORAMIC-RECON-E2E4E5`、`TESTS-CRON-SHIM-HANG-ORDER-DEPENDENT`、\n\
+    \  `TESTS-NETWORK-BOUND-DETECTOR-SLOWS-SUITE`；另 4 条在仓内已终态\n  （`COCKPIT-TOPOLOGY-OVERVIEW-MCP-TOOLS-BASELINE-RED`\
+    \ closed、\n  `CRON-CAPABILITY-SYNC-MAIN-DIRECT-COMMIT` resolved、\n  `PANORAMA-BRIEF-REPUBLISH-SECOND-BOUNDARY-FLAKE`\
+    \ resolved、\n  `PROJECT-ENTRY-FRONTMATTER-UNVALIDATED-GROWTH` closed）。\n- 镜像**把\
+    \ 2 条已在仓内终态的条目仍记为开放**：`DASHBOARD-TEMPLATE-CONTRACT-GAP`\n  （仓内 resolved）、`OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE`\n\
+    \  （仓内 closed，severity=high）—— 后者就是那条「high 告警其实已经不存在」。\n\n**四、为什么后果严重。** 选活入口（Agent\
+    \ Brief）据此排班与分诊： 「11 条 high」会被读成「当前有 11 件必须马上处理的事」， 而其中包含 1 件已闭、漏掉 1 件 high 开放债；漏掉的\
+    \ 8 条开放债在 brief 上根本不存在。 告警列表本身还截断到 30 条（总体 39），**截断量从未被报出来** —— 读者无法知道自己在看的是前\
+    \ 30 条。\n**五、本次已做（仓内，BET-Y2Q4-T10-370）。** 采集器改为**出处标注**而非**静默读数**： ① `collect_debt_source_observation()`\
+    \ 实测来源树的 HEAD / commit 时间 / origin 性质 / tracking ref 是否权威，镜像自证时标 `tracking_ref_basis=local_mirror_only`，\
+    \ git 读失败一律 UNKNOWN（不编数）；② 每条告警带 `debt_id` / `debt_status` / `debt_path`； ③ 告警与债务列表各报\
+    \ `hidden`（总体减截断上限）；④ Agent Brief 顶层与 triage 动作 逐条点明「读的是哪棵树、它的货币性未证」。**这让陈旧读面可见，但不能让镜像变新。**\n\
+    **六、合并后复核（2026-11-29T01:23–01:35Z 实测）：两个宿主平面执行的不是同一份采集器。**\n- 平面 A（publisher）：`~/.local/opt/omostation-publisher/bin/panorama/panorama-collect.py`\
+    \ sha256 `0c3e1099…`\n  （= 合并 `58bc553a` 的仓内副本，逐字节一致）→ state 根 brief 顶层已带 `debt_source`，`origin_kind=official_github`、\n\
+    \  `tracking_ref_authoritative=true`、`tracking_ref_basis=upstream_main`，code_root\
+    \ = publisher 检出，head_oid `be17f2fe8…`。\n  **本 BET 的出处标注已在真实数据源上生效。**\n- 平面 B（dashboard\
+    \ 部署面）：`~/.local/share/zhixing-dashboard/releases/8f43efed…/panorama-collect-main.py`\
+    \ sha256 `45046a1a…`\n  仍是 pre-BET 副本（部署根副本 `2855f76e…` 同）→ 连续两个 revision（01:30:23Z\
+    \ / 01:35:14Z）的 `data.json` 与 revision 内\n  `agent-brief.json` 均**无 `hidden`、无\
+    \ `debt_source`**，债务/告警读数仍是 `128 / 39 / 11` 的陈旧值。\n- 也就是说：**修复已到 publisher 平面，未到\
+    \ dashboard 部署面**；面板上的静默截断在生产面上仍在发生。\n**七、仓面盲区（2026-11-29 实测）：声明的排程没有任何机器检查背书。**\
+    \ `.omo/cron/registry.yaml` 的 `zhixing-host-drift-hourly-active` 声明 `schedule:\
+    \ \"23 * * * *\"` + `reality: installed` + `status: active`，而 `bin/scheduler-compile.py::check_launchd_plane`\
+    \ 的 launchd 影子检查只做四件事 —— C1 登记↔安装 label 差集、C2 plist 可解析性、C3 ProgramArguments 目标是否存在、C4\
+    \ env 差集 —— **从不比对已装 plist 的排程键**。于是「声明了排程」与「真的按排程跑」之间没有任何断言，漂移巡检停摆 8 天无人知。 逐条实测\
+    \ 19 条 active launchd 登记：18 条已装 plist 带 `StartCalendarInterval` 或 `StartInterval`，唯一例外正是\
+    \ `com.omostation.zhixing-host-drift`（两个键皆 None）⇒ 该缺口是单点而非普遍噪声，补「排程比对」判据的信号是干净的。\n\
+    \n## 2026-12-06 复测 —— 仪表盘自报 STALE，且「自证新鲜」的旧叙述要修正\n\n**镜像克隆**：`~/.local/share/zhixing-dashboard/code-main`\
+    \ HEAD = `a165289c3`，\n真实 `origin/main` = `b8c1c467c` ⇒ **落后 104 个提交**（本条 2026-11-29\
+    \ 记的是 91）。\n镜像内 `.omo/debt/items/*.yaml` = **147** 条，仓内 = **153** 条。\n\n**仪表盘自己的读数**（`~/.local/share/zhixing-dashboard/current.json`，\n\
+    `generated_at = 2026-12-04T13:45:40Z`）里的 `code_root_health`：\n\n```\nverdict:\
+    \               STALE\nhead_oid:              a165289c35293a71c04f81afc5cf37288c091770\n\
+    origin_main_oid:       6f8881966840317b4f6cfaf01bbfd974706b487d   ← 官方远端\nlocal_origin_main_oid:\
+    \ a165289c35293a71c04f81afc5cf37288c091770   ← 克隆自带 ref\nremote_main_source: \
+    \   github://starlink-awaken/omostation/refs/heads/main\ncomparison_scope:   \
+    \   official_remote_main\nbehind_origin_main:    null\nauto_update_performed:\
+    \ false\nerror:                 remote_commit_not_local\n```\n\n⇒ 本条原文「这份克隆被配置成\
+    \ `HEAD == refs/remotes/origin/main` 恒真，于是新鲜度自证、\n**无告警降级**」**后半句要修正**：仪表盘**确实**报\
+    \ `STALE`（`error: remote_commit_not_local`），\n并非无告警。仍然成立的是**后果**：债务/告警总体照从那棵陈旧树出数，`STALE`\
+    \ 只是一个\n没人接的字段 —— 与原文第二节「两个事实之间没有任何一处把它们连起来」一致。\n\n**新根因（本次查清）**：刷新作业被 T393 下线潮一起退役了。\n\
+    `com.omostation.zhixing-dashboard-refresh` 的日志\n（`~/.local/log/com.omostation.zhixing-dashboard-refresh.*.log`）**停在\
+    \ 2026-12-04 21:11**，\n正是 T393 三波禁用 launchd 的时间窗（21:12 / 21:23 / 21:48）。dashboard\
+    \ 本体还在跑\n（`com.omostation.zhixing-dashboard` 已加载），但**镜像不再被刷新**。\n`current.json`\
+    \ 的 `launchd_health`（同样是陈旧投影）记 `zhixing-dashboard-refresh`\n`loaded: true` / `state:\
+    \ not running`。\n\n**结论**：本条未闭。要闭需要裁定「Panorama 的刷新作业是否随 T393 一起退役」——\n若退役是决定，则仪表盘的债务/告警总体应改从真实检出取数（或明确标注「陈旧、不进决策」）；\n\
+    若不是，就要恢复刷新作业。刷新机制是现成的\n（`bin/gac/zhixing-host-sync.py` + `com.omostation.panorama-dashboard-refresh`），\n\
+    但动运行中的 dashboard 属机器面，未在本批执行。\n'."
+  actor: governance-agent
 source_ref: bin/panorama/panorama-collect.py::collect_debt_source
 source: panorama-collector
 registered_at: '2026-11-29T00:31:55Z'
