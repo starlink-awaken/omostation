@@ -67,6 +67,25 @@ history:
   action: update_refs
   note: Updated refs (evidence=2, mitigation=0).
   actor: governance-agent
+- at: '2026-12-06T19:49:43+00:00'
+  action: mitigate
+  note: >-
+    **选项 ① 已落地（纯判据修正, 不动「是否接进 CI」这个决定）**（#5915, `75f9405cc`）。
+    守卫路径由不存在的 `projects/runtime/src/runtime/executor.py` 改为真实路径
+    `projects/runtime/src/runtime/cron_service/executor.py`（2026-12-06 `find` 实测）。
+    同批扫描全仓 `allow_module_level=True` 守卫, 又发现同族第二处:
+    `tests/test_gac_m1_tracked_truth.py` 的守卫判的是 `GAC-RULE-BRAND-NEW.yaml`
+    是否**存在** —— 而那是该文件自己创建的污染 fixture, 「唯一能执行的前提」被判成
+    「不该执行」, 3 条用例恒 skip; 已改为判**目录**。
+    **验证**: 两处修后各 3 passed (第二处 CI 口径亦 3 passed); fixture 清理后
+    `git -C projects/ecos status --porcelain` 为空; `gac-m1-sync` 默认 dry-run。
+    `bin/gac/check-test-collection.py` PASS (6699 可收集 / 1 项 env-skip) —— 修守卫
+    没有打坏可收集性。全仓放宽复扫: 真死守卫就这两处, 另两条命中是**合成 fixture
+    输入** (故意不存在), 不是守卫。
+    **仍未做（需主体决定）**: 把 `tests/test_external_connection_runtime.py` 接进 CI
+    需先给 CI 依赖面加 **pydantic** —— `agora.mcp.tool_contract` 会 import 它, 现依赖面
+    只有 pytest/pytest-timeout/pyyaml。本条不代为决定。
+  actor: 'governance-agent'
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
