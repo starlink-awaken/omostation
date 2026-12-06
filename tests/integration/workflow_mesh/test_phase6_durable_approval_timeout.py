@@ -16,8 +16,16 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from omo.approval_lifecycle import request_approval, scan_approval_timeouts
-from omo.workflow_mesh import WorkflowMeshStore, new_workflow_event
+try:
+    from omo.approval_lifecycle import request_approval, scan_approval_timeouts
+    from omo.workflow_mesh import WorkflowMeshStore, new_workflow_event
+except ImportError:
+    import pytest
+
+    pytest.skip(
+        "omo 内核不在 (未 init 子模块 / 干净检出) —— 本模块整体依赖 omo, 缺席无可测",
+        allow_module_level=True,
+    )
 
 WEEK = 7 * 24 * 60 * 60
 

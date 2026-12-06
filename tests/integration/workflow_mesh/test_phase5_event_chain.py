@@ -7,6 +7,18 @@ and that the full event chain is visible in the Mesh store.
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+if not (ROOT / "projects/omo/src/omo/__init__.py").is_file():
+    pytest.skip(
+        "omo 内核不在 (未 init 子模块 / 干净检出) —— 本文件整体跑 mesh 事件链, "
+        "每条都要 import omo.workflow_mesh (检出形态, 不是回归)",
+        allow_module_level=True,
+    )
+
 
 def test_event_chain_succeeded(tmp_path):
     """Succeeded chain: planned -> admitted -> dispatched -> running -> succeeded -> closed."""
