@@ -1420,14 +1420,17 @@ jobs:
         #     c. 已修 4 条 (同 PR 第三笔): test_b4b_ruler_path_discriminator ——
         #        用 install_root() 自己的 env 缝 (OMOSTATION_INSTALL_ROOT + MARKER) 造
         #        临时安装位, 不改「未落位就抛」那条立场。
-        #     d. 待裁 4 条: test_cron_interpreter_executability 2 (真注册表 + 解释器,
-        #        本机复现读数与 runner 不同, 需 runner 环境才能定性) /
-        #        test_panorama_runtime_scheduler 1 + test_reference_cell_direct_local_schedule 1
-        #        (已**提交**的 runtime/cron/*.plist 与 host asset 内含作者主目录绝对路径)。
-        #        2026-12-07 实测: 全仓 70 个跟踪文件含该字面量 (多为文档/归档/registry
-        #        描述), 且已有 managed-host-asset 白名单门 —— 宿主字面量在本仓属**被接受的
-        #        设计**, 这两条不是缺陷, 需要的是「测试该用 Path.home() 派生还是显式 skip」的决定。
-        #   升级阻断面前, d 组每条都要先决定「改宿主态为 hermetic」还是「显式 skip 并写明理由」。
+        #     d. **既定红 4 条 —— 被门禁刻意钉住, 不是待修** (2026-12-07 定性):
+        #      · test_panorama_runtime_scheduler 1 + test_reference_cell_direct_local_schedule 1
+        #        —— `test_tests_unit_host_anchors.py::test_home_composition_is_confined_to_declared_sites`
+        #        点名禁止「用撤销这 3 处来『修好』敌意 HOME 读数」, 要求该文件 `str(HOME` 恰好
+        #        3 处且保留 `HOME = Path.home()`。笔者提过改成后缀判据的 #5913, 被 CI 的
+        #        `tests/unit host-literal confinement gate` 当场拦下后撤回。
+        #      · test_cron_interpreter_executability 2 —— 本地空 HOME 下全绿, 只在 runner 上红
+        #        (复现不了, 需 runner 环境才能定性)。
+        #   这 4 条要变动必须先改对应门禁 (主体决定) —— 绕开门禁的「修好」已被点名禁止。
+        #   旁证: 全仓 70 个跟踪文件含作者主目录字面量 (多为文档/归档/registry 描述),
+        #   宿主字面量在本仓属被接受的设计。
         continue-on-error: true
         run: python3 -m pytest tests/unit -q --timeout=600
       - name: Run full governance verification
