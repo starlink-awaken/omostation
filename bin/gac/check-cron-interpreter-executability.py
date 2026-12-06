@@ -54,7 +54,8 @@ DEBT_ID = "CRON-BARE-PYTHON3-PY39-IMPORT-DEATH"
 # 限期 = 裁决日 (2026-11-10) + 14 天。与 governance-checks.yaml 里
 # CR-X2-CRON-INTERP-EXECUTABILITY 的 review_before **必须同值**，
 # 由 tests/unit/test_cron_interpreter_executability.py 钉住，不靠人记。
-ENFORCE_AFTER = "2026-11-24"
+# 2026-12-06 规则常规续期 90d → 同步本常量 (一致性钉强制; 规则侧 SSOT)。
+ENFORCE_AFTER = "2027-03-05"
 
 
 def _load_jobs(registry: Path) -> list[dict]:
