@@ -78,13 +78,19 @@ def test_every_active_launchd_entry_resolves_to_an_installed_label() -> None:
         # 而不是 fail —— 但先把「退役编码统一」钉住, 免得 skip 变成纯放弃。
         # 将来若重新启用, entries 非空即自动恢复上面那套原判据。
         launchd = [j for j in jobs if "launchd" in (j.get("planes") or [])]
+        # 2026-12-06 retired 枚举转正 (#5816 后续): 退役正规编码为
+        # retired+declared_only (proposed 回归「待装机」本义), 同日
+        # 分层复活批 (cron-6h/nightly 等) 亦 retired 化原独立行条目。
         off_encoding = [
             f"{j['name']}={j.get('status')}/{j.get('reality')}"
             for j in launchd
-            if (j.get("status"), j.get("reality")) != ("proposed", "declared_only")
+            if (j.get("status"), j.get("reality")) not in (
+                ("proposed", "declared_only"),
+                ("retired", "declared_only"),
+            )
         ]
         assert not off_encoding, (
-            "launchd 面无 active 条目, 但退役编码不统一 (应全为 proposed/declared_only): "
+            "launchd 面无 active 条目, 但退役编码不统一 (应全为 proposed/retired+declared_only): "
             + ", ".join(off_encoding)
         )
         pytest.skip("launchd 面已整体退役 (T393, 2026-12-05) —— 无 active 条目, 部署复核无对象")
