@@ -40,6 +40,11 @@ EXEMPT_ERRORS = {
     "projects/omo/src/omo/workflow/lifecycle.py",  # 1820L: BET-Y1Q4-T8-23 暂豁 (高风险核心)
     "projects/cockpit/src/cockpit/observatory/topology_engine.py",  # 1887L: BET-Y1Q4-T8-24 暂豁 (observatory 核心)
     "projects/cockpit/src/cockpit/web/api_workflow_mesh_operations.py",  # 1586L: PR #234 扩展带入 (待渐进拆解)
+    # 2026-12-06: 子模块 bump 带入的既存超限 (主仓 pin 里已是此读数, 非本仓改动)。
+    # 治本在子仓拆解, 此处按债登记暂豁 —— 判据: 子仓对应 PR 合并后移除本条。
+    "projects/omlxc/src/omlxc/adapters/lmstudio.py",  # 1713L: 子仓 omlxc main a65a201 起
+    "projects/omlxc/src/omlxc/adapters/ollama.py",  # 1522L: 子仓 omlxc main
+    "projects/omo/src/omo/resident/interact.py",  # 1636L: 子仓 omo main 6605647 起
 }
 
 # 扫描范围 + 排除 (避免噪音: 生成代码/测试快照/旧码)
