@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -61,6 +61,10 @@ history:
 
     【边界】未改动 projects/omo 的任何文件；本次仅登记缺陷，未在子模块上动刀。''.'
   actor: governance-agent
+- at: '2026-12-06T04:01:31.930398+00:00'
+  action: close
+  note: '已由 omo 子仓 PR #267 修复 (5e53ac3, BET-Y2Q4-T10-386); 主仓 pin c5538cf 已含'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -95,3 +99,6 @@ description: '【单位口径】行号在 worktree projects/omo（projects/omo/s
 
 
   【边界】未改动 projects/omo 的任何文件；本次仅登记缺陷，未在子模块上动刀。'
+closed_at: '2026-12-06T04:01:31.930245+00:00'
+close_reason: '已由 omo 子仓 PR #267 修复 (5e53ac3, BET-Y2Q4-T10-386); 主仓 pin c5538cf 已含'
+resolution_evidence: omo#267 (5e53ac3); lifecycle_locks.py 注释引用该 BET; 主仓 pin 实测含回滚

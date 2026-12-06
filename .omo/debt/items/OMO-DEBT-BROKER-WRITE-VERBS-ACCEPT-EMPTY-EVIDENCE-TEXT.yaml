@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - projects/omo/src/omo/omo_debt_cli.py
@@ -129,8 +129,13 @@ history:
     \ history，使下游可读、不破坏既有脚本行为。\n三条都改变当前 CLI 对空值的可见行为；选哪条（或都不选）由 principal 定。\n'."
 - at: '2026-11-24T11:28:27+00:00'
   action: measurement_provenance
-  note: >-
-    单位口径校正：首稿把 len() 的字符数标成 B。本次仍走 broker desc（未用文本级替换），故按本条所登记的机制再复制一份全文进 history——实测文件 11,279→20,508 字节、note 4,621→12,896 字节，正文长度 2,366 字符 / 4,320 字节。校正后字符/字节两口径已同时给出。
+  note: 单位口径校正：首稿把 len() 的字符数标成 B。本次仍走 broker desc（未用文本级替换），故按本条所登记的机制再复制一份全文进 history——实测文件
+    11,279→20,508 字节、note 4,621→12,896 字节，正文长度 2,366 字符 / 4,320 字节。校正后字符/字节两口径已同时给出。
+- at: '2026-12-06T06:56:56.164866+00:00'
+  action: close
+  note: '已修: omo-debt-cli 的 register --title / desc --description 加 type=_nonempty
+    (strip 后为空即 ArgumentTypeError, exit 2), 不再以 rc=0 静默覆盖审计正文'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -178,3 +183,8 @@ decision_needed: '待裁（三选一，均属 broker 对外契约可见行为变
 
 
   另需一并裁定：是否给 desc/register 的入参加长度上限（当前全库无任何 MAX_/截断护栏；由此产生的历史体积代价见姊妹条目 OMO-DEBT-DESC-HISTORY-EMBEDS-FULL-EVIDENCE-TEXT）。'
+closed_at: '2026-12-06T06:56:56.164647+00:00'
+close_reason: '已修: omo-debt-cli 的 register --title / desc --description 加 type=_nonempty
+  (strip 后为空即 ArgumentTypeError, exit 2), 不再以 rc=0 静默覆盖审计正文'
+resolution_evidence: '子仓 #275 (4b79ec4) 已合并; 主仓 #5858 gitlink bump 已合并; tests/test_omo_debt_empty_evidence_rejected.py
+  4 条含变异对照'
