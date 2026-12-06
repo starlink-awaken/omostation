@@ -2629,7 +2629,7 @@ gac:
     name: A 系门禁 detail 一致性
     description: 'PANORAMA-GATE-DETAIL-UNRELIABLE ③ 的门禁接线, 沿用 ADR-0457 三段式
       (2026-11-10 principal 授权全面推进: 以 enforcement=advisory 上线, 到 review_before
-      2026-12-01 仍未收敛由脚本自身退出码转阻断)。判的是 Panorama **两平面**里每条 A 系门禁的
+      2027-03-05 仍未收敛由脚本自身退出码转阻断; 该日期由 #5814 续期, 2026-12-07 同步代码常量)。判的是 Panorama **两平面**里每条 A 系门禁的
       detail 本身: 非空、不是纯括号残片 (A1 实测发布面 detail 只剩一个右花括号)、与 verdict 同源
       (PASS 却带 failure marker)、reason 完整 (提到 cockpit_sources 却无 k=v)、顺序固定。
       ② 已定论: 发布链跑 2026-09 冻结副本, 同刻两平面 detail 不同是**代码版本偏斜**而不是聚合
