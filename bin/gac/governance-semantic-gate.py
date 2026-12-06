@@ -145,18 +145,16 @@ def _evaluate(
     }
 
 
-def run_gate(*, release: bool = False) -> dict[str, Any]:
-    checks: list[dict[str, Any]] = []
+def check_definitions(
+    *, release: bool = False
+) -> list[tuple[str, list[str], Callable[[dict[str, Any]], tuple[bool, list[str]]], str, bool]]:
+    """本聚合器的子检查定义表 (id, command, evaluator, severity, blocking)。
 
-    definitions: list[
-        tuple[
-            str,
-            list[str],
-            Callable[[dict[str, Any]], tuple[bool, list[str]]],
-            str,
-            bool,
-        ]
-    ] = [
+    提升为模块级函数 (而非 `run_gate` 内的局部量) 的唯一理由: 让「子检查 id
+    与顶层门禁 id 的命名契约」可被用例 import 并断言, 见
+    `tests/unit/gac/test_semantic_gate_check_id_contract.py`。执行面零变化。
+    """
+    return [
         # GaC 声明/执行鸿沟 (TASK-A367B061): 129 rules 缺 executor → gac-bootstrap/executor 报 ok=false.
         # 短期降 non-blocking (GaC 半成品非 CI 阻断事由, 补 executor 是长期专项); 长期补 129 executor 后恢复 blocking.
         (
@@ -213,8 +211,14 @@ def run_gate(*, release: bool = False) -> dict[str, Any]:
         # 治本B: 调度注册自洽 gate (CI 可验, 不依赖本机 plist).
         # gen --validate 验 services.yaml 自洽 (interpreter 锚点禁 .tmp + 必填字段). blocking.
         # (原 --check 验本机 plist, CI 无本机 plist 总 drift=1 → 改 --validate 验注册自洽)
+        #
+        # id 必须叫 `service-config-validate` 而不是 `service-config-drift`:
+        # 后者是 gac-local-gate 里 `--check`(本机 plist 比对) 的 id, 且标了 ci_skip。
+        # 两者同名则 CI 红时报告指向一个**从不在 CI 跑**的检查, 而真正阻断的是这条
+        # 注册自洽检查 —— 名字指错对象, 排障被导反。历史事故已记在
+        # bin/mof/gen-service-configs.py 的 `_which_stable` docstring。
         (
-            "service-config-drift",
+            "service-config-validate",
             _command("bin/mof/gen-service-configs.py", "--validate", "--json"),
             _simple_ok,
             "error",
@@ -222,7 +226,10 @@ def run_gate(*, release: bool = False) -> dict[str, Any]:
         ),
     ]
 
-    for check_id, command, evaluator, severity, blocking in definitions:
+
+def run_gate(*, release: bool = False) -> dict[str, Any]:
+    checks: list[dict[str, Any]] = []
+    for check_id, command, evaluator, severity, blocking in check_definitions(release=release):
         raw = _run_json(check_id, command)
         checks.append(_evaluate(raw, evaluator, severity=severity, blocking=blocking))
 

@@ -569,6 +569,7 @@ jobs:
             ../../tests/unit/gac/test_risk_profile.py \
             ../../tests/unit/gac/test_ruflo_rf0_verify.py \
             ../../tests/unit/gac/test_rule_vitality_retention.py \
+            ../../tests/unit/gac/test_semantic_gate_check_id_contract.py \
             ../../tests/unit/gac/test_split_commits_by_lane.py \
             ../../tests/unit/gac/test_ssot_digital_brain.py \
             ../../tests/unit/gac/test_ssot_guardian_submodule_diagnosis.py \

@@ -3,7 +3,7 @@
 背景：该聚合器曾被列入 `gac-local-gate.SOFT_CHECKS`（理由写作
 "evolution/release_ready 是软信号"）。但脚本自身已按 blocking 标志分类：
 
-    blocking=True          : gac-mof-validate / adr-coverage / service-config-drift
+    blocking=True          : gac-mof-validate / adr-coverage / service-config-validate
     blocking=release-only  : agent-workflow-status / governance-evolution-packages
                              (非 --release 时 blocking=False, 本就非阻断)
 
