@@ -1,0 +1,107 @@
+id: TESTS-EXTERNAL-CONNECTION-RUNTIME-GUARD-ALWAYS-SKIPS
+title: test_external_connection_runtime.py 的守卫判据指向不存在的路径 ⇒ 该文件在任何地方都 skip，从不运行（死测试）
+dimension: governance
+subdimension: test-hygiene
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: gac-team
+affected_roots:
+- .omo
+evidence_refs:
+- tests/test_external_connection_runtime.py
+- projects/runtime/src/runtime/cron_service/executor.py
+mitigation_refs: []
+opened_at: '2026-12-06T10:44:37.423561+00:00'
+last_reviewed_at: '2026-12-06'
+next_review_at: '2026-12-20'
+gate_level: none
+history:
+- at: '2026-12-06T10:44:37.423561+00:00'
+  action: register
+  note: Registered debt item TESTS-EXTERNAL-CONNECTION-RUNTIME-GUARD-ALWAYS-SKIPS.
+  actor: governance-agent
+- at: '2026-12-06T10:44:37.537856+00:00'
+  action: update_description
+  note: 'Updated description from '''' to ''`tests/test_external_connection_runtime.py`
+    的模块级守卫判据是
+
+    `projects/runtime/src/runtime/executor.py` 是否存在 —— **该路径在 canonical 也不存在**
+
+    （真实文件是 `projects/runtime/src/runtime/cron_service/executor.py`，2026-12-06 `find`
+    实测）。
+
+    于是 `pytest.skip(..., allow_module_level=True)` **恒触发**：这个文件在任何检出、任何 CI
+
+    路径下都 skip，从不运行。同族形态：AGENTS.md §7「判据在缺输入时报通过」——
+
+    守卫恒真与判据恒假是同一枚硬币的两面，都让「套件覆盖了它」成为假象。
+
+
+    【发现经过】2026-12-06 扫「引用 `projects/omo/src` 的顶层 tests/*.py」时发现：该文件在
+
+    干净检出上**先 `ModuleNotFoundError` 轮不到 skip**（守卫写在模块级 import 之后），
+
+    在 canonical 又恒 skip。#5878 已把守卫前移（修前者），本条登记后者。
+
+
+    【规模】该文件含 8 个用例（外部连接目录 / 场景绑定 / mesh 收据链 / 语义校验器 fail-closed
+
+    等），全部不可达。
+
+
+    【待裁（不代决）】① 修判据到真实路径（`projects/runtime/src/runtime/cron_service/executor.py`）
+
+    让用例复活 —— 代价：CI 会开始真跑它，需先确认它通过；② 若这些用例已无价值，删掉该文件
+
+    （同时清 `ci-surfaces.yaml` 的登记）；③ 维持现状，但把「恒 skip」写进文件 docstring，
+
+    免得下一个人以为它在跑。
+
+    ''.'
+  actor: governance-agent
+- at: '2026-12-06T10:44:37.634832+00:00'
+  action: update_refs
+  note: Updated refs (evidence=2, mitigation=0).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '`tests/test_external_connection_runtime.py` 的模块级守卫判据是
+
+  `projects/runtime/src/runtime/executor.py` 是否存在 —— **该路径在 canonical 也不存在**
+
+  （真实文件是 `projects/runtime/src/runtime/cron_service/executor.py`，2026-12-06 `find`
+  实测）。
+
+  于是 `pytest.skip(..., allow_module_level=True)` **恒触发**：这个文件在任何检出、任何 CI
+
+  路径下都 skip，从不运行。同族形态：AGENTS.md §7「判据在缺输入时报通过」——
+
+  守卫恒真与判据恒假是同一枚硬币的两面，都让「套件覆盖了它」成为假象。
+
+
+  【发现经过】2026-12-06 扫「引用 `projects/omo/src` 的顶层 tests/*.py」时发现：该文件在
+
+  干净检出上**先 `ModuleNotFoundError` 轮不到 skip**（守卫写在模块级 import 之后），
+
+  在 canonical 又恒 skip。#5878 已把守卫前移（修前者），本条登记后者。
+
+
+  【规模】该文件含 8 个用例（外部连接目录 / 场景绑定 / mesh 收据链 / 语义校验器 fail-closed
+
+  等），全部不可达。
+
+
+  【待裁（不代决）】① 修判据到真实路径（`projects/runtime/src/runtime/cron_service/executor.py`）
+
+  让用例复活 —— 代价：CI 会开始真跑它，需先确认它通过；② 若这些用例已无价值，删掉该文件
+
+  （同时清 `ci-surfaces.yaml` 的登记）；③ 维持现状，但把「恒 skip」写进文件 docstring，
+
+  免得下一个人以为它在跑。
+
+  '
