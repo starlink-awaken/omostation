@@ -52182,20 +52182,56 @@ bets:
       engineering:
         status: VERIFIED
         evidence:
-          merged_reachable_commit: {ref: 'git://origin/main@272475083e1580241d694b95beb213ad6d853a1e'}
-          tests: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
-          diff: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
-          rollback: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
+          merged_reachable_commit:
+            ref: git://origin/main@272475083e1580241d694b95beb213ad6d853a1e
+          tests:
+            ref: receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md
+          diff:
+            ref: receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md
+          rollback:
+            ref: receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md
       operational:
         status: PROVEN
         evidence:
-          live_canary: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md#verify'}
-          fresh_receipt: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
-          replay: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md#replay'}
-          cleanup: {ref: 'receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md'}
+          live_canary:
+            ref: receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md#verify
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md
+          replay:
+            ref: receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md#replay
+          cleanup:
+            ref: receipt://docs/reports/2026-12-05-t393-decommission-wave-receipt.md
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-394
+  title: 织星驾驶舱代码面受管发布 —— migrate→publish→重绑→验收
+  goal: '2026-12-06 数据链修复后剩余代码面: 三宿主资产 drifted (template/ecosystem_ui/workbench_ui),
+    zhixing-host-sync capture/restore 为 G0/M0 硬封锁 (生产发布必须走单独 release BET)。 migrate
+    拒绝原因 runtime_identity_will_break 的 detail 明示发布器必须完成重绑定与收敛验收 —— 本 BET 即该完整编排: migrate
+    (releases 结构 + current symlink + plist entrypoint 迁移) → publish (三文件受管发布) → live
+    server 重绑 → /health 收敛验收。全程从干净 worktree (origin/main) 执行, 发布源 git commit 干净。code_bundle_sha256
+    两侧一致 (内容同, 仅指纹差), 重绑风险低。'
+  status: in_progress
+  window: Y2Q4
+  track: T10-TOOLING
+  priority: P2
+  appetite: 2 hours
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  objective_ref: OBJ-TRUST
+  value_indicator_policy: false
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-06-zhixing-release-t10-394.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-06-zhixing-release-t10-394.md
+    spec_version: 1.0.0
+    content_digest: sha256:1f3bbe4e9f2eb61b1cb5ddb89ec675b38d90a7748e4e14a6bdc770a1a43d91ef
+    decision_ref: decision://accepted/BET-Y2Q4-T10-394
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
