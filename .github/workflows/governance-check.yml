@@ -415,6 +415,9 @@ jobs:
           #   test_zhixing_orchestrator_deadline 剔除: test_default_max_load_tracks_cpu_count
           # 再追加 cross_repo_consistency 3 件 (10.5+6.5+9s): 需 projects/ecos
           #   追加 tests/chaos/test_chaos_injection_suite.py (12.2s): 跑真实 chaos drill
+          #   追加 2 件 (计时 rc≠0, CI 口径实测绿): test_task_ownership / test_fix_submodule_drift。
+          #   剔除: test_scene_outcome_episode_bridge (需 pydantic) /
+          #   test_pipeline_supervisor (需 omo src) / test_makefile_uv_resolution (PATH 宿主态)。
           #   (12 项), 实测 5 passed / 9.4s。
           #   (CI 递归检出); 本机 init ecos 后 23 passed / 24.3s。
           #   断言 max_load == cpu_count, 本机 18 核 / runner 4 核 ⇒ 宿主态。
@@ -851,6 +854,8 @@ jobs:
             ../../tests/test_cross_repo_consistency_phase3.py \
             ../../tests/test_cross_repo_consistency_phase4.py \
             ../../tests/chaos/test_chaos_injection_suite.py \
+            ../../tests/test_task_ownership.py \
+            ../../tests/test_fix_submodule_drift.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
