@@ -420,7 +420,7 @@ jobs:
           #   test_makefile_uv_resolution 剔除: test_target_runs_under_minimal_cron_path
           #   断言 PATH 组成 (runner /home/runner/.local/bin vs 本机) —— 宿主态。
           #   同批剔除: test_zhixing_source_health_mirror (冻结 git 字节不匹配) /
-          #   (本行仅用于触发 CI 用最新 main; 无功能改动)
+          #   (触发 CI)
           #   test_external_resource_pack (4 红)。
           #   (CI 递归检出); 本机 init ecos 后 23 passed / 24.3s。
           #   断言 max_load == cpu_count, 本机 18 核 / runner 4 核 ⇒ 宿主态。
