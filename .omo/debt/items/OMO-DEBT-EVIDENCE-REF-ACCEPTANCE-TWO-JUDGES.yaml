@@ -297,7 +297,7 @@ history:
     6353 字符的证据文本静默写成 0 长度。发现方式：紧接着读回 len(description)=0。修复：按 argv 列表把 6614 字符稿件直接传给
     subprocess（不经 shell），读回逐字节相等。**顺带登记的判据外事实**：`omo-debt desc` 对空 --description 无护栏、不告警、rc=0，本条目未据此另立债务项（是否值得补「空描述拒写」守卫属
     §7 待裁之外的 broker 面，留 principal）。
-- at: '2026-12-06T13:27:14.163311+00:00'
+- at: '2026-12-06T14:50:50.976103+00:00'
   action: update_description
   note: "Updated description from '`evidence_refs` 的「有效证据」语义没有单一定义：终态面 `bin/ssot/_shared.py:check_evidence`\
     \ 与非终态面\n`projects/omo/src/omo/omo_debt_metrics.py:collect_stale_evidence_item_ids`\
@@ -453,15 +453,12 @@ history:
     \   区分这一事实要不要补回归用例）；\n④ **立书写规范**：规定 `evidence_refs` 只允许纯路径，注解一律写进 `description`/`history`，并对\
     \ §5 那 8 条\n   decorative 条目做批量补写 —— 波及他人条目的既有字段，需逐条授权，agent 不代改。\n\n四条都改既有判定口径，不由\
     \ agent 选定。本批落盘面只有本债务条目 + `.omo/_truth/registry/debt.yaml` 索引行；\n未改任何判据代码、未改任何他人条目字段、未动\
-    \ CI/门禁/指标面。\n\n## 2026-12-06 复测 —— 头条数字已漂移；§4 的假阳性不再复现\n\n用 kernel 直调（`load_debt_ledger`\
-    \ + `collect_stale_evidence_item_ids`，`repo_root=Path(\".\")`）：\n\n| 口径 | 原记（2026-11-24，110\
-    \ 条） | 2026-12-06（154 条） |\n|---|---|---|\n| 终态 | 76 | **120**（closed 70 + resolved\
-    \ 50） |\n| 非终态 | 34 | 34 |\n| `collect_stale_evidence_item_ids` 判 stale | 30 |\
-    \ **32** |\n| `mitigation_refs` 为空 | 82 | **122** |\n| `evidence_refs` 为空 | —\
-    \ | 20 |\n\n**§4 的假阳性已不复现**：`python3 bin/ssot/verify.py --mode task` →\n`completed\
-    \ 120 / verified 120 / unverified 0`，**0 条 RED FLAG**。原条目举的那条\n（`DEBT-STALENESS-SIGNAL-SILENT-GREEN-WITHOUT-GIT`）已不再被判「虚假完成」。\n\
-    \n**仍成立**：两套判定依旧各写各的（终态面 `bin/ssot/_shared.py` vs 非终态面\n`omo_debt_metrics.collect_stale_evidence_item_ids`），且\
-    \ `mitigation_refs` 的必填性\n仍无权威出处 —— §7 的四选一仍待裁。\n'."
+    \ CI/门禁/指标面。\n\n## 2026-12-06 续：选项 ③ 已落地\n\n`collect_stale_evidence_item_ids`\
+    \ 的硬条件已从 `not evidence_refs or not\nmitigation_refs` 改为只判 `not evidence_refs`（omo#280,\
+    \ `2f3b63e4c`）。前提自证过：\n`mitigation_refs` 的必填性在 `.omo/standards/` / `docs/governance/`\
+    \ / registry\n三处**都没有出处**，而 154 条里 122 条为空。实测非终态 stale **32 → 27**。\n\n⇒ §7 的\
+    \ ③ 已闭。仍待裁的是 ①（把「一条 ref 算不算有效」收敛成单一函数 —— 会同时\n移动终态面 120 条与非终态面 34 条）、②（两处都接受 `path:行号\
+    \ (注解)` 写法）、\n④（立书写规范 + 批量补写他人条目）。本条不因 ③ 收口。\n'."
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -543,15 +540,12 @@ description: "`evidence_refs` 的「有效证据」语义没有单一定义：�
   \   区分这一事实要不要补回归用例）；\n④ **立书写规范**：规定 `evidence_refs` 只允许纯路径，注解一律写进 `description`/`history`，并对\
   \ §5 那 8 条\n   decorative 条目做批量补写 —— 波及他人条目的既有字段，需逐条授权，agent 不代改。\n\n四条都改既有判定口径，不由\
   \ agent 选定。本批落盘面只有本债务条目 + `.omo/_truth/registry/debt.yaml` 索引行；\n未改任何判据代码、未改任何他人条目字段、未动\
-  \ CI/门禁/指标面。\n\n## 2026-12-06 复测 —— 头条数字已漂移；§4 的假阳性不再复现\n\n用 kernel 直调（`load_debt_ledger`\
-  \ + `collect_stale_evidence_item_ids`，`repo_root=Path(\".\")`）：\n\n| 口径 | 原记（2026-11-24，110\
-  \ 条） | 2026-12-06（154 条） |\n|---|---|---|\n| 终态 | 76 | **120**（closed 70 + resolved\
-  \ 50） |\n| 非终态 | 34 | 34 |\n| `collect_stale_evidence_item_ids` 判 stale | 30 | **32**\
-  \ |\n| `mitigation_refs` 为空 | 82 | **122** |\n| `evidence_refs` 为空 | — | 20 |\n\n\
-  **§4 的假阳性已不复现**：`python3 bin/ssot/verify.py --mode task` →\n`completed 120 / verified\
-  \ 120 / unverified 0`，**0 条 RED FLAG**。原条目举的那条\n（`DEBT-STALENESS-SIGNAL-SILENT-GREEN-WITHOUT-GIT`）已不再被判「虚假完成」。\n\
-  \n**仍成立**：两套判定依旧各写各的（终态面 `bin/ssot/_shared.py` vs 非终态面\n`omo_debt_metrics.collect_stale_evidence_item_ids`），且\
-  \ `mitigation_refs` 的必填性\n仍无权威出处 —— §7 的四选一仍待裁。\n"
+  \ CI/门禁/指标面。\n\n## 2026-12-06 续：选项 ③ 已落地\n\n`collect_stale_evidence_item_ids` 的硬条件已从\
+  \ `not evidence_refs or not\nmitigation_refs` 改为只判 `not evidence_refs`（omo#280,\
+  \ `2f3b63e4c`）。前提自证过：\n`mitigation_refs` 的必填性在 `.omo/standards/` / `docs/governance/`\
+  \ / registry\n三处**都没有出处**，而 154 条里 122 条为空。实测非终态 stale **32 → 27**。\n\n⇒ §7 的 ③\
+  \ 已闭。仍待裁的是 ①（把「一条 ref 算不算有效」收敛成单一函数 —— 会同时\n移动终态面 120 条与非终态面 34 条）、②（两处都接受 `path:行号\
+  \ (注解)` 写法）、\n④（立书写规范 + 批量补写他人条目）。本条不因 ③ 收口。\n"
 decision_needed: '待裁（四选一，均属判据口径变更，留 principal）：
 
 
