@@ -530,6 +530,7 @@ jobs:
             ../../tests/unit/gac/test_doclink_scoped_surface.py \
             ../../tests/unit/gac/test_error_knowledge_recall.py \
             ../../tests/unit/gac/test_error_knowledge_rule_drafts.py \
+            ../../tests/unit/gac/test_evidence_ref_predicate_parity.py \
             ../../tests/unit/gac/test_export_push_range.py \
             ../../tests/unit/gac/test_fix_frontmatter_batch_dryrun.py \
             ../../tests/unit/gac/test_gac_bump_fast.py \
