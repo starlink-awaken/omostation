@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # 守卫必须在 import 之前 —— 本文件模块级 import 了 agora / omo 两个子仓的源码,
 # 放在 import 之后等于没有守卫 (干净检出上先 ModuleNotFoundError, 轮不到 skip)。
-if not (ROOT / "projects/runtime/src/runtime/executor.py").exists():
+if not (ROOT / "projects/runtime/src/runtime/cron_service/executor.py").exists():
     pytest.skip(
-        f"runtime executor 缺席: {ROOT / 'projects/runtime/src/runtime/executor.py'} —— "
+        f"runtime executor 缺席: {ROOT / 'projects/runtime/src/runtime/cron_service/executor.py'} —— "
         "先 `git submodule update --init` 对应子模块（检出形态, 不是回归）",
         allow_module_level=True,
     )
