@@ -17,15 +17,16 @@ observations:
     note: 安装位落后 origin/main 72+ 提交; ~/.local/opt/omostation 的 projects/ecos
       有未提交 MOF 验证器工作 (并发会话)。等收尾后 bash bin/ssot/anchor-install-root.sh
   - id: ZHIXING-DATA-CHAIN-CONCURRENT
-    title: panorama-collect 干净树判据 × 主仓并发常态冲突
+    title: zhixing 数据链代码面 drift — release BET 留裁定
     expires: 2026-12-20
     note: >
-      2026-12-06 试点破局 — 干净 worktree 跑法四闸全过 (干净树/gitlink/最新main/
-      dashboard身份+台账), 驾驶舱 revision 23817afd 发布成功, 43191 从 stale 转新鲜。
-      官方路径配方 — 干净检出 origin/main + omo/ecos 子模块 + PANORAMA_OUTPUT_ROOT
-      指主树 + ZHIXING_DASHBOARD_CODE_ROOT 指部署根 + OMO_EVENT_LEDGER_DB 指主树台账。
-      剩余 — 服务代码与数据 revision 的同步属驾驶舱发布流语义 (releases/current
-      symlink 切换, 当前指 10 月旧 release), outward 动作留用户裁定。
+      2026-12-06 根因收口 — 数据链断供真因是 refresh-pipeline 批 (原 launchd,
+      StartInterval 300) T393 退役时未迁移, 已 crontab 批形态重挂 (*/5) 并
+      registry 登记 (第三刀, #5886)。数据面已活: current.json 刷新, revision
+      ba4dda9f 发布, 43191 错误从 projection_stale 转 projection_code_drift。
+      剩余 — 代码面三文件 (template/ecosystem_ui/workbench_ui) drift;
+      zhixing-host-sync capture/restore 为 G0/M0 硬封锁 (生产发布必须走单独
+      release BET), 不硬撬。处置路径: 立项 release BET 或用户裁定豁免。
   - id: GOV-EVOLUTION-UNTRACKED-21
     title: gov-evolution packages 报 21 条 untracked 读数
     expires: 2026-12-13
