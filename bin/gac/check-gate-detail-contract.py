@@ -27,8 +27,11 @@ from typing import Any
 
 DEBT_ID = "PANORAMA-GATE-DETAIL-UNRELIABLE"
 RULE_ID = "CR-X2-GATE-DETAIL-CONTRACT"
-# 限期与 governance-checks.yaml::CR-X2-GATE-DETAIL-CONTRACT.review_before 由单测钉成同源
-ENFORCE_AFTER = "2026-12-01"
+# 限期与 governance-checks.yaml::CR-X2-GATE-DETAIL-CONTRACT.review_before 由单测钉成同源。
+# 2026-12-07 同步: #5814「规则生命周期减法战役」把 review_before 续到 2027-03-05
+# (同批的 CR-X2-CRON-INTERP-EXECUTABILITY 已同步), 本常量是当时漏掉的那一个 ——
+# 漏同步的后果是门禁**提前**转阻断 (2026-12-01 起 blocking), 与续期决定相反。
+ENFORCE_AFTER = "2027-03-05"
 
 APP = Path.home() / ".local" / "share" / "zhixing-dashboard"
 PUBLISHED = APP / "current.json"
