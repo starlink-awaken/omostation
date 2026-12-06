@@ -413,6 +413,8 @@ jobs:
           #   bet_portfolio_graph / hardcoded_ports / start_cockpit_dashboard /
           #   zhixing_personal_progress_truth / north_star_v4 / gac_branch_protection。
           #   test_zhixing_orchestrator_deadline 剔除: test_default_max_load_tracks_cpu_count
+          # 再追加 cross_repo_consistency 3 件 (10.5+6.5+9s): 需 projects/ecos
+          #   (CI 递归检出); 本机 init ecos 后 23 passed / 24.3s。
           #   断言 max_load == cpu_count, 本机 18 核 / runner 4 核 ⇒ 宿主态。
           #   test_git_publication_effect_owner 同批 3 红 (名字含 no_push 却断言网络行为)
           #   —— 剔除。
@@ -843,6 +845,9 @@ jobs:
             ../../tests/test_zhixing_personal_progress_truth.py \
             ../../tests/test_north_star_v4.py \
             ../../tests/test_gac_branch_protection.py \
+            ../../tests/test_cross_repo_consistency.py \
+            ../../tests/test_cross_repo_consistency_phase3.py \
+            ../../tests/test_cross_repo_consistency_phase4.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
