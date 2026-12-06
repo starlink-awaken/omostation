@@ -31,14 +31,22 @@ sys.path.insert(0, str(ROOT / "bin" / "lib"))
 sys.path.insert(0, str(ROOT / "projects" / "omo" / "src"))
 
 import repo_root  # noqa: E402
-from omo.workflow import core as core_mod  # noqa: E402
-from omo.workflow import delivery_anchor  # noqa: E402
-from omo.workflow.delivery_anchor import (  # noqa: E402
-    DELIVERY_RELATIVE,
-    ensure_delivery_anchor,
-    is_worktree_of,
-    locate_anchor,
-)
+try:
+    from omo.workflow import core as core_mod  # noqa: E402
+    from omo.workflow import delivery_anchor  # noqa: E402
+    from omo.workflow.delivery_anchor import (  # noqa: E402
+        DELIVERY_RELATIVE,
+        ensure_delivery_anchor,
+        is_worktree_of,
+        locate_anchor,
+    )
+except ImportError:
+    # omo 内核不在 (projects/omo 未 init / 干净检出) —— 本模块整体依赖它,
+    # 缺席无可测, 是检出形态不是回归。
+    pytest.skip(
+        "omo 内核不在 (projects/omo 未 init / 干净检出)",
+        allow_module_level=True,
+    )
 
 REAL_DELIVERY = ROOT / DELIVERY_RELATIVE
 
