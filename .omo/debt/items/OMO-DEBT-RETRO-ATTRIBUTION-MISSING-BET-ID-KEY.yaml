@@ -1,0 +1,113 @@
+id: OMO-DEBT-RETRO-ATTRIBUTION-MISSING-BET-ID-KEY
+title: 267/608 条 retro frontmatter 无 bet_id 键 —— 归属交叉核对在它们身上没有第二信号（原 …FILENAME-ONLY-NO-CROSSCHECK
+  残条）
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/plan/chain_bind.py
+- tests/test_chain_bind.py
+- .omo/debt/items/OMO-DEBT-RETRO-ATTRIBUTION-FILENAME-ONLY-NO-CROSSCHECK.yaml
+mitigation_refs: []
+opened_at: '2026-12-06T09:57:50.804516+00:00'
+last_reviewed_at: '2026-12-06'
+next_review_at: '2026-12-20'
+gate_level: none
+history:
+- at: '2026-12-06T09:57:50.804516+00:00'
+  action: register
+  note: Registered debt item OMO-DEBT-RETRO-ATTRIBUTION-MISSING-BET-ID-KEY.
+  actor: governance-agent
+- at: '2026-12-06T09:57:50.924352+00:00'
+  action: update_description
+  note: 'Updated description from '''' to ''原 `OMO-DEBT-RETRO-ATTRIBUTION-FILENAME-ONLY-NO-CROSSCHECK`
+    的残条。
+
+
+    【已修的那一半】`bin/plan/chain_bind.py` 的 `retro_attribution_mismatch()` 现在会读 retro
+
+    frontmatter 的 `bet_id` 并与文件名比对，不一致即让 `evaluate_bind` / `evaluate_complete`
+
+    返回 `BindVerdict(False, ...)`（`:385` / `:426` 接线），测试在
+
+    `tests/test_chain_bind.py:518` 起（2026-12-06 在 canonical 实测 5 passed）。
+
+    即「有键却指向别条 BET」现在有人能判了。
+
+
+    【本条剩下的那一半】`267/608` 条 retro 的 frontmatter **根本没有 `bet_id` 键**，
+
+    交叉核对在它们身上没有第二个信号可用 —— 文件名仍是唯一依据。
+
+    `retro_attribution_mismatch()` 的 docstring 明确写了「缺键不报（强制加键会一次性造出
+
+    267 条红）」，即这是**刻意的范围限制**，不是漏做。
+
+
+    【规模】2026-11-25 实测：`BET-*.md` 形态 retro 共 608 个，无 `bet_id` 键 267 个，
+
+    无可解析 frontmatter 起始分隔符 1 个（`.omo/_knowledge/retros/BET-Y2Q4-T10-350.md`），
+
+    `bet_id` 与文件名不一致 0 个（但当时没有任何判据保证它保持为 0）。
+
+
+    【待裁（不代决）】① 批量给 267 条补 `bet_id` 键（波及他人条目的既有字段，需逐条授权）；
+
+    ② 先立「缺键即报」的判据 + 一份显式豁免清单（按仓库既有做法，清单被测试钉死）；
+
+    ③ 维持现状，把「文件名是唯一信号」写进 retro 书写规范。
+
+    ''.'
+  actor: governance-agent
+- at: '2026-12-06T09:58:00.505845+00:00'
+  action: update_refs
+  note: Updated refs (evidence=3, mitigation=0).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '原 `OMO-DEBT-RETRO-ATTRIBUTION-FILENAME-ONLY-NO-CROSSCHECK` 的残条。
+
+
+  【已修的那一半】`bin/plan/chain_bind.py` 的 `retro_attribution_mismatch()` 现在会读 retro
+
+  frontmatter 的 `bet_id` 并与文件名比对，不一致即让 `evaluate_bind` / `evaluate_complete`
+
+  返回 `BindVerdict(False, ...)`（`:385` / `:426` 接线），测试在
+
+  `tests/test_chain_bind.py:518` 起（2026-12-06 在 canonical 实测 5 passed）。
+
+  即「有键却指向别条 BET」现在有人能判了。
+
+
+  【本条剩下的那一半】`267/608` 条 retro 的 frontmatter **根本没有 `bet_id` 键**，
+
+  交叉核对在它们身上没有第二个信号可用 —— 文件名仍是唯一依据。
+
+  `retro_attribution_mismatch()` 的 docstring 明确写了「缺键不报（强制加键会一次性造出
+
+  267 条红）」，即这是**刻意的范围限制**，不是漏做。
+
+
+  【规模】2026-11-25 实测：`BET-*.md` 形态 retro 共 608 个，无 `bet_id` 键 267 个，
+
+  无可解析 frontmatter 起始分隔符 1 个（`.omo/_knowledge/retros/BET-Y2Q4-T10-350.md`），
+
+  `bet_id` 与文件名不一致 0 个（但当时没有任何判据保证它保持为 0）。
+
+
+  【待裁（不代决）】① 批量给 267 条补 `bet_id` 键（波及他人条目的既有字段，需逐条授权）；
+
+  ② 先立「缺键即报」的判据 + 一份显式豁免清单（按仓库既有做法，清单被测试钉死）；
+
+  ③ 维持现状，把「文件名是唯一信号」写进 retro 书写规范。
+
+  '
