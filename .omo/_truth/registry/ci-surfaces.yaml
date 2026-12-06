@@ -3,9 +3,9 @@ ssot_ref: CR-CI-SURFACE-SSOT
 surfaces:
 - id: bin-adr-adr-coverage-py
   tool: bin/adr/adr-coverage.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-adr-adr-frontmatter-backfill-py
   tool: bin/adr/adr-frontmatter-backfill.py
@@ -119,9 +119,9 @@ surfaces:
     阻断与否待独立授权)。2026-10-30
 - id: bin-change-lane-check-py
   tool: bin/change-lane-check.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
   note: 根级 lane 判据 (sgf-policy gate change-lane-check, 带 --staged)。2026-11-11 补登记 ——
     _is_check_tool 的前缀列表漏认根级 check 工具, 于是它既不进 ci-surfaces 也不被 gate-parity 点名。
@@ -243,15 +243,15 @@ surfaces:
   note: CR-L4-DOCUMENTS-MIGRATION-COVERAGE；CI 校验样本，真实 Documents 全量扫描由本机显式传 root
 - id: bin-gac-check-adversarial-effectiveness-py
   tool: bin/gac/check-adversarial-effectiveness.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-dual-track-purity-py
   tool: bin/gac/check-dual-track-purity.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-execution-chain-py
   tool: bin/gac/check-execution-chain.py
@@ -283,9 +283,9 @@ surfaces:
   status: active
 - id: bin-gac-check-governance-ratio-py
   tool: bin/gac/check-governance-ratio.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-heuristic-default-py
   tool: bin/gac/check-heuristic-default.py
@@ -380,9 +380,9 @@ surfaces:
   status: active
 - id: bin-gac-check-redline-coverage-py
   tool: bin/gac/check-redline-coverage.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-resolve-not-stub-py
   tool: bin/gac/check-resolve-not-stub.py
@@ -454,9 +454,9 @@ surfaces:
   note: CR-BOS-URI-STANDARD — 活 URI 面（全仓 yaml/md 里的 bos://<domain>/）必须落在 .omo/standards/bos-uri-domain-standard.md 内；未登记域 exit 3 阻塞。归档/缓存副本与 `_done/` 计划归档不在扫描面（工具内 _SKIP_SCAN_PARTS）。2026-11-22 接线：此前只登记在 bin/_registry 而**没有任何 CI/门禁入口**，于是一处「自指假命中」（docs/pitfalls.md 逐字引用了未登记域 local-ai）挂了 12 天无人知
 - id: bin-gac-check-severity-registry-py
   tool: bin/gac/check-severity-registry.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-sfop-slots-py
   tool: bin/gac/check-sfop-slots.py
@@ -469,15 +469,15 @@ surfaces:
   note: CR-SFOP-01/02 fail-closed COMP-WS slot grammar; unique S=COMP-WS-omo
 - id: bin-gac-check-silent-loss-py
   tool: bin/gac/check-silent-loss.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-silent-workflows-py
   tool: bin/gac/check-silent-workflows.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-submodule-pointer-integrity-py
   tool: bin/gac/check-submodule-pointer-integrity.py
@@ -499,33 +499,33 @@ surfaces:
   status: active
 - id: bin-gac-check-work-landed-py
   tool: bin/gac/check-work-landed.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-workorder-schema-py
   tool: bin/gac/check-workorder-schema.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-gac-compute-onboard-py
   tool: bin/gac/gac-compute-onboard.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-gac-consensus-inject-py
   tool: bin/gac/gac-consensus-inject.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-gac-drift-py
   tool: bin/gac/gac-drift.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-gac-export-agents-py
   tool: bin/gac/gac-export-agents.py
@@ -608,9 +608,9 @@ surfaces:
   note: Manifest/execution parity guard for bin/scripts convergence.
 - id: bin-gac-gac-validate-py
   tool: bin/gac/gac-validate.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-gac-worktree-guard-sh
   tool: bin/gac/gac-worktree-guard.sh
@@ -637,21 +637,21 @@ surfaces:
     该登记同样不构成执行事实。
 - id: bin-gac-governance-evolution-py
   tool: bin/gac/governance-evolution.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-governance-semantic-gate-py
   tool: bin/gac/governance-semantic-gate.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-install-watch-agent-py
   tool: bin/gac/install-watch-agent.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-mcp-tool-data-complete-py
   tool: bin/gac/mcp-tool-data-complete.py
@@ -695,9 +695,9 @@ surfaces:
   note: 债务关单纪律 + gate_level 值域 (CR-DEBT-GATE-ENUM-01, BET-Y2Q4-T10-06 接入)
 - id: bin-gac-omo-state-write-guard-py
   tool: bin/gac/omo-state-write-guard.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-phase-gate-check-py
   tool: bin/gac/phase-gate-check.py
@@ -709,9 +709,9 @@ surfaces:
   status: active
 - id: bin-gac-state-freshness-check-py
   tool: bin/gac/state-freshness-check.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-mof-check-doc-claims-py
   tool: bin/mof/check-doc-claims.py
@@ -723,33 +723,33 @@ surfaces:
   status: active
 - id: bin-mof-check-mof-capabilities-drift-py
   tool: bin/mof/check-mof-capabilities-drift.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-mof-gen-dependency-baseline-py
   tool: bin/mof/gen-dependency-baseline.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-mof-gen-service-configs-py
   tool: bin/mof/gen-service-configs.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-mof-generate-brief-py
   tool: bin/mof/generate-brief.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-mof-mof-bootstrap-py
   tool: bin/mof/mof-bootstrap.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-mof-project-layer-index-py
   tool: bin/mof/project-layer-index.py
@@ -762,9 +762,9 @@ surfaces:
   status: active
 - id: bin-ssot-bus-e2e-harness-py
   tool: bin/ssot/bus-e2e-harness.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-check-agent-skills-py
   tool: bin/ssot/check-agent-skills.py
@@ -778,33 +778,33 @@ surfaces:
   note: 校验 .agents/skills/*/SKILL.md YAML frontmatter 格式与契约
 - id: bin-ssot-check-cockpit-ui-dist-py
   tool: bin/ssot/check-cockpit-ui-dist.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-check-dashboard-registry-consistency-py
   tool: bin/ssot/check-dashboard-registry-consistency.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-check-domain-m1-alignment-py
   tool: bin/ssot/check-domain-m1-alignment.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-check-layer-call-direction-py
   tool: bin/ssot/check-layer-call-direction.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-check-toolbox-ssot-py
   tool: bin/ssot/check-toolbox-ssot.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-doc-governance-check-py
   tool: bin/ssot/doc-governance-check.py
@@ -868,15 +868,15 @@ surfaces:
     （每条抑制须写理由）。
 - id: bin-ssot-doc-link-check-py
   tool: bin/ssot/doc-link-check.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-doc-ssot-lint-py
   tool: bin/ssot/doc-ssot-lint.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-gen-capability-registry-py
   tool: bin/ssot/gen-capability-registry.py
@@ -890,9 +890,9 @@ surfaces:
   note: 校验能力注册表投影无漂移
 - id: bin-ssot-matrix-consistency-lint-py
   tool: bin/ssot/matrix-consistency-lint.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-submodule-autobump-sh
   tool: bin/ssot/submodule-autobump.sh
@@ -933,21 +933,21 @@ surfaces:
   note: 本地修复工具; 原唯一 CI 调用方 workspace.yml 已删除 (2026-09-28, 与 gac-gate 可达性检查重复)
 - id: bin-ssot-test-gac-engine-py
   tool: bin/ssot/test-gac-engine.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-test-mcp-kos-py
   tool: bin/ssot/test-mcp-kos.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-write-owner-audit-py
   tool: bin/ssot/write-owner-audit.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-script-registry-py
   tool: bin/ssot/script-registry.py
@@ -982,9 +982,9 @@ surfaces:
   note: registry-driven runner (ADR-0379 E-2) — 执行引擎, 由 workflow bash 直接调用, 不作为 surface 执行
 - id: bin-gac-check-ci-surfaces-py
   tool: bin/gac/check-ci-surfaces.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
   note: CI 平面检测器自身 (ADR-0379 E-3) — 经 sgf-policy gate ci-surfaces-check 执行
 - id: bin-gac-check-doc-freshness-gate-py
@@ -1016,9 +1016,9 @@ surfaces:
   note: 并发 PR 新增 (CR-X2-GOVERNANCE-TREND), ci-surfaces-check 拦截后补登记
 - id: bin-gac-check-llm-gateway-only-py
   tool: bin/gac/check-llm-gateway-only.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
   note: 并发
 - id: bin-ssot-prune-ci-runs-cron-py
@@ -1080,39 +1080,39 @@ surfaces:
   note: ADR-0388 era tool (worktree hygiene audit + auto-cleanup), register for ci-surfaces parity
 - id: bin-gac-anomaly-detector-py
   tool: bin/gac/anomaly-detector.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: orphan
   note: Phase 6 anomaly detection from metrics-store.jsonl
     2026-12-02 退场（BET-Y2Q4-T10-385 owner 拍板）—— Phase 6 声明自 2026-08-17 后零接线零排期, 撤执行声称转 orphan; 工具本体保留, 复活时恢复 status 并接真平面.
 - id: bin-gac-alert-router-py
   tool: bin/gac/alert-router.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: orphan
   note: Phase 6 alert routing for anomaly events
     2026-12-02 退场（BET-Y2Q4-T10-385 owner 拍板）—— Phase 6 声明自 2026-08-17 后零接线零排期, 撤执行声称转 orphan; 工具本体保留, 复活时恢复 status 并接真平面.
 - id: bin-gac-governance-dashboard-py
   tool: bin/gac/governance-dashboard.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
   note: 'Phase 7 governance metrics dashboard (--metrics-dashboard) | 路径回迁 bin/gac/ (gate-parity 修复 2026-09-24)'
 - id: bin-gac-cross-domain-trend-py
   tool: bin/gac/cross-domain-trend.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
   note: Phase 9 cross-domain trend fusion analysis
 - id: bin-gac-predictive-governance-py
   tool: bin/gac/predictive-governance.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
   note: Phase 10 predictive governance with prescriptive recommendations
 - id: bin-gac-check-submodule-pointer-drift-py
@@ -1126,9 +1126,9 @@ surfaces:
   note: BET-Y1Q2-T1-05 submodule pointer drift detection (DIVERGED blocking)
 - id: bin-plan-bet-ledger-py
   tool: bin/plan/bet-ledger.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
   note: D5 retro 强制 — sgf-policy gate bet-retro-due-check 执行 retro-due --json; done bet 缺复盘 exit 1
 - id: bin-gac-affected-graph-py
@@ -1161,9 +1161,9 @@ surfaces:
   note: 治理闭环端到端验证 (真实场景)
 - id: bin-gac-documents-domain-jobs-py
   tool: bin/gac/documents_domain_jobs.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: orphan
   note: 2026-11-11 更正假声明 —— phase-gate-enforce.yml 只在**路径过滤器**与
     **ruff 参数表**里提到它, 从未执行 (全仓无 python/bash 调用形态)。接线与否待裁定。
@@ -1323,63 +1323,63 @@ surfaces:
   note: 单 PR 代码膨胀阻断 (BET-Y1Q4-T10-156)
 - id: bin-gac-auto-fix-loop
   tool: bin/gac/auto-fix-loop.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-capability-ownership
   tool: bin/gac/check-capability-ownership.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-derived-only-fast-track
   tool: bin/gac/check-derived-only-fast-track.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-evidence-honest-closure
   tool: bin/gac/check-evidence-honest-closure.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-check-gateway-status-doc
   tool: bin/gac/check-gateway-status-doc.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-command-discovery
   tool: bin/gac/command-discovery.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-bos-tracking-gate
   tool: bin/ssot/bos-tracking-gate.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-bus-usage-report
   tool: bin/ssot/bus-usage-report.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-check-index-drift
   tool: bin/ssot/check-index-drift.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-ssot-scene-v3-guardrail
   tool: bin/ssot/scene-v3-guardrail.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: true
-  triggers: []
+  triggers: [per_pr, push]
   status: active
 - id: bin-gac-gate-disparity-triage-py
   tool: bin/gac/gate-disparity-triage.py
