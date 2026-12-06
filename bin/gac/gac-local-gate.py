@@ -1392,6 +1392,9 @@ KNOWN_NOT_MEASURED_REASONS = frozenset(
         # 本机 ~/Library/LaunchAgents 缺席 ⇒ 没有可比对的已装 plist（见
         # OMO-DEBT-GATE-SERVICE-CONFIG-DRIFT-HOST-STATE-INPUT-NO-PROVENANCE）
         "launchd_observer_unavailable",
+        # 注册表层没有 generate:true 的启用 launchd 服务 ⇒ 零比对（T393 下线潮后
+        # 8 条启用 launchd 记录全部由 ~/local/bin/schedulers 维护）。零比对不是通过。
+        "no_generator_owned_launchd_services",
     }
 )
 

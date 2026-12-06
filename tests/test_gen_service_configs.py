@@ -91,6 +91,7 @@ def test_check_skips_byte_comparison_when_host_observer_is_unavailable(
         "measured": False,
         "skipped": True,
         "reason": "launchd_observer_unavailable",
+        "compared": 0,
         "validation_errors": [],
     }
 
@@ -501,3 +502,123 @@ def test_check_reports_field_level_provenance_for_drift(
     assert detail["fields"] == ["Minute"]
     assert detail["plist_path"].endswith("com.example.valid.plist")
     assert detail["plist_mtime"]
+
+
+# ── 零比对自报（T393 下线潮后 8 条启用 launchd 记录全部 generate:false）──────────
+
+
+def _lifecycle_only_service(label: str) -> dict:
+    """注册表里「只记录生命周期、plist 源头在别处」的 launchd 记录。"""
+    return {
+        "id": label,
+        "enabled": True,
+        "scheduler": "launchd",
+        "generate": False,
+        "label": label,
+        "program": {"interpreter": "stable-python3", "entrypoint": "bin/example.py"},
+    }
+
+
+def test_check_self_reports_zero_comparison_when_nothing_generator_owned(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
+) -> None:
+    """生成器自有集为空 ⇒ 零比对必须自报「没测成」, 不得报成通过。
+
+    实测（2026-12-07）: origin/main 与 canonical 两份注册表都是
+    enabled_launchd=8 / generator_owned=0 —— 在此之前 --check 报的是
+    `ok:true, drift_count:0`, 人读还打「✅ 0 drift (82 launchd services)」,
+    读起来像「查过了 82 个」。
+    """
+    module = _module()
+    launchd = tmp_path / "LaunchAgents"
+    launchd.mkdir()
+    monkeypatch.setattr(module, "_launchd_dir", lambda: launchd)
+    monkeypatch.setattr(
+        module,
+        "load_services",
+        lambda path=None: [_lifecycle_only_service(f"com.example.{i}") for i in range(8)],
+    )
+    monkeypatch.setattr(module.sys, "argv", ["gen-service-configs.py", "--check", "--json"])
+
+    assert module.main() == 0
+    report = json.loads(capsys.readouterr().out)
+
+    assert report["ok"] is True
+    assert report["compared"] == 0
+    assert report["measured"] is False
+    assert report["skipped"] is True
+    assert report["reason"] == "no_generator_owned_launchd_services"
+
+
+def test_check_json_ok_includes_declaration_errors(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
+) -> None:
+    """`--check --json` 的 ok 必须与⼈读出口同口径: 声明错误也是失败。
+
+    此前 JSON 分支只算 `not drifts`, 于是缺 program 的 generate 声明在
+    人读路径 rc=1、在 JSON 里 ok:true/rc=0 —— 门禁读 JSON, 会放过。
+    """
+    module = _module()
+    launchd = tmp_path / "LaunchAgents"
+    launchd.mkdir()
+    monkeypatch.setattr(module, "_launchd_dir", lambda: launchd)
+    broken = {
+        "id": "broken.no_program",
+        "enabled": True,
+        "scheduler": "launchd",
+        "label": "com.example.broken",
+    }
+    monkeypatch.setattr(module, "load_services", lambda path=None: [broken])
+    monkeypatch.setattr(module.sys, "argv", ["gen-service-configs.py", "--check", "--json"])
+
+    assert module.main() == 1
+    report = json.loads(capsys.readouterr().out)
+
+    assert report["ok"] is False
+    assert report["compared"] == 0
+    assert report["validation_errors"]
+    # 有真失败时不得自称「没测成」—— 那是失败, 不是没测。
+    assert "measured" not in report
+
+
+def test_check_json_counts_compared_services(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
+) -> None:
+    """有比对对象时 compared 必须是真实个数, 且不出现 measured:false。"""
+    module = _module()
+    launchd = tmp_path / "LaunchAgents"
+    launchd.mkdir()
+    monkeypatch.setattr(module, "_launchd_dir", lambda: launchd)
+    monkeypatch.setattr(
+        module,
+        "gen_launchd_plist",
+        lambda svc: plistlib.dumps({"Label": svc["label"], "ProgramArguments": [sys.executable]}).decode(),
+    )
+    monkeypatch.setattr(
+        module,
+        "load_services",
+        lambda path=None: [
+            {
+                "id": "generated.one",
+                "enabled": True,
+                "scheduler": "launchd",
+                "label": "com.example.one",
+                "program": {"interpreter": "stable-python3", "entrypoint": "bin/example.py"},
+            },
+            _lifecycle_only_service("com.example.lifecycle"),
+        ],
+    )
+    monkeypatch.setattr(module.sys, "argv", ["gen-service-configs.py", "--check", "--json"])
+
+    assert module.main() == 1  # 已装 plist 不存在 ⇒ drift
+    report = json.loads(capsys.readouterr().out)
+
+    assert report["compared"] == 1, "只有 1 个生成器自有服务被比对"
+    assert "measured" not in report
+    assert report["drift_count"] == 1
