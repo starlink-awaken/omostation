@@ -444,13 +444,26 @@ def test_compiled_lines_respect_host_scope(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_status_missing_listing_is_host_relative(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`--status` 的 MISSING 清单与本机作用域一致 —— mini 多的那一条正是 watchdog."""
+    """`--status` 的 MISSING 清单与本机作用域一致 —— mini 独有行正是其 hosts 作用域条目.
+
+    2026-12-06 mini 治理平移: mini 面七条批 + signal-poller 补登 (hosts: [mini, Mac-mini]),
+    「mini 恰好多一条 watchdog」的旧数字钉 (len+1) 随之过时 (18 = 10 + 1 watchdog + 7 mini 批)。
+    预期改为**用生产侧同一份 host_scoped_jobs 谓词**从 registry 推导, 不在测试里另立口径 ——
+    数字会随登记面演进, 「mini 编译面 = mbp 子集 + 作用域独有条」的结构不变量才是要钉的。
+    """
     module = _load()
     monkeypatch.setenv("CRON_HOST", "mbp")
     mbp_lines = module._compiled_lines()
+    mbp_scoped = module._active_crontab_jobs(module._load_raw().get("jobs", []))
     monkeypatch.setenv("CRON_HOST", "mini")
     mini_lines = module._compiled_lines()
-    assert len(mini_lines) == len(mbp_lines) + 1
+    mini_scoped = module._active_crontab_jobs(module._load_raw().get("jobs", []))
+    assert set(mbp_lines) <= set(mini_lines), "mbp 编译面应是 mini 的子集 (无 hosts 条目跨机共享)"
+    mini_only = set(mini_lines) - set(mbp_lines)
+    assert len(mini_only) == len(mini_scoped) - len(mbp_scoped), (
+        "mini 独有行数应等于其 hosts 作用域登记数差 (生产谓词同口径推导)"
+    )
+    # 具名判据不变: watchdog 只在 mini 作用域
     assert any("respire_mbp_supervisor_watchdog" in line for line in mini_lines)
     assert not any("respire_mbp_supervisor_watchdog" in line for line in mbp_lines)
 
