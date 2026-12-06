@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: high
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - bin/gac/check-submodule-pointer-drift.py
@@ -15,8 +15,9 @@ affected_roots:
 - docs/generated/agent-redlines.md
 - projects/ecos
 evidence_refs:
-- "relates_to 口径（按 origin/main 内容解析）：90 条声明规则中 20 条的 relates_to 目标属于消失的 68 个 id，去重 20 个 id 且均不是 root 声明 id；子串与词边界两种匹配同为 21/43"
-- "测量缺陷自记：前缀 GAC-RULE- 长 9 字符，一度按 [10:-5] 切片致 relates_to 统计假报 0，按 [9:-5] 重测得 20"
+- relates_to 口径（按 origin/main 内容解析）：90 条声明规则中 20 条的 relates_to 目标属于消失的 68 个 id，去重
+  20 个 id 且均不是 root 声明 id；子串与词边界两种匹配同为 21/43
+- 测量缺陷自记：前缀 GAC-RULE- 长 9 字符，一度按 [10:-5] 切片致 relates_to 统计假报 0，按 [9:-5] 重测得 20
 - git ls-tree origin/main -- projects/ecos：160000 commit 2518e4b4154a（改前为 a895e90dafe0）
 - 'git show 604e401a3 --stat（PR #5541，2026-11-24T12:54:33Z 合入）：1 file changed, 1 insertion(+),
   1 deletion(-)，仅 gitlink 行'
@@ -237,6 +238,11 @@ history:
     registry 声明」的错误推断，已按 origin/main 重量并记为 AGENTS §7 既有条目「本地工作树 ≠ origin/main 状态」的第
     4 次一手复发）。同批另记一次自身测量缺陷：把前缀 GAC-RULE-（9 字符）按 10 切片，导致一轮 relates_to 统计假报 0，已按正确切片重测得上述
     20 条；属 AGENTS §7「根常量少算一级」家族的第 5 次一手复发。''.'
+- at: '2026-12-06T06:30:38.140256+00:00'
+  action: close
+  note: '已加声明面内容核对 (主仓 #5855, 9d3628ee): behind 分支附 content_drift (pin 与 origin/main
+    在 projects/ecos 声明面的文件集差), 指针落后与内容缺口分开可见; fail-safe (未检出/对象缺失/两集皆空 ⇒ unverifiable)'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -306,3 +312,8 @@ description: '【单位口径】本条所有数字标注测量方式：文件数
   registry 声明」的错误推断，已按 origin/main 重量并记为 AGENTS §7 既有条目「本地工作树 ≠ origin/main 状态」的第
   4 次一手复发）。同批另记一次自身测量缺陷：把前缀 GAC-RULE-（9 字符）按 10 切片，导致一轮 relates_to 统计假报 0，已按正确切片重测得上述
   20 条；属 AGENTS §7「根常量少算一级」家族的第 5 次一手复发。'
+closed_at: '2026-12-06T06:30:38.140084+00:00'
+close_reason: '已加声明面内容核对 (主仓 #5855, 9d3628ee): behind 分支附 content_drift (pin 与 origin/main
+  在 projects/ecos 声明面的文件集差), 指针落后与内容缺口分开可见; fail-safe (未检出/对象缺失/两集皆空 ⇒ unverifiable)'
+resolution_evidence: '#5855 已合并 (9d3628ee); declaration_surface_drift + tests/unit/test_submodule_drift_content.py
+  3 条 (含变异对照); 实测 omlxc behind 场景 (无声明面 ⇒ 不误报)'

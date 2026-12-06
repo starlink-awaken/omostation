@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: high
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - projects/omo/src/omo/workflow/diagnostics_verify.py
@@ -25,6 +25,7 @@ evidence_refs:
 - '下游不核对形状：tests/test_workflow_locks.py:569/672/703 以 {"check_count": 0, "checks":
   []} 作桩返回，:1247 为 {"ok": True, "check_count": 1, "checks": []}（计数与列表自相矛盾仍被消费）；test_workflow_mesh.py:173
   与 test_workflow_workspace_isolation.py:319 同样以桩替代真实报告'
+- projects/omo/tests/test_verify_empty_checks_not_ok.py
 mitigation_refs: []
 opened_at: '2026-11-25T01:09:32.629241+00:00'
 last_reviewed_at: '2026-11-25'
@@ -217,6 +218,11 @@ history:
     复核（主仓 git grep 看不到子模块内部，曾因此产生空读数，改用直接读检出文件与 rg 子模块路径）；「files=1」那一次未复算具体是哪个文件，只确认与本批
     4 文件无交集；tests 命中口径为 rg -n ''check_count|checks == 0|checks=0'' projects/omo/tests（未放开到全仓，故「无用例钉住」按该抽样口径陈述）；本条不含对本机
     .omo/state/system.yaml 缺失成因的判断（该文件按 AGENTS 属运行态产物，摘库与否由 owner 决定）。''.'
+- at: '2026-12-06T03:06:15.836938+00:00'
+  action: close
+  note: '已在 omo 子仓修复并合入: PR #270 (收紧) + #271 (条件修正, 区分无改动/未覆盖); 主仓 #5827 bump gitlink
+    到 d063f32'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -278,3 +284,8 @@ description: '【单位口径】files/checks 计数取自 build_verify_report �
   复核（主仓 git grep 看不到子模块内部，曾因此产生空读数，改用直接读检出文件与 rg 子模块路径）；「files=1」那一次未复算具体是哪个文件，只确认与本批
   4 文件无交集；tests 命中口径为 rg -n ''check_count|checks == 0|checks=0'' projects/omo/tests（未放开到全仓，故「无用例钉住」按该抽样口径陈述）；本条不含对本机
   .omo/state/system.yaml 缺失成因的判断（该文件按 AGENTS 属运行态产物，摘库与否由 owner 决定）。'
+closed_at: '2026-12-06T03:06:15.836774+00:00'
+close_reason: '已在 omo 子仓修复并合入: PR #270 (收紧) + #271 (条件修正, 区分无改动/未覆盖); 主仓 #5827 bump
+  gitlink 到 d063f32'
+resolution_evidence: omo#270/#271 已合并 (d063f32); 主仓 3219c7da; 新增 tests/test_verify_empty_checks_not_ok.py
+  5 条 (含变异对照)

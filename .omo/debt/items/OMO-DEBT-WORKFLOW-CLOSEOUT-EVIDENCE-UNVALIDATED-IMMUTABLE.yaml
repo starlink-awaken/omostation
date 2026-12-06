@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - projects/omo/src/omo/workflow/cli.py
@@ -117,12 +117,19 @@ history:
   note: Next review set to 2026-12-08.
 - at: '2026-11-24T11:59:25+00:00'
   action: measurement_provenance
-  note: >-
-    15 处行号断言逐条核对，抓出 3 处偏差并按 9b8aa9bea 校正；未在共享 state 面做 live 空 evidence 探针（会在指向 canonical 的 .omo/_delivery 留探测 run），故 §1(a) 的空值成功是代码路径推论，一手现场只有占位串那一次。仪器坑：rg -r 吞 token，改 rg -n 重测。
+  note: 15 处行号断言逐条核对，抓出 3 处偏差并按 9b8aa9bea 校正；未在共享 state 面做 live 空 evidence 探针（会在指向
+    canonical 的 .omo/_delivery 留探测 run），故 §1(a) 的空值成功是代码路径推论，一手现场只有占位串那一次。仪器坑：rg -r
+    吞 token，改 rg -n 重测。
 - at: '2026-11-24T11:59:25+00:00'
   action: restore_lifecycle_state
-  note: >-
-    broker schedule 依 omo_debt_lifecycle.py:74 把 lifecycle_state 从 identified 翻成 scheduled；本批以文本级替换还原 identified（还原前断言 scheduled 恰 1 次），next_review_at=2026-12-08 由 schedule 写入。
+  note: broker schedule 依 omo_debt_lifecycle.py:74 把 lifecycle_state 从 identified
+    翻成 scheduled；本批以文本级替换还原 identified（还原前断言 scheduled 恰 1 次），next_review_at=2026-12-08
+    由 schedule 写入。
+- at: '2026-12-06T07:28:09.523096+00:00'
+  action: close
+  note: '第 1 面已修: closeout/close 的 --evidence 加 argparse type=_nonempty (strip 后为空即
+    exit 2), 空证据不再落进 run 审计记录。第 2 面 (转 ok 后不可修正) 属状态机设计, 另立'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -206,13 +213,22 @@ description: '【批次 19】agent-workflow closeout 的 --evidence 零校验，
 decision_needed: '待裁（三选一 + 一项授权，均属工具契约与 state 面变更，不由 agent 选定）：
 
 
-  ① 对称守卫 —— closeout 的 status=ok 增加与 close 一致的人工 evidence 存在性要求（cli.py:505-510 同一口径），可另加 strip 后长度下限与占位串拒绝。代价：以 closeout 自动证据收尾的既有编排会开始失败，长度下限需定 N。
+  ① 对称守卫 —— closeout 的 status=ok 增加与 close 一致的人工 evidence 存在性要求（cli.py:505-510 同一口径），可另加
+  strip 后长度下限与占位串拒绝。代价：以 closeout 自动证据收尾的既有编排会开始失败，长度下限需定 N。
 
 
-  ② 追加动词 —— 新增只追加、不改写旧行的 amend-evidence / note 类动词，使已 ok 的 run 能补带时间戳的更正证据。代价：run 记录由「一次写入即终态」变多版本，消费方需按时间取末值。
+  ② 追加动词 —— 新增只追加、不改写旧行的 amend-evidence / note 类动词，使已 ok 的 run 能补带时间戳的更正证据。代价：run
+  记录由「一次写入即终态」变多版本，消费方需按时间取末值。
 
 
-  ③ 分开计数 —— 保持不可修正，但自动生成 2 行与人工 evidence 分列计数（如 manual_evidence_count），并在 observe/compliance 面要求人工 ≥1。代价：仅可见性改进，占位串仍留在记录里。
+  ③ 分开计数 —— 保持不可修正，但自动生成 2 行与人工 evidence 分列计数（如 manual_evidence_count），并在 observe/compliance
+  面要求人工 ≥1。代价：仅可见性改进，占位串仍留在记录里。
 
 
-  ④ 授权项 —— 是否回填 run 20261124T112136Z-governance-state-mutation-747a2eac 的正式证据指针。无 sanctioned 动词可用，等于手工编辑 .omo/_delivery 受管面，需 principal 明确授权；本批只把事实登记入册，未动该 run 文件。'
+  ④ 授权项 —— 是否回填 run 20261124T112136Z-governance-state-mutation-747a2eac 的正式证据指针。无
+  sanctioned 动词可用，等于手工编辑 .omo/_delivery 受管面，需 principal 明确授权；本批只把事实登记入册，未动该 run 文件。'
+closed_at: '2026-12-06T07:28:09.522933+00:00'
+close_reason: '第 1 面已修: closeout/close 的 --evidence 加 argparse type=_nonempty (strip
+  后为空即 exit 2), 空证据不再落进 run 审计记录。第 2 面 (转 ok 后不可修正) 属状态机设计, 另立'
+resolution_evidence: '子仓 #276 (5b46237) 已合并; 主仓 #5859 gitlink bump 已合并 (4738d571);
+  tests/test_workflow_closeout_empty_evidence.py 3 条含变异对照'
