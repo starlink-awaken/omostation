@@ -271,8 +271,11 @@ class TestCronParity:
         """
         block = self._registry_block("worktree-retire-14d-weekly")
         assert "make worktree-hygiene-retire" in block
-        assert "status: active" in block
-        assert "reality: crontab_installed" in block
+        # 2026-12-06 调度面分层复活: 独立 crontab 行退役 (retired+declared_only),
+        # 活动由 cron-weekly 批承载。安全边界断言不变: 登记命令与批承载语义
+        # 均不得引入真删开关。
+        assert "status: retired" in block
+        assert "cron-weekly" in block, "条目须注明批承载归宿"
         command = next(ln for ln in block.splitlines() if ln.strip().startswith("command:"))
         assert "--execute" not in command, "登记命令不得引入真删开关"
 
