@@ -1080,41 +1080,50 @@ surfaces:
   note: ADR-0388 era tool (worktree hygiene audit + auto-cleanup), register for ci-surfaces parity
 - id: bin-gac-anomaly-detector-py
   tool: bin/gac/anomaly-detector.py
-  workflow: gac-gate.yml
-  gate: true
-  triggers: [per_pr, push]
+  workflow: (none)
+  gate: false
+  triggers: [manual]
   status: orphan
   note: Phase 6 anomaly detection from metrics-store.jsonl
     2026-12-02 退场（BET-Y2Q4-T10-385 owner 拍板）—— Phase 6 声明自 2026-08-17 后零接线零排期, 撤执行声称转 orphan; 工具本体保留, 复活时恢复 status 并接真平面.
 - id: bin-gac-alert-router-py
   tool: bin/gac/alert-router.py
-  workflow: gac-gate.yml
-  gate: true
-  triggers: [per_pr, push]
+  workflow: (none)
+  gate: false
+  triggers: [manual]
   status: orphan
   note: Phase 6 alert routing for anomaly events
     2026-12-02 退场（BET-Y2Q4-T10-385 owner 拍板）—— Phase 6 声明自 2026-08-17 后零接线零排期, 撤执行声称转 orphan; 工具本体保留, 复活时恢复 status 并接真平面.
 - id: bin-gac-governance-dashboard-py
   tool: bin/gac/governance-dashboard.py
-  workflow: gac-gate.yml
-  gate: true
-  triggers: [per_pr, push]
+  workflow: (none)
+  gate: false
+  triggers: [manual]
   status: active
-  note: 'Phase 7 governance metrics dashboard (--metrics-dashboard) | 路径回迁 bin/gac/ (gate-parity 修复 2026-09-24)'
+  note: 2026-12-06 更正假声明 —— 原写 workflow=gac-gate.yml + gate=true, 但 gac-gate.yml
+    不跑 ci-check-runner (只有 governance-check.yml 跑), sgf-policy.yaml 里也没有它
+    (gac-local-gate.py:559 那句「已由 sgf-policy 纳进门禁」已过时), GATES_LIST 亦无
+    ⇒ 该声明从未被任何 CI 平面执行; 真实消费方是 bin/cockpit-readiness.py 的 CLI 委派
+    (--readiness-summary), 无 CI 平面
 - id: bin-gac-cross-domain-trend-py
   tool: bin/gac/cross-domain-trend.py
-  workflow: gac-gate.yml
-  gate: true
-  triggers: [per_pr, push]
+  workflow: (none)
+  gate: false
+  triggers: [manual, scheduled]
   status: active
-  note: Phase 9 cross-domain trend fusion analysis
+  note: 2026-12-06 更正假声明 —— 原写 workflow=gac-gate.yml + gate=true, 但 gac-gate.yml
+    不跑 ci-check-runner (只有 governance-check.yml 跑), gac-local-gate 的 GATES_LIST 也没有它
+    ⇒ 该声明从未被任何 CI 平面执行; 真实执行面是 cron 治理批内的一步
+    (.omo/cron/registry.yaml, 2026-12-05 恢复排程)
 - id: bin-gac-predictive-governance-py
   tool: bin/gac/predictive-governance.py
-  workflow: gac-gate.yml
-  gate: true
-  triggers: [per_pr, push]
+  workflow: (none)
+  gate: false
+  triggers: [manual, scheduled]
   status: active
-  note: Phase 10 predictive governance with prescriptive recommendations
+  note: 2026-12-06 更正假声明 —— 同 cross-domain-trend (gac-gate.yml 不跑 ci-check-runner,
+    GATES_LIST 无它); 真实执行面是 launchd 服务 omostation.predictive-governance
+    (.omo/_truth/registry/services.yaml)
 - id: bin-gac-check-submodule-pointer-drift-py
   tool: bin/gac/check-submodule-pointer-drift.py
   workflow: governance-check.yml
@@ -1161,9 +1170,9 @@ surfaces:
   note: 治理闭环端到端验证 (真实场景)
 - id: bin-gac-documents-domain-jobs-py
   tool: bin/gac/documents_domain_jobs.py
-  workflow: gac-gate.yml
-  gate: true
-  triggers: [per_pr, push]
+  workflow: (none)
+  gate: false
+  triggers: [manual]
   status: orphan
   note: 2026-11-11 更正假声明 —— phase-gate-enforce.yml 只在**路径过滤器**与
     **ruff 参数表**里提到它, 从未执行 (全仓无 python/bash 调用形态)。接线与否待裁定。
