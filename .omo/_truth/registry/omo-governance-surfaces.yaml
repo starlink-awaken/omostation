@@ -386,6 +386,23 @@ assets:
       - agents
     consumed_by:
       - reviewers
+    status: active
+  - id: OMO-OBSERVATIONS
+    ref: .omo/observations/
+    plane: state_plane
+    asset_type: governance_state
+    persistence_mode: replaceable
+    retention_mode: until_harvested
+    truth_owner: governance
+    write_via:
+      - bin/gac/check-expiry-radar.py
+      - agents
+    consumed_by:
+      - bin/gac/check-expiry-radar.py
+    note: >
+      结构化观察项清单 (2026-12-06): 治理挂账「等外部条件」项的前瞻收割源,
+      expiry-radar scan_observations 消费, cron-weekly 定期回看
+    status: active
       - cockpit
       - projects/ecos
     status: active
