@@ -86,6 +86,23 @@ history:
     需先给 CI 依赖面加 **pydantic** —— `agora.mcp.tool_contract` 会 import 它, 现依赖面
     只有 pytest/pytest-timeout/pyyaml。本条不代为决定。
   actor: 'governance-agent'
+- at: '2026-12-06T20:15:35+00:00'
+  action: mitigate
+  note: >-
+    **更正上一条：「接进 CI 需先给依赖面加 pydantic」是错的。**
+    那是从最小依赖面 (`uv run --no-project --with pyyaml`) 试出
+    `ModuleNotFoundError: pydantic` 后直接外推的结论, 没有看真实执行环境。
+    实测 `interface-check` 在 `cd projects/omo` 之后先跑 `uv sync`
+    (该行注释就写着「确保 pydantic 等依赖装好」), 随后的
+    `uv run --with pytest-timeout pytest …` 用的是 **omo 的项目 venv** ——
+    `uv run --with pytest-timeout python -c "import pydantic"` 实测
+    `pydantic 2.14.4`, `fastmcp` 同在。
+    ⇒ 不需要任何依赖改动。#5917 已把该文件接进 interface-check 白名单,
+    与 CI 调用逐字一致实测 **3 passed**, 邻域 7 件同批 38 passed / 7 skipped。
+    `external-connection-fabric.yaml` 的 `validation.runtime_test` 从此真跑。
+    **教训**: 「某个依赖在**我的最小复现装置**里缺失」≠「在**真实执行面**缺失」——
+    接线/可用性判断必须到真实执行面复核, 否则会把一个不存在的障碍写成边界。
+  actor: 'governance-agent'
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
