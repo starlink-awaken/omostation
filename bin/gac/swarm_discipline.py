@@ -27,7 +27,7 @@ from typing import Any
 UTC = UTC
 
 DEFAULT_REGISTRY = ".omo/_truth/registry/swarm-coordination.yaml"
-ADR_FILE_RE = re.compile(r"^\.omo/_knowledge/decisions/(\d{4})-.*\.md$")
+ADR_FILE_RE = re.compile(r"^\.omo/_knowledge/decisions/(?:ADR-)?(\d{4})-.*\.md$")
 # T10-128: agent/{actor}/{session} 三段式 + work/ 存量兼容
 BRANCH_RE = re.compile(r"^(work/[a-z0-9][a-z0-9-]*|agent/[a-z][a-z0-9-]{1,30}/[a-z0-9][a-z0-9-]{1,60})$")
 

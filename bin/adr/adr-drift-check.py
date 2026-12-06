@@ -42,7 +42,7 @@ def load_adrs(decisions_dir: Path) -> list[tuple[int, Path]]:
     if not decisions_dir.exists():
         return adrs
     for f in sorted(decisions_dir.glob("*.md")):
-        m = re.match(r"^(\d{4})-", f.name)
+        m = re.match(r"^(?:ADR-)?(\d{4})-", f.name)
         if m:
             adrs.append((int(m.group(1)), f))
     return adrs
