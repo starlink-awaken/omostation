@@ -44,3 +44,20 @@ CI 的两个条件**，否则会漏检：
   并在 workflow 注释里逐条留根因，后者修。#5824 的 12 件红里 5 件是裸仓 HEAD 指向
   `init.defaultBranch` 的同根因（真缺陷，已修），其余为宿主态。
 
+## 慢用例（5–28s）接线判据（2026-12-06，#5834/#5837/#5845 实证）
+
+`>5s` 不是「不可接」的充分证据 —— 快慢与「是否宿主态」是两件事：
+
+- **逐个在 CI 口径实测**，而不是看本机计时。本机计时受负载影响；本机绿也可能是假绿。
+- **真实宿主态**（实测后剔除，附根因）：`cpu_count`（本机 18 核 / runner 4 核）、PATH 组成、
+  `install_root()`、`canonical_root()`、需 `pydantic`/`rich`/`pytest-asyncio` 等 CI 依赖面没有的包、
+  需 `omo` src 但未在 sys.path。
+- **`rc≠0` / `rc=5` 不等于不可接**：`rc=5` 是「无测试被收集」，常见于 `allow_module_level`
+  skip（依赖不在 sys.path）—— 换 cwd 就可能成立（#5833：仓根 rc=5、`cd projects/omo` 下 2 passed）。
+  反之 `importorskip` 依赖**子模块**的（`projects/runtime`、`projects/aetherforge`）在递归检出的
+  CI 里才会真跑。
+- **取舍**：单件 ≤30s 且覆盖此前完全不在 CI 的面，可接（累计 +3 分钟量级）；>30s 先不接。
+- **判据**：接线后必须跑**全量**复跑（新增件可能引入顺序/污染红，#5824/#5830 都遇到过），
+  且**复跑期间不动 git index**（`git add` 会让「staged diff 为空」类用例当场翻红，见
+  `docs/pitfalls.md`「复跑验证期间不要动 index」）。
+
