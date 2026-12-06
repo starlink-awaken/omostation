@@ -1,64 +1,122 @@
-id: "RUNTIME-PROJECTIONS-WRITER-DISABLED"
-title: "cross_domain_trend / predictive_governance 两条投影的写手已退役 (T393), 产物陈旧 21/25 天且无人报警"
-dimension: "governance"
-subdimension: "observability"
-domain: "infrastructure"
-scope: "workspace"
-severity: "high"
+id: RUNTIME-PROJECTIONS-WRITER-DISABLED
+title: cross_domain_trend / predictive_governance 两条投影的写手已退役 (T393), 产物陈旧 21/25 天且无人报警
+dimension: governance
+subdimension: observability
+domain: infrastructure
+scope: workspace
+severity: high
 weight: 0.2
-entropy_class: "medium"
-lifecycle_state: "identified"
-owner: "governance-team"
+entropy_class: medium
+lifecycle_state: identified
+owner: governance-team
 affected_roots:
 - .omo/_truth/registry/runtime-projections.yaml
 - .omo/_truth/registry/services.yaml
 - bin/gac/omo-state-projection-guard.py
 evidence_refs:
-- "实测 (2026-12-05): `.omo/state/runtime/cross-domain-trend.json` mtime 2026-11-14 (21d) / `.omo/state/runtime/predictive-governance.json` mtime 2026-11-10 (25d)"
-- "services.yaml: omostation.cross-domain-trend 与 omostation.predictive-governance 均 enabled: false, notes 记「T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/ 统一调度面, plist 在 disabled/ 子目录」"
-- "两份 plist 实测在 ~/Library/LaunchAgents/disabled/ (该目录共 82 份)"
-- ".omo/cron/registry.yaml 里没有任何命令引用这两个脚本 (cross-domain-trend / predictive-governance 的写者只曾以 launchd 服务形态存在)"
-- "同族现象此前靠**手工 grep** 发现过一次: docs/pitfalls.md「cross-domain-trend 全仓找不到任何调用者」(2026-11-13) —— 当时没有变成判据"
-- "新增判据: bin/gac/omo-state-projection-guard.py 的 writer_disabled (以脚本名把所有写者并集, 无 enabled 写者才报; 缺省 warn, 投影声明 require_writer: true 才 halt)"
+- '实测 (2026-12-05): `.omo/state/runtime/cross-domain-trend.json` mtime 2026-11-14
+  (21d) / `.omo/state/runtime/predictive-governance.json` mtime 2026-11-10 (25d)'
+- 'services.yaml: omostation.cross-domain-trend 与 omostation.predictive-governance
+  均 enabled: false, notes 记「T393 2026-12-04 下线潮 21:12/21:23/21:48 三波迁 ~/.local/bin/schedulers/
+  统一调度面, plist 在 disabled/ 子目录」'
+- 两份 plist 实测在 ~/Library/LaunchAgents/disabled/ (该目录共 82 份)
+- .omo/cron/registry.yaml 里没有任何命令引用这两个脚本 (cross-domain-trend / predictive-governance
+  的写者只曾以 launchd 服务形态存在)
+- '同族现象此前靠**手工 grep** 发现过一次: docs/pitfalls.md「cross-domain-trend 全仓找不到任何调用者」(2026-11-13)
+  —— 当时没有变成判据'
+- '新增判据: bin/gac/omo-state-projection-guard.py 的 writer_disabled (以脚本名把所有写者并集, 无 enabled
+  写者才报; 缺省 warn, 投影声明 require_writer: true 才 halt)'
 mitigation_refs:
-- "bin/gac/omo-state-projection-guard.py (writer_disabled)"
-- "tests/unit/gac/test_projection_writer_liveness.py"
-opened_at: "2026-12-05"
-last_reviewed_at: "2026-12-05"
-next_review_at: "2027-01-05"
+- bin/gac/omo-state-projection-guard.py (writer_disabled)
+- tests/unit/gac/test_projection_writer_liveness.py
+opened_at: '2026-12-05'
+last_reviewed_at: '2026-12-05'
+next_review_at: '2027-01-05'
 gate_level: none
-description: >-
-  `runtime-projections.yaml` 给这两条投影都写了 `generator`, 但那个生成器
-  **没有任何在跑的写者**: 它唯一的调用方是一个 `enabled: false` 的 launchd 服务
-  (T393 下线潮退役, plist 进了 `~/Library/LaunchAgents/disabled/`), cron 登记面
-  里也没有对应条目。于是投影面**静默停更** —— 守卫只看 canonical 落点与
-  可解析性, 一份陈旧但完好的 JSON 在它眼里与刚生成的一模一样。
+description: '`runtime-projections.yaml` 给这两条投影都写了 `generator`, 但那个生成器 **没有任何在跑的写者**:
+  它唯一的调用方是一个 `enabled: false` 的 launchd 服务 (T393 下线潮退役, plist 进了 `~/Library/LaunchAgents/disabled/`),
+  cron 登记面 里也没有对应条目。于是投影面**静默停更** —— 守卫只看 canonical 落点与 可解析性, 一份陈旧但完好的 JSON 在它眼里与刚生成的一模一样。
 
-  为什么之前没人发现: 同一现象在 2026-11-13 被**手工 grep** 记进
-  `docs/pitfalls.md`, 但那是逐次发现, 不是常驻判据 —— 第二次发生 (本条) 时
-  没有任何东西报警。
+  为什么之前没人发现: 同一现象在 2026-11-13 被**手工 grep** 记进 `docs/pitfalls.md`, 但那是逐次发现, 不是常驻判据
+  —— 第二次发生 (本条) 时 没有任何东西报警。
 
-  与既有债的边界: `RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER` 讲**落点不在声明的
-  状态根**; `METRICS-STORE-PIPELINE-UNWIRED` 讲 metrics-store 的**唯一写者不执行**;
-  `RUNTIME-PROJECTIONS-GENERATOR-SHAPE-MIXED` 讲 generator 字段**形状不可解析**。
-  本条讲**写手被停用**这一独立面, 且已配上判据。
-decision_needed: >-
-  两条投影各自要定去向, 三选一:
+  与既有债的边界: `RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER` 讲**落点不在声明的 状态根**; `METRICS-STORE-PIPELINE-UNWIRED`
+  讲 metrics-store 的**唯一写者不执行**; `RUNTIME-PROJECTIONS-GENERATOR-SHAPE-MIXED` 讲 generator
+  字段**形状不可解析**。 本条讲**写手被停用**这一独立面, 且已配上判据。
 
-  1. **补写手** —— 若它们仍该产出, 在权威机上挂回排班 (registry 里声明 `hosts`),
-     并把 `state` 保持默认 (canonical 已落地);
-  2. **标退役** —— 若它们已被别的机制取代, 在 `runtime-projections.yaml` 显式标注
-     并说明取代者, 同时把 `require_writer: true` 打开, 让守卫从 observe 转阻断;
-  3. **降级为手工** —— 若只是偶尔手跑, 同样标注, 并把 `generator` 改成不会被
-     写手判据命中的写法。
 
-  **不要**把 `state` 标成 `pending` —— 那个值表示「canonical 尚未落到状态根」
-  (metrics_store / anomaly_events 就是这语义), 而这两条的 canonical **已经落地**,
-  标 pending 是把「写手没了」谎报成「还没迁移」。
+  ## 2026-12-06 复测 —— 两条投影的写手状态已经分化
+
+
+  | 投影 | 原记（2026-11-13） | 2026-12-06 实测 |
+
+  |---|---|---|
+
+  | `cross_domain_trend` | 写手已退役 | **已有在跑写手** —— `.omo/cron/registry.yaml:604` 声明它是
+  `omostation-periodic-batch` 的 6h 槽 step（2026-12-05 恢复排程），产物 mtime `2026-12-06T18:07:57Z`
+  |
+
+  | `predictive_governance` | 写手已退役 | **仍无在跑写手** —— `~/Library/LaunchAgents/com.omostation.predictive-governance.plist`
+  在册但 `launchctl list` 未加载、plist 无 `StartInterval`，cron 登记面亦无条目；产物停在 `2026-12-03T08:30:23Z`
+  |
+
+
+  ⇒ 本条现在**只对 `predictive_governance` 成立**，三选一（补写手 / 标退役 / 降级为手工）待裁不变。
+
+  '
+decision_needed: "两条投影各自要定去向, 三选一:\n1. **补写手** —— 若它们仍该产出, 在权威机上挂回排班 (registry 里声明\
+  \ `hosts`),\n   并把 `state` 保持默认 (canonical 已落地);\n2. **标退役** —— 若它们已被别的机制取代, 在 `runtime-projections.yaml`\
+  \ 显式标注\n   并说明取代者, 同时把 `require_writer: true` 打开, 让守卫从 observe 转阻断;\n3. **降级为手工**\
+  \ —— 若只是偶尔手跑, 同样标注, 并把 `generator` 改成不会被\n   写手判据命中的写法。\n\n**不要**把 `state` 标成 `pending`\
+  \ —— 那个值表示「canonical 尚未落到状态根」 (metrics_store / anomaly_events 就是这语义), 而这两条的 canonical\
+  \ **已经落地**, 标 pending 是把「写手没了」谎报成「还没迁移」。"
 history:
-- at: "2026-12-05T12:30:00+00:00"
+- at: '2026-12-05T12:30:00+00:00'
   action: identify
-  note: >-
-    起源: 做「判据先问：我的对象还在吗」约定时, 顺手把 9 条投影的写手存活性
-    机械算了一遍, 发现两条的写手已随 T393 下线潮退役而无人报警。
-  actor: "governance-agent"
+  note: '起源: 做「判据先问：我的对象还在吗」约定时, 顺手把 9 条投影的写手存活性 机械算了一遍, 发现两条的写手已随 T393 下线潮退役而无人报警。'
+  actor: governance-agent
+- at: '2026-12-06T15:18:28.912250+00:00'
+  action: update_description
+  note: 'Updated description from ''`runtime-projections.yaml` 给这两条投影都写了 `generator`,
+    但那个生成器 **没有任何在跑的写者**: 它唯一的调用方是一个 `enabled: false` 的 launchd 服务 (T393 下线潮退役, plist
+    进了 `~/Library/LaunchAgents/disabled/`), cron 登记面 里也没有对应条目。于是投影面**静默停更** —— 守卫只看
+    canonical 落点与 可解析性, 一份陈旧但完好的 JSON 在它眼里与刚生成的一模一样。
+
+    为什么之前没人发现: 同一现象在 2026-11-13 被**手工 grep** 记进 `docs/pitfalls.md`, 但那是逐次发现, 不是常驻判据
+    —— 第二次发生 (本条) 时 没有任何东西报警。
+
+    与既有债的边界: `RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER` 讲**落点不在声明的 状态根**; `METRICS-STORE-PIPELINE-UNWIRED`
+    讲 metrics-store 的**唯一写者不执行**; `RUNTIME-PROJECTIONS-GENERATOR-SHAPE-MIXED` 讲 generator
+    字段**形状不可解析**。 本条讲**写手被停用**这一独立面, 且已配上判据。'' to ''`runtime-projections.yaml` 给这两条投影都写了
+    `generator`, 但那个生成器 **没有任何在跑的写者**: 它唯一的调用方是一个 `enabled: false` 的 launchd 服务 (T393
+    下线潮退役, plist 进了 `~/Library/LaunchAgents/disabled/`), cron 登记面 里也没有对应条目。于是投影面**静默停更**
+    —— 守卫只看 canonical 落点与 可解析性, 一份陈旧但完好的 JSON 在它眼里与刚生成的一模一样。
+
+    为什么之前没人发现: 同一现象在 2026-11-13 被**手工 grep** 记进 `docs/pitfalls.md`, 但那是逐次发现, 不是常驻判据
+    —— 第二次发生 (本条) 时 没有任何东西报警。
+
+    与既有债的边界: `RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER` 讲**落点不在声明的 状态根**; `METRICS-STORE-PIPELINE-UNWIRED`
+    讲 metrics-store 的**唯一写者不执行**; `RUNTIME-PROJECTIONS-GENERATOR-SHAPE-MIXED` 讲 generator
+    字段**形状不可解析**。 本条讲**写手被停用**这一独立面, 且已配上判据。
+
+
+    ## 2026-12-06 复测 —— 两条投影的写手状态已经分化
+
+
+    | 投影 | 原记（2026-11-13） | 2026-12-06 实测 |
+
+    |---|---|---|
+
+    | `cross_domain_trend` | 写手已退役 | **已有在跑写手** —— `.omo/cron/registry.yaml:604` 声明它是
+    `omostation-periodic-batch` 的 6h 槽 step（2026-12-05 恢复排程），产物 mtime `2026-12-06T18:07:57Z`
+    |
+
+    | `predictive_governance` | 写手已退役 | **仍无在跑写手** —— `~/Library/LaunchAgents/com.omostation.predictive-governance.plist`
+    在册但 `launchctl list` 未加载、plist 无 `StartInterval`，cron 登记面亦无条目；产物停在 `2026-12-03T08:30:23Z`
+    |
+
+
+    ⇒ 本条现在**只对 `predictive_governance` 成立**，三选一（补写手 / 标退役 / 降级为手工）待裁不变。
+
+    ''.'
+  actor: governance-agent
