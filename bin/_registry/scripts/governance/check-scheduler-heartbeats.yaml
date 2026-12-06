@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: bin/gac/check-scheduler-heartbeats.py
+name: Check Scheduler Heartbeats
+category: governance
+owner: governance-team
+description: "调度批心跳新鲜度检查 — 把「mtime 冻结 ≠ 没跑」的教训变成日常判据."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-08-24"
