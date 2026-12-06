@@ -239,11 +239,59 @@ def _stale_review_budgets(root: Path | None = None) -> dict[str, int]:
     return {}
 
 
+def scan_observations(horizon: int = 7, today: date | None = None,
+                      root: Path | None = None) -> list[dict]:
+    """结构化观察项清单 → 到期/临期读数 (2026-12-06 计划③).
+
+    观察项是治理多轮累积的「挂账等外部条件」项 (`.omo/observations/registry.yaml`),
+    此前散落在各报告文本里没有回看机制 —— 本函数与文档 SLA 同构前瞻:
+    expires/claim_deadline 已过 → expired (到期收割), horizon 内 → imminent。
+    """
+    root = root or _ROOT
+    today = today or date.today()
+    path = root / ".omo" / "observations" / "registry.yaml"
+    out: list[dict] = []
+    if not path.is_file():
+        return out
+    try:
+        import yaml
+        docs = [d for d in yaml.safe_load_all(path.read_text(encoding="utf-8")) if isinstance(d, dict)]
+    except Exception:
+        return out
+    items = (docs[-1].get("observations") or []) if docs else []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        exp = it.get("expires") or it.get("claim_deadline")
+        if not exp:
+            continue
+        try:
+            exp_date = date.fromisoformat(str(exp))
+        except ValueError:
+            continue
+        remaining = (exp_date - today).days
+        state = "expired" if remaining < 0 else ("imminent" if remaining <= horizon else "ok")
+        if state == "ok":
+            continue
+        out.append({
+            "surface": "observations",
+            "path": str(path.relative_to(root)),
+            "name": str(it.get("id") or it.get("title") or "?"),
+            "reviewed_on": None,
+            "expires": exp_date.isoformat(),
+            "remaining_days": remaining,
+            "state": state,
+            "note": str(it.get("note") or "")[:80],
+        })
+    return out
+
+
 def scan(horizon: int = 7, today: date | None = None) -> dict:
     today = today or date.today()
     docs = scan_doc_surfaces(horizon=horizon, today=today)
     x2 = scan_x2_rules(horizon=horizon, today=today)
-    items = docs + x2
+    obs = scan_observations(horizon=horizon, today=today)
+    items = docs + x2 + obs
     budgets = _stale_review_budgets()
     for it in items:
         # x2:* 规则的 surface 字段形如 "x2:X2-...", 不在 doc-governance 预算体系内。

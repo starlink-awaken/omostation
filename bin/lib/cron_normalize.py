@@ -156,6 +156,8 @@ _PYTHON_INVOCATION_RE = re.compile(
     r"(?P<interp>(?:\S*/)?python3(?:\.\d+)?)[ \t]+"
     r"(?P<script>(?:[^\s'\"|;&]*/)?[^\s'\"|;&\[\]]+\.py)"
 )
+# schedulers 批脚本路径 (批承载语料扩展, 2026-12-06 调度面分层复活)
+_BATCH_SCRIPT_RE = re.compile(r"([\w/@.\-]+/schedulers/[\w.\-]+\.sh)")
 # 替换后的 token 必须仍能被 INTERPRETER_RE 折回裸 python3，否则 comparison_key
 # 会把「登记面裸写 vs 安装态绝对路径」判成永久假 drift —— 本函数存在的目的
 # 正是消除这类假 drift。
@@ -873,7 +875,20 @@ def interpreter_executability_jobs(
     out: list[dict] = []
     for j in active_crontab_jobs(jobs):
         cmd = expand_workspace(j.get("command", ""))
-        sites = python_call_sites(cmd, repo_root=repo_root)
+        # 批承载语料扩展 (2026-12-06 调度面分层复活): 批条目 command 指向
+        # schedulers/*.sh 时, python 调用点藏在批内 run_step 行里 —— 只扫 command
+        # 字面会把批条目全部判「无调用点」跳过, 登记面读数归零 (双零假象)。
+        # 批文件缺席 (CI/异机) 时退回纯 command, 行为不变。
+        if (batch := _BATCH_SCRIPT_RE.search(cmd)) is not None:
+            try:
+                batch_src = Path(os.path.expanduser(batch.group(1))).read_text(
+                    encoding="utf-8", errors="replace"
+                )
+            except OSError:
+                batch_src = ""
+            sites = python_call_sites(cmd + "\n" + batch_src, repo_root=repo_root)
+        else:
+            sites = python_call_sites(cmd, repo_root=repo_root)
         if not sites:
             continue  # 该作业没有 python 调用点：解释器判据不适用，不算通过也不算缺口
         record = {

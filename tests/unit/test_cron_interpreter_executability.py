@@ -27,6 +27,10 @@ import cron_normalize as cn  # noqa: E402
 
 gate = importlib.import_module("check-cron-interpreter-executability")
 
+# 限期后基准: 随 gate.ENFORCE_AFTER 续期联动 —— 硬编码日期会在每次续期后集体红
+# (2026-12-06 教训: 常量 2026-11-24 → 2027-03-05 续期, 五用例同日红)。
+_AFTER_DEADLINE = datetime.date.fromisoformat(gate.ENFORCE_AFTER) + datetime.timedelta(days=1)
+
 
 def _repo(tmp_path: Path, files: dict[str, str]) -> Path:
     for rel, body in files.items():
@@ -206,7 +210,7 @@ def test_absent_declared_workspace_is_not_judged_on_this_host(tmp_path: Path) ->
     root = registry.parents[2]
     jobs = yaml.safe_load(registry.read_text(encoding="utf-8"))["jobs"]
     # 已过限期也不 FAIL：非本机不是缺口
-    res = _evaluate(registry, root, candidates=[], now=datetime.date(2026, 12, 1))
+    res = _evaluate(registry, root, candidates=[], now=_AFTER_DEADLINE)
     assert (res["jobs_scanned"], res["jobs_off_host"], res["blocking_gaps"]) == (0, 1, 0)
     assert res["verdict"] == "OK"
 
@@ -215,7 +219,7 @@ def test_absent_declared_workspace_is_not_judged_on_this_host(tmp_path: Path) ->
     (elsewhere / "bin" / "job.py").write_text("import definitely_missing_pkg_abc123  # noqa\n", encoding="utf-8")
     _clear(root)
     _clear(elsewhere)
-    res = _evaluate(registry, root, candidates=[], now=datetime.date(2026, 12, 1))
+    res = _evaluate(registry, root, candidates=[], now=_AFTER_DEADLINE)
     assert (res["jobs_scanned"], res["jobs_off_host"], res["blocking_gaps"]) == (1, 0, 1)
     assert res["verdict"] == "FAIL"
 
@@ -262,7 +266,7 @@ def test_host_without_cron_plane_is_not_judged(tmp_path: Path) -> None:
     「target script not found」，让每个 PR 因为与交付无关的理由变红。
     """
     registry = _registry(tmp_path)
-    res = _evaluate(registry, tmp_path, candidates=[], installed_plane=[], now=datetime.date(2026, 12, 1))
+    res = _evaluate(registry, tmp_path, candidates=[], installed_plane=[], now=_AFTER_DEADLINE)
     assert (res["plane"], res["jobs_scanned"], res["blocking_gaps"], res["verdict"]) == (
         "absent",
         0,
@@ -270,11 +274,11 @@ def test_host_without_cron_plane_is_not_judged(tmp_path: Path) -> None:
         "OK",
     )
     # 读不出 ≠ 没装：仪器故障不能算成被检物的清白，照判并如实标状态
-    res = _evaluate(registry, tmp_path, candidates=[], installed_plane=None, now=datetime.date(2026, 12, 1))
+    res = _evaluate(registry, tmp_path, candidates=[], installed_plane=None, now=_AFTER_DEADLINE)
     assert res["plane"] == "unreadable"
     assert res["blocking_gaps"] == 1
     # 正控制：同一份登记面，平面装上就照判（上面的绿不是恒真）
-    res = _evaluate(registry, tmp_path, candidates=[], installed_plane=["*/5 * * * * x"], now=datetime.date(2026, 12, 1))
+    res = _evaluate(registry, tmp_path, candidates=[], installed_plane=["*/5 * * * * x"], now=_AFTER_DEADLINE)
     assert (res["plane"], res["jobs_scanned"], res["blocking_gaps"]) == ("present", 1, 1)
 
 
@@ -288,7 +292,7 @@ def test_warn_period_does_not_flip_gate(tmp_path: Path) -> None:
 
 def test_after_deadline_same_gap_becomes_blocking(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
-    res = _evaluate(registry, tmp_path, candidates=[], now=datetime.date(2026, 11, 25))
+    res = _evaluate(registry, tmp_path, candidates=[], now=_AFTER_DEADLINE)
     assert res["verdict"] == "FAIL"
     assert res["enforcement"] == "blocking"
 
@@ -301,7 +305,7 @@ def test_strict_flag_escalates_regardless_of_deadline(tmp_path: Path) -> None:
 
 def test_clean_registry_exits_zero(tmp_path: Path) -> None:
     registry = _registry(tmp_path, dep="os")
-    res = _evaluate(registry, tmp_path, now=datetime.date(2026, 12, 1))
+    res = _evaluate(registry, tmp_path, now=_AFTER_DEADLINE)
     assert res["blocking_gaps"] == 0
     assert res["verdict"] == "OK"
 
@@ -312,7 +316,7 @@ def test_main_exit_codes_follow_verdict(tmp_path: Path, monkeypatch: pytest.Monk
     # 不注入就会拿到「不适用 ⇒ 0」，把退出码用例变成恒过。
     monkeypatch.setattr(gate, "installed_crontab_lines", lambda: ["*/5 * * * * probe"])
     warn = gate.main(["--registry", str(registry), "--candidate", "/nonexistent/python3", "--now", "2026-11-11", "--json"])
-    fail = gate.main(["--registry", str(registry), "--candidate", "/nonexistent/python3", "--now", "2026-11-25", "--json"])
+    fail = gate.main(["--registry", str(registry), "--candidate", "/nonexistent/python3", "--now", _AFTER_DEADLINE.isoformat(), "--json"])
     assert (warn, fail) == (0, 1)
 
 
@@ -362,7 +366,7 @@ def test_dead_interpreter_in_installed_line_is_a_plane_gap(tmp_path: Path) -> No
     jobs = _plane_jobs(root)
     dead = f"17 3 * * * cd {tmp_path} && {tmp_path}/no-such-venv/bin/python3 bin/plain.py"
     res = gate.evaluate(jobs, registry=root / ".omo/cron/registry.yaml", repo_root=root,
-                        now=datetime.date(2026, 12, 1), installed_plane=[dead])
+                        now=_AFTER_DEADLINE, installed_plane=[dead])
     # 配对非零才证明判据真跑了：配不上也会得到 0 缺口，那是恒真绿
     assert (res["plane_lines_scanned"], res["plane_paired_lines"]) == (1, 1)
     assert (res["plane_gaps"], res["verdict"]) == (1, "FAIL")
@@ -377,7 +381,7 @@ def test_same_installed_line_with_live_interpreter_is_not_a_gap(tmp_path: Path) 
     jobs = _plane_jobs(root)
     live = f"17 3 * * * cd {tmp_path} && {sys.executable} bin/plain.py"
     res = gate.evaluate(jobs, registry=root / ".omo/cron/registry.yaml", repo_root=root,
-                        now=datetime.date(2026, 12, 1), installed_plane=[live])
+                        now=_AFTER_DEADLINE, installed_plane=[live])
     assert (res["plane_paired_lines"], res["plane_gaps"], res["verdict"]) == (1, 0, "OK")
 
 
@@ -391,7 +395,7 @@ def test_unregistered_installed_line_is_counted_not_gapped(tmp_path: Path) -> No
     jobs = _plane_jobs(root)
     foreign = f"5 6 * * * {tmp_path}/who-put-this-here/bin/python3 bin/plain.py"
     res = gate.evaluate(jobs, registry=root / ".omo/cron/registry.yaml", repo_root=root,
-                        now=datetime.date(2026, 12, 1), installed_plane=[foreign])
+                        now=_AFTER_DEADLINE, installed_plane=[foreign])
     # 配不上任何登记条目时，自证标记一起亮 —— 已装面看得见调用点却认不出归属，
     # 这时「0 缺口」不能算干净的绿（WARN 级，不翻退出码）。
     assert (res["plane_paired_lines"], res["plane_gaps"], res["plane_pairing_suspicious"]) == (0, 0, 1)
@@ -406,7 +410,7 @@ def test_bare_python3_in_installed_plane_is_counted_not_judged(tmp_path: Path) -
     jobs = _plane_jobs(root)
     bare = f"17 3 * * * cd {tmp_path} && python3 bin/plain.py"
     res = gate.evaluate(jobs, registry=root / ".omo/cron/registry.yaml", repo_root=root,
-                        now=datetime.date(2026, 12, 1), installed_plane=[bare])
+                        now=_AFTER_DEADLINE, installed_plane=[bare])
     assert (res["plane_paired_lines"], res["plane_bare_tokens"], res["plane_gaps"]) == (1, 1, 0)
 
 
@@ -417,7 +421,7 @@ def test_plane_gap_also_waits_for_the_deadline(tmp_path: Path) -> None:
     dead = f"17 3 * * * cd {tmp_path} && {tmp_path}/no-such-venv/bin/python3 bin/plain.py"
     kw = dict(registry=root / ".omo/cron/registry.yaml", repo_root=root, installed_plane=[dead])
     warn = gate.evaluate(jobs, now=datetime.date(2026, 11, 11), **kw)
-    hard = gate.evaluate(jobs, now=datetime.date(2026, 12, 1), **kw)
+    hard = gate.evaluate(jobs, now=_AFTER_DEADLINE, **kw)
     assert (warn["verdict"], warn["plane_gaps"]) == ("WARN", 1)
     assert (hard["verdict"], hard["plane_gaps"]) == ("FAIL", 1)
 
@@ -427,7 +431,7 @@ def test_no_cron_plane_host_scans_no_installed_lines(tmp_path: Path) -> None:
     root = _plane_repo(tmp_path)
     jobs = _plane_jobs(root)
     res = gate.evaluate(jobs, registry=root / ".omo/cron/registry.yaml", repo_root=root,
-                        now=datetime.date(2026, 12, 1), installed_plane=[])
+                        now=_AFTER_DEADLINE, installed_plane=[])
     assert (res["plane"], res["plane_lines_scanned"], res["plane_paired_lines"], res["blocking_gaps"]) == (
         "absent", 0, 0, 0,
     )
@@ -448,14 +452,14 @@ def test_plane_pairing_failure_is_reported_not_silently_green(tmp_path: Path) ->
     data["jobs"][0]["schedule"] = "1 1 2 3 *"
     reg.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     res = gate.evaluate(_plane_jobs(root), registry=reg, repo_root=root,
-                        now=datetime.date(2026, 12, 1), installed_plane=[orphanish])
+                        now=_AFTER_DEADLINE, installed_plane=[orphanish])
     assert (res["plane_python_sites"], res["plane_paired_lines"], res["plane_pairing_suspicious"]) == (1, 0, 1)
     assert res["verdict"] == "WARN"  # advisory 级：不翻退出码，但不静默
     # 正控制：schedule 改回去 ⇒ 配对恢复，可疑标记消失
     data["jobs"][0]["schedule"] = "17 3 * * *"
     reg.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     res = gate.evaluate(_plane_jobs(root), registry=reg, repo_root=root,
-                        now=datetime.date(2026, 12, 1), installed_plane=[orphanish])
+                        now=_AFTER_DEADLINE, installed_plane=[orphanish])
     assert (res["plane_paired_lines"], res["plane_pairing_suspicious"], res["plane_gaps"]) == (1, 0, 1)
 
 
@@ -555,14 +559,14 @@ def test_registry_side_bare_python3_is_counted_not_folded(tmp_path: Path) -> Non
     jobs[0]["command"] = jobs[0]["command"].replace(" python3 ", " /usr/bin/python3 ")
     registry.write_text(yaml.safe_dump({"jobs": jobs}, allow_unicode=True), encoding="utf-8")
 
-    abs_res = _evaluate(registry, root, candidates=[], now=datetime.date(2026, 12, 1))
+    abs_res = _evaluate(registry, root, candidates=[], now=_AFTER_DEADLINE)
     assert abs_res["registry_bare_tokens"] == 0, abs_res["registry_bare"]
     assert abs_res["registry_bare"] == []
 
     # 还原成裸写法 ⇒ 必须被点名
     jobs[0]["command"] = jobs[0]["command"].replace(" /usr/bin/python3 ", " python3 ")
     registry.write_text(yaml.safe_dump({"jobs": jobs}, allow_unicode=True), encoding="utf-8")
-    bare_res = _evaluate(registry, root, candidates=[], now=datetime.date(2026, 12, 1))
+    bare_res = _evaluate(registry, root, candidates=[], now=_AFTER_DEADLINE)
     assert bare_res["registry_bare_tokens"] == 1, bare_res["registry_bare"]
     assert any("needs-missing-pkg" in row for row in bare_res["registry_bare"]), bare_res["registry_bare"]
     # 登记面裸写法是 advisory: 不额外增加阻断缺口 (两次运行的 blocking 相等)
