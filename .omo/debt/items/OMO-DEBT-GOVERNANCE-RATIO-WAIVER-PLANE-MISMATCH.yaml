@@ -1,0 +1,104 @@
+id: OMO-DEBT-GOVERNANCE-RATIO-WAIVER-PLANE-MISMATCH
+title: 治理占比 waiver 只在 CI 平面可读、判据只在有台账的本机平面可 FAIL —— 两面永不同时成立（原 OMO-DEBT-GATE-GOVERNANCE-RATIO-CI-…
+  第 2 面）
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/gac/check-governance-ratio.py
+- .github/workflows/gac-gate.yml
+- .omo/debt/items/OMO-DEBT-GATE-GOVERNANCE-RATIO-CI-HAS-NO-POPULATION-WAIVER-CANNOT-COINCIDE.yaml
+mitigation_refs: []
+opened_at: '2026-12-06T09:39:52.379339+00:00'
+last_reviewed_at: '2026-12-06'
+next_review_at: '2026-12-20'
+gate_level: none
+history:
+- at: '2026-12-06T09:39:52.379339+00:00'
+  action: register
+  note: Registered debt item OMO-DEBT-GOVERNANCE-RATIO-WAIVER-PLANE-MISMATCH.
+  actor: governance-agent
+- at: '2026-12-06T09:40:22.893421+00:00'
+  action: update_description
+  note: 'Updated description from '''' to ''原 `OMO-DEBT-GATE-GOVERNANCE-RATIO-CI-HAS-NO-POPULATION-WAIVER-CANNOT-COINCIDE`
+    的第 2 面
+
+    （该条已 closed，其 close_reason 写明「另立切片」，本条即那条）。
+
+
+    【机制】`bin/gac/check-governance-ratio.py` 的 `_active_waivers()` 只在 `GITHUB_PR_NUMBER`
+
+    存在时才读 `.omo/_truth/governance-evidence/waiver-*.md` 的 `pr_numbers`；该 env 只有
+
+    `.github/workflows/gac-gate.yml` 的 strict step 注入。而判据唯一输入
+
+    `.omo/_delivery/agent-workflows/events.jsonl` 不在版本控制里，CI checkout 必然缺席
+
+    （该面已由 no-ledger 自报 measured:false 处理，不再恒 PASS）。于是：判据能 FAIL 的平面
+
+    （本机、有台账）恰好是豁免读不到的平面；豁免能生效的平面（CI、有 env）判据拿不到
+
+    population。ADR-0249 的 40% 上限因此没有「超额」与「豁免裁定」可同时被表达的接缝。
+
+
+    【后果】principal 裁定的 waiver 对本机 blocked 读数不产生转换作用，对 CI 也不产生放行
+
+    作用，只完成记账；后续若有人以为豁免已被演练过，会产生错误安全感。
+
+
+    【待裁（不代决）】要么让判据在 CI 侧从 `runs/*.yaml` 重建 population，要么让本机也读
+
+    PR 号 / CI 强制先物化台账。两者都动 ADR-0249 的执行平面，且会改变既有 blocked 读数的
+
+    可比性。
+
+    ''.'
+  actor: governance-agent
+- at: '2026-12-06T09:41:26.104814+00:00'
+  action: update_refs
+  note: Updated refs (evidence=3, mitigation=0).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '原 `OMO-DEBT-GATE-GOVERNANCE-RATIO-CI-HAS-NO-POPULATION-WAIVER-CANNOT-COINCIDE`
+  的第 2 面
+
+  （该条已 closed，其 close_reason 写明「另立切片」，本条即那条）。
+
+
+  【机制】`bin/gac/check-governance-ratio.py` 的 `_active_waivers()` 只在 `GITHUB_PR_NUMBER`
+
+  存在时才读 `.omo/_truth/governance-evidence/waiver-*.md` 的 `pr_numbers`；该 env 只有
+
+  `.github/workflows/gac-gate.yml` 的 strict step 注入。而判据唯一输入
+
+  `.omo/_delivery/agent-workflows/events.jsonl` 不在版本控制里，CI checkout 必然缺席
+
+  （该面已由 no-ledger 自报 measured:false 处理，不再恒 PASS）。于是：判据能 FAIL 的平面
+
+  （本机、有台账）恰好是豁免读不到的平面；豁免能生效的平面（CI、有 env）判据拿不到
+
+  population。ADR-0249 的 40% 上限因此没有「超额」与「豁免裁定」可同时被表达的接缝。
+
+
+  【后果】principal 裁定的 waiver 对本机 blocked 读数不产生转换作用，对 CI 也不产生放行
+
+  作用，只完成记账；后续若有人以为豁免已被演练过，会产生错误安全感。
+
+
+  【待裁（不代决）】要么让判据在 CI 侧从 `runs/*.yaml` 重建 population，要么让本机也读
+
+  PR 号 / CI 强制先物化台账。两者都动 ADR-0249 的执行平面，且会改变既有 blocked 读数的
+
+  可比性。
+
+  '
