@@ -6,7 +6,19 @@ import plistlib
 import sys
 from pathlib import Path
 
+import pytest
+
+import repo_root
+
 MODULE_PATH = Path(__file__).parents[1] / "bin" / "mof" / "gen-service-configs.py"
+
+# `enumerate_launchd_plists` 走 `/usr/bin/plutil` (macOS 专属)。runner 是 Ubuntu,
+# 这两条在非 darwin 上必红 —— 与 canonical_root 那条理由无关, 是本文件当年被
+# 一并剔除的另一半原因。
+_plutil_only = pytest.mark.skipif(
+    sys.platform != "darwin",
+    reason="enumerate_launchd_plists 依赖 /usr/bin/plutil (macOS 专属二进制)",
+)
 
 
 def _module():
@@ -15,6 +27,23 @@ def _module():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_canonical_root(tmp_path: Path, monkeypatch):
+    """把 `workspace()` 钉在 tmp_path, 让整份文件与 CI 同构。
+
+    本文件此前被 `governance-check.yml` **显式剔除**, 理由只有一条:
+    `canonical_root()` 在 runner 上必抛 RuntimeError (定位不到 ~/Workspace)
+    —— 7 条调 `main()` 的用例因此常年只在本地跑, CI 永远看不见。
+    在 `exec_module` 之前 patch 掉 `repo_root.canonical_root`, 被测模块
+    `from repo_root import canonical_root` 拿到的就是替身。
+    """
+    monkeypatch.setattr(repo_root, "canonical_root", lambda: tmp_path)
+    registry = tmp_path / ".omo" / "_truth" / "registry" / "services.yaml"
+    registry.parent.mkdir(parents=True, exist_ok=True)
+    registry.write_text("services: []\n", encoding="utf-8")
+    return tmp_path
 
 
 def test_lifecycle_only_launchd_record_does_not_require_generated_plist_fields() -> None:
@@ -225,6 +254,7 @@ def test_cron_enabled_missing_entrypoint_rejected() -> None:
     assert "requires program.entrypoint" in violations[0]
 
 
+@_plutil_only
 def test_json_array_pseudo_plist_is_enumerated_not_crashed(tmp_path: Path) -> None:
     """非 dict payload 不得让枚举器崩溃, 必须照样落进 E4 unparseable。
 
@@ -254,6 +284,7 @@ def test_json_array_pseudo_plist_is_enumerated_not_crashed(tmp_path: Path) -> No
     assert row["program_arguments"] == []
 
 
+@_plutil_only
 def test_well_formed_plist_still_enumerates(tmp_path: Path) -> None:
     """反向护栏: 修复不能把合法 plist 误判为损坏。"""
     module = _module()
