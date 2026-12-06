@@ -242,6 +242,13 @@ def test_missing_projection_registry_uses_packaged_fallback(tmp_path):
     )
 
 
+@pytest.mark.skipif(
+    not (ROOT / "projects/omo/src/omo/omo_paths.py").is_file(),
+    reason=(
+        "omo_paths 不在 (projects/omo 未 init / 干净检出) —— 本条直接 import 该模块, "
+        "缺席无可测 (检出形态, 不是回归)"
+    ),
+)
 def test_omo_projection_path_resolves_registry_and_legacy_fallback(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "projects/omo/src"))
     omo_paths = importlib.import_module("omo.omo_paths")
@@ -267,6 +274,13 @@ def test_omo_projection_path_resolves_registry_and_legacy_fallback(tmp_path, mon
     assert omo_paths.projection_path("health") == canonical
 
 
+@pytest.mark.skipif(
+    not (ROOT / "projects/omo/src/omo/omo_paths.py").is_file(),
+    reason=(
+        "omo_paths 不在 (projects/omo 未 init / 干净检出) —— 本条直接 import 该模块, "
+        "缺席无可测 (检出形态, 不是回归)"
+    ),
+)
 def test_omo_projection_path_does_not_fallback_when_registry_omits_name(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "projects/omo/src"))
     omo_paths = importlib.import_module("omo.omo_paths")
