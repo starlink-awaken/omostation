@@ -52227,6 +52227,15 @@ bets:
   write_surfaces:
   - docs/plans/3y-bet-ledger.yaml
   - docs/superpowers/specs/2026-12-06-zhixing-release-t10-394.md
+  done_when:
+  - migrate 编排链全通 (current 在位 + plist entrypoint 迁移 + 收敛) 或死结升格裁定后重排
+  - publish 三宿主资产受管发布 (SHA 校验过)
+  - live server 重绑定 + /health 无 code_drift + 静态资源 200
+  - check 复核三文件 in_sync
+  verify:
+  - 手动跑 zhixing-host-sync.py check 三文件 in_sync + drift=0
+  - curl /api/v1/identity 无 projection_code_drift
+  - bin/gac/check-scheduler-heartbeats.py 两机 4/4 fresh
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-06-zhixing-release-t10-394.md
     spec_version: 1.0.0
@@ -52370,7 +52379,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 639
+  total_bets: 640
   windows:
   - Y1Q1
   - Y1Q2
