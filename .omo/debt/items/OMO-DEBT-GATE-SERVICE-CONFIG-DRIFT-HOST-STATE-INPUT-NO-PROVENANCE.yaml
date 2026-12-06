@@ -152,6 +152,28 @@ history:
     **未做（仍属 principal）**：把本机已装 plist 一致性降为 advisory；消除 drift 的两条路
     （改 services.yaml 承认 PATH / `--write` + launchd 重载）一条未动。
   actor: 'governance-agent'
+- at: '2026-12-06T17:42:07+00:00'
+  action: mitigate
+  note: >-
+    **同一门禁的终态形态已收口: 零比对自报「没测成」**（#5908, `e14d8e7e0`）。
+    本条要求「缺席即绿」不得冒充通过; 前一批只治了 `~/Library/LaunchAgents`
+    缺席那一半。实测发现另一半已走到终点: `--check` 的比对循环对
+    `generate:false` 直接跳过, 而 T393 下线潮后注册表里**启用 launchd 记录
+    全部是 `generate:false`**（origin/main 与 canonical 都是
+    `enabled_launchd=8 / generator_owned=0`）, 循环体执行 **0 次** ——
+    读数 `ok:true, drift_count:0`, 人读还打「✅ 0 drift (82 launchd services)」,
+    像「查过 82 个」。
+    改法: `compared` 计数进 JSON; `compared==0` 时自报
+    `measured:false / reason:no_generator_owned_launchd_services`（复用
+    `launchd_observer_unavailable` 的 not_measured 接缝）; 人读改打「⏭ 零比对
+    … 这不是通过」。**顺带**修同函数第二处双出口口径不一致: JSON 分支的 `ok`
+    此前只算 `not drifts`, `bad_services`（声明错误）被丢掉 ⇒ 人读 rc=1 而
+    JSON `ok:true` / rc=0, 门禁读 JSON 会放过; 现与人读同口径并带
+    `validation_errors`。
+    **边界**: 未动注册表 / 本机 plist / launchd; `service-config-drift` 仍是
+    `ci_skip`。该 gate 在生成器自有集为空的前提下**结构性无对象可比** ——
+    是否退休或替换属治理决策, 本条不代为决定。
+  actor: 'governance-agent'
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
