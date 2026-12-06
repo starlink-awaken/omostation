@@ -3580,6 +3580,12 @@ def test_b1_unknown_settlement_does_not_create_pr(tmp_path, monkeypatch, capsys)
     assert "legacy_publish_unknown" in capsys.readouterr().err
 
 
+_requires_omo = pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[1] / "projects/omo/src/omo/__init__.py").is_file(),
+    reason="omo 内核不在 (未 init 子模块 / 干净检出) —— 本条经 _b1_import_claims_authority 依赖 omo",
+)
+
+
 def _b1_import_claims_authority():
     root = Path(__file__).resolve().parents[1]
     src = str(root / "projects" / "omo" / "src")
@@ -3651,6 +3657,7 @@ def _b1_broker_call(captured: dict, enter_receipt: dict):
 _B1_SETTLEMENT_ID = "6f6c7574-0000-4000-8000-000000000001"
 
 
+@_requires_omo
 def test_b1_observation_pair_matches_broker_v2_validator(monkeypatch):
     ca = _b1_import_claims_authority()
     monkeypatch.setattr(lc, "run", _b1_probe_run({"oid": None}))
@@ -3673,6 +3680,7 @@ def test_b1_observation_pair_matches_broker_v2_validator(monkeypatch):
     )
 
 
+@_requires_omo
 def test_b1_fence_requests_match_broker_contracts(monkeypatch):
     ca = _b1_import_claims_authority()
     captured: dict = {}

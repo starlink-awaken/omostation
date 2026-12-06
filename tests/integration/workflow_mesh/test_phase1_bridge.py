@@ -14,6 +14,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 for source in (
     ROOT / "projects" / "omo" / "src",
@@ -21,6 +23,16 @@ for source in (
 ):
     if str(source) not in sys.path:
         sys.path.insert(0, str(source))
+
+if not (
+    (ROOT / "projects/omo/src/omo/__init__.py").is_file()
+    and (ROOT / "projects/ecos/src/ecos/__init__.py").is_file()
+):
+    pytest.skip(
+        "omo/ecos 内核不在 (未 init 子模块 / 干净检出) —— 本文件整体是两者的 "
+        "importability 测试, 缺席无可测 (检出形态, 不是回归)",
+        allow_module_level=True,
+    )
 
 
 def test_ecos_default_mesh_sink_importable():
