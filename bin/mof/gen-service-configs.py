@@ -1139,6 +1139,10 @@ def main() -> int:
     drifts: list[str] = []
     drift_details: list[dict] = []
     bad_services: list[str] = []
+    # 实际比对了几个服务 —— 「零比对」与「比对完没差异」必须可读数区分,
+    # 否则 generate:false 全面化之后 (--check 会跳过它们) 门禁报的是
+    # 「0 drift / ok」而比较对象个数是 0, 读起来像「查过了」。
+    compared = 0
     for svc in services:
         if not svc.get("enabled", True) or svc.get("scheduler") != "launchd":
             continue
@@ -1184,6 +1188,7 @@ def main() -> int:
             )  # audit-exempt: non-atomic-write (plist 写 ~/Library/LaunchAgents, 非 .omo state plane)
             print(f"✅ 生成 {target}")
         elif args.check:
+            compared += 1
             existing = target.read_text(encoding="utf-8") if target.exists() else ""
             # BET-Y2Q4-T10-349: 语义等价判定 —— 注释/排版差异不算 drift,
             # 实质字段差异 (解释器/参数/路径/调度) 仍如实报。
@@ -1211,6 +1216,7 @@ def main() -> int:
                 "measured": False,
                 "skipped": True,
                 "reason": "launchd_observer_unavailable",
+                "compared": 0,
                 "validation_errors": bad_services,
             }
             if args.json:
@@ -1220,11 +1226,21 @@ def main() -> int:
             return 0 if report["ok"] else 1
         if args.json:
             report = {
-                "ok": not drifts,
+                # ok 必须与人读出口同口径: 声明错误(bad_services)也是失败,
+                # 否则 `--check --json` 会把人读路径 rc=1 的问题报成 ok:true。
+                "ok": not (drifts or bad_services),
                 "drift_count": len(drifts),
                 "drifts": drifts,
                 "drift_details": drift_details,
+                "compared": compared,
+                "validation_errors": bad_services,
             }
+            if compared == 0 and not bad_services:
+                # 零比对不是通过 —— 自报「没测成」, 由门禁归入 not_measured。
+                # 有 validation_errors 时不说「没测成」: 那是真失败, 不是没测。
+                report["measured"] = False
+                report["skipped"] = True
+                report["reason"] = "no_generator_owned_launchd_services"
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 0 if report["ok"] else 1
         if drifts:
@@ -1235,7 +1251,13 @@ def main() -> int:
                 print(f"      被比文件 {detail['plist_path']} (mtime={detail['plist_mtime']})")
             return 1
         launchd_count = sum(1 for s in services if s.get("scheduler") == "launchd")
-        print(f"✅ 0 drift ({launchd_count} launchd services)")
+        if compared == 0:
+            print(
+                f"⏭ 零比对: 注册表层没有 generate:true 的启用 launchd 服务"
+                f" ({launchd_count} 条 launchd 记录全部由注册表外的源头维护) —— 这不是通过"
+            )
+        else:
+            print(f"✅ 0 drift ({compared} compared / {launchd_count} launchd services)")
     if bad_services:
         print(
             f"\n❌ {len(bad_services)} 个服务未生成(路径/interpreter 有问题):",
