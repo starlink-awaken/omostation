@@ -52,8 +52,15 @@ class LaunchdRecorder:
         self.calls.append(("kickstart", label, kill))
         return {"ok": True, "label": label, "returncode": 0, "detail": None}
 
+    def reload(self, label: str) -> dict:
+        self.calls.append(("reload", label))
+        return {"ok": True, "label": label, "returncode": 0, "detail": None}
+
     def kickstarts(self) -> list[tuple]:
         return [call for call in self.calls if call[0] == "kickstart"]
+
+    def reloads(self) -> list[tuple]:
+        return [call for call in self.calls if call[0] == "reload"]
 
 
 class HealthStub:
@@ -120,6 +127,7 @@ def migrated(tmp_path, monkeypatch):
     recorder = LaunchdRecorder()
     monkeypatch.setattr(zhs, "_launchd_job_loaded", recorder.loaded_job)
     monkeypatch.setattr(zhs, "_kickstart", recorder.kickstart)
+    monkeypatch.setattr(zhs, "_reload_launch_agent", recorder.reload)
     return SimpleNamespace(zhs=zhs, host=host, deploy=deploy, plist=plist,
                             launchd=recorder)
 
@@ -257,7 +265,10 @@ def test_migrate_converges_and_reports_runtime_readings(migrated, monkeypatch):
     assert result["runtime"]["identity"]["code_oid"] == manifest_of(migrated)["content_oid"]
     kicks = migrated.launchd.kickstarts()
     assert ("kickstart", zhs.REFRESH_LAUNCH_AGENT_LABEL, False) in kicks
-    assert ("kickstart", zhs.LAUNCH_AGENT_LABEL, True) in kicks
+    # T10-394: dashboard_restart 走 bootout+bootstrap 真重载 (kickstart 不重读
+    # plist, 改 entrypoint 后 kick 出的服务仍按旧定义拉起 —— 收敛死循环真因)
+    assert ("reload", zhs.LAUNCH_AGENT_LABEL) in migrated.launchd.reloads()
+    # dashboard_restart 不再 kickstart(kill=True) —— 改真重载 (见 reloads 断言)
 
 
 def test_migrate_labels_degraded_criterion_when_runtime_unidentified(migrated, monkeypatch):
