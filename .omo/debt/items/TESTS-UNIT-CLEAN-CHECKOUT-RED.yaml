@@ -1,14 +1,15 @@
-id: "TESTS-UNIT-CLEAN-CHECKOUT-RED"
-title: "测试面在「未 init 子模块」的检出上红：三个面（tests/unit、tests/integration、顶层 tests/test_*.py）2026-11-26 复验均为 0 红（unit 曾回退成 4，#5610 补齐）—— 同一病根的三种面值"
-dimension: "governance"
-subdimension: "consistency"
-domain: "infrastructure"
-scope: "workspace"
-severity: "medium"
+id: TESTS-UNIT-CLEAN-CHECKOUT-RED
+title: 测试面在「未 init 子模块」的检出上红：三个面（tests/unit、tests/integration、顶层 tests/test_*.py）2026-11-26
+  复验均为 0 红（unit 曾回退成 4，#5610 补齐）—— 同一病根的三种面值
+dimension: governance
+subdimension: consistency
+domain: infrastructure
+scope: workspace
+severity: medium
 weight: 0.2
-entropy_class: "medium"
-lifecycle_state: "identified"
-owner: "governance-team"
+entropy_class: medium
+lifecycle_state: identified
+owner: governance-team
 affected_roots:
 - tests/unit
 evidence_refs:
@@ -17,275 +18,305 @@ evidence_refs:
 - tests/unit/test_gac_bootstrap_layers.py
 - .github/workflows/governance-check.yml
 mitigation_refs: []
-opened_at: "2026-11-16"
-last_reviewed_at: "2026-11-16"
-next_review_at: "2026-12-16"
+opened_at: '2026-11-16'
+last_reviewed_at: '2026-11-16'
+next_review_at: '2026-12-16'
 gate_level: none
-x1_policy_ref: ""
-x3_tier: "Tool"
-description: >-
-  2026-11-16 在 `origin/main` 的 **fresh worktree**（不 init 子模块、不物化生成态）上跑
-  `pytest tests/unit -q -p no:randomly -o addopts=""`：
-
-  **2928 passed / 29 failed / 7 errors / 66 skipped**（248s）。
-
-  7 个失败文件（按条数）：
-
-  | 文件 | 条数 | 首因（逐条抽验） |
-  |---|---|---|
-  | `test_resident_write_plane_split.py` | 21 | 扫描结果为空/缺子模块文件（如 `projects/omo/src/omo/workflow/lock_graph.py`） |
-  | `test_chain_bind_runs_anchor_seam.py` | 7 (error) | `seam source absent from this checkout: projects/omo/src/omo/workflow/delivery_anchor.py`（用例自己印的） |
-  | `test_repo_root_profile.py` | 4 | `FileNotFoundError: projects/omo/src/omo/omo_paths.py` |
-  | `test_gac_bootstrap_layers.py` | 2 | `runtime 平面读的是 DEFAULT_POLICY 降级副本, 不是 sgf-policy 执行面`（`projects/ecos` 未检出） |
-  | `test_bin_syspath_resolution.py` | 2 | 「已消失的陈旧豁免」—— 豁免清单里的 `projects/omo/tests/unit/...` 因未检出而不在 |
-  | `test_omo_state_plane_ignore_invariants.py` | 1 | state 写目录清单读自 omo 子模块，缺席即空 |
-  | `test_projection_reader_resolution.py` | 1 | `FileNotFoundError: projects/omo/src/omo/omo_doctor.py` |
-
-  **逐条抽验后：36/36 全部是检出形态，没有一条是真缺陷。**
-
-  **CI 都在跑**：这 7 个文件**全部**在 `.github/workflows/governance-check.yml` 里被逐文件
-  点名（独立 `pytest <file>` 步骤，共 119 个 `tests/unit` 文件），且 CI 递归检出子模块
-  ⇒ **CI 全绿**。所以这不是「CI 失明」，而是更准确的一句：
-
-  > **这些用例只在「子模块齐备」的树上被验证过。**
-
-  与 `GATE-CLEAN-CHECKOUT-NOISE` 完全同构：门禁在干净检出上 16/87 红、测试在干净检出上
-  36 红 —— **两边的红都是「输入没备齐」，却都长得和真回归一模一样**。
-  本仓已把那一条量化并做了机制（`preflight` / `not_measured`），**测试面还没有对应的东西**。
-  **2026-11-16 续测：另外两个面（同一病根的三种面值）**
-
-  | 平面 | 读数（fresh worktree，不 init 子模块） | 状态 |
-  |---|---|---|
-  | `tests/unit` | 36 红 → **0 failed / 2914 passed / 116 skipped** | **已修完**（#5382 / #5383：逐条补「输入缺席则跳过」守卫） |
-  | `tests/integration` | **0 failed / 42 passed / 6 skipped** | 本来就干净 |
-  | 顶层 `tests/test_*.py`（263 文件） | **223 failed + 21 errors / 2732 passed / 17 skipped** | **未修** |
-  | `pytest tests`（含单元）collection | 原 **5 errors → Interrupted，一条都跑不了** → 现 **3227 collected / 0 error** | 已修（#5384：模块级守卫） |
-
-  顶层平面的因与单元面同源，抽样实证：
-  `tests/test_documents_domain_project_check.py`（81 条）全部是
-  `ModuleNotFoundError: No module named 'l4_kernel'` —— 被调脚本
-  `bin/gac/documents-domain-project-check.py` 依赖 `projects/l4-kernel` 子模块。
-
-  读数可复现性说明：顶层平面单跑 >10 分钟会被 600s 后台上限砍；改为 4 分片并行，
-  再把最差的 sh4 **单独重跑对拍 —— 逐条一致（103 条）**，故并发无干扰。
-
-decision_needed: >-
-  三选一（本条不代决）：
-
-  - (a) **加一个「检出未备齐」的总信号**：在 `tests/unit` 的 `conftest.py` 里探测
-    子模块是否齐（复用 `gac-local-gate.py::preflight_report` 的判据），未备齐时给一条
-    显式的 session 级提示，并把这些用例标成 `skipped(reason="子模块未检出")`。
-    与门禁的 `not_measured` 对称 —— **不做「无条件跳过」**，只在输入确实缺席时跳。
-    代价: 要小心别把真回归一起跳过（判据必须是「被测文件是否真的不在」，不是「子模块没 init」
-    这个粗条件）。
-  - (b) **逐个补齐**：给这 36 条各自加「输入缺席则分支/跳过」，像 #5380 对
-    `test_check_sfop_slots` / `test_codex_worker_adapter` 做的那样。准、但面广。
-  - (c) **维持现状 + 写进验收约定**：明确「`pytest tests/unit` 需要在子模块齐备的树上跑」，
-    写进 AGENTS.md §8 的验收表。最省，但 36 条红仍会误导每个新检出。
-
-  **注意**：`test_repo_root_profile.py::test_projection_falls_back_to_committed_legacy_path`
-  此前已被 AGENTS.md §7 记为「在 T10-221 基线上按构造不可满足」—— 本轮它在 fresh
-  worktree 上红的原因**也是一样的**（legacy 面不在），不是新问题，别重复立案。
+x1_policy_ref: ''
+x3_tier: Tool
+description: "2026-11-16 在 `origin/main` 的 **fresh worktree**（不 init 子模块、不物化生成态）上跑\
+  \ `pytest tests/unit -q -p no:randomly -o addopts=\"\"`：\n**2928 passed / 29 failed\
+  \ / 7 errors / 66 skipped**（248s）。\n7 个失败文件（按条数）：\n| 文件 | 条数 | 首因（逐条抽验） | |---|---|---|\
+  \ | `test_resident_write_plane_split.py` | 21 | 扫描结果为空/缺子模块文件（如 `projects/omo/src/omo/workflow/lock_graph.py`）\
+  \ | | `test_chain_bind_runs_anchor_seam.py` | 7 (error) | `seam source absent from\
+  \ this checkout: projects/omo/src/omo/workflow/delivery_anchor.py`（用例自己印的） | | `test_repo_root_profile.py`\
+  \ | 4 | `FileNotFoundError: projects/omo/src/omo/omo_paths.py` | | `test_gac_bootstrap_layers.py`\
+  \ | 2 | `runtime 平面读的是 DEFAULT_POLICY 降级副本, 不是 sgf-policy 执行面`（`projects/ecos` 未检出）\
+  \ | | `test_bin_syspath_resolution.py` | 2 | 「已消失的陈旧豁免」—— 豁免清单里的 `projects/omo/tests/unit/...`\
+  \ 因未检出而不在 | | `test_omo_state_plane_ignore_invariants.py` | 1 | state 写目录清单读自 omo\
+  \ 子模块，缺席即空 | | `test_projection_reader_resolution.py` | 1 | `FileNotFoundError:\
+  \ projects/omo/src/omo/omo_doctor.py` |\n**逐条抽验后：36/36 全部是检出形态，没有一条是真缺陷。**\n**CI\
+  \ 都在跑**：这 7 个文件**全部**在 `.github/workflows/governance-check.yml` 里被逐文件 点名（独立 `pytest\
+  \ <file>` 步骤，共 119 个 `tests/unit` 文件），且 CI 递归检出子模块 ⇒ **CI 全绿**。所以这不是「CI 失明」，而是更准确的一句：\n\
+  > **这些用例只在「子模块齐备」的树上被验证过。**\n与 `GATE-CLEAN-CHECKOUT-NOISE` 完全同构：门禁在干净检出上 16/87 红、测试在干净检出上\
+  \ 36 红 —— **两边的红都是「输入没备齐」，却都长得和真回归一模一样**。 本仓已把那一条量化并做了机制（`preflight` / `not_measured`），**测试面还没有对应的东西**。\
+  \ **2026-11-16 续测：另外两个面（同一病根的三种面值）**\n| 平面 | 读数（fresh worktree，不 init 子模块） | 状态\
+  \ | |---|---|---| | `tests/unit` | 36 红 → **0 failed / 2914 passed / 116 skipped**\
+  \ | **已修完**（#5382 / #5383：逐条补「输入缺席则跳过」守卫） | | `tests/integration` | **0 failed /\
+  \ 42 passed / 6 skipped** | 本来就干净 | | 顶层 `tests/test_*.py`（263 文件） | **223 failed\
+  \ + 21 errors / 2732 passed / 17 skipped** | **未修** | | `pytest tests`（含单元）collection\
+  \ | 原 **5 errors → Interrupted，一条都跑不了** → 现 **3227 collected / 0 error** | 已修（#5384：模块级守卫）\
+  \ |\n顶层平面的因与单元面同源，抽样实证： `tests/test_documents_domain_project_check.py`（81 条）全部是\
+  \ `ModuleNotFoundError: No module named 'l4_kernel'` —— 被调脚本 `bin/gac/documents-domain-project-check.py`\
+  \ 依赖 `projects/l4-kernel` 子模块。\n读数可复现性说明：顶层平面单跑 >10 分钟会被 600s 后台上限砍；改为 4 分片并行， 再把最差的\
+  \ sh4 **单独重跑对拍 —— 逐条一致（103 条）**，故并发无干扰。\n\n## 2026-12-06 复测 —— 标题里「三个面均为 0 红」不成立；本轮系统性清扫\n\
+  \n**复测装置**：`SKIP_SUBMODULE_INIT=1` 的干净 worktree（`projects/omo` / `projects/ecos`\
+  \ /\n`projects/runtime` 为空目录，`projects/agora` / `cockpit` / `bus-foundation` 在位），\n\
+  依赖面 `uv run --no-project --with pytest --with pytest-timeout --with pyyaml --with\
+  \ pydantic --with rich`。\n判据：同一文件在 canonical（子模块齐）必须通过，否则不算「检出形态」。\n\n**标题的「0 红」不成立**（本\
+  \ worktree 实测）：\n\n| 面 | 文件 | 改前读数 | 改后读数 |\n|---|---|---|---|\n| tests/unit | `test_projection_reader_resolution.py`\
+  \ | 2 failed | 21 passed + 3 skipped |\n| tests/unit | `test_claims_authority_status.py`\
+  \ | 2 failed | 2 skipped（canonical 2 passed） |\n| tests/unit | `test_claims_watchdog.py`\
+  \ | 1 error | 1 skipped（canonical 17 passed） |\n| tests/unit | `test_panorama_agent_cell.py`\
+  \ | 3 failed | 5 passed + 3 skipped（canonical 8 passed） |\n| tests/unit | `test_delivery_anchor_contract.py`\
+  \ | 1 error | 1 skipped（canonical 11 passed） |\n| tests/unit | `test_b1_ledger_call_time.py`\
+  \ | 2 failed | 44 passed + 2 skipped（canonical 46 passed） |\n| tests/unit/gac |\
+  \ `test_pi_worker_adapter.py` | 2 failed | 40 passed + 2 skipped（canonical 42 passed）\
+  \ |\n| 顶层 tests/ | `test_event_bus.py` | 1 error | 1 skipped（canonical 5 passed）\
+  \ |\n| 顶层 tests/ | `test_external_connection_runtime.py` | 1 error（守卫写在 import 之后，轮不到\
+  \ skip） | 1 skipped |\n| tests/integration | `workflow_mesh/test_phase1_bridge.py`\
+  \ | 6 failed | 1 skipped（canonical 6 passed） |\n| tests/integration | `workflow_mesh/test_phase5_event_chain.py`\
+  \ | 6 failed | 1 skipped（canonical 6 passed） |\n| tests/integration | `workflow_mesh/test_phase6_durable_approval_timeout.py`\
+  \ | 1 error | 1 skipped（canonical 2 passed） |\n| tests/integration | `test_dogfood_collector.py`\
+  \ | 1 error | 1 skipped（canonical 1 passed + 2 skipped） |\n| tests/integration |\
+  \ `workflow_mesh/test_phase4_scene_binding.py` | 2 failed | 2 passed + 2 skipped（canonical\
+  \ 4 passed） |\n| 顶层 tests/ | `test_clone_lifecycle.py` | 2 failed | 107 passed +\
+  \ 2 skipped（canonical 109 passed） |\n\n⇒ 三个面**都**还有红，标题的「0 红」是 2026-11-26 那次测量的读数，之后又有文件加入/改回。\n\
+  \n**已交付**：#5869（projection reader）、#5878（claims/panorama 三件 + 顶层 event_bus/external_connection）、\n\
+  #5882（delivery_anchor / b1_ledger / pi_worker_adapter）、#5883（integration 面六件）。\n\
+  \n**两条方法论**：\n1. 扫的面要选对：只扫「引用 `projects/omo/src` 字面量」的文件会漏掉**直接 `import omo`**\n\
+  \   的那批（25 个）；本轮改用 `grep -rE '^\\s*(import omo|from omo)' tests/` 才扫全。\n2. `tests/unit/gac/**`\
+  \ 的 lane 是 `governance_code`，与其它 `tests/**`（`code`）\n   不能同一个 commit（`change-lane-check`\
+  \ 拦下）—— 分 commit 即可，不必分 PR。\n\n**仍未处理**：`tests/integration/test_runtime_e2e.py`\
+  \ 在本装置下「no tests ran」\n（疑为装置缺依赖，未复现其真实前提）；`tests/projects/omo/**` 属子仓面，未纳入本轮。\n"
+decision_needed: "三选一（本条不代决）：\n- (a) **加一个「检出未备齐」的总信号**：在 `tests/unit` 的 `conftest.py`\
+  \ 里探测\n  子模块是否齐（复用 `gac-local-gate.py::preflight_report` 的判据），未备齐时给一条\n  显式的 session\
+  \ 级提示，并把这些用例标成 `skipped(reason=\"子模块未检出\")`。\n  与门禁的 `not_measured` 对称 —— **不做「无条件跳过」**，只在输入确实缺席时跳。\n\
+  \  代价: 要小心别把真回归一起跳过（判据必须是「被测文件是否真的不在」，不是「子模块没 init」\n  这个粗条件）。\n- (b) **逐个补齐**：给这\
+  \ 36 条各自加「输入缺席则分支/跳过」，像 #5380 对\n  `test_check_sfop_slots` / `test_codex_worker_adapter`\
+  \ 做的那样。准、但面广。\n- (c) **维持现状 + 写进验收约定**：明确「`pytest tests/unit` 需要在子模块齐备的树上跑」，\n \
+  \ 写进 AGENTS.md §8 的验收表。最省，但 36 条红仍会误导每个新检出。\n\n**注意**：`test_repo_root_profile.py::test_projection_falls_back_to_committed_legacy_path`\
+  \ 此前已被 AGENTS.md §7 记为「在 T10-221 基线上按构造不可满足」—— 本轮它在 fresh worktree 上红的原因**也是一样的**（legacy\
+  \ 面不在），不是新问题，别重复立案。"
 history:
-- at: "2026-11-16T05:20:00+00:00"
+- at: '2026-11-16T05:20:00+00:00'
   action: identify
-  note: >-
-    **发现经过**：#5380 修完两条非 hermetic 的门禁用例后，把同一把尺推到**全仓 tests/unit**：
-    在 fresh worktree 上整跑一遍。36 条红。
-    **量完先别急着修** —— 逐条抽验首因，36/36 都是「子模块未检出 / 生成态未物化」。
-    **踩到的一次自我更正**：我先用 `grep -oE '\.\./\.\./tests/unit/…'` 提白名单，得出
-    「5 个文件不在 CI 里」的结论，**是错的** —— 它们以独立 `pytest <file>` 步骤被点名，
-    换 `grep -oE 'tests/unit/[a-z0-9_]+\.py'` 重提后 7/7 全在 CI 里。
-    **纪律**：提名单的正则**形状**决定了结论；只匹配一种写法就会得出「不在」的假结论,
-    而「不在」是**要拿去说别人失明的重话**, 必须先换一种形状复核。
-  actor: "governance-agent"
-- at: "2026-11-16T09:10:00+00:00"
+  note: '**发现经过**：#5380 修完两条非 hermetic 的门禁用例后，把同一把尺推到**全仓 tests/unit**： 在 fresh worktree
+    上整跑一遍。36 条红。 **量完先别急着修** —— 逐条抽验首因，36/36 都是「子模块未检出 / 生成态未物化」。 **踩到的一次自我更正**：我先用
+    `grep -oE ''\.\./\.\./tests/unit/…''` 提白名单，得出 「5 个文件不在 CI 里」的结论，**是错的** —— 它们以独立
+    `pytest <file>` 步骤被点名， 换 `grep -oE ''tests/unit/[a-z0-9_]+\.py''` 重提后 7/7 全在 CI
+    里。 **纪律**：提名单的正则**形状**决定了结论；只匹配一种写法就会得出「不在」的假结论, 而「不在」是**要拿去说别人失明的重话**, 必须先换一种形状复核。'
+  actor: governance-agent
+- at: '2026-11-16T09:10:00+00:00'
   action: evaluate
-  note: >-
-    **续测另外两个面, 并修完单元面。** `tests/unit` 36 → **0**（#5382 修 21+7+2,
-    #5383 修最后 4）; `tests/integration` 本来就 0 红; `pytest tests` 的
-    collection 从「5 errors 中断」变成 **3227 collected / 0 error**（#5384）。
-    **未修的是顶层 `tests/test_*.py`: 223 failed + 21 errors** —— 因与单元面同源
-    （被调脚本 import 未检出的子模块包, 如 `l4_kernel`）。
-    **纪律**: 大平面读数**必须可复现** —— 单跑 10 分钟以上会被后台上限砍,
-    分片并行后**必须挑最差的一片单独重跑对拍**（本次 sh4 逐条一致才采信）。
-    **判据**: 这类「修完一类」的工作, 收工前要把**同一个量的另外几个面**都量一遍,
-    否则会留下「单元面绿了、顶层 244 条红」的盲区 —— 而顶层才是最多人跑的那个。
-  actor: "governance-agent"
-- at: "2026-11-24T12:50:00+00:00"
+  note: '**续测另外两个面, 并修完单元面。** `tests/unit` 36 → **0**（#5382 修 21+7+2, #5383 修最后 4）;
+    `tests/integration` 本来就 0 红; `pytest tests` 的 collection 从「5 errors 中断」变成 **3227
+    collected / 0 error**（#5384）。 **未修的是顶层 `tests/test_*.py`: 223 failed + 21 errors**
+    —— 因与单元面同源 （被调脚本 import 未检出的子模块包, 如 `l4_kernel`）。 **纪律**: 大平面读数**必须可复现** —— 单跑
+    10 分钟以上会被后台上限砍, 分片并行后**必须挑最差的一片单独重跑对拍**（本次 sh4 逐条一致才采信）。 **判据**: 这类「修完一类」的工作,
+    收工前要把**同一个量的另外几个面**都量一遍, 否则会留下「单元面绿了、顶层 244 条红」的盲区 —— 而顶层才是最多人跑的那个。'
+  actor: governance-agent
+- at: '2026-11-24T12:50:00+00:00'
   action: evaluate
-  note: >-
-    **同族新形态: 「部分 init」的 worktree —— 守卫放行但真实前提仍不满足。**
-    `test_codex_worker_adapter.py` 的两条集成用例守卫只探三个文件存在
-    (ecos / omo / bus-foundation); `gac-worktree.sh claim` 默认**全量浅 init**, 三者俱在,
-    而 omo 的依赖链仍缺 —— 实测 `uv run --project projects/omo` 报
-    `Failed to build agora @ file:///…/projects/agora … neither pyproject.toml nor setup.py`,
-    测试以 `WORKER_ACK_REJECTED` 红, 与文件头「缺项优雅跳过」的声明不符 (ws-hc2 / ws-cx1 复现)。
-    **修法**: 守卫改成探真实前提 —— 真跑一次 `uv run --project projects/omo python -c "import omo.cli"`,
-    失败即跳过 (判据去问被检对象本身, 不再枚举文件)。
-    **同批发现第二种面值: 判据自否证。** codex / pi / omp 三个 adapter 的 receipt 用例拿
-    `Path.cwd()` 当「非临时目录」且不清理 —— 在 `/tmp/<worktree>` 里跑时该路径被判成临时、
-    校验放行、适配器真的把 receipt 写进 `/tmp`, 于是**首跑红、再跑绿**(上一条留下的文件让
-    exists 检查命中)。清掉 `/tmp/unsafe-*-receipt-*.json` 后复现: run1 failed / run2 passed。
-    改用检出根(结构上不在任何系统临时根之下)并加 `finally` 清理。omp 那条本机被
-    pinned-bun 探针跳过, 属未爆的潜在项。
-    **两态实证**: 部分 init ⇒ 三条集成用例全 skip (原先 1 failed); 从 `/tmp` 跑三文件
-    ⇒ 97 passed / 65 skipped, 与在 worktree 里跑逐条一致 (原先 pi 红)。
-    **边界**: 本条 `decision_needed` 的 (a)/(b)/(c) 仍未裁; 本次只补足**单元面里这三个文件的
-    守卫精度与自清理**, 顶层 `tests/test_*.py` 的 223 failed + 21 errors 未动。
-  actor: "governance-agent"
-- at: "2026-11-25T03:55:00+00:00"
+  note: '**同族新形态: 「部分 init」的 worktree —— 守卫放行但真实前提仍不满足。** `test_codex_worker_adapter.py`
+    的两条集成用例守卫只探三个文件存在 (ecos / omo / bus-foundation); `gac-worktree.sh claim` 默认**全量浅
+    init**, 三者俱在, 而 omo 的依赖链仍缺 —— 实测 `uv run --project projects/omo` 报 `Failed to
+    build agora @ file:///…/projects/agora … neither pyproject.toml nor setup.py`,
+    测试以 `WORKER_ACK_REJECTED` 红, 与文件头「缺项优雅跳过」的声明不符 (ws-hc2 / ws-cx1 复现)。 **修法**: 守卫改成探真实前提
+    —— 真跑一次 `uv run --project projects/omo python -c "import omo.cli"`, 失败即跳过 (判据去问被检对象本身,
+    不再枚举文件)。 **同批发现第二种面值: 判据自否证。** codex / pi / omp 三个 adapter 的 receipt 用例拿 `Path.cwd()`
+    当「非临时目录」且不清理 —— 在 `/tmp/<worktree>` 里跑时该路径被判成临时、 校验放行、适配器真的把 receipt 写进 `/tmp`,
+    于是**首跑红、再跑绿**(上一条留下的文件让 exists 检查命中)。清掉 `/tmp/unsafe-*-receipt-*.json` 后复现: run1
+    failed / run2 passed。 改用检出根(结构上不在任何系统临时根之下)并加 `finally` 清理。omp 那条本机被 pinned-bun
+    探针跳过, 属未爆的潜在项。 **两态实证**: 部分 init ⇒ 三条集成用例全 skip (原先 1 failed); 从 `/tmp` 跑三文件 ⇒
+    97 passed / 65 skipped, 与在 worktree 里跑逐条一致 (原先 pi 红)。 **边界**: 本条 `decision_needed`
+    的 (a)/(b)/(c) 仍未裁; 本次只补足**单元面里这三个文件的 守卫精度与自清理**, 顶层 `tests/test_*.py` 的 223 failed
+    + 21 errors 未动。'
+  actor: governance-agent
+- at: '2026-11-25T03:55:00+00:00'
   action: evaluate
-  note: >-
-    **顶层平面复测: 223 failed + 21 errors → 6 failed / 3037 passed**（本条标题与
-    description 里的旧数字已被这次读数取代，勿再引用）。配置: `claim` 快速路径 worktree
-    （顶层子模块经 post-checkout 守卫本地对齐, 嵌套未 init）, 4 片并行 `pytest tests/test_*.py`;
-    对照组 canonical 同批 20 文件 289 passed。逐条首因（6 条全部定性, 其中 5 条秒级单跑复现、
-    1 条为 600s 超时留 shard 级证据）:
-      1. `test_bos_deprecated_count.py::TestEvidenceSmokeCli::test_gate_mode_emits_known_gap_expiry`
-         —— **真信号**: `KNOWN_GAP_EXPIRES=2026-11-12` 已过, 应清理 `KNOWN_GAP_PREFIXES`。
-         到期未清, 不是假红; 不要靠改日期「修」掉。
-      2. `test_north_star_meter_v2.py::test_cli_keeps_python39_compatible_timezone_imports`
-         —— 状态面 event ledger 不在本检出/本 profile 的状态根, 脚本自报
-         `reason=event_ledger_missing, status=unprovable`, 用例把「不可证」当失败。
-         修法: 该 reason 下 skip。反向判据: 把账本物化进检出后该用例 1 passed 不跳。
-      3-4. `test_pipeline_e2e.py::test_pipeline_embedding_station` 与
-         `test_embedding_mps.py::test_reranker_orders_and_budget`
-         —— omlxc 的 uv 环境无 `mlx`, 引擎降级而流水线以
-         `RuntimeError: rerank model unavailable` 红; 原 skipif 只探 HF 缓存里
-         **模型权重在不在**, 不探**引擎跑不跑得起来**。修法: 加 `_omlxc_mlx_importable()`。
-      5. `test_embedding_mps.py::test_engine_hybrid_and_budget`
-         —— 同一 benchmark 子进程 600s 超时（环境性时长, 非断言失败）。
-      6. `test_fix_submodule_drift.py::test_submodule_drift_detection`
-         —— 守卫只扫顶层 `.gitmodules`, 漏 `projects/agora/projects/{aetherforge,l4-kernel}`
-         两个**嵌套**子模块 ⇒ detector 报 uninitialized_count=2。修法: 守卫改问
-         `git submodule status --recursive`（扫描面 = 被管面）。
-    **顺带发现（生产侧, 本轮未修）**: `projects/omlxc/src/omlxc/dataplane/reranker.py`
-    文件头声称「over-budget reruns degrade to dense cosine ordering」, `RerankEngine`
-    也确实记录 `fallback_reason` 并保持 `backend != "mlx-local"`, 但 `rerank()` 在 docs
-    非空时直接 `raise RuntimeError("rerank model unavailable")` —— 降级分支不可达
-    （同函数 `not docs` 分支返回的 dict 里就有 `"degraded": self.backend != "mlx-local"`）。
-    而 `test_embedding_mps` 恰恰断言 `degraded is True`, 即测试期望的是**降级成功**。
-    属跨子仓改动, 本轮只在测试侧按「环境缺失则不可测」处理, 生产侧待裁。
-    **纪律**: 分片并行的读数必须逐条单跑复现才采信（本轮 5 条秒级复现, 1 条留 shard 级证据
-    并在报告中显式标注其性质）。
-  actor: "governance-agent"
-- at: "2026-11-25T06:05:00+00:00"
+  note: "**顶层平面复测: 223 failed + 21 errors → 6 failed / 3037 passed**（本条标题与 description\
+    \ 里的旧数字已被这次读数取代，勿再引用）。配置: `claim` 快速路径 worktree （顶层子模块经 post-checkout 守卫本地对齐,\
+    \ 嵌套未 init）, 4 片并行 `pytest tests/test_*.py`; 对照组 canonical 同批 20 文件 289 passed。逐条首因（6\
+    \ 条全部定性, 其中 5 条秒级单跑复现、 1 条为 600s 超时留 shard 级证据）:\n  1. `test_bos_deprecated_count.py::TestEvidenceSmokeCli::test_gate_mode_emits_known_gap_expiry`\n\
+    \     —— **真信号**: `KNOWN_GAP_EXPIRES=2026-11-12` 已过, 应清理 `KNOWN_GAP_PREFIXES`。\n\
+    \     到期未清, 不是假红; 不要靠改日期「修」掉。\n  2. `test_north_star_meter_v2.py::test_cli_keeps_python39_compatible_timezone_imports`\n\
+    \     —— 状态面 event ledger 不在本检出/本 profile 的状态根, 脚本自报\n     `reason=event_ledger_missing,\
+    \ status=unprovable`, 用例把「不可证」当失败。\n     修法: 该 reason 下 skip。反向判据: 把账本物化进检出后该用例\
+    \ 1 passed 不跳。\n  3-4. `test_pipeline_e2e.py::test_pipeline_embedding_station`\
+    \ 与\n     `test_embedding_mps.py::test_reranker_orders_and_budget`\n     —— omlxc\
+    \ 的 uv 环境无 `mlx`, 引擎降级而流水线以\n     `RuntimeError: rerank model unavailable` 红;\
+    \ 原 skipif 只探 HF 缓存里\n     **模型权重在不在**, 不探**引擎跑不跑得起来**。修法: 加 `_omlxc_mlx_importable()`。\n\
+    \  5. `test_embedding_mps.py::test_engine_hybrid_and_budget`\n     —— 同一 benchmark\
+    \ 子进程 600s 超时（环境性时长, 非断言失败）。\n  6. `test_fix_submodule_drift.py::test_submodule_drift_detection`\n\
+    \     —— 守卫只扫顶层 `.gitmodules`, 漏 `projects/agora/projects/{aetherforge,l4-kernel}`\n\
+    \     两个**嵌套**子模块 ⇒ detector 报 uninitialized_count=2。修法: 守卫改问\n     `git submodule\
+    \ status --recursive`（扫描面 = 被管面）。\n**顺带发现（生产侧, 本轮未修）**: `projects/omlxc/src/omlxc/dataplane/reranker.py`\
+    \ 文件头声称「over-budget reruns degrade to dense cosine ordering」, `RerankEngine` 也确实记录\
+    \ `fallback_reason` 并保持 `backend != \"mlx-local\"`, 但 `rerank()` 在 docs 非空时直接\
+    \ `raise RuntimeError(\"rerank model unavailable\")` —— 降级分支不可达 （同函数 `not docs`\
+    \ 分支返回的 dict 里就有 `\"degraded\": self.backend != \"mlx-local\"`）。 而 `test_embedding_mps`\
+    \ 恰恰断言 `degraded is True`, 即测试期望的是**降级成功**。 属跨子仓改动, 本轮只在测试侧按「环境缺失则不可测」处理, 生产侧待裁。\
+    \ **纪律**: 分片并行的读数必须逐条单跑复现才采信（本轮 5 条秒级复现, 1 条留 shard 级证据 并在报告中显式标注其性质）。"
+  actor: governance-agent
+- at: '2026-11-25T06:05:00+00:00'
   action: evaluate
-  note: >-
-    **深挖残余真信号 #1（`KNOWN_GAP_EXPIRES` 到期未清）—— 豁免前提已失效, 不是「续期」能解决的。**
-    该豁免只剩两条: `bos://capability/wps-office-mcp/` 与 `bos://capability/wps-skills/`,
-    理由写的是「ToolBox 仓未 build dist/index.js, 治本 = maintainer 跑 build」。
-    2026-11-25 实测: 声明里的 endpoint `~/ToolBox/mcp/wps-office-mcp/dist/index.js` 与
-    `~/ToolBox/skills/wps-skills/wps-office-mcp/dist/index.js` **连目录都不存在** ——
-    `~/ToolBox/` 顶层只剩 awesome-design-md / copilot-worktrees / omostation / researchstudio,
-    `mcp/` 与 `skills/` 整棵树已不在。即「未 build」的前提被推翻: 不是构建缺失,
-    是**实现体消失**。
-    另测: 这两条 URI 在仓内**无任何在役消费者**（除两份 registry 与归档设计文档;
-    归档的 2026-08-02 审计早已把 wps-skills 记为 F-06「command 悬空」并附 remediation plan）。
-    **处置选项（本条不代决）**:
-      (a) 从 `.omo/_truth/registry/services.yaml`(两处) 与 `.omo/_knowledge/bos-registry.json`(两处)
-          移除这两条声明（三面一致性需一并核）—— 若能力确实不再提供;
-      (b) 恢复 ToolBox 侧实现后保留声明;
-      (c) 继续续期 —— 但按现有措辞会一再过期, 且掩盖「声明指向不存在的实现」。
-    **本轮不动**: 删改能力目录属对外声明面变更, 超出测试判据类改动的授权; 先把证据摆出来。
-  actor: "governance-agent"
-- at: "2026-11-25T06:25:00+00:00"
+  note: "**深挖残余真信号 #1（`KNOWN_GAP_EXPIRES` 到期未清）—— 豁免前提已失效, 不是「续期」能解决的。** 该豁免只剩两条:\
+    \ `bos://capability/wps-office-mcp/` 与 `bos://capability/wps-skills/`, 理由写的是「ToolBox\
+    \ 仓未 build dist/index.js, 治本 = maintainer 跑 build」。 2026-11-25 实测: 声明里的 endpoint\
+    \ `~/ToolBox/mcp/wps-office-mcp/dist/index.js` 与 `~/ToolBox/skills/wps-skills/wps-office-mcp/dist/index.js`\
+    \ **连目录都不存在** —— `~/ToolBox/` 顶层只剩 awesome-design-md / copilot-worktrees / omostation\
+    \ / researchstudio, `mcp/` 与 `skills/` 整棵树已不在。即「未 build」的前提被推翻: 不是构建缺失, 是**实现体消失**。\
+    \ 另测: 这两条 URI 在仓内**无任何在役消费者**（除两份 registry 与归档设计文档; 归档的 2026-08-02 审计早已把 wps-skills\
+    \ 记为 F-06「command 悬空」并附 remediation plan）。 **处置选项（本条不代决）**:\n  (a) 从 `.omo/_truth/registry/services.yaml`(两处)\
+    \ 与 `.omo/_knowledge/bos-registry.json`(两处)\n      移除这两条声明（三面一致性需一并核）—— 若能力确实不再提供;\n\
+    \  (b) 恢复 ToolBox 侧实现后保留声明;\n  (c) 继续续期 —— 但按现有措辞会一再过期, 且掩盖「声明指向不存在的实现」。\n**本轮不动**:\
+    \ 删改能力目录属对外声明面变更, 超出测试判据类改动的授权; 先把证据摆出来。"
+  actor: governance-agent
+- at: '2026-11-25T06:25:00+00:00'
   action: evaluate
-  note: >-
-    **收口读数（#5551 之后全平面复跑）**: 4 片并行 `pytest tests/test_*.py` ——
-    shard1 `3F/596P/10S → 0F/596P/13S`, shard2 `2F/635P/3S → 0F/635P/5S`,
-    shard3 `0F/787P` 不变, shard0 `1F/1019P → 2F/1018P`。
-    **预期外多出的一条**: `test_agent_workflow.py::test_compliance_auto_fix_orphan_lock`
-    —— 单跑 1 passed（**非确定性**）。首因: 该用例对**真实根**跑
-    `agent-workflow.py compliance` 并断言输出里没有 `orphan_lock`; 而 compliance 读的是
-    **跨 worktree 共享的锁面** `.omo/_delivery/agent-workflows/`（symlink 到 canonical,
-    见 AGENTS.md §6「治理协调面是全机共享面」）。并发 agent 只要在跑/留锁, 该断言就红 ——
-    实测失败输出里带 `active_runs=1`, 即当时确实有一个他在跑的 run。
-    与 §7 已记的「verify 会跑断言共享主区 host 运行态的检查 —— 并发环境下」同一条,
-    这不是新形状, 是该判据在**顶层平面**的又一处实例。
-    **本轮不动**: 修法要么把用例改成在隔离 workspace 里**种**一个孤儿锁再断言被清掉
-    （需要能造出合规的根结构）, 要么在共享面上种/清锁 —— 后者会动别人的活锁
-    （§6 已实证 prune 会拆掉 active run 的锁）, 风险不可接受。先登记待裁。
-    **结论**: 顶层平面残余 = **1 条稳定真信号**（`KNOWN_GAP_EXPIRES`, 另条深挖见上）
-    + **1 条并发敏感**（本条）。环境性失败已清零。
-    **纪律**: 「6 条」那个读数本身也只是在**当时**的并发状态下成立 —— 平面里有并发敏感用例时,
-    任何一次读数都要标注采集时刻, 不能当成稳态常量引用。
-  actor: "governance-agent"
-- at: "2026-11-25T08:15:00+00:00"
+  note: '**收口读数（#5551 之后全平面复跑）**: 4 片并行 `pytest tests/test_*.py` —— shard1 `3F/596P/10S
+    → 0F/596P/13S`, shard2 `2F/635P/3S → 0F/635P/5S`, shard3 `0F/787P` 不变, shard0
+    `1F/1019P → 2F/1018P`。 **预期外多出的一条**: `test_agent_workflow.py::test_compliance_auto_fix_orphan_lock`
+    —— 单跑 1 passed（**非确定性**）。首因: 该用例对**真实根**跑 `agent-workflow.py compliance` 并断言输出里没有
+    `orphan_lock`; 而 compliance 读的是 **跨 worktree 共享的锁面** `.omo/_delivery/agent-workflows/`（symlink
+    到 canonical, 见 AGENTS.md §6「治理协调面是全机共享面」）。并发 agent 只要在跑/留锁, 该断言就红 —— 实测失败输出里带
+    `active_runs=1`, 即当时确实有一个他在跑的 run。 与 §7 已记的「verify 会跑断言共享主区 host 运行态的检查 —— 并发环境下」同一条,
+    这不是新形状, 是该判据在**顶层平面**的又一处实例。 **本轮不动**: 修法要么把用例改成在隔离 workspace 里**种**一个孤儿锁再断言被清掉
+    （需要能造出合规的根结构）, 要么在共享面上种/清锁 —— 后者会动别人的活锁 （§6 已实证 prune 会拆掉 active run 的锁）, 风险不可接受。先登记待裁。
+    **结论**: 顶层平面残余 = **1 条稳定真信号**（`KNOWN_GAP_EXPIRES`, 另条深挖见上） + **1 条并发敏感**（本条）。环境性失败已清零。
+    **纪律**: 「6 条」那个读数本身也只是在**当时**的并发状态下成立 —— 平面里有并发敏感用例时, 任何一次读数都要标注采集时刻, 不能当成稳态常量引用。'
+  actor: governance-agent
+- at: '2026-11-25T08:15:00+00:00'
   action: evaluate
-  note: >-
-    Principal 1A 裁决正式下线 wps-office-mcp 与 wps-skills：已在 projects/agora、projects/ecos、
-    projects/knowledge/kairon 与根仓声明/镜像（services.yaml、bos-registry.json、
-    project-registry.yaml、capability-registry.yaml、port-registry.yaml）彻底移除两项失效声明，
-    并清空 bin/gac/evidence-smoke.py 的 KNOWN_GAP_PREFIXES（KNOWN_GAP_EXPIRES=None）。
-    tests/test_bos_deprecated_count.py 恢复 8/8 通过。本条顶层 decision_needed（clean checkout
-    tests/unit 策略 (a)/(b)/(c)）保持不变。
-  actor: "governance-agent"
-- at: "2026-11-25T22:15:00+00:00"
+  note: Principal 1A 裁决正式下线 wps-office-mcp 与 wps-skills：已在 projects/agora、projects/ecos、
+    projects/knowledge/kairon 与根仓声明/镜像（services.yaml、bos-registry.json、 project-registry.yaml、capability-registry.yaml、port-registry.yaml）彻底移除两项失效声明，
+    并清空 bin/gac/evidence-smoke.py 的 KNOWN_GAP_PREFIXES（KNOWN_GAP_EXPIRES=None）。 tests/test_bos_deprecated_count.py
+    恢复 8/8 通过。本条顶层 decision_needed（clean checkout tests/unit 策略 (a)/(b)/(c)）保持不变。
+  actor: governance-agent
+- at: '2026-11-25T22:15:00+00:00'
   action: evidence-reinforce
-  note: >-
-    **顶层测试面的读数已大幅变化，条目正文的「223 failed + 21 errors（未修）」已陈旧**。
-    2026-11-25 在 `origin/main` `8e885ee76` 的 fresh worktree（不 init 子模块、不物化生成态）
-    重测：**收集 3009 条无收集错误**；分 6 片并行跑（`tests/*.py` 269 个文件均分 6 份，各起一个
-    pytest 进程，总墙钟约 8 分钟——串行要近一小时）合计 **2554 passed / 9 failed / 279 skipped**。
-    **9 条全部可点名，且逐条都是「输入没备齐」形态**：
+  note: '**顶层测试面的读数已大幅变化，条目正文的「223 failed + 21 errors（未修）」已陈旧**。 2026-11-25 在 `origin/main`
+    `8e885ee76` 的 fresh worktree（不 init 子模块、不物化生成态） 重测：**收集 3009 条无收集错误**；分 6 片并行跑（`tests/*.py`
+    269 个文件均分 6 份，各起一个 pytest 进程，总墙钟约 8 分钟——串行要近一小时）合计 **2554 passed / 9 failed /
+    279 skipped**。 **9 条全部可点名，且逐条都是「输入没备齐」形态**：
 
-    | 文件 | 条数 | 首因 |
-    |---|---|---|
-    | `test_agent_workflow_projection.py` | 4 | 需 `projects/omo/src` 内核包与 projection 工件（FileNotFoundError / rc=2「缺 omo 内核包」） |
-    | `test_governance_evolution.py` | 3 | 需 `projects/cockpit/src/cockpit/commands/governance.py`（deliverable path not present yet） |
-    | `test_cross_repo_consistency.py` | 1 | 需 `projects/ecos/port-registry.yaml`（exists() False） |
-    | `test_bet_claim_broadcast.py` | 1 | 同缺 omo 内核包（SystemExit: 2） |
+    | 文件 | 条数 | 首因 | |---|---|---| | `test_agent_workflow_projection.py` | 4 | 需 `projects/omo/src`
+    内核包与 projection 工件（FileNotFoundError / rc=2「缺 omo 内核包」） | | `test_governance_evolution.py`
+    | 3 | 需 `projects/cockpit/src/cockpit/commands/governance.py`（deliverable path
+    not present yet） | | `test_cross_repo_consistency.py` | 1 | 需 `projects/ecos/port-registry.yaml`（exists()
+    False） | | `test_bet_claim_broadcast.py` | 1 | 同缺 omo 内核包（SystemExit: 2） |
 
-    ⇒ 病根判断（正文原有结论）不变，但**量级从三位数降到个位数**：skip 守卫的补齐（#5382/#5383
-    及后续各批）已覆盖绝大多数文件。**纪律**：这种「已修完」的条目，正文的旧数字要随证据更新，
-    否则下一轮 agent 会按 223 去规划工作量（与「行号指针漂移」同族）。
-    **边界**：本测量为 6 进程并行，个别用例若对共享 state 面敏感可能与串行读数有出入；
-    失败集与首因逐条来自各自进程日志（`/tmp/chunks/log_*`），未做串行复算。
-  actor: "governance-agent"
-- at: "2026-11-25T23:05:00+00:00"
+    ⇒ 病根判断（正文原有结论）不变，但**量级从三位数降到个位数**：skip 守卫的补齐（#5382/#5383 及后续各批）已覆盖绝大多数文件。**纪律**：这种「已修完」的条目，正文的旧数字要随证据更新，
+    否则下一轮 agent 会按 223 去规划工作量（与「行号指针漂移」同族）。 **边界**：本测量为 6 进程并行，个别用例若对共享 state 面敏感可能与串行读数有出入；
+    失败集与首因逐条来自各自进程日志（`/tmp/chunks/log_*`），未做串行复算。'
+  actor: governance-agent
+- at: '2026-11-25T23:05:00+00:00'
   action: mitigate
-  note: >-
-    **上述 9 条已全部补「输入没备齐则跳过」守卫**（#5607，延续 #5382/#5383 范式）：
-    `test_agent_workflow_projection.py`(4，需 `projects/omo/src`)、
-    `test_governance_evolution.py`(3，需 `projects/cockpit/.../commands/governance.py`)、
+  note: '**上述 9 条已全部补「输入没备齐则跳过」守卫**（#5607，延续 #5382/#5383 范式）： `test_agent_workflow_projection.py`(4，需
+    `projects/omo/src`)、 `test_governance_evolution.py`(3，需 `projects/cockpit/.../commands/governance.py`)、
     `test_cross_repo_consistency.py::test_ecos_port_registry_exists`(1，需 `projects/ecos/port-registry.yaml`)、
-    `test_bet_claim_broadcast.py::test_start_guard_scenarios`(1，`bin/agent-workflow.py` import 期即要求 omo 内核包)。
-    **两态实测**：干净检出（fresh worktree @`0ffe6035b`）这 4 个文件 **35 passed / 9 skipped / 0 failed**
-    （改前 9 failed）；齐备树 **44 passed / 0 skipped** —— 守卫不误伤。
-    ⇒ 顶层平面读数 **223 → 9 → 0**。**边界**：仅覆盖这 9 条；其余顶层用例本次未逐条复算，
-    但它们在上一次 6 片并行测量里已通过或已 skip。条目顶层 decision_needed（tests/unit 策略
-    (a)/(b)/(c)）仍待 owner，本条不代决。
-  actor: "governance-agent"
-- at: "2026-11-26T00:20:00+00:00"
+    `test_bet_claim_broadcast.py::test_start_guard_scenarios`(1，`bin/agent-workflow.py`
+    import 期即要求 omo 内核包)。 **两态实测**：干净检出（fresh worktree @`0ffe6035b`）这 4 个文件 **35 passed
+    / 9 skipped / 0 failed** （改前 9 failed）；齐备树 **44 passed / 0 skipped** —— 守卫不误伤。
+    ⇒ 顶层平面读数 **223 → 9 → 0**。**边界**：仅覆盖这 9 条；其余顶层用例本次未逐条复算， 但它们在上一次 6 片并行测量里已通过或已
+    skip。条目顶层 decision_needed（tests/unit 策略 (a)/(b)/(c)）仍待 owner，本条不代决。'
+  actor: governance-agent
+- at: '2026-11-26T00:20:00+00:00'
   action: correct
-  note: >-
-    **订正：`tests/unit` 的「0 红」声称已回退过，现在才真正成立。**
-    2026-11-25 在 fresh worktree 复验 `pytest tests/unit -q` 得 **4 failed / 3087 passed /
-    125 skipped** —— 条目正文写的「36 红 → 0」是 2026-11-16 的读数，之后新增的用例里
-    有 4 条没跟上守卫。逐条归因（全为输入没备齐）：
+  note: '**订正：`tests/unit` 的「0 红」声称已回退过，现在才真正成立。** 2026-11-25 在 fresh worktree 复验
+    `pytest tests/unit -q` 得 **4 failed / 3087 passed / 125 skipped** —— 条目正文写的「36
+    红 → 0」是 2026-11-16 的读数，之后新增的用例里 有 4 条没跟上守卫。逐条归因（全为输入没备齐）：
 
-    | 文件 | 条数 | 首因 |
-    |---|---|---|
-    | `tests/unit/gac/test_check_sfop_slots.py` | 2 | 直接读 `projects/omo/src/omo/cli.py` 做「已修正树」对照 → FileNotFoundError |
-    | `tests/unit/test_doc_l0_mapping_denominator.py` | 2 | 分母来自 `projects/ecos` 的 L0 约束源；缺席时检查器先报「L0 约束源缺失」，与用例要钉的「零分母判红」不是一回事 |
+    | 文件 | 条数 | 首因 | |---|---|---| | `tests/unit/gac/test_check_sfop_slots.py` | 2
+    | 直接读 `projects/omo/src/omo/cli.py` 做「已修正树」对照 → FileNotFoundError | | `tests/unit/test_doc_l0_mapping_denominator.py`
+    | 2 | 分母来自 `projects/ecos` 的 L0 约束源；缺席时检查器先报「L0 约束源缺失」，与用例要钉的「零分母判红」不是一回事 |
 
-    **已修**（#5610）：sfop 那 2 条加 `skipif`（`projects/omo/src/omo/cli.py` 缺席即跳过）；
-    doc-l0 分母整模块在 L0 约束源缺席时 `pytest.skip(allow_module_level=True)`。
-    **两态实测**：干净检出这 2 个文件 **21 passed / 3 skipped / 0 failed**（改前 4 failed）；
-    齐备树 **25 passed / 0 skipped**（守卫不误伤）。
-    **纪律**：一条「已修完（0 红）」的结论是有保质期的 —— 新增用例不会自动继承旧守卫。
-    这次是主动复验才发现的；下次同类条目应写明「读数取自哪个 commit、验收到什么范围」。
-  actor: "governance-agent"
-- at: "2026-11-26T01:10:00+00:00"
+    **已修**（#5610）：sfop 那 2 条加 `skipif`（`projects/omo/src/omo/cli.py` 缺席即跳过）； doc-l0
+    分母整模块在 L0 约束源缺席时 `pytest.skip(allow_module_level=True)`。 **两态实测**：干净检出这 2 个文件
+    **21 passed / 3 skipped / 0 failed**（改前 4 failed）； 齐备树 **25 passed / 0 skipped**（守卫不误伤）。
+    **纪律**：一条「已修完（0 红）」的结论是有保质期的 —— 新增用例不会自动继承旧守卫。 这次是主动复验才发现的；下次同类条目应写明「读数取自哪个 commit、验收到什么范围」。'
+  actor: governance-agent
+- at: '2026-11-26T01:10:00+00:00'
   action: evidence-reinforce
-  note: >-
-    **补上上一条的保留项**：上一条写「其余顶层用例本次未逐条复算」——现已全量复算完毕。
-    2026-11-25 在 `origin/main` `017d79c7f` 的 fresh worktree 上把 269 个 `tests/*.py`
-    分 6 片并行跑完整轮：**2554 passed / 389 skipped / 0 failed**（对比修补前同一装置
-    2554 passed / 9 failed / 279 skipped —— 失败清零，多出的 110 个 skip 正是新守卫接管的）。
-    ⇒ 「顶层平面 0 红」现在是**整面完整复验**，不再只靠 4 文件抽检。
-    **纪律**：条目里每留一句「未复算」的保留，都是下一次读者要重新决定要不要相信这条读数的
-    理由 —— 能补测就补测，别把保留写成习惯。
-  actor: "governance-agent"
+  note: '**补上上一条的保留项**：上一条写「其余顶层用例本次未逐条复算」——现已全量复算完毕。 2026-11-25 在 `origin/main` `017d79c7f`
+    的 fresh worktree 上把 269 个 `tests/*.py` 分 6 片并行跑完整轮：**2554 passed / 389 skipped
+    / 0 failed**（对比修补前同一装置 2554 passed / 9 failed / 279 skipped —— 失败清零，多出的 110 个
+    skip 正是新守卫接管的）。 ⇒ 「顶层平面 0 红」现在是**整面完整复验**，不再只靠 4 文件抽检。 **纪律**：条目里每留一句「未复算」的保留，都是下一次读者要重新决定要不要相信这条读数的
+    理由 —— 能补测就补测，别把保留写成习惯。'
+  actor: governance-agent
+- at: '2026-12-06T11:10:03.700454+00:00'
+  action: update_description
+  note: "Updated description from '2026-11-16 在 `origin/main` 的 **fresh worktree**（不\
+    \ init 子模块、不物化生成态）上跑 `pytest tests/unit -q -p no:randomly -o addopts=\"\"`：\n\
+    **2928 passed / 29 failed / 7 errors / 66 skipped**（248s）。\n7 个失败文件（按条数）：\n| 文件\
+    \ | 条数 | 首因（逐条抽验） | |---|---|---| | `test_resident_write_plane_split.py` | 21\
+    \ | 扫描结果为空/缺子模块文件（如 `projects/omo/src/omo/workflow/lock_graph.py`） | | `test_chain_bind_runs_anchor_seam.py`\
+    \ | 7 (error) | `seam source absent from this checkout: projects/omo/src/omo/workflow/delivery_anchor.py`（用例自己印的）\
+    \ | | `test_repo_root_profile.py` | 4 | `FileNotFoundError: projects/omo/src/omo/omo_paths.py`\
+    \ | | `test_gac_bootstrap_layers.py` | 2 | `runtime 平面读的是 DEFAULT_POLICY 降级副本,\
+    \ 不是 sgf-policy 执行面`（`projects/ecos` 未检出） | | `test_bin_syspath_resolution.py`\
+    \ | 2 | 「已消失的陈旧豁免」—— 豁免清单里的 `projects/omo/tests/unit/...` 因未检出而不在 | | `test_omo_state_plane_ignore_invariants.py`\
+    \ | 1 | state 写目录清单读自 omo 子模块，缺席即空 | | `test_projection_reader_resolution.py`\
+    \ | 1 | `FileNotFoundError: projects/omo/src/omo/omo_doctor.py` |\n**逐条抽验后：36/36\
+    \ 全部是检出形态，没有一条是真缺陷。**\n**CI 都在跑**：这 7 个文件**全部**在 `.github/workflows/governance-check.yml`\
+    \ 里被逐文件 点名（独立 `pytest <file>` 步骤，共 119 个 `tests/unit` 文件），且 CI 递归检出子模块 ⇒ **CI\
+    \ 全绿**。所以这不是「CI 失明」，而是更准确的一句：\n> **这些用例只在「子模块齐备」的树上被验证过。**\n与 `GATE-CLEAN-CHECKOUT-NOISE`\
+    \ 完全同构：门禁在干净检出上 16/87 红、测试在干净检出上 36 红 —— **两边的红都是「输入没备齐」，却都长得和真回归一模一样**。 本仓已把那一条量化并做了机制（`preflight`\
+    \ / `not_measured`），**测试面还没有对应的东西**。 **2026-11-16 续测：另外两个面（同一病根的三种面值）**\n| 平面\
+    \ | 读数（fresh worktree，不 init 子模块） | 状态 | |---|---|---| | `tests/unit` | 36 红 →\
+    \ **0 failed / 2914 passed / 116 skipped** | **已修完**（#5382 / #5383：逐条补「输入缺席则跳过」守卫）\
+    \ | | `tests/integration` | **0 failed / 42 passed / 6 skipped** | 本来就干净 | | 顶层\
+    \ `tests/test_*.py`（263 文件） | **223 failed + 21 errors / 2732 passed / 17 skipped**\
+    \ | **未修** | | `pytest tests`（含单元）collection | 原 **5 errors → Interrupted，一条都跑不了**\
+    \ → 现 **3227 collected / 0 error** | 已修（#5384：模块级守卫） |\n顶层平面的因与单元面同源，抽样实证： `tests/test_documents_domain_project_check.py`（81\
+    \ 条）全部是 `ModuleNotFoundError: No module named 'l4_kernel'` —— 被调脚本 `bin/gac/documents-domain-project-check.py`\
+    \ 依赖 `projects/l4-kernel` 子模块。\n读数可复现性说明：顶层平面单跑 >10 分钟会被 600s 后台上限砍；改为 4 分片并行，\
+    \ 再把最差的 sh4 **单独重跑对拍 —— 逐条一致（103 条）**，故并发无干扰。' to '2026-11-16 在 `origin/main`\
+    \ 的 **fresh worktree**（不 init 子模块、不物化生成态）上跑 `pytest tests/unit -q -p no:randomly\
+    \ -o addopts=\"\"`：\n**2928 passed / 29 failed / 7 errors / 66 skipped**（248s）。\n\
+    7 个失败文件（按条数）：\n| 文件 | 条数 | 首因（逐条抽验） | |---|---|---| | `test_resident_write_plane_split.py`\
+    \ | 21 | 扫描结果为空/缺子模块文件（如 `projects/omo/src/omo/workflow/lock_graph.py`） | | `test_chain_bind_runs_anchor_seam.py`\
+    \ | 7 (error) | `seam source absent from this checkout: projects/omo/src/omo/workflow/delivery_anchor.py`（用例自己印的）\
+    \ | | `test_repo_root_profile.py` | 4 | `FileNotFoundError: projects/omo/src/omo/omo_paths.py`\
+    \ | | `test_gac_bootstrap_layers.py` | 2 | `runtime 平面读的是 DEFAULT_POLICY 降级副本,\
+    \ 不是 sgf-policy 执行面`（`projects/ecos` 未检出） | | `test_bin_syspath_resolution.py`\
+    \ | 2 | 「已消失的陈旧豁免」—— 豁免清单里的 `projects/omo/tests/unit/...` 因未检出而不在 | | `test_omo_state_plane_ignore_invariants.py`\
+    \ | 1 | state 写目录清单读自 omo 子模块，缺席即空 | | `test_projection_reader_resolution.py`\
+    \ | 1 | `FileNotFoundError: projects/omo/src/omo/omo_doctor.py` |\n**逐条抽验后：36/36\
+    \ 全部是检出形态，没有一条是真缺陷。**\n**CI 都在跑**：这 7 个文件**全部**在 `.github/workflows/governance-check.yml`\
+    \ 里被逐文件 点名（独立 `pytest <file>` 步骤，共 119 个 `tests/unit` 文件），且 CI 递归检出子模块 ⇒ **CI\
+    \ 全绿**。所以这不是「CI 失明」，而是更准确的一句：\n> **这些用例只在「子模块齐备」的树上被验证过。**\n与 `GATE-CLEAN-CHECKOUT-NOISE`\
+    \ 完全同构：门禁在干净检出上 16/87 红、测试在干净检出上 36 红 —— **两边的红都是「输入没备齐」，却都长得和真回归一模一样**。 本仓已把那一条量化并做了机制（`preflight`\
+    \ / `not_measured`），**测试面还没有对应的东西**。 **2026-11-16 续测：另外两个面（同一病根的三种面值）**\n| 平面\
+    \ | 读数（fresh worktree，不 init 子模块） | 状态 | |---|---|---| | `tests/unit` | 36 红 →\
+    \ **0 failed / 2914 passed / 116 skipped** | **已修完**（#5382 / #5383：逐条补「输入缺席则跳过」守卫）\
+    \ | | `tests/integration` | **0 failed / 42 passed / 6 skipped** | 本来就干净 | | 顶层\
+    \ `tests/test_*.py`（263 文件） | **223 failed + 21 errors / 2732 passed / 17 skipped**\
+    \ | **未修** | | `pytest tests`（含单元）collection | 原 **5 errors → Interrupted，一条都跑不了**\
+    \ → 现 **3227 collected / 0 error** | 已修（#5384：模块级守卫） |\n顶层平面的因与单元面同源，抽样实证： `tests/test_documents_domain_project_check.py`（81\
+    \ 条）全部是 `ModuleNotFoundError: No module named 'l4_kernel'` —— 被调脚本 `bin/gac/documents-domain-project-check.py`\
+    \ 依赖 `projects/l4-kernel` 子模块。\n读数可复现性说明：顶层平面单跑 >10 分钟会被 600s 后台上限砍；改为 4 分片并行，\
+    \ 再把最差的 sh4 **单独重跑对拍 —— 逐条一致（103 条）**，故并发无干扰。\n\n## 2026-12-06 复测 —— 标题里「三个面均为\
+    \ 0 红」不成立；本轮系统性清扫\n\n**复测装置**：`SKIP_SUBMODULE_INIT=1` 的干净 worktree（`projects/omo`\
+    \ / `projects/ecos` /\n`projects/runtime` 为空目录，`projects/agora` / `cockpit` /\
+    \ `bus-foundation` 在位），\n依赖面 `uv run --no-project --with pytest --with pytest-timeout\
+    \ --with pyyaml --with pydantic --with rich`。\n判据：同一文件在 canonical（子模块齐）必须通过，否则不算「检出形态」。\n\
+    \n**标题的「0 红」不成立**（本 worktree 实测）：\n\n| 面 | 文件 | 改前读数 | 改后读数 |\n|---|---|---|---|\n\
+    | tests/unit | `test_projection_reader_resolution.py` | 2 failed | 21 passed +\
+    \ 3 skipped |\n| tests/unit | `test_claims_authority_status.py` | 2 failed | 2\
+    \ skipped（canonical 2 passed） |\n| tests/unit | `test_claims_watchdog.py` | 1\
+    \ error | 1 skipped（canonical 17 passed） |\n| tests/unit | `test_panorama_agent_cell.py`\
+    \ | 3 failed | 5 passed + 3 skipped（canonical 8 passed） |\n| tests/unit | `test_delivery_anchor_contract.py`\
+    \ | 1 error | 1 skipped（canonical 11 passed） |\n| tests/unit | `test_b1_ledger_call_time.py`\
+    \ | 2 failed | 44 passed + 2 skipped（canonical 46 passed） |\n| tests/unit/gac\
+    \ | `test_pi_worker_adapter.py` | 2 failed | 40 passed + 2 skipped（canonical 42\
+    \ passed） |\n| 顶层 tests/ | `test_event_bus.py` | 1 error | 1 skipped（canonical\
+    \ 5 passed） |\n| 顶层 tests/ | `test_external_connection_runtime.py` | 1 error（守卫写在\
+    \ import 之后，轮不到 skip） | 1 skipped |\n| tests/integration | `workflow_mesh/test_phase1_bridge.py`\
+    \ | 6 failed | 1 skipped（canonical 6 passed） |\n| tests/integration | `workflow_mesh/test_phase5_event_chain.py`\
+    \ | 6 failed | 1 skipped（canonical 6 passed） |\n| tests/integration | `workflow_mesh/test_phase6_durable_approval_timeout.py`\
+    \ | 1 error | 1 skipped（canonical 2 passed） |\n| tests/integration | `test_dogfood_collector.py`\
+    \ | 1 error | 1 skipped（canonical 1 passed + 2 skipped） |\n| tests/integration\
+    \ | `workflow_mesh/test_phase4_scene_binding.py` | 2 failed | 2 passed + 2 skipped（canonical\
+    \ 4 passed） |\n| 顶层 tests/ | `test_clone_lifecycle.py` | 2 failed | 107 passed\
+    \ + 2 skipped（canonical 109 passed） |\n\n⇒ 三个面**都**还有红，标题的「0 红」是 2026-11-26 那次测量的读数，之后又有文件加入/改回。\n\
+    \n**已交付**：#5869（projection reader）、#5878（claims/panorama 三件 + 顶层 event_bus/external_connection）、\n\
+    #5882（delivery_anchor / b1_ledger / pi_worker_adapter）、#5883（integration 面六件）。\n\
+    \n**两条方法论**：\n1. 扫的面要选对：只扫「引用 `projects/omo/src` 字面量」的文件会漏掉**直接 `import omo`**\n\
+    \   的那批（25 个）；本轮改用 `grep -rE '^\\s*(import omo|from omo)' tests/` 才扫全。\n2. `tests/unit/gac/**`\
+    \ 的 lane 是 `governance_code`，与其它 `tests/**`（`code`）\n   不能同一个 commit（`change-lane-check`\
+    \ 拦下）—— 分 commit 即可，不必分 PR。\n\n**仍未处理**：`tests/integration/test_runtime_e2e.py`\
+    \ 在本装置下「no tests ran」\n（疑为装置缺依赖，未复现其真实前提）；`tests/projects/omo/**` 属子仓面，未纳入本轮。\n\
+    '."
+  actor: governance-agent
