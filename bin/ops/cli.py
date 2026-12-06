@@ -1067,6 +1067,20 @@ def cmd_check_signals(args: argparse.Namespace) -> int:
 
     launchd_dir = Path.home() / "Library" / "LaunchAgents"
 
+    # 批承载语料并集 (2026-12-06 调度面分层复活): crontab 行指向 schedulers 批
+    # 脚本 (.sh) 时, 批内 run_step 引用的命令同为「本机现实」—— 只匹配 crontab
+    # 行文本会把批承载的 enabled 条目 (cron.ssot_sync 于 cron-weekly 等) 全部
+    # 误报 DRIFT。批文件缺席 (CI/异机) 时跳过, 语料退回纯 crontab 文本。
+    corpus_parts = [crontab_text]
+    for _m in re.finditer(r"([\w/@.\-]+/schedulers/[\w.\-]+\.sh)", crontab_text):
+        try:
+            corpus_parts.append(
+                Path(_m.group(1)).expanduser().read_text(encoding="utf-8", errors="replace")
+            )
+        except OSError:
+            continue
+    crontab_corpus = "\n".join(corpus_parts)
+
     def _word_hit(token: str, text: str) -> bool:
         return bool(re.search(rf"(?<![A-Za-z0-9_-]){re.escape(token)}(?![A-Za-z0-9_-])", text))
 
@@ -1086,7 +1100,7 @@ def cmd_check_signals(args: argparse.Namespace) -> int:
             if isinstance(entrypoint, str) and entrypoint.strip():
                 tokens.add(entrypoint.rsplit("/", 1)[-1])
             hit = any(
-                _word_hit(t, crontab_text)
+                _word_hit(t, crontab_corpus)
                 for t in tokens
                 if isinstance(t, str) and len(t) >= 4
             )
