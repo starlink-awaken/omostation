@@ -529,3 +529,5 @@ last-reviewed: 2026-12-05
   ① 这类「同一命令手工跑通、经 resolver 跑挂」的症状，**第一动作是逐字段核对服务注册表条目**
   （command 参数逐项对照），代码与环境是第二嫌疑；② 改进候选：resolver 非零退出时附 stderr 尾部摘要
   （截断即可），可让此类问题秒级定位。
+
+- **`tests/unit/gac/**` 是 `governance_code` lane，与其它 `tests/**`（`code`）**不能同一个 commit**（2026-12-06 实证）**：**证据** —— 一批补干净检出守卫的改动里把 `tests/unit/gac/test_pi_worker_adapter.py` 与 `tests/unit/test_b1_ledger_call_time.py`、`tests/unit/test_delivery_anchor_contract.py` 一起 `git add`，pre-commit 直接拦下 `change-lane-check: FAIL mixed lanes=code,governance_code`。**判据**：`bin/change-lane-check.py` 的 `ALLOWED_COMBOS` 只放宽 `{docs,docs_data,governance_state}` 与 `{governance_code,docs|config}` 等组合；`code` / `config` / `governance_code` 三者同为**机制面**，注释明写「与文档面不同质，必须独立提交」 ⇒ **分两个 commit 即可，不必分 PR**。② 另注意**传入方式**：pre-commit 的 hook-runner 走 `--file <列表>`（`gac-local-gate.py:scoped_change_lane_command`，`scope=files` 时列表可含**未暂存**的改动 —— 实测未暂存的异 lane 文件同样触发），而直接跑 `bin/change-lane-check.py --staged` **只读暂存区**（实测对未暂存文件报 PASS） ⇒ 排查时别拿后者当前者的判据。**纪律** —— 异 lane 文件要么单独 commit，要么先移出工作树；「都是测试文件」不是同 lane 的理由。
