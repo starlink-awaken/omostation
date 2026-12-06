@@ -677,6 +677,7 @@ jobs:
             ../../tests/test_expiry_radar.py \
             ../../tests/test_external_activation_preflight.py \
             ../../tests/test_external_connection_fabric_registry.py \
+            ../../tests/test_external_connection_runtime.py \
             ../../tests/test_external_scene_trial.py \
             ../../tests/test_external_scene_trial_review.py \
             ../../tests/test_failover_controller.py \
