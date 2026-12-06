@@ -18,6 +18,10 @@ import pytest
 import yaml
 
 SCRIPT = Path(__file__).parents[3] / "bin/gac/pi-worker-adapter.py"
+_requires_omo = pytest.mark.skipif(
+    not (SCRIPT.parents[2] / "projects/omo/src/omo/omo_worker_core.py").is_file(),
+    reason="omo 内核不在 (projects/omo 未 init / 干净检出) —— 本条 import omo.omo_worker_core, 缺席无可测",
+)
 SPEC = importlib.util.spec_from_file_location("pi_worker_adapter", SCRIPT)
 assert SPEC and SPEC.loader
 adapter = importlib.util.module_from_spec(SPEC)
@@ -197,6 +201,7 @@ def test_workers_registry_admits_only_bounded_l0_pi_transport() -> None:
 
 
 @pytest.mark.parametrize("worker_id", ["codebuddy", "reasonix"])
+@_requires_omo
 def test_declared_worker_is_rejected_before_command_construction(
     worker_id: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
