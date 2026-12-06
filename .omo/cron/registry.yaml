@@ -516,6 +516,7 @@ jobs:
     status: retired
     owner: governance-team
     sfop_slot: S
+    note: '2026-12-06 并入 cron-weekly 批 (周一槽 run_step worktree-hygiene-retire) — 独立 crontab 行退役, 活动由批承载; dry-run 只报告不删除的安全语义不变 (#5799)。'
     reconciliation_note: >
       GOVERNANCE.md stale worktree retirement (N=14 天闲置, #3864 docs-only)
       的自动化落点：--stale-days 14 + dry-run 只报告不删除（无 --execute，
