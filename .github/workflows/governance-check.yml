@@ -414,9 +414,11 @@ jobs:
           #   zhixing_personal_progress_truth / north_star_v4 / gac_branch_protection。
           #   test_zhixing_orchestrator_deadline 剔除: test_default_max_load_tracks_cpu_count
           # 再追加 cross_repo_consistency 3 件 (10.5+6.5+9s): 需 projects/ecos
-          # 再追加 5 件「计时 rc≠0 但实测可接」的用例: task_ownership (11 pass) /
-          #   scene_outcome_episode_bridge / fix_submodule_drift / makefile_uv_resolution /
-          #   pipeline_supervisor (需 omo) —— 合计 32 passed / 1 skipped / 11.2s。
+          # 再追加 4 件「计时 rc≠0 但实测可接」的用例: task_ownership (11 pass) /
+          #   scene_outcome_episode_bridge / fix_submodule_drift / pipeline_supervisor
+          #   (需 omo) —— 合计 32 passed / 1 skipped / 11.2s。
+          #   test_makefile_uv_resolution 剔除: test_target_runs_under_minimal_cron_path
+          #   断言 PATH 组成 (runner /home/runner/.local/bin vs 本机) —— 宿主态。
           #   同批剔除: test_zhixing_source_health_mirror (冻结 git 字节不匹配) /
           #   test_external_resource_pack (4 红)。
           #   (CI 递归检出); 本机 init ecos 后 23 passed / 24.3s。
@@ -856,7 +858,6 @@ jobs:
             ../../tests/test_task_ownership.py \
             ../../tests/test_scene_outcome_episode_bridge.py \
             ../../tests/test_fix_submodule_drift.py \
-            ../../tests/test_makefile_uv_resolution.py \
             ../../tests/test_pipeline_supervisor.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
