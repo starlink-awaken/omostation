@@ -44,7 +44,7 @@ class Heartbeat:
     name: str
 
 HEARTBEATS = [
-    Heartbeat(None, "~/.local/state/schedulers/cron-fast.heartbeat", 2, "cron-fast"),
+    Heartbeat(None, "~/.local/state/schedulers/cron-fast.heartbeat", 10, "cron-fast"),
     Heartbeat(None, "~/.local/state/schedulers/cron-hourly.heartbeat", 60, "cron-hourly"),
     Heartbeat("mini-home-01", "~/.local/state/schedulers/mini-cron-5m.heartbeat", 5, "mini-cron-5m"),
     Heartbeat("mini-home-01", "~/.local/state/schedulers/mini-cron-hourly.heartbeat", 60, "mini-cron-hourly"),
