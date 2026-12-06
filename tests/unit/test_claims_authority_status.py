@@ -2,9 +2,18 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "bin/gac/claims-authority-status.py"
+
+_requires_omo = pytest.mark.skipif(
+    not (ROOT / "projects/omo/src/omo/workflow/claims_authority.py").is_file(),
+    reason=(
+        "omo 内核不在 (projects/omo 未 init / 干净检出) —— 被测脚本 from omo.workflow "
+        "import claims_authority, 缺席无可测 (检出形态, 不是回归)"
+    ),
+)
 
 
 def _module():
@@ -21,6 +30,7 @@ def _module():
     return module
 
 
+@_requires_omo
 def test_status_observer_whitelists_fields_and_does_not_grant_authority(monkeypatch) -> None:
     module = _module()
 
@@ -55,6 +65,7 @@ def test_status_observer_whitelists_fields_and_does_not_grant_authority(monkeypa
     assert "secret_internal" not in report["status"]
 
 
+@_requires_omo
 def test_invalid_status_is_fail_closed(monkeypatch) -> None:
     module = _module()
     import omo.workflow.claims_authority as authority
