@@ -37,11 +37,19 @@ def _exec(path: Path, name: str) -> object:
     return module
 
 
-def _load_ruler(monkeypatch) -> object:
+def _load_ruler(monkeypatch, tmp_path: Path) -> object:
     # 尺的 canonical_root 会兜底 ~/Workspace; hermetic 复跑不得读 host 面。
     monkeypatch.setenv("OMOSTATION_ROOT", str(REPO))
     monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
     monkeypatch.delenv("OMOSTATION_ROOT_OVERRIDE", raising=False)
+    # 尺对 install_root() 的立场是「未落位就抛, 绝不静默退回检出根」——
+    # 在 CI/别人的机器上它必然抛。这里用 install_root() 自己的 env 缝
+    # (OMOSTATION_INSTALL_ROOT + MARKER) 造一个临时安装位, 让判据本身可测,
+    # 而不是把「未落位就抛」那条立场改掉。
+    install = tmp_path / "fake-install-root"
+    (install / "docs").mkdir(parents=True, exist_ok=True)
+    (install / "docs" / "project-registry.yaml").write_text("projects: []\n", encoding="utf-8")
+    monkeypatch.setenv("OMOSTATION_INSTALL_ROOT", str(install))
     path_snapshot = list(sys.path)
     try:
         return _exec(RULER, "t282_ruler_under_test")
@@ -108,7 +116,7 @@ def test_path_only_hit_excluded_but_true_literal_counted_in_one_scan(
     monkeypatch, tmp_path: Path
 ) -> None:
     """done_when 4: 同一次扫描里假阳被排除、真字面量仍计入 —— 读数 2 → 1。"""
-    module = _load_ruler(monkeypatch)
+    module = _load_ruler(monkeypatch, tmp_path)
     roots = _ws_roots(module)
     ws = roots[0]
 
@@ -146,7 +154,7 @@ def test_path_only_hit_excluded_but_true_literal_counted_in_one_scan(
 
 def test_write_root_env_var_other_than_path_still_counts(monkeypatch, tmp_path: Path) -> None:
     """判别必须按键作用域: EnvironmentVariables 里除 PATH 以外的写根仍是服务目标。"""
-    module = _load_ruler(monkeypatch)
+    module = _load_ruler(monkeypatch, tmp_path)
     ws = _ws_roots(module)[0]
     _write_plist(
         tmp_path,
@@ -168,7 +176,7 @@ def test_write_root_env_var_other_than_path_still_counts(monkeypatch, tmp_path: 
 def test_line_discard_rule_is_red_on_minified_plist(monkeypatch, tmp_path: Path) -> None:
     """done_when 5 反证: 压缩成一行的 plist 里 PATH 与真目标同处一行,
     丢整行的写法把证据一起丢掉 (报 0), 尺必须仍报 1。"""
-    module = _load_ruler(monkeypatch)
+    module = _load_ruler(monkeypatch, tmp_path)
     roots = _ws_roots(module)
     ws = roots[0]
     _write_plist(
@@ -189,7 +197,7 @@ def test_line_discard_rule_is_red_on_minified_plist(monkeypatch, tmp_path: Path)
 
 def test_install_bucket_shares_the_same_discriminator(monkeypatch, tmp_path: Path) -> None:
     """豁免是对称的: 安装位只出现在 PATH 里时不得记成「已改道到安装位」。"""
-    module = _load_ruler(monkeypatch)
+    module = _load_ruler(monkeypatch, tmp_path)
     inst = str(module.install_root())
     assert inst, "本机无安装位时本用例不适用"
     _write_plist(
