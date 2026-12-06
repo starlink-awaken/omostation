@@ -55,6 +55,10 @@ def test_each_reason_traces_to_a_real_source(mod):
             "gen-service-configs --check（本机 ~/Library/LaunchAgents 缺席；"
             "债条目 OMO-DEBT-GATE-SERVICE-CONFIG-DRIFT-HOST-STATE-INPUT-NO-PROVENANCE）"
         ),
+        "no_generator_owned_launchd_services": (
+            "gen-service-configs --check（注册表层没有 generate:true 的启用 launchd 服务 "
+            "⇒ 零比对；T393 下线潮后的常态，不是通过）"
+        ),
     }
     assert set(mod.KNOWN_NOT_MEASURED_REASONS) == set(sources), (
         "词汇表与出处清单不一致 —— 改这里时必须同步"
