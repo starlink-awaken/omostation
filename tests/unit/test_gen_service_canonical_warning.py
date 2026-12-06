@@ -66,8 +66,10 @@ def test_json_stdout_protocol_untouched(tmp_path):
     """--json 的 stdout 仍是纯 JSON: 警告只在 stderr, stdout 可直接 json.loads。"""
     decoy = _make_decoy_canonical(tmp_path)
     result = _run_tool({"OMOSTATION_ROOT": str(decoy)}, "--check", "--json")
+    # 契约是「stdout 仍是纯 JSON」, 不是「payload 必含某个键」——
+    # 本机 plist 目录缺席时工具自报 measured:false, 报告里没有 drift_count。
     payload = json.loads(result.stdout)
-    assert "drift_count" in payload
+    assert isinstance(payload, dict) and "ok" in payload
 
 
 def test_canonical_self_no_warning():
@@ -79,8 +81,14 @@ def test_canonical_self_no_warning():
     本用例的前提不成立, 跳过而不是谎报通过。本仓要求 worktree 开发, 这条
     区分是必需的。
     """
-    if REPO_ROOT.resolve() != canonical_root().resolve():
-        pytest.skip(f"本检出 {REPO_ROOT} 不是 canonical_root() ({canonical_root()}) —— 工具按设计会警告")
+    try:
+        canonical = canonical_root().resolve()
+    except RuntimeError as exc:
+        # runner 上既无 ~/Workspace 也无 OMOSTATION_ROOT ⇒ 定位不到规范检出,
+        # 本用例前提不成立, 跳过而不是让异常冒泡成红。
+        pytest.skip(f"本机定位不到规范检出 ({exc}) —— 本用例前提不成立")
+    if REPO_ROOT.resolve() != canonical:
+        pytest.skip(f"本检出 {REPO_ROOT} 不是 canonical_root() ({canonical}) —— 工具按设计会警告")
     env = {k: v for k, v in os.environ.items() if k != "OMOSTATION_ROOT"}
     result = subprocess.run(
         [sys.executable, str(TOOL), "--check", "--json"],
