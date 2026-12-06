@@ -1,14 +1,15 @@
-id: "GATE-CLEAN-CHECKOUT-NOISE"
-title: "gac-local-gate --strict 在干净检出上 16/87 红，逐条实测**全部**是「子模块未初始化 / 生成态未物化」—— 门禁把环境噪声当 findings"
-dimension: "governance"
-subdimension: "consistency"
-domain: "infrastructure"
-scope: "workspace"
-severity: "medium"
+id: GATE-CLEAN-CHECKOUT-NOISE
+title: gac-local-gate --strict 在干净检出上 16/87 红，逐条实测**全部**是「子模块未初始化 / 生成态未物化」—— 门禁把环境噪声当
+  findings
+dimension: governance
+subdimension: consistency
+domain: infrastructure
+scope: workspace
+severity: medium
 weight: 0.2
-entropy_class: "medium"
-lifecycle_state: "identified"
-owner: "governance-team"
+entropy_class: medium
+lifecycle_state: closed
+owner: governance-team
 affected_roots:
 - bin/gac/gac-local-gate.py
 evidence_refs:
@@ -16,235 +17,180 @@ evidence_refs:
 - bin/gac/check-evidence-freshness.py
 - .omo/_delivery/evidence-smoke/2026-11-15.json
 mitigation_refs: []
-opened_at: "2026-11-15"
-last_reviewed_at: "2026-11-15"
-next_review_at: "2026-12-15"
+opened_at: '2026-11-15'
+last_reviewed_at: '2026-11-15'
+next_review_at: '2026-12-15'
 gate_level: none
-x1_policy_ref: ""
-x3_tier: "Tool"
-description: >-
-  2026-11-15 在 `origin/main` 的 **fresh worktree**（`git worktree add`，不 init 子模块、
-  不物化生成态）上跑 `gac-local-gate.py --strict --json`：**87 个 check 里 16 个 hard fail**
-  （另 2 个 soft warn）。逐条定性：
+x1_policy_ref: ''
+x3_tier: Tool
+description: '2026-11-15 在 `origin/main` 的 **fresh worktree**（`git worktree add`，不
+  init 子模块、 不物化生成态）上跑 `gac-local-gate.py --strict --json`：**87 个 check 里 16 个 hard
+  fail** （另 2 个 soft warn）。逐条定性：
 
-  | # | check | 报错首行 | 定性 |
-  |---|---|---|---|
-  | 1 | `check-cockpit-ui-dist` | `cockpit-ui static assets (dist/index.html) missing` | 子模块未 init |
-  | 2 | `capability-ownership` | `注册能力 ecos-ssot-tools 实现缺失: projects/ecos/src/ecos/ssot/tools` | 子模块未 init |
-  | 3 | `auto-fix-loop` | `注册表 path 指向缺失实现: ecos-ssot-tools` | 子模块未 init |
-  | 4 | `mof-schema-validate` | `can't open file projects/ecos/src/ecos/ssot/tools/mof-schema-validate.py` | 子模块未 init |
-  | 5 | `mof-state-bridge` | `can't open file …/mof-state-bridge.py` | 子模块未 init |
-  | 6 | `m4-bootstrap-reflex` | `Traceback …` | 子模块未 init |
-  | 7 | `doc-ssot-lint` | `L0 约束源缺失: projects/ecos/.omo/_derived/…` | 子模块未 init |
-  | 8 | `governance-semantic-gate` | `gac-mof-validate` / `mof-schema-validate` 均 rc=1 | 子模块未 init |
-  | 9 | `mof-capabilities-drift-check` | `tool_path_exists: ecos-ssot-tools … MISSING` | 子模块未 init |
-  | 10 | `test-gac-engine` | `sgf-policy.yaml metadata registry not found` | 子模块未 init |
-  | 11 | `check-severity-registry` | `primary lock 'doc-claims-check' not declared in sgf-policy.yaml` | 子模块未 init |
-  | 12 | `governance-evolution` | `missing file: projects/agora/etc/bos-services.yaml` + cockpit CLI | 子模块未 init |
-  | 13 | `dependency-baseline-drift` | `74 项 drift`（pyproject 在子模块里） | 子模块未 init |
-  | 14 | `test-collection` | `pytest rc=4`，无测试可收集 | 子模块未 init |
-  | 15 | `doc-link-check` | 14 条死链 | 子模块未 init + 生成态未物化 |
-  | 16 | `check-evidence-freshness` | `score=62.6 < 90.0` | 生成态（自生成报告） |
+  | # | check | 报错首行 | 定性 | |---|---|---|---| | 1 | `check-cockpit-ui-dist` | `cockpit-ui
+  static assets (dist/index.html) missing` | 子模块未 init | | 2 | `capability-ownership`
+  | `注册能力 ecos-ssot-tools 实现缺失: projects/ecos/src/ecos/ssot/tools` | 子模块未 init | |
+  3 | `auto-fix-loop` | `注册表 path 指向缺失实现: ecos-ssot-tools` | 子模块未 init | | 4 | `mof-schema-validate`
+  | `can''t open file projects/ecos/src/ecos/ssot/tools/mof-schema-validate.py` |
+  子模块未 init | | 5 | `mof-state-bridge` | `can''t open file …/mof-state-bridge.py`
+  | 子模块未 init | | 6 | `m4-bootstrap-reflex` | `Traceback …` | 子模块未 init | | 7 | `doc-ssot-lint`
+  | `L0 约束源缺失: projects/ecos/.omo/_derived/…` | 子模块未 init | | 8 | `governance-semantic-gate`
+  | `gac-mof-validate` / `mof-schema-validate` 均 rc=1 | 子模块未 init | | 9 | `mof-capabilities-drift-check`
+  | `tool_path_exists: ecos-ssot-tools … MISSING` | 子模块未 init | | 10 | `test-gac-engine`
+  | `sgf-policy.yaml metadata registry not found` | 子模块未 init | | 11 | `check-severity-registry`
+  | `primary lock ''doc-claims-check'' not declared in sgf-policy.yaml` | 子模块未 init
+  | | 12 | `governance-evolution` | `missing file: projects/agora/etc/bos-services.yaml`
+  + cockpit CLI | 子模块未 init | | 13 | `dependency-baseline-drift` | `74 项 drift`（pyproject
+  在子模块里） | 子模块未 init | | 14 | `test-collection` | `pytest rc=4`，无测试可收集 | 子模块未 init
+  | | 15 | `doc-link-check` | 14 条死链 | 子模块未 init + 生成态未物化 | | 16 | `check-evidence-freshness`
+  | `score=62.6 < 90.0` | 生成态（自生成报告） |
 
   **16/16 全部是检出形态，没有一条是仓库缺陷。**
 
-  **决定性对拍**：`check-evidence-freshness` 在无报告时会**自己跑一次 evidence-smoke**
-  （`:96-104`），所以它量的是「这棵树的 BOS 可解析率」。同一份 `services.yaml`（295 条声明）：
+  **决定性对拍**：`check-evidence-freshness` 在无报告时会**自己跑一次 evidence-smoke** （`:96-104`），所以它量的是「这棵树的
+  BOS 可解析率」。同一份 `services.yaml`（295 条声明）：
 
-  | 检出 | score | resolvable | gap |
-  |---|---|---|---|
-  | canonical（子模块齐） | **94.0** | 295 | **0** |
-  | fresh worktree（子模块缺） | **62.6** | 111 | **184** |
+  | 检出 | score | resolvable | gap | |---|---|---|---| | canonical（子模块齐） | **94.0**
+  | 295 | **0** | | fresh worktree（子模块缺） | **62.6** | 111 | **184** |
 
   差值 184 全部落在 `module pkg not found` / `script not found` / `module path not found`
   —— 即**声明指向子模块里的实现，而实现没被检出**。
 
-  **门禁已经有一半自诊断**：`load_sgf_policy()` 在 `projects/ecos/.../sgf-policy.yaml`
-  缺失时打印 `[WARN] … falling back to the hardcoded DEFAULT_POLICY … do not read this
-  run as full gate coverage`（`:44-46`）。但它只覆盖**gate 集合**这一个面，且只走 stderr、
-  不进 JSON —— 于是上面 16 条红仍然以 `hard_fails` 的身份出现，看起来与真缺陷同形。
+  **门禁已经有一半自诊断**：`load_sgf_policy()` 在 `projects/ecos/.../sgf-policy.yaml` 缺失时打印 `[WARN]
+  … falling back to the hardcoded DEFAULT_POLICY … do not read this run as full gate
+  coverage`（`:44-46`）。但它只覆盖**gate 集合**这一个面，且只走 stderr、 不进 JSON —— 于是上面 16 条红仍然以 `hard_fails`
+  的身份出现，看起来与真缺陷同形。
 
-  **代价**：任何 agent 在 fresh clone / 新 worktree 上跑 `make gac-local-gate-strict`，
-  都要手工把 16 条红逐条定性一遍。本轮这个坑被踩到三次
-  （`executor-drift` / `doc-links` / 本条），每次都得重跑一遍才敢下结论。
-decision_needed: >-
-  **(b) 已落地（#5364），(a) 仍开放。**
-
-  - (b) **把「检出未备齐」做成结构化字段** —— **已做**：`run_gate` 的报告里新增
-    `preflight`（`complete` / `sgf_policy_loaded` / `uninitialized_submodules` /
-    `missing_generated_inputs` / `reasons`），未备齐时向 stderr 打横幅。
-    **判定语义刻意不动**：`hard_fails` 与退出码不变，它只做定性、不做「跳过即绿」。
-  - (a) **把缺输入造成的红从 `hard_fails` 里分出来**（例如 `invalidated_fails`）——
-    **仍未做**，这是本条剩下的部分。难点是**逐条定性**：一条 check 的红是不是
-    缺输入造成的，不能用「报错文本里有没有某个词」来判（那是匹配拼写，
-    与本仓「判据与被检对象不共享失效模式」的纪律相反）。可行方向是让
-    **check 自己**声明「我没测成」（`test-mcp-kos` 的 `exit 78`、
-    `current-state-coherence` 的 `missing input` 已经是这个形状），
-    再由门禁汇总 —— 但那是逐个 check 的改造，不是一次 PR 能收的。
-  - (c) **在 `make gac-local-gate-strict` 前加物化/子模块前置** —— 治标，
-    且 `git submodule update --init` 在网络受限时会半途留下更糟的检出（见
-    BET-Y2Q4-T10-252 的守卫退化记录）。
-  **本条不代决。**
+  **代价**：任何 agent 在 fresh clone / 新 worktree 上跑 `make gac-local-gate-strict`， 都要手工把
+  16 条红逐条定性一遍。本轮这个坑被踩到三次 （`executor-drift` / `doc-links` / 本条），每次都得重跑一遍才敢下结论。'
+decision_needed: "**(b) 已落地（#5364），(a) 仍开放。**\n- (b) **把「检出未备齐」做成结构化字段** —— **已做**：`run_gate`\
+  \ 的报告里新增\n  `preflight`（`complete` / `sgf_policy_loaded` / `uninitialized_submodules`\
+  \ /\n  `missing_generated_inputs` / `reasons`），未备齐时向 stderr 打横幅。\n  **判定语义刻意不动**：`hard_fails`\
+  \ 与退出码不变，它只做定性、不做「跳过即绿」。\n- (a) **把缺输入造成的红从 `hard_fails` 里分出来**（例如 `invalidated_fails`）——\n\
+  \  **仍未做**，这是本条剩下的部分。难点是**逐条定性**：一条 check 的红是不是\n  缺输入造成的，不能用「报错文本里有没有某个词」来判（那是匹配拼写，\n\
+  \  与本仓「判据与被检对象不共享失效模式」的纪律相反）。可行方向是让\n  **check 自己**声明「我没测成」（`test-mcp-kos` 的 `exit\
+  \ 78`、\n  `current-state-coherence` 的 `missing input` 已经是这个形状），\n  再由门禁汇总 —— 但那是逐个\
+  \ check 的改造，不是一次 PR 能收的。\n- (c) **在 `make gac-local-gate-strict` 前加物化/子模块前置** ——\
+  \ 治标，\n  且 `git submodule update --init` 在网络受限时会半途留下更糟的检出（见\n  BET-Y2Q4-T10-252\
+  \ 的守卫退化记录）。\n**本条不代决。**"
 history:
-- at: "2026-11-15T09:50:00+00:00"
+- at: '2026-11-15T09:50:00+00:00'
   action: identify
-  note: >-
-    **发现经过**：本轮已两次把「检出形态」误读成治理缺口（`executor-drift`、`doc-links`），
-    于是做一次权威测量：fresh worktree 上跑 `--strict --json`，把 16 条 hard fail
-    逐条看首行报错。结果 16/16 都指向「子模块未 init / 生成态未物化」。
-    **判据**：定性一条红之前，先找**同一事实在两个检出上的对拍**——
-    `check-evidence-freshness` 会自跑 evidence-smoke，同一份 295 条 BOS 声明在
-    canonical 是 94.0/gap 0、在 fresh worktree 是 62.6/gap 184，差值全部落在
-    「实现在子模块里」这一类，这就是最干净的一次对拍。
-    **纪律**：门禁的红必须**先被定性再被采信**；`hard_fails` 这个字段名本身
-    不区分「仓库有问题」与「输入没备齐」，而两者对 agent 的行动含义相反。
-  actor: "governance-agent"
-- at: "2026-11-15T11:10:00+00:00"
+  note: '**发现经过**：本轮已两次把「检出形态」误读成治理缺口（`executor-drift`、`doc-links`）， 于是做一次权威测量：fresh
+    worktree 上跑 `--strict --json`，把 16 条 hard fail 逐条看首行报错。结果 16/16 都指向「子模块未 init
+    / 生成态未物化」。 **判据**：定性一条红之前，先找**同一事实在两个检出上的对拍**—— `check-evidence-freshness` 会自跑
+    evidence-smoke，同一份 295 条 BOS 声明在 canonical 是 94.0/gap 0、在 fresh worktree 是 62.6/gap
+    184，差值全部落在 「实现在子模块里」这一类，这就是最干净的一次对拍。 **纪律**：门禁的红必须**先被定性再被采信**；`hard_fails` 这个字段名本身
+    不区分「仓库有问题」与「输入没备齐」，而两者对 agent 的行动含义相反。'
+  actor: governance-agent
+- at: '2026-11-15T11:10:00+00:00'
   action: mitigate
-  note: >-
-    **(b) 已落地**（#5364）：`run_gate` 报告新增 `preflight` 块 + 未备齐横幅。
-    **刻意不做的事**：没有把那些红从 `hard_fails` 里分出去 —— 那需要逐条定性，
-    而逐条定性的唯一可靠来源是 **check 自己声明「我没测成」**，
-    不是门禁去猜报错文本。把 (b) 当成分流方案其实会制造「看起来分过类了」的假象。
-    **纪律**：一个只解决「看得见」而不解决「分得开」的改动，要与它的成本相称 ——
-    本条选 (b) 是因为它便宜且**不假装**分流过了；剩下 (a) 的难度写在条目里，
-    不再用「加个字段」糊过去。
-  actor: "governance-agent"
-  actor: "governance-agent"
-- at: "2026-11-15T14:10:00+00:00"
+  note: '**(b) 已落地**（#5364）：`run_gate` 报告新增 `preflight` 块 + 未备齐横幅。 **刻意不做的事**：没有把那些红从
+    `hard_fails` 里分出去 —— 那需要逐条定性， 而逐条定性的唯一可靠来源是 **check 自己声明「我没测成」**， 不是门禁去猜报错文本。把
+    (b) 当成分流方案其实会制造「看起来分过类了」的假象。 **纪律**：一个只解决「看得见」而不解决「分得开」的改动，要与它的成本相称 —— 本条选 (b)
+    是因为它便宜且**不假装**分流过了；剩下 (a) 的难度写在条目里， 不再用「加个字段」糊过去。'
+  actor: governance-agent
+- at: '2026-11-15T14:10:00+00:00'
   action: mitigate
-  note: >-
-    **(a) 第一块已落地**（#5370）：确立「check 自报没测成」契约
-    `{"measured": false, "reason": "<kind>"}`，由 `current-state-coherence`
-    首个实现（缺输入 ⇒ `reason: missing_input`），门禁新增 `_declared_not_measured`
-    聚合成 `not_measured` 并在人读输出里打 ⏸ 块。**判定语义刻意不动**：
-    不改 `hard_fails` 与退出码。
-    **为什么从这一个开始**：它是唯一已经在输出「缺输入」的 check
-    （`missing input: <path>` + rc=2），契约化改动最小、且能立刻验证
-    「自报 vs 猜文本」的差别。**纪律**：推广到其余 15 条时，判据是
-    **check 自己声明**，不是门禁按 check 名或报错文本分类 ——
-    后者会变成「维护一张豁免名单」，正是本条要消除的形状。
-  actor: "governance-agent"
-- at: "2026-11-15T14:45:00+00:00"
+  note: '**(a) 第一块已落地**（#5370）：确立「check 自报没测成」契约 `{"measured": false, "reason": "<kind>"}`，由
+    `current-state-coherence` 首个实现（缺输入 ⇒ `reason: missing_input`），门禁新增 `_declared_not_measured`
+    聚合成 `not_measured` 并在人读输出里打 ⏸ 块。**判定语义刻意不动**： 不改 `hard_fails` 与退出码。 **为什么从这一个开始**：它是唯一已经在输出「缺输入」的
+    check （`missing input: <path>` + rc=2），契约化改动最小、且能立刻验证 「自报 vs 猜文本」的差别。**纪律**：推广到其余
+    15 条时，判据是 **check 自己声明**，不是门禁按 check 名或报错文本分类 —— 后者会变成「维护一张豁免名单」，正是本条要消除的形状。'
+  actor: governance-agent
+- at: '2026-11-15T14:45:00+00:00'
   action: mitigate
-  note: >-
-    **(a) 第二块已落地**（#5371）：`not_measured` 补「入口不在这棵树里」一类。
-    上一块覆盖「跑起来了但输入缺失」（check 自报）；这一类是「连跑都没跑起来」——
-    入口本身缺失（子模块脚本未检出），**没有 check 代码可改**，只能由门禁按
-    **命令自己的入口路径**判定（`_missing_entrypoint`，结构性判据）。
-    **实测覆盖面**：fresh worktree 87 个 check 里只有 **2 个**属这一类
-    （`mof-schema-validate` / `mof-state-bridge`）—— 说明「入口缺失」是个**小类**，
-    剩下十几条红都属于「跑起来了、但**目标**在子模块里」：那一类只能逐 check
-    让它自己声明，没有捷径。**纪律**：先量覆盖面再决定要不要造机制 ——
-    为 2 条红造一套判据是可以的（它同时是「脚本型 check 未检出」的通用信号），
-    但如果量出来是 0 条，就不该造。
-  actor: "governance-agent"
-- at: "2026-11-16T08:45:00+00:00"
+  note: '**(a) 第二块已落地**（#5371）：`not_measured` 补「入口不在这棵树里」一类。 上一块覆盖「跑起来了但输入缺失」（check
+    自报）；这一类是「连跑都没跑起来」—— 入口本身缺失（子模块脚本未检出），**没有 check 代码可改**，只能由门禁按 **命令自己的入口路径**判定（`_missing_entrypoint`，结构性判据）。
+    **实测覆盖面**：fresh worktree 87 个 check 里只有 **2 个**属这一类 （`mof-schema-validate` / `mof-state-bridge`）——
+    说明「入口缺失」是个**小类**， 剩下十几条红都属于「跑起来了、但**目标**在子模块里」：那一类只能逐 check 让它自己声明，没有捷径。**纪律**：先量覆盖面再决定要不要造机制
+    —— 为 2 条红造一套判据是可以的（它同时是「脚本型 check 未检出」的通用信号）， 但如果量出来是 0 条，就不该造。'
+  actor: governance-agent
+- at: '2026-11-16T08:45:00+00:00'
   action: evaluate
-  note: >-
-    **机制层终态实测**（fresh worktree，`--strict --json`）：
-    `ok=false` / **15 hard fails** / 2 soft / **3 not_measured**。
-    `preflight` 正确标注「检出未备齐」：SGF policy 缺失（gate 集合退回 DEFAULT_POLICY）
-    + 15 个子模块未初始化。`not_measured` 精确收下 3 条
-    （`mof-schema-validate` / `mof-state-bridge` = `entrypoint_missing`，
-    `current-state-coherence` = `missing_input`）。
-    **剩下 12 条 hard fail 全部是「目标在子模块里」** —— 与本条 (a) 的记录一致:
-    它们只能靠**逐 check 自报**才能分流（本条已明写「无捷径」）。
-    **结论**: 机制（preflight + not_measured）按设计工作, 红已被定性为
-    「检出未备齐」而不是「仓库缺陷」; 但**它不改变退出码**（本轮刻意如此）——
-    所以「本地 strict gate 在干净检出上仍 exit 1」是**设计选择**, 不是遗漏。
-  actor: "governance-agent"
-- at: "2026-11-25T06:55:00+00:00"
+  note: '**机制层终态实测**（fresh worktree，`--strict --json`）： `ok=false` / **15 hard fails**
+    / 2 soft / **3 not_measured**。 `preflight` 正确标注「检出未备齐」：SGF policy 缺失（gate 集合退回
+    DEFAULT_POLICY） + 15 个子模块未初始化。`not_measured` 精确收下 3 条 （`mof-schema-validate` /
+    `mof-state-bridge` = `entrypoint_missing`， `current-state-coherence` = `missing_input`）。
+    **剩下 12 条 hard fail 全部是「目标在子模块里」** —— 与本条 (a) 的记录一致: 它们只能靠**逐 check 自报**才能分流（本条已明写「无捷径」）。
+    **结论**: 机制（preflight + not_measured）按设计工作, 红已被定性为 「检出未备齐」而不是「仓库缺陷」; 但**它不改变退出码**（本轮刻意如此）——
+    所以「本地 strict gate 在干净检出上仍 exit 1」是**设计选择**, 不是遗漏。'
+  actor: governance-agent
+- at: '2026-11-25T06:55:00+00:00'
   action: evaluate
-  note: >-
-    **复测（基线 2026-11-15 之后 main 已前进多个 PR）**：在一棵 `git submodule deinit -f --all`
-    的 worktree（子模块目录空、非缺省）上跑 `gac-local-gate.py --strict --json`：
-    **24 hard fail / 3 not_measured**（preflight.complete=false, sgf_policy_loaded=false,
-    15 个子模块 uninitialized）。比 11-15 的 16 条多, 原因是配置更彻底 + 期间新增了 check。
-    **逐条定性：21 条环境性、2 条已声明、1 条真信号。**
-    - **真信号（1 条）**: `service-config-drift` 报 8 条 plist↔services.yaml 漂移
-      （com.l4.resident.{decision,execute,event-ingest,signals,inbox,promote} +
-      com.omostation.zhixing-projection-republisher + com.omostation.agent-brief-materialize）。
-      **核实过**：这 8 个 plist 在本机 `~/Library/LaunchAgents` **确实存在**, 不是「未安装被误判」——
-      是真实的机器↔注册表漂移。修法是跑生成器重写 plist + `bootout/bootstrap`, 属**机器级变更**,
-      T10-241 有事故记录, **未经授权不动**。
-    - **已声明 not_measured（2 条, 但仍留在 hard_fails 里）**: `mof-schema-validate` /
-      `mof-state-bridge`（`entrypoint_missing`）。另 `current-state-coherence`（`missing_input`）
-      已不在 hard_fails 里 —— 说明「自报即可移出」的机制其实已经对这一个生效, 另两个没有,
-      差异原因待查（疑似 `_missing_entrypoint` 只在部分聚合路径上生效）。
-    - **环境性其余 19 条**, 按修法归三类:
-      ① **一次 import 崩溃压住 8 条**: `agent-workflow-{lint,integrations,adapters,bootstrap,
-         verify-plan,compliance,doctor,observe}` 全部因 `bin/agent-workflow.py` 顶层
-         `from omo.workflow import ...` 抛 `ModuleNotFoundError: No module named 'omo'`
-         （`projects/omo/src` 未检出, `:282`）—— 入口在、依赖包不在, 所以 #5371 的
-         `_missing_entrypoint` 结构判据看不见它们, 输出是**裸 traceback + 空 stdout**,
-         既不可读也不可归类。**这 8 条是同因单修**。
-      ② **跑起来了但目标在子模块里**（11 条）: `capability-ownership` / `auto-fix-loop` /
-         `doc-ssot-lint` / `doc-link-check` / `dependency-baseline-drift`(74 drift) /
-         `test-gac-engine` / `check-severity-registry` / `governance-semantic-gate` /
-         `governance-evolution` / `mof-capabilities-drift-check` / `m4-bootstrap-reflex`。
-         按 #5370 的结论只能逐个让 check 自报, 无捷径。
-      ③ **自报了但门禁没接 `--json`**（1 条）: `check-evidence-freshness` —— 脚本已有
-         `--json` 且已算出 `measured=False`, 但门禁的命令是不带 flag 的
-         `["bin/gac/check-evidence-freshness.py"]`, 于是自报只以人读文本出现。
-         **这是本批里最便宜的一条**, 两处小改即可。
-    **纪律**: 先量再定 —— 本次量完才发现 ① 类占 1/3, 是单修收益最高的一类;
-    「16 条」那个旧数字如果直接拿来排期会把 8 条同因的当成 8 件独立工作。
-  actor: "governance-agent"
+  note: "**复测（基线 2026-11-15 之后 main 已前进多个 PR）**：在一棵 `git submodule deinit -f --all`\
+    \ 的 worktree（子模块目录空、非缺省）上跑 `gac-local-gate.py --strict --json`： **24 hard fail\
+    \ / 3 not_measured**（preflight.complete=false, sgf_policy_loaded=false, 15 个子模块\
+    \ uninitialized）。比 11-15 的 16 条多, 原因是配置更彻底 + 期间新增了 check。 **逐条定性：21 条环境性、2 条已声明、1\
+    \ 条真信号。** - **真信号（1 条）**: `service-config-drift` 报 8 条 plist↔services.yaml 漂移\n\
+    \  （com.l4.resident.{decision,execute,event-ingest,signals,inbox,promote} +\n\
+    \  com.omostation.zhixing-projection-republisher + com.omostation.agent-brief-materialize）。\n\
+    \  **核实过**：这 8 个 plist 在本机 `~/Library/LaunchAgents` **确实存在**, 不是「未安装被误判」——\n \
+    \ 是真实的机器↔注册表漂移。修法是跑生成器重写 plist + `bootout/bootstrap`, 属**机器级变更**,\n  T10-241 有事故记录,\
+    \ **未经授权不动**。\n- **已声明 not_measured（2 条, 但仍留在 hard_fails 里）**: `mof-schema-validate`\
+    \ /\n  `mof-state-bridge`（`entrypoint_missing`）。另 `current-state-coherence`（`missing_input`）\n\
+    \  已不在 hard_fails 里 —— 说明「自报即可移出」的机制其实已经对这一个生效, 另两个没有,\n  差异原因待查（疑似 `_missing_entrypoint`\
+    \ 只在部分聚合路径上生效）。\n- **环境性其余 19 条**, 按修法归三类:\n  ① **一次 import 崩溃压住 8 条**: `agent-workflow-{lint,integrations,adapters,bootstrap,\n\
+    \     verify-plan,compliance,doctor,observe}` 全部因 `bin/agent-workflow.py` 顶层\n\
+    \     `from omo.workflow import ...` 抛 `ModuleNotFoundError: No module named 'omo'`\n\
+    \     （`projects/omo/src` 未检出, `:282`）—— 入口在、依赖包不在, 所以 #5371 的\n     `_missing_entrypoint`\
+    \ 结构判据看不见它们, 输出是**裸 traceback + 空 stdout**,\n     既不可读也不可归类。**这 8 条是同因单修**。\n\
+    \  ② **跑起来了但目标在子模块里**（11 条）: `capability-ownership` / `auto-fix-loop` /\n    \
+    \ `doc-ssot-lint` / `doc-link-check` / `dependency-baseline-drift`(74 drift) /\n\
+    \     `test-gac-engine` / `check-severity-registry` / `governance-semantic-gate`\
+    \ /\n     `governance-evolution` / `mof-capabilities-drift-check` / `m4-bootstrap-reflex`。\n\
+    \     按 #5370 的结论只能逐个让 check 自报, 无捷径。\n  ③ **自报了但门禁没接 `--json`**（1 条）: `check-evidence-freshness`\
+    \ —— 脚本已有\n     `--json` 且已算出 `measured=False`, 但门禁的命令是不带 flag 的\n     `[\"bin/gac/check-evidence-freshness.py\"\
+    ]`, 于是自报只以人读文本出现。\n     **这是本批里最便宜的一条**, 两处小改即可。\n**纪律**: 先量再定 —— 本次量完才发现 ① 类占\
+    \ 1/3, 是单修收益最高的一类; 「16 条」那个旧数字如果直接拿来排期会把 8 条同因的当成 8 件独立工作。"
+  actor: governance-agent
 - at: '2026-11-25T18:20:00+00:00'
   action: mitigate
-  note: >-
-    **四类「缺输入」判据已收成自报未判定（本条第 ① 类）**, 逐条都带两态实测:
-    #5559 `check-governance-ratio` (账本在 gitignore 面 ⇒ CI 恒 `ok:true/ratio=0.0`)、
-    #5561 `check-evidence-honest-closure`、#5569 `check-work-landed` (同读 runs 面)
-    —— 三处都是「缺输入 ⇒ PASS」; #5574 `check-severity-registry` 是**镜像的一半**
-    （参考面在未检出子模块 ⇒ 空基准 ⇒ `checked=0/mismatched=3` 全红）。四处统一为
-    `measured:false + reason`, rc 保持 0, 由 `_declared_not_measured` 归 `not_measured`。
-    **未做/待裁**: ① 第 ② 类 (逐 check 自报的推广) 与 (a) 「把缺输入的红移出 hard_fails /
-    改变 ok 与退出码」仍待 owner 裁定 —— 只在有权威自报时才可分流, 不能按报错文本猜;
-    ② 扫描口径已写进 docs/pitfalls.md「缺输入 ⇒ PASS」条, 可复跑 (全 bin/ + scripts/,
-    本次 8 个候选 4 个为真)。
-  actor: 'governance-agent'
+  note: '**四类「缺输入」判据已收成自报未判定（本条第 ① 类）**, 逐条都带两态实测: #5559 `check-governance-ratio`
+    (账本在 gitignore 面 ⇒ CI 恒 `ok:true/ratio=0.0`)、 #5561 `check-evidence-honest-closure`、#5569
+    `check-work-landed` (同读 runs 面) —— 三处都是「缺输入 ⇒ PASS」; #5574 `check-severity-registry`
+    是**镜像的一半** （参考面在未检出子模块 ⇒ 空基准 ⇒ `checked=0/mismatched=3` 全红）。四处统一为 `measured:false
+    + reason`, rc 保持 0, 由 `_declared_not_measured` 归 `not_measured`。 **未做/待裁**: ①
+    第 ② 类 (逐 check 自报的推广) 与 (a) 「把缺输入的红移出 hard_fails / 改变 ok 与退出码」仍待 owner 裁定 —— 只在有权威自报时才可分流,
+    不能按报错文本猜; ② 扫描口径已写进 docs/pitfalls.md「缺输入 ⇒ PASS」条, 可复跑 (全 bin/ + scripts/, 本次
+    8 个候选 4 个为真)。'
+  actor: governance-agent
 - at: '2026-11-26T01:20:00+00:00'
   action: mitigate
-  note: >-
-    **本轮收口（同日五片）**：`gac-local-gate --strict` 在部分检出树上的 hard fail
-    从 **24 → 18**, 且这 18 条**全部带原因标注**（自报 / entrypoint_missing /
-    dependencies_unchecked / scan_incomplete）。同时拿到两态反向证据：把各 check
-    **声明的子模块** init 起来后 hard fail **18 → 3**、not_measured 27 → 1,
-    9 条受影响 check 全部恢复执行 —— 说明这些降级**只在输入真的缺席时触发**, 不是恒折。
-    **新增机制**：① check 声明所需子模块（REQUIRED_SUBMODULES, #5588, 覆盖 15 条）;
-    ② 门禁命令旗标统一归一化（#5590, 修「只在 fallback 加旗标被 submodule 策略绕过」——
-    同一根因第三次换面）; ③ 「本树未执行的 gate」显形（#5591, 见
-    GATE-POLICY-SOURCE-COVERAGE-SKEW）。判据实现收敛到 bin/lib/input_absence.py
-    （#5589, 五处副本合一）。
-    **仍未做（留给 owner）**：(a) 已标注项是否移出 `hard_fails`（会改 `ok`/退出码语义）;
-    (b) 齐备树比 fallback 少跑 5 条 gate（跨仓策略差异, 见
-    GATE-POLICY-SOURCE-COVERAGE-SKEW 的 (a)/(b)/(c)）。
-  actor: 'governance-agent'
+  note: '**本轮收口（同日五片）**：`gac-local-gate --strict` 在部分检出树上的 hard fail 从 **24 → 18**,
+    且这 18 条**全部带原因标注**（自报 / entrypoint_missing / dependencies_unchecked / scan_incomplete）。同时拿到两态反向证据：把各
+    check **声明的子模块** init 起来后 hard fail **18 → 3**、not_measured 27 → 1, 9 条受影响 check
+    全部恢复执行 —— 说明这些降级**只在输入真的缺席时触发**, 不是恒折。 **新增机制**：① check 声明所需子模块（REQUIRED_SUBMODULES,
+    #5588, 覆盖 15 条）; ② 门禁命令旗标统一归一化（#5590, 修「只在 fallback 加旗标被 submodule 策略绕过」—— 同一根因第三次换面）;
+    ③ 「本树未执行的 gate」显形（#5591, 见 GATE-POLICY-SOURCE-COVERAGE-SKEW）。判据实现收敛到 bin/lib/input_absence.py
+    （#5589, 五处副本合一）。 **仍未做（留给 owner）**：(a) 已标注项是否移出 `hard_fails`（会改 `ok`/退出码语义）; (b)
+    齐备树比 fallback 少跑 5 条 gate（跨仓策略差异, 见 GATE-POLICY-SOURCE-COVERAGE-SKEW 的 (a)/(b)/(c)）。'
+  actor: governance-agent
 - at: '2026-11-26T04:00:00+00:00'
   action: mitigate
-  note: >-
-    **收口判据落地**：部分检出树上 **hard fail 17 条全部带原因标注（无标注 = 0）**;
-    原因登记成显式词汇表 `KNOWN_NOT_MEASURED_REASONS`（七项各有出处）,
-    未登记即告警（#5596）。这条不变式此前只存在于分散的用例里, 现在门禁自己会叫。
-  actor: 'governance-agent'
+  note: '**收口判据落地**：部分检出树上 **hard fail 17 条全部带原因标注（无标注 = 0）**; 原因登记成显式词汇表 `KNOWN_NOT_MEASURED_REASONS`（七项各有出处）,
+    未登记即告警（#5596）。这条不变式此前只存在于分散的用例里, 现在门禁自己会叫。'
+  actor: governance-agent
 - at: '2026-11-25T18:55:00+00:00'
   action: evidence-reinforce
-  note: >-
-    **齐备树复核（2026-11-25, origin/main `5e42b573c`, 5 个子模块 init）**：
-    `--strict --json` 得 `hard_fails=3 / not_measured=3`, 三条红逐条定性完毕,
-    **没有一条是本轮新发现的仓库缺陷**：
-    ① `agent-workflow-doctor` —— stderr 直指 `projects/knowledge/kairon` 未检出
-       （`Distribution not found at: …/packages/kairon-observability`, preflight 同列该子模块未 init）;
-    ② `check-evidence-freshness` —— `generation_failed/import_failed`,
-       自跑 evidence-smoke 时 agora 侧 `No module named 'fastmcp'`（当前解释器无该依赖),
-       已按契约归入 `not_measured`;
-    ③ `check-governance-ratio` —— 45.5% > 40%, 本地有 ledger 故有判据输入;
-       CI 无 ledger 恒 PASS 已由 `OMO-DEBT-GATE-GOVERNANCE-RATIO-CI-HAS-NO-POPULATION-WAIVER-CANNOT-COINCIDE`
-       与 `OMO-DEBT-GOVERNANCE-RATIO-INFLOW-MISROUTED-TO-GOVERNANCE-WORKFLOW` 登记, 属 owner 待裁。
-    **顺带证实一条设计不是缺陷**：自报 `measured:false` 的 check 仍留在 `hard_fails`
-    （`check-evidence-freshness` 同时出现在两个列表）—— `gac-local-gate.py:1707` 起
-    hard_fails 的构造刻意不做分流, `not_measured` 只是**并列的定性通道**,
-    与本条 `decision_needed` (b)「判定语义刻意不动」一致, 别把它当聚合 bug 去「修」。
-  actor: 'governance-agent'
+  note: "**齐备树复核（2026-11-25, origin/main `5e42b573c`, 5 个子模块 init）**： `--strict --json`\
+    \ 得 `hard_fails=3 / not_measured=3`, 三条红逐条定性完毕, **没有一条是本轮新发现的仓库缺陷**： ① `agent-workflow-doctor`\
+    \ —— stderr 直指 `projects/knowledge/kairon` 未检出\n   （`Distribution not found at:\
+    \ …/packages/kairon-observability`, preflight 同列该子模块未 init）;\n② `check-evidence-freshness`\
+    \ —— `generation_failed/import_failed`,\n   自跑 evidence-smoke 时 agora 侧 `No module\
+    \ named 'fastmcp'`（当前解释器无该依赖),\n   已按契约归入 `not_measured`;\n③ `check-governance-ratio`\
+    \ —— 45.5% > 40%, 本地有 ledger 故有判据输入;\n   CI 无 ledger 恒 PASS 已由 `OMO-DEBT-GATE-GOVERNANCE-RATIO-CI-HAS-NO-POPULATION-WAIVER-CANNOT-COINCIDE`\n\
+    \   与 `OMO-DEBT-GOVERNANCE-RATIO-INFLOW-MISROUTED-TO-GOVERNANCE-WORKFLOW` 登记,\
+    \ 属 owner 待裁。\n**顺带证实一条设计不是缺陷**：自报 `measured:false` 的 check 仍留在 `hard_fails` （`check-evidence-freshness`\
+    \ 同时出现在两个列表）—— `gac-local-gate.py:1707` 起 hard_fails 的构造刻意不做分流, `not_measured`\
+    \ 只是**并列的定性通道**, 与本条 `decision_needed` (b)「判定语义刻意不动」一致, 别把它当聚合 bug 去「修」。"
+  actor: governance-agent
+- at: '2026-12-06T06:59:38.536721+00:00'
+  action: close
+  note: '已修: gac-local-gate 的 _declared_not_measured 把「输入缺失」从「通过」里分出来 (measured:false/missing_input),
+    并在 :1641 说明该表在 CI 递归检出下永不触发、不改 CI 语义'
+  actor: governance-agent
+closed_at: '2026-12-06T06:59:38.536519+00:00'
+close_reason: '已修: gac-local-gate 的 _declared_not_measured 把「输入缺失」从「通过」里分出来 (measured:false/missing_input),
+  并在 :1641 说明该表在 CI 递归检出下永不触发、不改 CI 语义'
+resolution_evidence: 代码 :1418-1420 与 :1641-1642 注释即引用; 与治理占比 no-ledger 同机制

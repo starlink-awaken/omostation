@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - bin/ssot/adr-number-check.py
@@ -123,13 +123,27 @@ history:
   note: Next review set to 2026-12-08.
 - at: '2026-11-24T10:19:08.127427+00:00'
   action: update_field
-  note: 登记 4 个 broker 不拥有的字段：evidence_refs 8 项（逐条 Path.exists 实测全部在位）、affected_roots 6 项、last_reviewed_at '2026-11-24'、decision_needed 四选一。改法为 read→check→modify→write 定点替换，未整文件 safe_dump（避免重排 broker 写的 description 块）；改后断言 description 与 /tmp/b16desc.txt 逐字节相等（10264B），24 键结构与 OMO-DEBT-LEDGER-INSERT-SKIPS-ENUM-CHECKS 同形。
+  note: 登记 4 个 broker 不拥有的字段：evidence_refs 8 项（逐条 Path.exists 实测全部在位）、affected_roots
+    6 项、last_reviewed_at '2026-11-24'、decision_needed 四选一。改法为 read→check→modify→write
+    定点替换，未整文件 safe_dump（避免重排 broker 写的 description 块）；改后断言 description 与 /tmp/b16desc.txt
+    逐字节相等（10264B），24 键结构与 OMO-DEBT-LEDGER-INSERT-SKIPS-ENUM-CHECKS 同形。
 - at: '2026-11-24T10:19:08.127427+00:00'
   action: restore_lifecycle_state
-  note: broker `schedule --next-review-at 2026-12-08` 除排期字段外把 lifecycle_state 从 identified 改成 scheduled（`projects/omo/src/omo/omo_debt_lifecycle.py:74` 直改状态字段，即 OMO-DEBT-REGISTER-NO-REVIEW-DATES 决策项 (3) 的机制）。本条是「已登记待裁」不是「已排期处置」，故手工把状态字段改回 identified，排期字段 2026-12-08 保留 —— 改动在此留痕，不静默覆盖。
+  note: broker `schedule --next-review-at 2026-12-08` 除排期字段外把 lifecycle_state 从 identified
+    改成 scheduled（`projects/omo/src/omo/omo_debt_lifecycle.py:74` 直改状态字段，即 OMO-DEBT-REGISTER-NO-REVIEW-DATES
+    决策项 (3) 的机制）。本条是「已登记待裁」不是「已排期处置」，故手工把状态字段改回 identified，排期字段 2026-12-08 保留 —— 改动在此留痕，不静默覆盖。
 - at: '2026-11-24T10:19:08.127427+00:00'
   action: measurement_provenance
-  note: 取数装置：`PYTHONPATH=projects/omo/src` + `/opt/homebrew/bin/python3 -m omo.omo_debt`，`import omo` 解析到本 worktree projects/omo/src/omo/__init__.py（此前批次用主检出 .venv 的 path hook，指向 /Users/xiamingxing/Workspace/projects/omo/src）；所有多词命令均按 argv 列表传入 subprocess，不用 shell 变量循环（批次 15 曾因 zsh 不做 word-splitting 拿到假 rc=2）。沙盒 /tmp/b16root 只放 3 个 .md 探针文件，真实 decisions/ 目录与真实台账零写入。
+  note: 取数装置：`PYTHONPATH=projects/omo/src` + `/opt/homebrew/bin/python3 -m omo.omo_debt`，`import
+    omo` 解析到本 worktree projects/omo/src/omo/__init__.py（此前批次用主检出 .venv 的 path hook，指向
+    /Users/xiamingxing/Workspace/projects/omo/src）；所有多词命令均按 argv 列表传入 subprocess，不用
+    shell 变量循环（批次 15 曾因 zsh 不做 word-splitting 拿到假 rc=2）。沙盒 /tmp/b16root 只放 3 个 .md
+    探针文件，真实 decisions/ 目录与真实台账零写入。
+- at: '2026-12-06T04:44:09.989126+00:00'
+  action: close
+  note: '4 处正则已认 ADR-NNNN- 前缀 (主仓 #5848: adr-number-check/adr-drift-check/swarm_discipline
+    + 测试); _lib 刻意回退 (它被 adr-coverage 共用, 放开会让既存 0456/0460 同号双文件立刻 FAIL)'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -225,3 +239,9 @@ decision_needed: '待裁（四选一，属判据面变化、既有 ADR 文件改
   ④ 保持现状并把「两种形态分属不同编号空间」明文写成规范 —— 同时要求 checker 读数声明形态范围 （`419 ADRs` 须写明不含 `ADR-` 前缀形态），使现有散文绕行成为可引用的规则而非口头约定。
 
   四条都不由 agent 代为选定；本批仅落盘 AGENT-PROFILE.md 的命令形态订正与本条目登记。'
+closed_at: '2026-12-06T04:44:09.988955+00:00'
+close_reason: '4 处正则已认 ADR-NNNN- 前缀 (主仓 #5848: adr-number-check/adr-drift-check/swarm_discipline
+  + 测试); _lib 刻意回退 (它被 adr-coverage 共用, 放开会让既存 0456/0460 同号双文件立刻 FAIL)'
+resolution_evidence: '#5848 已合并 (c8509392); 新增 tests/test_adr_number_prefix_form.py
+  6 条含端到端撞号与变异对照; 重编号另立切片 (引用面含 3y-bet-ledger.yaml 134 处 / repo_root.py 9 处 / services.yaml
+  10 处)'
