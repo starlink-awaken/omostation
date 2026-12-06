@@ -18,16 +18,18 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-if not (ROOT / "projects/ecos/src/ecos/ssot/mof/m1/governance/GAC-RULE-BRAND-NEW.yaml").is_file():
+# 守卫判的是**目录在不在**（fixture 要写进去），不是 fixture 文件本身 ——
+# GAC-RULE-BRAND-NEW.yaml 是本文件自己创建的污染件，原先判它「缺席就 skip」
+# 正好把唯一的执行前提判反了，于是这 3 条用例在任何检出下都恒 skip（死测试）。
+_GAC_M1_DIR = ROOT / "projects/ecos/src/ecos/ssot/mof/m1/governance"
+if not _GAC_M1_DIR.is_dir():
     pytest.skip(
-        f"ecos GAC 规则源 缺席: {ROOT / 'projects/ecos/src/ecos/ssot/mof/m1/governance/GAC-RULE-BRAND-NEW.yaml'} —— 先 `git submodule update --init projects/ecos`"
+        f"ecos M1 governance 目录缺席: {_GAC_M1_DIR} —— 先 `git submodule update --init projects/ecos`"
         "（检出形态, 不是回归）",
         allow_module_level=True,
     )
 SYNC_SCRIPT = ROOT / "bin" / "gac" / "gac-m1-sync.py"
-POLLUTION = (
-    ROOT / "projects" / "ecos" / "src" / "ecos" / "ssot" / "mof" / "m1" / "governance" / "GAC-RULE-BRAND-NEW.yaml"
-)
+POLLUTION = _GAC_M1_DIR / "GAC-RULE-BRAND-NEW.yaml"
 
 FIXTURE = """\
 # ADR-0376 tracked-truth regression fixture — untracked pollution
@@ -47,10 +49,9 @@ properties:
 
 
 def _run_sync(tracked: bool) -> dict:
-    probe = Path(__file__).parents[1] / "projects/ecos/src/ecos/ssot/mof/m1/governance/GAC-RULE-BRAND-NEW.yaml"
-    if not probe.is_file():
+    if not _GAC_M1_DIR.is_dir():
         pytest.skip(
-            f"ecos GAC 规则源 缺席: {probe} —— 先 `git submodule update --init` 对应子模块"
+            f"ecos M1 governance 目录缺席: {_GAC_M1_DIR} —— 先 `git submodule update --init` 对应子模块"
             "（检出形态, 不是回归）"
         )
     cmd = ["python3", str(SYNC_SCRIPT), "--json"]
