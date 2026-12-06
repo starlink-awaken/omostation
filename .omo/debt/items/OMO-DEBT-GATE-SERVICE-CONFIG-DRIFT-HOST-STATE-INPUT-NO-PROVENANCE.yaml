@@ -134,6 +134,24 @@ history:
     **未做**：把本机 plist 一致性降为 advisory（保留 blocking —— 实测 drift 是真问题）;
     「比较 registry→临时目录生成物」的仓库侧判据与消除 drift 的两条路仍待 owner。
   actor: 'governance-agent'
+- at: '2026-12-06T16:31:56+00:00'
+  action: mitigate
+  note: >-
+    **命名归属已修正；「CI 可跑的仓库侧判据」复核确认已在位。**
+    ① #5904：`governance-semantic-gate` 的 blocking 子检查 id 由 `service-config-drift`
+    改为 `service-config-validate` —— 前者是 gac-local-gate 里 `--check`（本机 plist 比对）
+    的 id 且标了 `ci_skip`，同名不同物使 CI 红时报告指向一个 CI 从不执行的检查。
+    子检查定义表提为模块级 `check_definitions()`，并新增
+    `tests/unit/gac/test_semantic_gate_check_id_contract.py`（契约「同名 id 必须指向同一条
+    命令」+ 合成输入自证检测器非空转），已接进 governance-check.yml；变异（改回旧 id）⇒ 2 failed。
+    ② 仓库侧判据复核：`gen-service-configs.py --validate` 早已存在（`main()` 的 `args.validate`
+    分支：services.yaml 自洽 + interpreter 锚点禁 .tmp + gha schedule_ref 存在），且同时接在
+    gac-local-gate（`service-config-validate`）与 governance-semantic-gate —— 「CI 可跑、不依赖
+    本机 plist」这一项已满足。注意它验的是**注册表自洽**，与本条原文「比较 registry→临时目录
+    生成物」的字节比对不是同一口径；那个更强口径本条**未做**。
+    **未做（仍属 principal）**：把本机已装 plist 一致性降为 advisory；消除 drift 的两条路
+    （改 services.yaml 承认 PATH / `--write` + launchd 重载）一条未动。
+  actor: 'governance-agent'
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
