@@ -152,3 +152,47 @@ def test_no_fetch_skips_the_network_probe(monkeypatch) -> None:
     module.get_submodule_origin_main("projects/omo", fetch=False)
 
     assert not any("fetch" in c for c in calls), calls
+
+
+def test_diverged_result_carries_full_shas_and_hint(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DIVERGED 必须可归因: 全 sha + hint (债 …VERDICT-FLIPS-ON-EXTERNAL-PUSH 选项 ①)。
+
+    两向 `is_ancestor` 皆假、非浅克隆 ⇒ DIVERGED。此前读数只有 12 位短 sha、
+    无采样时刻, 红的时候无法回答「是子仓动了还是我动了」。
+    """
+    mod = _load_module()
+    monkeypatch.setattr(mod, "get_gitlink", lambda sub_path, from_head=False: "b" * 40)
+    monkeypatch.setattr(mod, "get_submodule_origin_main", lambda sub_path, fetch=True: "c" * 40)
+    monkeypatch.setattr(mod, "is_ancestor", lambda commit, ancestor, sub_path: False)
+    monkeypatch.setattr(mod, "_is_shallow", lambda sub_path: False)
+
+    r = mod.check_drift("projects/omo")
+
+    assert r["status"] == "DIVERGED"
+    assert r["gitlink_full"] == "b" * 40
+    assert r["origin_main_full"] == "c" * 40
+    assert r["gitlink"] == "b" * 12
+    assert r["origin_main"] == "c" * 12
+    assert "squash" in r["hint"]
+
+
+def test_main_attaches_sampled_at_to_every_result(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """每条结果都带采样时刻 —— 判决依赖「查 origin/main 的那一刻它在哪」。"""
+    mod = _load_module()
+    monkeypatch.setattr(mod, "get_submodules", lambda: ["projects/omo", "projects/ecos"])
+    monkeypatch.setattr(
+        mod,
+        "check_drift",
+        lambda sub, from_head=False, fetch=True: {"submodule": sub, "status": "aligned", "gitlink": "a" * 12},
+    )
+    monkeypatch.setattr(sys, "argv", ["check-submodule-pointer-drift", "--no-fetch", "--json"])
+
+    rc = mod.main()
+
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert len(out["results"]) == 2
+    assert all(r["sampled_at"] for r in out["results"])
+    assert out["results"][0]["sampled_at"] == out["results"][1]["sampled_at"]
