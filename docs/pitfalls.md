@@ -515,3 +515,17 @@ last-reviewed: 2026-12-05
   加 URI 前先确认目标端动作存在（`--help` 或子命令清单可机检）；② **「路由成功 ≠ 执行成功」**，
   resolver 对这两种失败要分开报告（transport 层 vs app 层）；③ 修复 = kairon #104（补齐子命令 + 别名）
   ＋ agora #142（三条目补 `--agora-stdin` 标志），并配合同批落的 YAML 注解（#143 mcp_proxy 未接线为设计内降级）。
+- **恢复类操作之后，「补齐了」的记忆不是账，逐条目 diff 才是**（2026-12-06, kos stdio arc 收口实测）：
+  部署副本 `git checkout --` 恢复事故抹掉 bos-services.yaml 三条目的 `--agora-stdin` 旗标，随后凭记忆
+  「精确补齐」漏掉 ingest 一条（search 的旗标在 HEAD 幸存，反而制造了「别的条目都对」的假象），
+  该条目以 CLI 模式运行 `kos ingest` 无 path ⇒ 裸 exit 1，直到收口终验才暴露。教训：
+  ① 任何 restore / checkout -- / stash pop 之后，对被恢复文件做**与预期状态的逐条目 diff 对账**，
+  不能以「补过了」为完成标准；② 幸存的旧内容会伪装成「系统正常」的证据——对账必须覆盖**全部**条目，
+  不是抽查差异处。
+- **resolver 对 stdio 非零退出丢弃 stdout/stderr ⇒ 排查先读服务注册表原文，再怀疑代码**（2026-12-06, 同上轮实测）：
+  bos_resolve 对 stdio 服务非零退出只回 `subprocess_exit_nonzero` + `exit_code`，不携带 stdout/stderr
+  ⇒ 本轮为定位 ingest 缺旗标绕了大圈（直接调用 / uv 形态 / 进程内精确复现全部 exit 0，唯独活 resolver exit 1），
+  最后才发现唯一没核的变量是 YAML 条目原文。教训：
+  ① 这类「同一命令手工跑通、经 resolver 跑挂」的症状，**第一动作是逐字段核对服务注册表条目**
+  （command 参数逐项对照），代码与环境是第二嫌疑；② 改进候选：resolver 非零退出时附 stderr 尾部摘要
+  （截断即可），可让此类问题秒级定位。
