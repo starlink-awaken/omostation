@@ -108,8 +108,21 @@ def load_script_writers() -> dict[str, dict[str, object]]:
         for job in jobs:
             if not isinstance(job, dict) or job.get("status", "active") != "active":
                 continue
-            for token in GENERATOR_SCRIPT_RE.findall(str(job.get("command") or "")):
+            cmd = str(job.get("command") or "")
+            for token in GENERATOR_SCRIPT_RE.findall(cmd):
                 _entry(token)["cron"].append(str(job.get("name") or ""))
+            # 批承载 (2026-12-06 调度面分层复活): active 条目若指向 schedulers 批脚本,
+            # 批内 run_step 引用的脚本同为活跃写者 —— 只看 command 字面会把批承载的
+            # 写手 (anomaly-detector 于 cron-morning-prep 等) 全部判死, 假阳性。
+            batch = GENERATOR_SCRIPT_RE.search(cmd)
+            if batch and batch.group(1).endswith(".sh"):
+                batch_path = WORKSPACE / batch.group(1)
+                try:
+                    batch_src = batch_path.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    batch_src = ""
+                for token in GENERATOR_SCRIPT_RE.findall(batch_src):
+                    _entry(token)["cron"].append(f"{job.get('name') or 'batch'}::step")
     return writers
 
 
