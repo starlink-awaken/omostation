@@ -39,3 +39,12 @@ observations:
     title: omlxc 子项目黄 (8+ 天未动)
     expires: 2026-12-20
     note: 观察不主动修; 若 14 天未动升格提请裁定
+  - id: ZHIXING-IDENTITY-AXIS-MISMATCH
+    title: 驾驶舱身份轴错位 — 服务 code_oid vs revision root_oid 恒 drift
+    expires: 2026-12-13
+    note: >
+      T10-394 migrate 收敛死结根因: 服务上报内容寻址 code_oid (88143d37), revision
+      绑定 root_oid (a165289c), live_server 判定期望 vs 观测恒不等 ⇒ CODE_DRIFT 永真
+      ⇒ migrate 回滚循环。代码轴实际一致 (sha256 同), drift 判的是身份轴。修复面在
+      live_server.asset 绑定轴统一 / collect+republisher 绑定语义, 升格裁定后 T10-394
+      继续编排。分析详见 docs/superpowers/specs/2026-12-06-zhixing-release-t10-394.md。
