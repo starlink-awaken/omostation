@@ -12,7 +12,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "projects" / "omo" / "src"))
 
-from omo.engineering_delivery_consumer import build_engineering_delivery_shadow_observer  # noqa: E402
+try:
+    from omo.engineering_delivery_consumer import build_engineering_delivery_shadow_observer  # noqa: E402
+except ImportError:
+    pytest.skip(
+        "omo 内核不在 (未 init 子模块 / 干净检出) —— 本模块整体依赖 omo, 缺席无可测",
+        allow_module_level=True,
+    )
 
 
 def _load_bet_ledger():
