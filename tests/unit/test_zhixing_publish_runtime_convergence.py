@@ -191,7 +191,7 @@ def test_runtime_identity_will_break_triggers_convergence(publisher, monkeypatch
     assert result["runtime"]["converged"] is True
     kicks = publisher.launchd.kickstarts()
     assert ("kickstart", REFRESH_LABEL, False) in kicks
-    assert ("kickstart", DASHBOARD_LABEL, True) in kicks
+    assert ("reload", DASHBOARD_LABEL) in publisher.launchd.reloads()
     assert zhs.CURRENT_LINK.resolve() == publisher.candidate
 
 
@@ -304,4 +304,4 @@ def test_restore_coordinates_when_binding_will_break(publisher, monkeypatch):
     assert result["runtime"]["converged"] is True
     assert zhs.CURRENT_LINK.resolve() == publisher.old
     kicks = publisher.launchd.kickstarts()
-    assert ("kickstart", DASHBOARD_LABEL, True) in kicks
+    assert ("reload", DASHBOARD_LABEL) in publisher.launchd.reloads()
