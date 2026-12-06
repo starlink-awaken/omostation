@@ -447,6 +447,7 @@ jobs:
             ../../tests/test_service_registry_reality.py \
             ../../tests/test_yaml_bypass_invariant.py \
             ../../tests/unit/test_bin_syspath_resolution.py \
+            ../../tests/unit/test_submodule_drift_content.py \
             ../../tests/unit/test_evidence_freshness_reader_plane.py \
             ../../tests/unit/test_system_yaml_write_plane.py \
             ../../tests/unit/test_dual_profile_verify.py \
