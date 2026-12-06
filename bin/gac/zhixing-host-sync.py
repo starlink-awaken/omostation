@@ -907,12 +907,23 @@ def _launchd_job_loaded(label: str) -> bool:
 
 
 def _runtime_coordination_available() -> bool:
-    """重绑定通道是否可用: 采集器刷新作业已加载。
+    """重绑定通道是否可用: 采集器刷新作业已加载 (launchd) 或已装 crontab 批 (T393 后形态).
 
     刷新作业缺席 ⇒ 投影 revision 永不重新发布成绑定新 release 的身份 ⇒
     切换后必然长期漂移 ⇒ 此时不得切换。
+
+    2026-12 T393 下线潮后刷新作业迁 crontab 批形态 (zhixing-refresh-pipeline, */5):
+    launchd label 永久缺席不再代表「无人刷新」。两形态任一在装面即算协调可用;
+    crontab 侧判据是批行实际存在于已装面 (与本机 registry 登记同日收口)。
     """
-    return _launchd_job_loaded(REFRESH_LAUNCH_AGENT_LABEL)
+    if _launchd_job_loaded(REFRESH_LAUNCH_AGENT_LABEL):
+        return True
+    try:
+        loaded = subprocess.run(["crontab", "-l"], capture_output=True,
+                                text=True, timeout=10)
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+    return loaded.returncode == 0 and "zhixing-refresh-pipeline" in loaded.stdout
 
 
 def _kickstart(label: str, *, kill: bool = False) -> dict:
@@ -927,6 +938,28 @@ def _kickstart(label: str, *, kill: bool = False) -> dict:
     detail = (completed.stderr or completed.stdout or "").strip()
     return {"ok": completed.returncode == 0, "label": label,
             "returncode": completed.returncode, "detail": detail[:400] or None}
+
+
+def _kick_refresh_crontab() -> dict:
+    """T393 后形态的刷新 kick: 强制续期重发布 (等价 launchd kickstart 刷新作业).
+
+    crontab 批的自然节拍 (*/5) 大于收敛等待窗 (180s), 迁移编排必须自己踢一脚;
+    --force 绕过 fresh 窗口跳过, revision 立即重发布绑定新 release 身份。
+    用安装位的 republisher (与批 Step D 同款 env 与路径)。
+    """
+    republisher = Path.home() / ".local/opt/omostation/bin/panorama/projection-republisher.py"
+    if not republisher.is_file():
+        return {"ok": False, "reason": "republisher_missing", "detail": str(republisher)}
+    env = dict(os.environ,
+               ZHIXING_DASHBOARD_STATE_ROOT=str(DASHBOARD_DIR),
+               OMOSTATION_STATE_ROOT=str(Path.home() / ".local/state/omostation/prod"))
+    try:
+        r = subprocess.run(["/opt/homebrew/bin/python3", str(republisher), "--force"],
+                           capture_output=True, text=True, timeout=120, env=env)
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        return {"ok": False, "reason": "republish_failed", "detail": str(exc)}
+    return {"ok": r.returncode == 0, "returncode": r.returncode,
+            "detail": (r.stdout or r.stderr or "")[-400:] or None}
 
 
 def coordinate_runtime(*, expected_oid: str | None = None,
@@ -949,6 +982,8 @@ def coordinate_runtime(*, expected_oid: str | None = None,
     steps: list[dict] = []
     if _launchd_job_loaded(REFRESH_LAUNCH_AGENT_LABEL):
         steps.append({"step": "refresh_kickstart", **_kickstart(REFRESH_LAUNCH_AGENT_LABEL)})
+    else:
+        steps.append({"step": "refresh_republish", **_kick_refresh_crontab()})
     steps.append({"step": "dashboard_restart", **_kickstart(LAUNCH_AGENT_LABEL, kill=True)})
     deadline = time.monotonic() + max(timeout, 0)
     samples: list[dict] = []
