@@ -626,6 +626,7 @@ jobs:
       plist 源 bin/ops/launchd/com.omostation.omo-health-refresh.plist。
       效果: meta-doctor stale_beats 1→0, composite health_score 46→73, governance_anomaly 20→0。
   - name: zhixing-refresh-pipeline
+    sfop_slot: S
     schedule: "*/5 * * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/zhixing-refresh-pipeline.sh >> /Users/xiamingxing/.local/log/schedulers/zhixing-refresh-pipeline.log 2>&1'
     steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
