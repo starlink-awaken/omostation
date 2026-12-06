@@ -625,6 +625,19 @@ jobs:
       (实测 crontab 现已可写, 见 zhixing-host-drift 条目的更正与探针证据)。
       plist 源 bin/ops/launchd/com.omostation.omo-health-refresh.plist。
       效果: meta-doctor stale_beats 1→0, composite health_score 46→73, governance_anomaly 20→0。
+  - name: zhixing-refresh-pipeline
+    schedule: "*/5 * * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/zhixing-refresh-pipeline.sh >> /Users/xiamingxing/.local/log/schedulers/zhixing-refresh-pipeline.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/panorama/compact-observation.py
+        - bin/panorama/materialize-agent-brief.py
+        - bin/panorama/projection-full-refresh.py
+        - bin/panorama/projection-republisher.py
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-06 复活重挂 — 原为 launchd 条目 (com.omostation.zhixing-refresh-pipeline, StartInterval 300), T393 launchd 面退役时未迁移, 数据链断供 (current.json 停 12-04, 43191 projection_stale)。今日重挂 crontab 批形态 (*/5), 手动跑一轮验证 revision ba4dda9f 发布成功。'
+    status: active
+    owner: governance-team
   - name: omo-state-sync
     schedule: "5 * * * *"
     command: 'cd /Users/xiamingxing/Workspace && /Users/xiamingxing/Workspace/projects/omo/.venv/bin/omo state sync >> runtime/cron/omo-state-sync.log 2>&1'
