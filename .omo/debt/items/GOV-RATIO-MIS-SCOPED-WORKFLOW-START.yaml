@@ -38,10 +38,97 @@ history:
     27 个 flex run 才降到 40% 线内。修法二择一：(a) 行为侧——工具/文档修复改走 product workflow 起算，免改判定面；(b)
     判据侧——_classify 在 profile 命中后再核 verify.changed_files 是否含治理写面，不含则记 flex 并 warn-only
     登记，属判定面变更需先铸 BET 走 spec 绑定。'.
+- at: '2026-12-06T11:36:02.054640+00:00'
+  action: update_description
+  note: 'Updated description from ''实测 2026-11-26 本机账本面 30d 窗口 total=158 governance=74
+    ratio=46.8%（check-governance-ratio.py --json 可复算）。74 个 governance run 的判定来源 100%
+    是 agent_profile（workflow_id 全为 governance-state-mutation），_classify 从不看 verify.changed_files，而
+    governance-agent 起算时 locks 总含 .omo/_delivery/agent-workflows/locks/*，于是任何由 governance-agent
+    承载的工具修复/文档固化都被记成治理开销。按 events.jsonl 的 agent_workflow_verify.changed_files 以 run_id
+    join start 事件复算真实交付面：56 个确含 .omo/_truth|.omo/standards|.omo/state 治理写面，18 个（占
+    governance 桶 24%）只改 bin/ docs/ AGENTS.md .gitignore .omo/_knowledge/retros external/；这
+    18 个若走 project-code-change|project-doc-change 起算（两者已在 FLEX_OVERRIDE_WORKFLOWS），ratio
+    由 46.8% 降到 35.4%。已排除测量装置故障：74 个 run_id 全唯一、同 objective 10 分钟内重复起算 0 对、waiver 命中
+    0。且不会自然回落：假设此后只跑非治理 run，滚动窗口读数为 T+5d=52.9%、T+10d=64.0%、T+15~25d=73.4%，均仍 blocking；当前窗口需新增约
+    27 个 flex run 才降到 40% 线内。修法二择一：(a) 行为侧——工具/文档修复改走 product workflow 起算，免改判定面；(b)
+    判据侧——_classify 在 profile 命中后再核 verify.changed_files 是否含治理写面，不含则记 flex 并 warn-only
+    登记，属判定面变更需先铸 BET 走 spec 绑定。'' to ''实测 2026-11-26 本机账本面 30d 窗口 total=158 governance=74
+    ratio=46.8%（check-governance-ratio.py --json 可复算）。74 个 governance run 的判定来源 100%
+    是 agent_profile（workflow_id 全为 governance-state-mutation），_classify 从不看 verify.changed_files，而
+    governance-agent 起算时 locks 总含 .omo/_delivery/agent-workflows/locks/*，于是任何由 governance-agent
+    承载的工具修复/文档固化都被记成治理开销。按 events.jsonl 的 agent_workflow_verify.changed_files 以 run_id
+    join start 事件复算真实交付面：56 个确含 .omo/_truth|.omo/standards|.omo/state 治理写面，18 个（占
+    governance 桶 24%）只改 bin/ docs/ AGENTS.md .gitignore .omo/_knowledge/retros external/；这
+    18 个若走 project-code-change|project-doc-change 起算（两者已在 FLEX_OVERRIDE_WORKFLOWS），ratio
+    由 46.8% 降到 35.4%。已排除测量装置故障：74 个 run_id 全唯一、同 objective 10 分钟内重复起算 0 对、waiver 命中
+    0。且不会自然回落：假设此后只跑非治理 run，滚动窗口读数为 T+5d=52.9%、T+10d=64.0%、T+15~25d=73.4%，均仍 blocking；当前窗口需新增约
+    27 个 flex run 才降到 40% 线内。修法二择一：(a) 行为侧——工具/文档修复改走 product workflow 起算，免改判定面；(b)
+    判据侧——_classify 在 profile 命中后再核 verify.changed_files 是否含治理写面，不含则记 flex 并 warn-only
+    登记，属判定面变更需先铸 BET 走 spec 绑定。
+
+
+    ## 2026-12-06 复测 —— 头条读数已变；「24%」复现不出来，且对口径高度敏感
+
+
+    **头条（工具自身读数，可复算）**：`python3 bin/gac/check-governance-ratio.py --json`
+
+    ⇒ `total_runs=172 / governance=83 / ratio=48.3%`（原记 2026-11-26 是
+
+    `total=158 / governance=74 / ratio=46.8%`）。结论方向不变：仍 FAIL（ceiling 40%）。
+
+
+    **「24% 错配」复现不出来**。按原条目所述方法（`agent_workflow_verify.changed_files`
+
+    以 `run_id` join `agent_workflow_start`），且**直接 import 工具模块复用它的
+
+    `_classify()`**（保证分类口径与工具逐字一致 —— 实测 buckets 与工具 `--json` 完全一致：
+
+    flex=89 / governance=83）：
+
+
+    | 治理写面口径 | 含治理写面 | 不含 | 错配占比 |
+
+    |---|---|---|---|
+
+    | 原口径 `.omo/_truth` \| `.omo/standards` \| `.omo/state` | 26 | 56 | **68.3%**
+    |
+
+    | 加 `.omo/_knowledge` | 30 | 52 | 63.4% |
+
+    | 再加 `bin/gac/` \| `bin/ssot/` 工具面 | 32 | 50 | 61.0% |
+
+
+    join 质量已核：83 个 governance run 里只有 **1** 个没有 verify 事件，0 个
+
+    `changed_files` 为空 ⇒ 不是「缺数据」造成的假错配。
+
+
+    **与原记 18/74（24%）差一个数量级，来源未定位**。一个未证实的猜想：原记的
+
+    「56 含 / 18 不含」与本次的「26 含 / 56 不含」呈**镜像**，疑为当时代码或抄写把两桶
+
+    写反；但 74→83 的窗口漂移不足以解释，故不作为结论，仅记嫌疑。
+
+
+    **结论**：本条未闭。原记的 24% 不应再被引用；真实错配占比约 **六到七成**，且**对
+
+    「治理写面」的定义高度敏感**（61%~68%）—— 这本身就是本条最该先裁的口径问题：
+
+    在裁定「哪些面算治理写面」之前，任何「错配 X%」的读数都不可比。
+
+
+    **复算装置（可重放）**：`importlib` 加载 `bin/gac/check-governance-ratio.py`，
+
+    用它的 `_classify()` 分类 30d 窗口内的 `agent_workflow_start`，再用
+
+    `agent_workflow_verify.changed_files` join 判写面。
+
+    ''.'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
-description: 实测 2026-11-26 本机账本面 30d 窗口 total=158 governance=74 ratio=46.8%（check-governance-ratio.py
+description: '实测 2026-11-26 本机账本面 30d 窗口 total=158 governance=74 ratio=46.8%（check-governance-ratio.py
   --json 可复算）。74 个 governance run 的判定来源 100% 是 agent_profile（workflow_id 全为 governance-state-mutation），_classify
   从不看 verify.changed_files，而 governance-agent 起算时 locks 总含 .omo/_delivery/agent-workflows/locks/*，于是任何由
   governance-agent 承载的工具修复/文档固化都被记成治理开销。按 events.jsonl 的 agent_workflow_verify.changed_files
@@ -53,3 +140,61 @@ description: 实测 2026-11-26 本机账本面 30d 窗口 total=158 governance=7
   27 个 flex run 才降到 40% 线内。修法二择一：(a) 行为侧——工具/文档修复改走 product workflow 起算，免改判定面；(b)
   判据侧——_classify 在 profile 命中后再核 verify.changed_files 是否含治理写面，不含则记 flex 并 warn-only
   登记，属判定面变更需先铸 BET 走 spec 绑定。
+
+
+  ## 2026-12-06 复测 —— 头条读数已变；「24%」复现不出来，且对口径高度敏感
+
+
+  **头条（工具自身读数，可复算）**：`python3 bin/gac/check-governance-ratio.py --json`
+
+  ⇒ `total_runs=172 / governance=83 / ratio=48.3%`（原记 2026-11-26 是
+
+  `total=158 / governance=74 / ratio=46.8%`）。结论方向不变：仍 FAIL（ceiling 40%）。
+
+
+  **「24% 错配」复现不出来**。按原条目所述方法（`agent_workflow_verify.changed_files`
+
+  以 `run_id` join `agent_workflow_start`），且**直接 import 工具模块复用它的
+
+  `_classify()`**（保证分类口径与工具逐字一致 —— 实测 buckets 与工具 `--json` 完全一致：
+
+  flex=89 / governance=83）：
+
+
+  | 治理写面口径 | 含治理写面 | 不含 | 错配占比 |
+
+  |---|---|---|---|
+
+  | 原口径 `.omo/_truth` \| `.omo/standards` \| `.omo/state` | 26 | 56 | **68.3%** |
+
+  | 加 `.omo/_knowledge` | 30 | 52 | 63.4% |
+
+  | 再加 `bin/gac/` \| `bin/ssot/` 工具面 | 32 | 50 | 61.0% |
+
+
+  join 质量已核：83 个 governance run 里只有 **1** 个没有 verify 事件，0 个
+
+  `changed_files` 为空 ⇒ 不是「缺数据」造成的假错配。
+
+
+  **与原记 18/74（24%）差一个数量级，来源未定位**。一个未证实的猜想：原记的
+
+  「56 含 / 18 不含」与本次的「26 含 / 56 不含」呈**镜像**，疑为当时代码或抄写把两桶
+
+  写反；但 74→83 的窗口漂移不足以解释，故不作为结论，仅记嫌疑。
+
+
+  **结论**：本条未闭。原记的 24% 不应再被引用；真实错配占比约 **六到七成**，且**对
+
+  「治理写面」的定义高度敏感**（61%~68%）—— 这本身就是本条最该先裁的口径问题：
+
+  在裁定「哪些面算治理写面」之前，任何「错配 X%」的读数都不可比。
+
+
+  **复算装置（可重放）**：`importlib` 加载 `bin/gac/check-governance-ratio.py`，
+
+  用它的 `_classify()` 分类 30d 窗口内的 `agent_workflow_start`，再用
+
+  `agent_workflow_verify.changed_files` join 判写面。
+
+  '
