@@ -68,6 +68,153 @@ history:
   action: update_refs
   note: Updated refs (evidence=3, mitigation=0).
   actor: governance-agent
+- at: '2026-12-06T11:49:57.511563+00:00'
+  action: update_description
+  note: 'Updated description from ''原 `OMO-DEBT-WORKFLOW-CLOSEOUT-EVIDENCE-UNVALIDATED-IMMUTABLE`
+    的第 2 面
+
+    （该条已 closed，其 close_reason 写明「另立」）。
+
+
+    【机制】`closeout_run` 对 `status == "ok"` 的第一步是 `heartbeat_run(...)`，而
+
+    `heartbeat_run` 在非 active run 上直接 raise `cannot heartbeat non-active run (status=ok)`。
+
+    run YAML 侧唯一的 evidence 写点是 closeout 落盘时的 `payload["evidence"].extend(...)`；
+
+    仓内 `add_evidence` / `record_evidence` / `attach_evidence` 类动词 grep 零命中；mesh 的
+
+    `snapshot["evidence"][evidence_id]` 由事件流按固定 key 白名单填充，不接受事后人工补充。
+
+
+    【一手现场】2026-11-24T11:49:54Z 以 `--evidence "retry-for-diagnosis"` 分诊，run 转 ok
+
+    后该 19 字符占位串成为 `evidence[0]`；带正式证据的第二次 closeout 被拒（rc=2），占位串
+
+    不可替换也不可追加。真实证据只能另走 append-only 事件面，于是同一件事在 run 记录与事件面
+
+    留下两份不一致读数。
+
+
+    【待裁（不代决，三选一 + 一项授权）】① 追加动词（amend-evidence / note，只追加不改写，
+
+    消费方按时间取末值）；② 人工 / 自动证据分开计数（manual_evidence_count，仅可见性改进）；
+
+    ③ 保持不可修正但在文档写明调用方不得用 `&&` 串联；④ 是否回填那两条一手记录（改受管
+
+    state 面，需明确授权）。
+
+    '' to ''原 `OMO-DEBT-WORKFLOW-CLOSEOUT-EVIDENCE-UNVALIDATED-IMMUTABLE` 的第 2 面
+
+    （该条已 closed，其 close_reason 写明「另立」）。
+
+
+    【机制】`closeout_run` 对 `status == "ok"` 的第一步是 `heartbeat_run(...)`，而
+
+    `heartbeat_run` 在非 active run 上直接 raise `cannot heartbeat non-active run {run_id}
+    (status={payload.get(''status'', ''unknown'')})`（`projects/omo/src/omo/workflow/lifecycle.py:1360`
+    原文）。
+
+    run YAML 侧唯一的 evidence 写点是 closeout 落盘时的 `payload["evidence"].extend(...)`；
+
+    仓内 `add_evidence` / `record_evidence` / `attach_evidence` 类动词 grep 零命中；mesh 的
+
+    `snapshot["evidence"][evidence_id]` 由事件流按固定 key 白名单填充，不接受事后人工补充。
+
+
+    【一手现场】2026-11-24T11:49:54Z 以 `--evidence "retry-for-diagnosis"` 分诊，run 转 ok
+
+    后该 19 字符占位串成为 `evidence[0]`；带正式证据的第二次 closeout 被拒（rc=2），占位串
+
+    不可替换也不可追加。真实证据只能另走 append-only 事件面，于是同一件事在 run 记录与事件面
+
+    留下两份不一致读数。
+
+
+    【待裁（不代决，三选一 + 一项授权）】① 追加动词（amend-evidence / note，只追加不改写，
+
+    消费方按时间取末值）；② 人工 / 自动证据分开计数（manual_evidence_count，仅可见性改进）；
+
+    ③ 保持不可修正但在文档写明调用方不得用 `&&` 串联；④ 是否回填那两条一手记录（改受管
+
+    state 面，需明确授权）。
+
+    ''.'
+  actor: governance-agent
+- at: '2026-12-06T11:50:14.816676+00:00'
+  action: update_description
+  note: 'Updated description from ''原 `OMO-DEBT-WORKFLOW-CLOSEOUT-EVIDENCE-UNVALIDATED-IMMUTABLE`
+    的第 2 面
+
+    （该条已 closed，其 close_reason 写明「另立」）。
+
+
+    【机制】`closeout_run` 对 `status == "ok"` 的第一步是 `heartbeat_run(...)`，而
+
+    `heartbeat_run` 在非 active run 上直接 raise `cannot heartbeat non-active run {run_id}
+    (status={payload.get(''status'', ''unknown'')})`（`projects/omo/src/omo/workflow/lifecycle.py:1360`
+    原文）。
+
+    run YAML 侧唯一的 evidence 写点是 closeout 落盘时的 `payload["evidence"].extend(...)`；
+
+    仓内 `add_evidence` / `record_evidence` / `attach_evidence` 类动词 grep 零命中；mesh 的
+
+    `snapshot["evidence"][evidence_id]` 由事件流按固定 key 白名单填充，不接受事后人工补充。
+
+
+    【一手现场】2026-11-24T11:49:54Z 以 `--evidence "retry-for-diagnosis"` 分诊，run 转 ok
+
+    后该 19 字符占位串成为 `evidence[0]`；带正式证据的第二次 closeout 被拒（rc=2），占位串
+
+    不可替换也不可追加。真实证据只能另走 append-only 事件面，于是同一件事在 run 记录与事件面
+
+    留下两份不一致读数。
+
+
+    【待裁（不代决，三选一 + 一项授权）】① 追加动词（amend-evidence / note，只追加不改写，
+
+    消费方按时间取末值）；② 人工 / 自动证据分开计数（manual_evidence_count，仅可见性改进）；
+
+    ③ 保持不可修正但在文档写明调用方不得用 `&&` 串联；④ 是否回填那两条一手记录（改受管
+
+    state 面，需明确授权）。
+
+    '' to ''原 `OMO-DEBT-WORKFLOW-CLOSEOUT-EVIDENCE-UNVALIDATED-IMMUTABLE` 的第 2 面
+
+    （该条已 closed，其 close_reason 写明「另立」）。
+
+
+    【机制】`closeout_run` 对 `status == "ok"` 的第一步是 `heartbeat_run(...)`，而
+
+    `heartbeat_run` 在非 active run 上直接 raise `cannot heartbeat non-active run`（原文见
+    `projects/omo/src/omo/workflow/lifecycle.py:1360`）。
+
+    run YAML 侧唯一的 evidence 写点是 closeout 落盘时的 `payload["evidence"].extend(...)`；
+
+    仓内 `add_evidence` / `record_evidence` / `attach_evidence` 类动词 grep 零命中；mesh 的
+
+    `snapshot["evidence"][evidence_id]` 由事件流按固定 key 白名单填充，不接受事后人工补充。
+
+
+    【一手现场】2026-11-24T11:49:54Z 以 `--evidence "retry-for-diagnosis"` 分诊，run 转 ok
+
+    后该 19 字符占位串成为 `evidence[0]`；带正式证据的第二次 closeout 被拒（rc=2），占位串
+
+    不可替换也不可追加。真实证据只能另走 append-only 事件面，于是同一件事在 run 记录与事件面
+
+    留下两份不一致读数。
+
+
+    【待裁（不代决，三选一 + 一项授权）】① 追加动词（amend-evidence / note，只追加不改写，
+
+    消费方按时间取末值）；② 人工 / 自动证据分开计数（manual_evidence_count，仅可见性改进）；
+
+    ③ 保持不可修正但在文档写明调用方不得用 `&&` 串联；④ 是否回填那两条一手记录（改受管
+
+    state 面，需明确授权）。
+
+    ''.'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -78,7 +225,7 @@ description: '原 `OMO-DEBT-WORKFLOW-CLOSEOUT-EVIDENCE-UNVALIDATED-IMMUTABLE` �
 
   【机制】`closeout_run` 对 `status == "ok"` 的第一步是 `heartbeat_run(...)`，而
 
-  `heartbeat_run` 在非 active run 上直接 raise `cannot heartbeat non-active run (status=ok)`。
+  `heartbeat_run` 在非 active run 上直接 raise `cannot heartbeat non-active run`（原文见 `projects/omo/src/omo/workflow/lifecycle.py:1360`）。
 
   run YAML 侧唯一的 evidence 写点是 closeout 落盘时的 `payload["evidence"].extend(...)`；
 
