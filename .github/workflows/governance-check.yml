@@ -1409,6 +1409,20 @@ jobs:
         # 本步先以 shadow 态接入 (continue-on-error): ubuntu 上未知的红先收集名单,
         # 名单稳定后再升级为阻断步 (第二腿)。可见性不变量见
         # tests/unit/gac/test_root_judges_ci_visible.py: 删掉本步 ⇒ 该判据当场红。
+        #
+        # 2026-12-07 实测名单 (口径 = 本步日志的 `FAILED` 行, 逐条 sed 去重):
+        #   main run 47680180426 与 PR run 47680596207 **逐条相同 (11 条)** ⇒ 已稳定。
+        #   分诊:
+        #     a. 已修 (#5912) test_gen_service_canonical_warning.py 2 条 ——
+        #        skip 守卫直接调 canonical_root() 必抛; 断言写窄成「必含 drift_count」。
+        #     b. 已修 (#5911) test_gate_detail_contract.py 1 条 —— 不是宿主态, 是 #5814
+        #        续期漏同步代码 ENFORCE_AFTER (方向相反: 已续期的规则提前转 blocking)。
+        #     c. 待设计 8 条: test_b4b_ruler_path_discriminator 4 (install_root() 未落位) /
+        #        test_cron_interpreter_executability 2 (真注册表 + 解释器) /
+        #        test_panorama_runtime_scheduler 1 + test_reference_cell_direct_local_schedule 1
+        #        (已**提交**的 runtime/cron/*.plist 与 host asset 内含作者主目录绝对路径;
+        #         host-literal 门只扫 tests/unit/**, 不覆盖这两处)。
+        #   升级阻断面前, c 组每条都要先决定「改宿主态为 hermetic」还是「显式 skip 并写明理由」。
         continue-on-error: true
         run: python3 -m pytest tests/unit -q --timeout=600
       - name: Run full governance verification
