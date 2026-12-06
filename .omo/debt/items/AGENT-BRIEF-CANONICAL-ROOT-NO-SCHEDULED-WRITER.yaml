@@ -7,7 +7,7 @@ scope: workspace
 severity: high
 weight: 0.1
 entropy_class: medium
-lifecycle_state: identified
+lifecycle_state: closed
 owner: xiamingxing
 affected_roots: []
 evidence_refs:
@@ -82,134 +82,203 @@ history:
 
 
     **裁决仍属用户** (三选一: 装排班写方 / 改读契约 / 降级 plist 为按需), 本次只补实测, 不代做机器级变更。''.'
-- at: "2026-11-23T21:40:27+00:00"
+- at: '2026-11-23T21:40:27+00:00'
   action: review
   actor: governance-agent
-  note: >-
-    **2026-11-23T21:35Z 复核：核心命题成立，但 `description` 表格里的时效读数已过期，且三根的分叉比「时效」更严重——判定内容互不相同。** 全部直测。
-    ① **三根实测（`os.stat` mtime + `generated_at` 双口径，21:35Z）**：
-    仓根 mtime `2026-11-23T07:51:49Z`（age 822 min ≈ **13.7 h**）、`generated_at 07:45:03Z`；
-    状态根 mtime `21:16:40Z`（age 17.5 min）、`generated_at 21:07:23Z`；
-    安装根 `~/.local/opt/omostation/runtime/dashboard/agent-brief.json` mtime `21:31:35Z`（age 2.6 min）、
-    `generated_at 21:30:20.766066+00:00`（带微秒、格式与另两根不同）。
+  note: '**2026-11-23T21:35Z 复核：核心命题成立，但 `description` 表格里的时效读数已过期，且三根的分叉比「时效」更严重——判定内容互不相同。**
+    全部直测。 ① **三根实测（`os.stat` mtime + `generated_at` 双口径，21:35Z）**： 仓根 mtime `2026-11-23T07:51:49Z`（age
+    822 min ≈ **13.7 h**）、`generated_at 07:45:03Z`； 状态根 mtime `21:16:40Z`（age 17.5
+    min）、`generated_at 21:07:23Z`； 安装根 `~/.local/opt/omostation/runtime/dashboard/agent-brief.json`
+    mtime `21:31:35Z`（age 2.6 min）、 `generated_at 21:30:20.766066+00:00`（带微秒、格式与另两根不同）。
     ② **`description` 表格订正**：原写仓根「mtime **2026-11-09 19:36** / **陈旧 14 天**」——该读数在写入时点（本条
-    04:30:44Z 那条 `update_description`）**为真**，但 07:51:49Z 仓根被写过一次，故表格数字已被后续事件作废，
-    不是当时的错记。现改为三根对照表（见 `description`）。
-    ③ **「仓根无排班写方」加强成立**：`~/Library/LaunchAgents/*.plist` 全量 95 条逐个 `open().read()` 扫描，
-    引用 `/Users/xiamingxing/Workspace` 的有 6 条（`omo-state-sync` / `omo-health-refresh` / `omo-debt-refresh` /
-    `ai.hermes.gateway` / `com.t3tools.t3code.service` / `ai.multica.daemon`），其中**含 `runtime/dashboard` 路径者为 0**；
-    `com.omostation.agent-brief-materialize` 活体 `launchctl print` 报 runs=119 / last exit code=0 / interval 1800，
-    其 `OMOSTATION_STATE_ROOT` 指向状态根。`bin/panorama/materialize-agent-brief.py` 默认目标
-    `default_target() = state_root()/runtime/dashboard/agent-brief.json`（`:84`），写仓根必须显式传 `--target`（`:195-209`）。
-    ④ **今天那次仓根写入的写方未定位**：81 个 `*.log`（`~/Library/Logs/omostation`、状态根 `runtime/cron`）里
-    `2026-11-23T07:4x/07:5x` 时段与 `agent-brief` 同行的命中为 0；仓根 `runtime/dashboard/` 被 `.gitignore:414`
-    忽略（`git ls-files` tracked 0 个），故 git 侧也无痕。它的 `provenance.source_path` 指向
-    `revisions/9738a18d3507eb2f…/agent-brief.json`，与 11-09 那条「手工物化一次、原样复制不重打戳」的形状一致
-    ⇒ 判定为**一次性 `--target` 物化**（不是排班恢复），但**具体发起方未证实**。
-    ⑤ **新发现（比时效更要紧）**：三根发布的门禁判定**互相矛盾**——
-    仓根（07:45Z）`gates_total 11 / gates_pass 4 / gates_failing [RF0]`；
-    状态根（21:07Z）`11 / 9 / [A3, RF0]`；
-    安装根（21:30Z）`11 / 5 / [A2, A4, A5, A6, A7, A9]`（且 `provenance` 为 `null`）。
-    即：AGENTS.md §1.8 指定的读物（状态根）说 A3 红，仓内 verifier `bin/gac/gate-health-check.py --json`
-    说全绿，而另一个每 5 min 更新的安装根说 A2/A4/A5/A6/A7/A9 六门红。这与
-    `DEBT-DASHBOARD-STALE-CHECKOUT-FALSE-GREEN` 第八次实测（发布链代码副本落后 main 1,070 / 291 commit，
-    宿主入口副本的 A3 循环只遍历 `("A1","A2","A3","A4","A5")`）是同一根因的两个面：
-    **入口层的三个平面没有共同的判定源**，「读哪一根」的契约修复（本条 decision (2) 已做）只解决了**取哪份数**，
-    没解决**那份数是谁算的**。
-    ⑥ **对 `decision_needed` 三选一的影响**：(1) 给仓根装排班写方——若写方与状态根同源，会把「判定源是哪份代码」
-    的问题从两处复制成三处，且不能让三根一致；应先把「哪份代码负责发布面门禁判定」定下来（对应另一条的 (G)），
-    再谈仓根写方。(2) 改读契约已落 AGENTS.md §1.8，本轮复验仍指状态根（该处文字未回退）。(3) 不变。
-    ⑦ 本条 `last_reviewed_at` 由 `2026-11-09` 推进到 `2026-11-23`，`next_review_at` 由已过期的 `2026-11-16`
-    推到 `2026-12-07`；`lifecycle_state` / `gate_level` 保持 `identified` / `none`（本轮只补实测与订正时效，
-    未新增机器服务、未改读契约、未改任何门禁判定逻辑）。
+    04:30:44Z 那条 `update_description`）**为真**，但 07:51:49Z 仓根被写过一次，故表格数字已被后续事件作废， 不是当时的错记。现改为三根对照表（见
+    `description`）。 ③ **「仓根无排班写方」加强成立**：`~/Library/LaunchAgents/*.plist` 全量 95 条逐个
+    `open().read()` 扫描， 引用 `/Users/xiamingxing/Workspace` 的有 6 条（`omo-state-sync`
+    / `omo-health-refresh` / `omo-debt-refresh` / `ai.hermes.gateway` / `com.t3tools.t3code.service`
+    / `ai.multica.daemon`），其中**含 `runtime/dashboard` 路径者为 0**； `com.omostation.agent-brief-materialize`
+    活体 `launchctl print` 报 runs=119 / last exit code=0 / interval 1800， 其 `OMOSTATION_STATE_ROOT`
+    指向状态根。`bin/panorama/materialize-agent-brief.py` 默认目标 `default_target() = state_root()/runtime/dashboard/agent-brief.json`（`:84`），写仓根必须显式传
+    `--target`（`:195-209`）。 ④ **今天那次仓根写入的写方未定位**：81 个 `*.log`（`~/Library/Logs/omostation`、状态根
+    `runtime/cron`）里 `2026-11-23T07:4x/07:5x` 时段与 `agent-brief` 同行的命中为 0；仓根 `runtime/dashboard/`
+    被 `.gitignore:414` 忽略（`git ls-files` tracked 0 个），故 git 侧也无痕。它的 `provenance.source_path`
+    指向 `revisions/9738a18d3507eb2f…/agent-brief.json`，与 11-09 那条「手工物化一次、原样复制不重打戳」的形状一致
+    ⇒ 判定为**一次性 `--target` 物化**（不是排班恢复），但**具体发起方未证实**。 ⑤ **新发现（比时效更要紧）**：三根发布的门禁判定**互相矛盾**——
+    仓根（07:45Z）`gates_total 11 / gates_pass 4 / gates_failing [RF0]`； 状态根（21:07Z）`11
+    / 9 / [A3, RF0]`； 安装根（21:30Z）`11 / 5 / [A2, A4, A5, A6, A7, A9]`（且 `provenance`
+    为 `null`）。 即：AGENTS.md §1.8 指定的读物（状态根）说 A3 红，仓内 verifier `bin/gac/gate-health-check.py
+    --json` 说全绿，而另一个每 5 min 更新的安装根说 A2/A4/A5/A6/A7/A9 六门红。这与 `DEBT-DASHBOARD-STALE-CHECKOUT-FALSE-GREEN`
+    第八次实测（发布链代码副本落后 main 1,070 / 291 commit， 宿主入口副本的 A3 循环只遍历 `("A1","A2","A3","A4","A5")`）是同一根因的两个面：
+    **入口层的三个平面没有共同的判定源**，「读哪一根」的契约修复（本条 decision (2) 已做）只解决了**取哪份数**， 没解决**那份数是谁算的**。
+    ⑥ **对 `decision_needed` 三选一的影响**：(1) 给仓根装排班写方——若写方与状态根同源，会把「判定源是哪份代码」 的问题从两处复制成三处，且不能让三根一致；应先把「哪份代码负责发布面门禁判定」定下来（对应另一条的
+    (G)）， 再谈仓根写方。(2) 改读契约已落 AGENTS.md §1.8，本轮复验仍指状态根（该处文字未回退）。(3) 不变。 ⑦ 本条 `last_reviewed_at`
+    由 `2026-11-09` 推进到 `2026-11-23`，`next_review_at` 由已过期的 `2026-11-16` 推到 `2026-12-07`；`lifecycle_state`
+    / `gate_level` 保持 `identified` / `none`（本轮只补实测与订正时效， 未新增机器服务、未改读契约、未改任何门禁判定逻辑）。'
 - at: '2026-11-24T07:45:00Z'
   action: review
   actor: governance-agent
-  note: |-
-    **补一笔裁决级读数（11-24 07:43Z）：本条 `decision_needed` 的选项 (2) 单独不足以解除冻结读面 —— 因为 `state_root()` 在未声明 profile 的交互 shell 里就回落仓根。**
+  note: '**补一笔裁决级读数（11-24 07:43Z）：本条 `decision_needed` 的选项 (2) 单独不足以解除冻结读面 —— 因为 `state_root()`
+    在未声明 profile 的交互 shell 里就回落仓根。**
+
 
     ① 先更新时效（直测 `os.stat` mtime + `generated_at` 双口径，07:36Z）：
+
     | 根 | mtime (UTC) | `generated_at` | age | 判读 |
+
     |---|---|---|---|---|
-    | 仓根 `runtime/dashboard/agent-brief.json` | 11-23 07:51:49Z | 11-23 07:45:03Z | **23.7 h** | 与 11-23 21:35Z 那条 review 记录的 mtime **完全相同** ⇒ 此后一整天没有任何写方碰过它，本条核心命题的观察窗从 13.7 h 拉长到 23.7 h |
-    | 状态根 `~/.local/state/omostation/prod/runtime/dashboard/agent-brief.json` | 11-24 07:16:42Z | 11-24 07:08:51Z | 20 min | 在更新 |
-    ⇒ 写方健康，不是坏掉的排班：`launchctl print gui/501/com.omostation.agent-brief-materialize` ⇒ `runs=139`、`last exit code=0`、`job state=exited`；
-    `~/.local/log/agent-brief-materialize.log` 尾部 6 条物化记录的时刻是 04:46 / 05:16 / 05:46 / 06:16 / 06:46 / 07:16Z ⇒ 30 min 节奏，`target=` 全部指向状态根。
+
+    | 仓根 `runtime/dashboard/agent-brief.json` | 11-23 07:51:49Z | 11-23 07:45:03Z
+    | **23.7 h** | 与 11-23 21:35Z 那条 review 记录的 mtime **完全相同** ⇒ 此后一整天没有任何写方碰过它，本条核心命题的观察窗从
+    13.7 h 拉长到 23.7 h |
+
+    | 状态根 `~/.local/state/omostation/prod/runtime/dashboard/agent-brief.json` | 11-24
+    07:16:42Z | 11-24 07:08:51Z | 20 min | 在更新 |
+
+    ⇒ 写方健康，不是坏掉的排班：`launchctl print gui/501/com.omostation.agent-brief-materialize`
+    ⇒ `runs=139`、`last exit code=0`、`job state=exited`；
+
+    `~/.local/log/agent-brief-materialize.log` 尾部 6 条物化记录的时刻是 04:46 / 05:16 / 05:46
+    / 06:16 / 06:46 / 07:16Z ⇒ 30 min 节奏，`target=` 全部指向状态根。
+
     所以冻结的不是"没有写方"，而是"写方只写状态根，仓根那份没人写" —— 与本条命题一致，只是把"排班缺失"与"排班在跑"这两件事分开钉住。
 
+
     ② 新读数是**解析层**的，直接关系到选项 (2) 的可行性。我在 07:35Z 按 AGENTS.md §1.8 的字面指示
-    （"读 `<state_root()>/runtime/dashboard/agent-brief.json`"）取 brief，拿到的正是 23.7 h 的冻结副本；
+
+    （"读 `<state_root()>/runtime/dashboard/agent-brief.json`"）取 brief，拿到的正是 23.7 h
+    的冻结副本；
+
     原因不是路径写错，而是 `python3 bin/lib/repo_root.py --json` 在本机交互 shell 里报
-    **`state_root = /Users/xiamingxing/Workspace`、`state_root_declared = false`**（与 `code_root` 同值）。
+
+    **`state_root = /Users/xiamingxing/Workspace`、`state_root_declared = false`**（与
+    `code_root` 同值）。
+
     代码即契约：`bin/lib/repo_root.py` 的 `state_root()` 实现是
-    `env = os.environ.get(STATE_ROOT_ENV)` → 有值用 `OMOSTATION_STATE_ROOT`，**没值就 `return code_root()`**，
+
+    `env = os.environ.get(STATE_ROOT_ENV)` → 有值用 `OMOSTATION_STATE_ROOT`，**没值就 `return
+    code_root()`**，
+
     docstring 自己写着「未声明 profile 时等于 code_root()，逐字节复现历史路径」。
+
     实测对照：本 shell `OMOSTATION_STATE_ROOT = None`；
-    加 `OMOSTATION_STATE_ROOT=/Users/xiamingxing/.local/state/omostation/prod` 再跑 ⇒ `state_root` 翻到状态根、`declared = true`。
+
+    加 `OMOSTATION_STATE_ROOT=/Users/xiamingxing/.local/state/omostation/prod` 再跑 ⇒
+    `state_root` 翻到状态根、`declared = true`。
+
     ⇒ **对选项 (2) 的直接含义**：只把 §1.8 的措辞改成"按 state_root 解析"并不能解除冻结 ——
+
     agent 的交互 shell 今天不声明该变量，改完措辞后指针仍落在仓根。要让 (2) 生效，得配套其一并选择：
+
     在 agent 会话环境里声明 `OMOSTATION_STATE_ROOT`（机器级环境变更），
+
     或让 `state_root()` 在 declared=false 时对"读运行态投影"这类调用显式报警/拒绝（属 ADR-0456 契约变更，
+
     会把当前刻意保留的向后兼容语义改掉），
+
     或把 §1.8 的指针从"函数解析"改为"字面 XDG 路径 + 说明与 profile 的对应关系"。
+
     ⇒ 第三方向本来最干净（内容寻址、天然带时效），但实测**它现在不可直接解析**（07:50Z 直测）：
+
     `~/.local/share/zhixing-dashboard/revisions/` 存在、有 **48** 个 revision 目录，
-    每个里面是 `agent-brief.json`，而 store 下**没有 `latest`、没有 `CURRENT`、没有 `manifest.json`** 任一指针
+
+    每个里面是 `agent-brief.json`，而 store 下**没有 `latest`、没有 `CURRENT`、没有 `manifest.json`**
+    任一指针
+
     （目录名是 revision hash，不是时间序 ⇒ 按名排序不等于按新旧排序）。
+
     两份根副本的 `provenance.source_path` 恰好指向这里（状态根 `revision_id=d85a4810d2ce…`、
+
     仓根 `9738a18d3507…`，两个不同 revision），说明真正的产出面是 store，**两个根都只是它的复制落点**。
+
     ⇒ 所以若 owner 想让读契约直接指向 store，得先有"当前 revision"的解析器或 `latest` 指针；
+
     否则读侧仍只能依赖复制落点，而复制落点之一无人写 —— 这正是本条的命题。
 
-    ③ 同一回落的**写侧**暴露面顺手量化（AST 级数 `state_root()` 调用点，范围 `bin` + `projects/omo/omo` + `.githooks` + `tests`，1429 个 py 文件）：
+
+    ③ 同一回落的**写侧**暴露面顺手量化（AST 级数 `state_root()` 调用点，范围 `bin` + `projects/omo/omo` +
+    `.githooks` + `tests`，1429 个 py 文件）：
+
     **27 个调用点、15 个文件**，其中两处值得单列：
-    `bin/gac/omo-state-write-guard.py` 的被保护路径是 `state_root() / ".omo" / "state" / "system.yaml"`，
-    `bin/gac/materialize-system-state.py` 的落点是 `state_root() / SYSTEM_YAML_REL`（其 docstring 亦自述
+
+    `bin/gac/omo-state-write-guard.py` 的被保护路径是 `state_root() / ".omo" / "state" /
+    "system.yaml"`，
+
+    `bin/gac/materialize-system-state.py` 的落点是 `state_root() / SYSTEM_YAML_REL`（其
+    docstring 亦自述
+
     「未声明 profile 时 state_root()==code_root()」）。
+
     ⇒ 未声明时，守门员与物化器守/写的都是 **git 检出内**那份 `system.yaml`，而不是状态根那份；
+
     这与本条 ① 的读面冻结是同一个解析层的两个症状，不是两个独立故障。
+
     我不据此新建条目（`PANORAMA-GATE-DETAIL-UNRELIABLE`、`HEARTBEAT-READ-ROOT-AND-COLLECTOR-DRIFT`、
+
     `DEBT-DASHBOARD-STALE-CHECKOUT-FALSE-GREEN` 已分别覆盖执行侧与判定侧），只把"根因同层"这条关系写进来，
+
     供 owner 把三案的裁决放在一起看。
 
-    ④ 边界：本轮零机器变更 —— 不装 launchd 条目、不改 `services.yaml`、不改 `repo_root.py`、不改 AGENTS.md §1.8、
+
+    ④ 边界：本轮零机器变更 —— 不装 launchd 条目、不改 `services.yaml`、不改 `repo_root.py`、不改 AGENTS.md
+    §1.8、
+
     不 export 任何环境变量到别人的会话、不动 `scheduler-compile --check` 的比较口径。
+
     ① 的"仓根装写方"与 ② 的"改读契约"都仍在待裁状态；
-    `description` / `decision_needed` / `lifecycle_state` / `gate_level` / `severity` / `weight` / `evidence_refs` 一字未动，
-    `next_review_at` 保持 2026-12-07。
-description: >-
-  **实测补充 (2026-11-23T21:35Z 订正版, 基线 origin/main `77bcf1838`)。**
-  三份 agent-brief 的时效与判定实测（`os.stat` mtime / `generated_at` / `health` 字段）：
+
+    `description` / `decision_needed` / `lifecycle_state` / `gate_level` / `severity`
+    / `weight` / `evidence_refs` 一字未动，
+
+    `next_review_at` 保持 2026-12-07。'
+- at: '2026-12-06T14:36:43.017790+00:00'
+  action: close
+  note: '选项 ① 已落地: 每小时 :05 的 omostation-periodic-batch 新增 materialize-agent-brief
+    一步, 显式 --target 仓根 (批内 export 了 OMOSTATION_STATE_ROOT, 不给 target 会写进状态根); 声明同步进
+    .omo/cron/registry.yaml (#5902)。实测仓根 runtime/dashboard/agent-brief.json 从 2026-11-23T07:51:49Z
+    刷新到当前, generated_at 跟随 live revision。三根 health 读数由 4/9/5 收敛为一致的 11/8 (仓根与状态根 generated_at
+    逐字相同); 「那份数由哪份代码算出」那一面本就由 DEBT-DASHBOARD-STALE-CHECKOUT-FALSE-GREEN (closed) 承担,
+    不在本条'
+  actor: governance-agent
+description: '**实测补充 (2026-11-23T21:35Z 订正版, 基线 origin/main `77bcf1838`)。** 三份 agent-brief
+  的时效与判定实测（`os.stat` mtime / `generated_at` / `health` 字段）：
 
 
   | 面 | mtime (UTC) | age | `gates_total/pass` | `gates_failing` | 结论 |
 
   |---|---|---|---|---|---|
 
-  | 仓根 `runtime/dashboard/agent-brief.json` | 2026-11-23T07:51:49Z | 13.7 h | 11 / 4 | `[RF0]` |
-  无排班写方，今天被一次性写入过 |
+  | 仓根 `runtime/dashboard/agent-brief.json` | 2026-11-23T07:51:49Z | 13.7 h | 11 /
+  4 | `[RF0]` | 无排班写方，今天被一次性写入过 |
 
-  | profile 状态根 `~/.local/state/omostation/prod/…` | 2026-11-23T21:16:40Z | 17.5 min | 11 / 9 | `[A3, RF0]` |
-  AGENTS.md §1.8 指定的入口，30 min 写方在跑 |
+  | profile 状态根 `~/.local/state/omostation/prod/…` | 2026-11-23T21:16:40Z | 17.5 min
+  | 11 / 9 | `[A3, RF0]` | AGENTS.md §1.8 指定的入口，30 min 写方在跑 |
 
-  | 安装根 `~/.local/opt/omostation/…` | 2026-11-23T21:31:35Z | 2.6 min | 11 / 5 | `[A2, A4, A5, A6, A7, A9]` |
-  5 min 写方，`provenance` 为 `null` |
+  | 安装根 `~/.local/opt/omostation/…` | 2026-11-23T21:31:35Z | 2.6 min | 11 / 5 | `[A2,
+  A4, A5, A6, A7, A9]` | 5 min 写方，`provenance` 为 `null` |
 
 
   **前一版表格（本条 04:30:44Z 的 `update_description`）写仓根「mtime 2026-11-09 19:36 / 陈旧 14 天」**：
   该读数在其写入时点为真，07:51:49Z 之后失效，故按上表订正；不改动历史条目。
 
 
-  **本条核心命题仍成立且被加强**：95 条 `~/Library/LaunchAgents/*.plist` 全量扫描中引用仓根的有 6 条，
-  但**没有任何一条以 `runtime/dashboard` 为写目标**；`materialize-agent-brief.py` 的默认目标按 `state_root()`
-  解析（`:84`），写仓根需显式 `--target`（`:195-209`）⇒ 仓根那份是**一次性人工/agent 物化**，无排班 ⇒ 仍会再次冻结。
-  今天那次写入的**发起方未定位**（81 个 cron 日志在该时段零命中，仓根路径又被 `.gitignore:414` 忽略而无 git 痕）。
+  **本条核心命题仍成立且被加强**：95 条 `~/Library/LaunchAgents/*.plist` 全量扫描中引用仓根的有 6 条， 但**没有任何一条以
+  `runtime/dashboard` 为写目标**；`materialize-agent-brief.py` 的默认目标按 `state_root()` 解析（`:84`），写仓根需显式
+  `--target`（`:195-209`）⇒ 仓根那份是**一次性人工/agent 物化**，无排班 ⇒ 仍会再次冻结。 今天那次写入的**发起方未定位**（81
+  个 cron 日志在该时段零命中，仓根路径又被 `.gitignore:414` 忽略而无 git 痕）。
 
 
-  **新增事实（比时效更要紧）**：三根的门禁判定互不相同（4/9/5 通过，红门集合无包含关系）。
-  修「读哪一根」只解决取数位置，不解决「那份数由哪份代码算出」——后者见
+  **新增事实（比时效更要紧）**：三根的门禁判定互不相同（4/9/5 通过，红门集合无包含关系）。 修「读哪一根」只解决取数位置，不解决「那份数由哪份代码算出」——后者见
   `DEBT-DASHBOARD-STALE-CHECKOUT-FALSE-GREEN` 的发布链代码副本落后（1,070 / 291 commit）实测。
 
 
-  **裁决仍属用户**（三选一：装排班写方 / 改读契约 / 降级 plist 为按需）。代理本轮只补实测与订正时效，
-  未新增机器服务、未改读契约、未动任何门禁判定逻辑。
+  **裁决仍属用户**（三选一：装排班写方 / 改读契约 / 降级 plist 为按需）。代理本轮只补实测与订正时效， 未新增机器服务、未改读契约、未动任何门禁判定逻辑。'
+closed_at: '2026-12-06T14:36:43.017311+00:00'
+close_reason: '选项 ① 已落地: 每小时 :05 的 omostation-periodic-batch 新增 materialize-agent-brief
+  一步, 显式 --target 仓根 (批内 export 了 OMOSTATION_STATE_ROOT, 不给 target 会写进状态根); 声明同步进
+  .omo/cron/registry.yaml (#5902)。实测仓根 runtime/dashboard/agent-brief.json 从 2026-11-23T07:51:49Z
+  刷新到当前, generated_at 跟随 live revision。三根 health 读数由 4/9/5 收敛为一致的 11/8 (仓根与状态根 generated_at
+  逐字相同); 「那份数由哪份代码算出」那一面本就由 DEBT-DASHBOARD-STALE-CHECKOUT-FALSE-GREEN (closed) 承担,
+  不在本条'
+resolution_evidence: '宿主侧 omostation-periodic-batch.sh 加步并实跑 (RC=0, 日志含 [agent-brief-materialize]
+  已物化到仓根); 仓根 brief mtime/generated_at 实测; 三根 health 逐份比对 (11/8)。同批顺带修掉一个宿主真 bug:
+  scheduler-heartbeats 行末尾多余引号把其后内容全吞进引号 (bash -n 报 unexpected EOF), 以致每日分槽任务 (02/03/07/08)
+  从未执行 —— 删掉后 bash -n 通过、整批 RC=0'
