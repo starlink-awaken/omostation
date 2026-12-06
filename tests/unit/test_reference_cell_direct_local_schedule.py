@@ -8,7 +8,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 SERVICES = ROOT / ".omo/_truth/registry/services.yaml"
 SERVICE_ID = "omostation.reference-cell-direct-local-smoke"
-HOME = Path.home()
 
 
 def _jobs():
@@ -62,10 +61,17 @@ def test_reference_cell_smoke_plist_uses_fresh_main_and_attempt_evidence() -> No
     assert arguments == declared
     assert arguments[-1] == "--json"
     assert payload["WorkingDirectory"] == arguments[arguments.index("--code-root") + 1]
-    assert arguments[arguments.index("--code-root") + 1] == str(HOME / ".local/share/zhixing-dashboard/code-main")
-    assert arguments[arguments.index("--attempts-root") + 1] == str(HOME / "agents/codex-agent-os-reference-cell/attempts")
+    # 宿主无关判法: plist 是提交件, 里面嵌的是生成那台机器的 home —— 用
+    # Path.home() 判在别的机器上必红 (2026-12-07 shadow 实测)。参数整体已被
+    # 上面的 `arguments == declared` 钉到注册表, 这里只补「形状对」的宿主无关断言。
+    assert arguments[arguments.index("--code-root") + 1].endswith(
+        "/.local/share/zhixing-dashboard/code-main"
+    )
+    assert arguments[arguments.index("--attempts-root") + 1].endswith(
+        "/agents/codex-agent-os-reference-cell/attempts"
+    )
     assert arguments[arguments.index("--omo-src") + 1] == str(root / "projects/omo/src")
-    assert str(HOME / ".local/bin") in variables["PATH"].split(":")
+    assert any(entry.endswith("/.local/bin") for entry in variables["PATH"].split(":"))
 
 
 def test_smoke_module_exposes_safe_schema() -> None:

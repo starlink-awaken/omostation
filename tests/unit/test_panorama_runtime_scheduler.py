@@ -124,9 +124,11 @@ def test_panorama_refresh_plist_interval_matches_registry_cron() -> None:
 
 def test_panorama_refresh_launchd_path_includes_multica_user_local_bin() -> None:
     payload = _payload(REFRESH_PLIST)
-    user_local_bin = str(Path.home() / ".local" / "bin")
     path = payload["EnvironmentVariables"]["PATH"].split(":")
-    assert user_local_bin in path
+    # 属性是「用户级 .local/bin 在 PATH 里」, 不是「**本机** home 在 PATH 里」——
+    # plist 是提交件, 里面嵌的是生成那台机器的 home; 用 Path.home() 判在别的
+    # 机器上必红 (2026-12-07 shadow 实测)。
+    assert any(entry.endswith("/.local/bin") for entry in path), path
     assert "/opt/homebrew/bin" in path
 
 
