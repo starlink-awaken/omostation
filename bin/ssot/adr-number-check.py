@@ -15,7 +15,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-ADR_PATTERN = re.compile(r"^(\d{4})-")
+ADR_PATTERN = re.compile(r"^(?:ADR-)?(\d{4})-")
 # ADR-0443 分级：占位实体的特征——无 Decision 语义、等人审标记。
 DRAFT_MARKERS = (
     "pending human review",

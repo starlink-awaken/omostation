@@ -856,6 +856,7 @@ jobs:
             ../../tests/chaos/test_chaos_injection_suite.py \
             ../../tests/test_task_ownership.py \
             ../../tests/test_fix_submodule_drift.py \
+            ../../tests/test_adr_number_prefix_form.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
