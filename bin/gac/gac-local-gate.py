@@ -233,7 +233,9 @@ DEFAULT_POLICY = {
         },
         {
             "id": "service-config-drift",
-            # --json: 本机 plist 目录缺席时自报 measured:false（否则只能读人类文本）
+            # --json: 两种「没测成」都要机器可读 —— 本机 plist 目录缺席
+            # (launchd_observer_unavailable)、或注册表层没有生成器自有 launchd
+            # 服务 (no_generator_owned_launchd_services)。否则只能读人类文本。
             "command": ["bin/mof/gen-service-configs.py", "--check", "--json"],
             "ci_skip": True,
         },
