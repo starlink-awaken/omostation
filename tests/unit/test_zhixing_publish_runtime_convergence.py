@@ -77,6 +77,9 @@ class LaunchdRecorder:
         self.calls.append(("reload", label))
         return {"ok": True, "label": label, "returncode": 0, "detail": None}
 
+    def reloads(self) -> list[tuple]:
+        return [call for call in self.calls if call[0] == "reload"]
+
     def kickstarts(self) -> list[tuple]:
         return [call for call in self.calls if call[0] == "kickstart"]
 
