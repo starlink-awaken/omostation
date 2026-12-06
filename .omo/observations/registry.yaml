@@ -1,0 +1,39 @@
+---
+status: active
+lifecycle: ssot
+owner: governance-team
+created: 2026-12-06
+last-reviewed: 2026-12-06
+note: >
+  结构化观察项清单 (2026-12-06 计划③): 治理多轮累积的「挂账等外部条件」项。
+  由 bin/gac/check-expiry-radar.py 的 scan_observations 前瞻收割,
+  cron-weekly 定期回看。观察项语义: 不升格为工程、不自动处置, 到期由人裁定。
+---
+
+observations:
+  - id: ORPHAN-CRON-PATCH-20261205
+    title: 孤儿 cron 线备份 patch 认领
+    expires: 2026-12-07
+    note: /tmp/orphan-cron-line-backup-20261205.patch (361 行遗物) 认领期满后删除
+  - id: ANCHOR-REANCHOR-BLOCKED-BY-ECOS
+    title: 安装位重锚被 ecos 并发工作阻塞
+    expires: 2026-12-13
+    note: 安装位落后 origin/main 72+ 提交; ~/.local/opt/omostation 的 projects/ecos
+      有未提交 MOF 验证器工作 (并发会话)。等收尾后 bash bin/ssot/anchor-install-root.sh
+  - id: ZHIXING-DATA-CHAIN-CONCURRENT
+    title: panorama-collect 干净树判据 × 主仓并发常态冲突
+    expires: 2026-12-20
+    note: 服务已复活 (read_only+stale 兜底); 数据再生需主仓干净树, 与多 agent
+      并发常态互斥。待裁定 — worktree 干净检出跑法 / 判据并发豁免面
+  - id: GOV-EVOLUTION-UNTRACKED-21
+    title: gov-evolution packages 报 21 条 untracked 读数
+    expires: 2026-12-13
+    note: 并发现场真实现状 (docs/proposals/子模块指针), 并发收尾后自然消退
+  - id: LOCAL-OPS-TEST-BASELINE
+    title: local-ops 私有测试套基线债 (route_pilot_observe 断代)
+    expires: 2026-12-27
+    note: ~/local-ops 域基线债, 不归 omostation 仓修; morning-prep 批 step 持续 WARN
+  - id: OMLXC-YELLOW
+    title: omlxc 子项目黄 (8+ 天未动)
+    expires: 2026-12-20
+    note: 观察不主动修; 若 14 天未动升格提请裁定
