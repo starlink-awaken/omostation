@@ -1437,6 +1437,10 @@ jobs:
   - name: mini-cron-hourly
     schedule: "17 * * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-hourly.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-hourly.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/gac/workspace-wip-guard.py
+        - bin/gac/zhixing-panel-sync.py
+        - bin/ssot/fix-remotes.py
     planes: [crontab]
     reality: installed
     hosts: [mini, Mac-mini]
@@ -1448,6 +1452,8 @@ jobs:
   - name: mini-cron-6h
     schedule: "15 */6 * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-6h.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-6h.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/gac/execution-environment-steward.py
     planes: [crontab]
     reality: installed
     hosts: [mini, Mac-mini]
@@ -1459,6 +1465,13 @@ jobs:
   - name: mini-cron-nightly
     schedule: "30 3 * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-nightly.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-nightly.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/ssot/check-mcptool-impl-drift.py
+        - bin/ssot/gen-capability-registry.py
+        - bin/ssot/log-rotate.py
+        - bin/ssot/proposal-to-adr.py
+        - bin/ssot/scene-history.py
+        - bin/ssot/system-health-check.py
     planes: [crontab]
     reality: installed
     hosts: [mini, Mac-mini]
@@ -1470,6 +1483,10 @@ jobs:
   - name: mini-cron-morning
     schedule: "30 7 * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-morning.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-morning.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/gac/debt-review-scheduler.py
+        - bin/ssot/scene-v3-guardrail.py
+        - bin/ssot/scene-v3-registry.py
     planes: [crontab]
     reality: installed
     hosts: [mini, Mac-mini]
@@ -1481,6 +1498,8 @@ jobs:
   - name: mini-cron-weekly
     schedule: "5 9 * * 1,3,7"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-weekly.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-weekly.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/ssot/calibration-engine.py
     planes: [crontab]
     reality: installed
     hosts: [mini, Mac-mini]

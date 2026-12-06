@@ -11,10 +11,6 @@ note: >
 ---
 
 observations:
-  - id: ORPHAN-CRON-PATCH-20261205
-    title: 孤儿 cron 线备份 patch 认领
-    expires: 2026-12-07
-    note: /tmp/orphan-cron-line-backup-20261205.patch (361 行遗物) 认领期满后删除
   - id: ANCHOR-REANCHOR-BLOCKED-BY-ECOS
     title: 安装位重锚被 ecos 并发工作阻塞
     expires: 2026-12-13
