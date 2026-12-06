@@ -11,7 +11,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-ADR_NUMBER_RE = re.compile(r"^(\d{4})-")
+ADR_NUMBER_RE = re.compile(r"^(?:ADR-)?(\d{4})-")
 
 
 def list_adrs(decisions_dir: Path) -> list[tuple[int, Path]]:
