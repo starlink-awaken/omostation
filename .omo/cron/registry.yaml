@@ -1423,6 +1423,82 @@ jobs:
     status: active
     owner: governance-team
     sfop_slot: S
+  - name: mini-cron-5m
+    schedule: "*/5 * * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-5m.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-5m.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    hosts: [mini, Mac-mini]
+    note: '2026-12-06 mini 治理平移补登 — 下线潮后即在 mini crontab 运行但从未登记 (跨机并集缺口, 与本机 4 原始行补登同款)。批形态 (hosts 限 mini)。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: mini-cron-hourly
+    schedule: "17 * * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-hourly.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-hourly.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    hosts: [mini, Mac-mini]
+    note: '2026-12-06 mini 治理平移补登 — 下线潮后即在 mini crontab 运行但从未登记 (跨机并集缺口, 与本机 4 原始行补登同款)。批形态 (hosts 限 mini)。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: mini-cron-6h
+    schedule: "15 */6 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-6h.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-6h.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    hosts: [mini, Mac-mini]
+    note: '2026-12-06 mini 治理平移补登 — 下线潮后即在 mini crontab 运行但从未登记 (跨机并集缺口, 与本机 4 原始行补登同款)。批形态 (hosts 限 mini)。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: mini-cron-nightly
+    schedule: "30 3 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-nightly.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-nightly.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    hosts: [mini, Mac-mini]
+    note: '2026-12-06 mini 治理平移补登 — 下线潮后即在 mini crontab 运行但从未登记 (跨机并集缺口, 与本机 4 原始行补登同款)。批形态 (hosts 限 mini)。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: mini-cron-morning
+    schedule: "30 7 * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-morning.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-morning.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    hosts: [mini, Mac-mini]
+    note: '2026-12-06 mini 治理平移补登 — 下线潮后即在 mini crontab 运行但从未登记 (跨机并集缺口, 与本机 4 原始行补登同款)。批形态 (hosts 限 mini)。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: mini-cron-weekly
+    schedule: "5 9 * * 1,3,7"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-weekly.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-weekly.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    hosts: [mini, Mac-mini]
+    note: '2026-12-06 mini 治理平移补登 — 下线潮后即在 mini crontab 运行但从未登记 (跨机并集缺口, 与本机 4 原始行补登同款)。批形态 (hosts 限 mini)。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
+
+  - name: mini-scene-signal-poller
+    schedule: "*/15 9-18 * * 1-5"
+    command: 'cd /Users/xiamingxing/Workspace && python3 bin/ssot/scene-signal-poller.py poll >> runtime/cron/scene-signal-poll.log 2>&1'
+    planes: [crontab]
+    reality: installed
+    hosts: [mini, Mac-mini]
+    note: '2026-12-06 mini 治理平移补登 — 下线潮后即在 mini crontab 运行但从未登记 (跨机并集缺口, 与本机 4 原始行补登同款)。独立行 (工作时段信号轮询)。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
 open_decisions:
   - id: D2
     question: worktree-hygiene 是否要把 --stale-days 3 补回 make 目标? branch-prune 频率日/周哪个对?
