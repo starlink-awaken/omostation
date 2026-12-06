@@ -115,6 +115,17 @@ else
   echo "⚠️  make sync-all-docs 失败 — 若 PR 报 check-docs-drift 红, 在本 worktree 重跑并追加提交" >&2
   [ "$synced" = "1" ] && { git add .omo/_knowledge/bos-registry.json; git commit -m "docs: bos-registry 镜像 (随 $sub 指针)" >/dev/null && echo "✅ commit #2 (仅 bos-registry)" ; }
 fi
+# ── 6. push + gh pr create ───────────────────────────────────────────
+echo "🚀 推送分支 $branch 并创建 PR..."
+git push -u origin "$branch" >/dev/null 2>&1 || { echo "❌ 分支推送失败: $branch" >&2; exit 4; }
+
+pr_url=$(gh pr create --base main --head "$branch" \
+  --title "chore(submodule): $sub → $short_sha" \
+  --body "子模块 $sub 指针抬升至 $short_sha (由 pointer-bump-pr.sh 自动生成)。" 2>&1) \
+  || { echo "❌ gh pr create 失败: $pr_url" >&2; exit 4; }
+
+pr_num=$(printf '%s\n' "$pr_url" | grep -oE '[0-9]+$' | head -1)
+[ -n "$pr_num" ] || { echo "❌ 无法从 PR URL 解析编号: $pr_url" >&2; exit 4; }
 echo "✅ PR #$pr_num: $pr_url"
 
 # ── 7. --merge: CI 轮询 + squash 合并 ─────────────────────────────────
