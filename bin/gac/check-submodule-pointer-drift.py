@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import subprocess
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -168,9 +169,7 @@ def declaration_surface_drift(sub_path: str, gitlink: str, origin_main: str) -> 
     return {"missing_in_pin": missing, "extra_in_pin": extra}
 
 
-def check_drift(
-    sub_path: str, from_head: bool = False, *, fetch: bool = True
-) -> dict | None:
+def check_drift(sub_path: str, from_head: bool = False, *, fetch: bool = True) -> dict | None:
     gitlink = get_gitlink(sub_path, from_head=from_head)
     if not gitlink:
         return None
@@ -220,7 +219,16 @@ def check_drift(
         "status": "DIVERGED",
         "gitlink": gitlink[:12],
         "origin_main": origin_main[:12],
+        "gitlink_full": gitlink,
+        "origin_main_full": origin_main,
         "detail": "gitlink NOT on origin/main - code may be invisible from root",
+        # 可归因性 (债 OMO-DEBT-SUBMODULE-DRIFT-VERDICT-FLIPS-ON-EXTERNAL-PUSH 选项 ①):
+        # 两向都不是祖先时, 先回答「是子仓动了还是我动了」再决定处置。
+        "hint": (
+            "常见成因: 子仓侧把该分支 squash 落地成兄弟提交 (ahead → DIVERGED 翻转)。"
+            "若本 PR 未改 gitlink, 红来自子仓侧事件; 解除方式: 子仓真合并, 或把 root 指针"
+            "改成 origin/main tip。采样时刻见 sampled_at。"
+        ),
     }
 
 
@@ -261,11 +269,15 @@ def main() -> int:
     results = []
     diverged = []
     behind = []
+    # 采样时刻: 判决依赖「查子仓 origin/main 的那一刻它在哪」, 不带时刻的红无法归因。
+    # pre-push 钩子需兼容 Python 3.9, 而 datetime.UTC 是 3.11+ ⇒ 用 timezone.utc
+    sampled_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")  # noqa: UP017
 
     for sub in sorted(submodules):
         r = check_drift(sub, from_head=args.from_head, fetch=not args.no_fetch)
         if r is None:
             continue
+        r["sampled_at"] = sampled_at
         results.append(r)
         if r["status"] == "DIVERGED":
             diverged.append(r)
@@ -297,7 +309,15 @@ def main() -> int:
             elif status == "unverifiable":
                 print(f"  OK {sub}: {r['gitlink']} (shallow — ancestry unverifiable, non-blocking)")
             elif status == "DIVERGED":
-                print(f"  FAIL {sub}: {r['gitlink']} NOT on origin/main {r['origin_main']}")
+                print(
+                    f"  FAIL {sub}: {r['gitlink']} NOT on origin/main {r['origin_main']}"
+                    f" (sampled_at={r.get('sampled_at', '?')})"
+                )
+                print(
+                    f"       full: gitlink={r.get('gitlink_full', r['gitlink'])}"
+                    f" origin/main={r.get('origin_main_full', r['origin_main'])}"
+                )
+                print(f"       hint: {r.get('hint', '')}")
             elif status == "skip":
                 print(f"  SKIP {sub}: {r.get('reason', 'skipped')}")
             if "fix" in r:
