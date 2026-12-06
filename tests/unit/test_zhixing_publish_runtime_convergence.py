@@ -73,6 +73,10 @@ class LaunchdRecorder:
         self.calls.append(("kickstart", label, kill))
         return {"ok": True, "label": label, "returncode": 0, "detail": None}
 
+    def reload(self, label):
+        self.calls.append(("reload", label))
+        return {"ok": True, "label": label, "returncode": 0, "detail": None}
+
     def kickstarts(self) -> list[tuple]:
         return [call for call in self.calls if call[0] == "kickstart"]
 
@@ -139,6 +143,7 @@ def publisher(tmp_path, monkeypatch):
     recorder = LaunchdRecorder()
     monkeypatch.setattr(zhs, "_launchd_job_loaded", recorder.loaded_job)
     monkeypatch.setattr(zhs, "_kickstart", recorder.kickstart)
+    monkeypatch.setattr(zhs, "_reload_launch_agent", recorder.reload)
     return SimpleNamespace(zhs=zhs, host=host, old=old, oid=oid, launchd=recorder,
                             candidate=zhs.RELEASES_DIR / oid)
 
