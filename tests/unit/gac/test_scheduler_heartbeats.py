@@ -37,7 +37,7 @@ def _reader_by_name(mapping: dict[str, str | None]):
 def test_fresh_when_within_factor() -> None:
     """间隔内 (甚至几倍内) 的心跳必须判 fresh — 不误报偶发慢轮."""
     local, remote = _reader_by_name({
-        "cron-fast": "2026-12-06 19:29:00",        # 1min 前, 间隔 2min
+        "cron-fast": "2026-12-06 19:29:00",        # 1min 前, 间隔 10min (*/10)
         "cron-hourly": "2026-12-06 18:35:00",      # 55min 前, 间隔 60min
         "mini-cron-5m": "2026-12-06 19:27:00",     # 3min 前, 间隔 5min
         "mini-cron-hourly": "2026-12-06 18:17:00", # 73min 前, 60×3=180 内
@@ -49,7 +49,7 @@ def test_fresh_when_within_factor() -> None:
 def test_stale_beyond_factor() -> None:
     """超过 3× 间隔无心跳必须判 stale — 这是「批死了」的判据本体."""
     local, remote = _reader_by_name({
-        "cron-fast": "2026-12-06 19:20:00",        # 10min 前 > 2×3
+        "cron-fast": "2026-12-06 18:45:00",        # 45min 前 > 10×3=30
         "mini-cron-5m": "2026-12-06 19:05:00",     # 25min 前 > 5×3
     })
     r = hb.evaluate(now=_NOW, reader_local=local, reader_remote=remote)
