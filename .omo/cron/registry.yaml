@@ -596,6 +596,11 @@ jobs:
   - name: omostation-periodic-batch
     schedule: "5 * * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/omostation-periodic-batch.sh >> /Users/xiamingxing/.local/log/schedulers/omostation-periodic-batch.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/gac/workspace-wip-guard.py
+        - bin/gac/zhixing-host-sync.py
+        - bin/ops/purge-test-archive-7d.py
+        - bin/gac/cross-domain-trend.py
     planes: [crontab]
     reality: installed
     note: '2026-12-05 恢复排程 (下线潮 T393 后真空补位) — crontab :05 挂每小时治理批。批内 step: omo-debt-refresh / omo-health-refresh (env -u OMOSTATION_STATE_ROOT 锚检出根写面, CI 与本地门禁读面所在地) / omo-state-sync (prod 状态根 ADR-0456) / zhixing-host-drift (rc=1 已知遗留: 读已迁移 plist) + 6h 槽 cross-domain-trend + 日槽。手动验证: 全批 2:22 跑通, system_health 7 services updated, state-freshness PASS, meta-doctor ok=true。一条登记承载整个批 (同 schedule+command 唯一性不变量, test_registry_no_duplicate_schedule_command_pairs)'
@@ -1303,6 +1308,8 @@ jobs:
   - name: cron-6h
     schedule: "15 */6 * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-6h.sh >> /Users/xiamingxing/.local/log/schedulers/cron-6h.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/gac/execution-environment-steward.py
     planes: [crontab]
     reality: installed
     note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
@@ -1313,6 +1320,14 @@ jobs:
   - name: cron-nightly
     schedule: "45 3 * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-nightly.sh >> /Users/xiamingxing/.local/log/schedulers/cron-nightly.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/ssot/check-mcptool-impl-drift.py
+        - bin/ssot/drift-face-detector.py
+        - bin/ssot/gen-capability-registry.py
+        - bin/ssot/log-rotate.py
+        - bin/ssot/proposal-to-adr.py
+        - bin/ssot/scene-history.py
+        - bin/ssot/system-health-check.py
     planes: [crontab]
     reality: installed
     note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
@@ -1323,6 +1338,15 @@ jobs:
   - name: cron-morning-prep
     schedule: "25 8 * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-morning-prep.sh >> /Users/xiamingxing/.local/log/schedulers/cron-morning-prep.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/gac/alert-router.py
+        - bin/gac/anomaly-detector.py
+        - bin/gac/check-capability-ownership.py
+        - bin/gac/debt-review-scheduler.py
+        - bin/ops/cli.py
+        - bin/ssot/observability-events.py
+        - bin/ssot/scene-v3-guardrail.py
+        - bin/ssot/scene-v3-registry.py
     planes: [crontab]
     reality: installed
     note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
@@ -1333,6 +1357,12 @@ jobs:
   - name: cron-operating-rhythm
     schedule: "50 8 * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-operating-rhythm.sh >> /Users/xiamingxing/.local/log/schedulers/cron-operating-rhythm.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/agent-workflow.py
+        - bin/gac/governance-evolution.py
+        - bin/gac/meta-doctor.py
+        - bin/gac/unified-health-score.py
+        - bin/mof/m4-health-score.py
     planes: [crontab]
     reality: installed
     note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
@@ -1343,6 +1373,11 @@ jobs:
   - name: cron-weekly
     schedule: "40 6 * * 1"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/cron-weekly.sh >> /Users/xiamingxing/.local/log/schedulers/cron-weekly.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化, CI 可验; 宿主 step 全集见批脚本)
+        - bin/gac/drift-sweep.py
+        - bin/gac/rules-lifecycle.py
+        - bin/ssot/calibration-engine.py
+        - bin/ssot/weekly-review.py
     planes: [crontab]
     reality: installed
     note: '2026-12-06 分层复活 — 下线潮拆散的治理排程以批形态回归 (手动验证通过后挂载 crontab)。原独立 crontab 行登记 retired 化, 活动由批内 run_step 承载。'
