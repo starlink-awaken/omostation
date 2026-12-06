@@ -30,6 +30,15 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bin" / "lib"))
 
+ROOT = Path(__file__).resolve().parents[2]
+_requires_omo = pytest.mark.skipif(
+    not (ROOT / "projects/omo/src/omo/event_ledger/broker.py").is_file(),
+    reason=(
+        "omo 内核不在 (projects/omo 未 init / 干净检出) —— 本条要 import "
+        "omo.event_ledger.broker, 缺席会让被测脚本退成 observer_unavailable"
+    ),
+)
+
 import repo_root  # noqa: E402
 
 STATE_ENV = "OMOSTATION_STATE_ROOT"
@@ -456,6 +465,7 @@ def test_explicit_db_path_short_circuits_the_resolver(rel, entry, kwargs, tmp_pa
 # ── I5: 真实运行落点 (断言由一次真实运行产出, 不是改窄用例) ────────────
 
 
+@_requires_omo
 def test_check_ledger_run_opens_the_db_declared_after_import(tmp_path, monkeypatch):
     """落点判据是「被打开的路径」本身, 不是消息文案 —— 0 字节文件是合法空库, 返回 ledger ok。"""
     health = _load("bin/ssot/system-health-check.py", "b1_run_health", monkeypatch)
@@ -490,6 +500,7 @@ def test_check_ledger_run_opens_the_db_declared_after_import(tmp_path, monkeypat
     assert opened == [str(declared)], opened
 
 
+@_requires_omo
 def test_measure_value_truth_run_uses_the_db_declared_after_import(tmp_path, monkeypatch):
     v2 = _load("bin/bc-os/north_star_meter_v2.py", "b1_run_v2", monkeypatch)
     db = tmp_path / "late.sqlite3"
