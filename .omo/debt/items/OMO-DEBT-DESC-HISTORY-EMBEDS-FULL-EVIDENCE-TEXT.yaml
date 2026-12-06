@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - projects/omo/src/omo/omo_debt_cli.py
@@ -170,12 +170,19 @@ history:
     '."
 - at: '2026-11-24T11:28:27+00:00'
   action: measurement_provenance
-  note: >-
-    单位口径校正：首稿把 len() 的字符数标成 B。本次仍走 broker desc（未用文本级替换），故按本条所登记的机制再复制一份全文进 history——实测文件 9,639→19,124 字节、note 3,752→11,585 字节，正文长度 2,567 字符 / 4,417 字节。校正后字符/字节两口径已同时给出。
+  note: 单位口径校正：首稿把 len() 的字符数标成 B。本次仍走 broker desc（未用文本级替换），故按本条所登记的机制再复制一份全文进 history——实测文件
+    9,639→19,124 字节、note 3,752→11,585 字节，正文长度 2,567 字符 / 4,417 字节。校正后字符/字节两口径已同时给出。
 - at: '2026-11-24T11:29:01+00:00'
   action: measurement_provenance
-  note: >-
-    §2 读数时点披露：『登记后 113 条』那组数字测于 2026-11-24T11:26Z，即刻意单位校正的那次 desc 之前；校正本身又为两条目各追加一条含全文的 note，实测条目 A 文件 11,279→20,508 字节（正文仅 3,921→4,320 字节）、条目 B 9,639→19,124 字节（正文 3,382→4,417 字节），合计 +17,579 字节里正文只占 1,434 字节。故 §2 的两组『登记后』数是校正前快照而非文件现状；本条不为此再走一次 desc（那会按本条所登记的机制继续加副本）。
+  note: §2 读数时点披露：『登记后 113 条』那组数字测于 2026-11-24T11:26Z，即刻意单位校正的那次 desc 之前；校正本身又为两条目各追加一条含全文的
+    note，实测条目 A 文件 11,279→20,508 字节（正文仅 3,921→4,320 字节）、条目 B 9,639→19,124 字节（正文 3,382→4,417
+    字节），合计 +17,579 字节里正文只占 1,434 字节。故 §2 的两组『登记后』数是校正前快照而非文件现状；本条不为此再走一次 desc（那会按本条所登记的机制继续加副本）。
+- at: '2026-12-06T09:32:19.212413+00:00'
+  action: close
+  note: '已修: cmd_debt_desc 的 history note 不再嵌入新旧全文, 改为只记字符数变化与两侧 sha256 (与 outcome_feedback.py:143
+    的 note_digest 先例对齐); 新增回归用例钉住 note 不含全文、含长度差与 digest、长度有界 (omo#278, 0f83e066;
+    主仓 #5867 gitlink bump 已合并 03b90ce87)'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -225,3 +232,10 @@ decision_needed: '待裁（三选一 + 一项范围裁定）：
 
   范围裁定：是否对既有 111 条做历史瘦身。本批未动任何他人条目的正文与 history；瘦身等于改写他人条目历史，属在册的「不代为变更」面，需 principal
   明确授权后再做。'
+closed_at: '2026-12-06T09:32:19.212248+00:00'
+close_reason: '已修: cmd_debt_desc 的 history note 不再嵌入新旧全文, 改为只记字符数变化与两侧 sha256 (与 outcome_feedback.py:143
+  的 note_digest 先例对齐); 新增回归用例钉住 note 不含全文、含长度差与 digest、长度有界 (omo#278, 0f83e066; 主仓
+  #5867 gitlink bump 已合并 03b90ce87)'
+resolution_evidence: 'omo#278 (0f83e066) 已合并; 主仓 #5867 (03b90ce87) 已合并, pin=0f83e066;
+  src/omo/omo_debt_cli.py:227 一带 + tests/test_omo_cli_modules.py::test_cmd_debt_desc_note_is_bounded_not_full_text;
+  -k debt_desc 4 passed'
