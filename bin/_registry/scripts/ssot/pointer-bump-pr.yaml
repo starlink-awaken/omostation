@@ -1,0 +1,36 @@
+schema: script-registry/v1
+id: bin/ssot/pointer-bump-pr.sh
+name: Pointer Bump PR
+category: ssot
+owner: governance-team
+description: "子模块指针抬升 orchestrator — 一条命令完成: 干净树拒检 → 子模块 fetch origin main (submodule-guard freshness 通道) → ls-remote 真值 SHA 解析 (--sha 显式给定时 cat-file 校验) → gitlink 提交 (lane=submodule_pointer) → agora 时 sync-bos-registry 镜像 + make sync-all-docs 派生文档提交 (lane=docs/docs_data) → push + gh pr create → --merge 时轮询 statusCheckRollup 全绿后 squash --admin 合并。背景: #5879/#5888 每次指针抬升被 pre-commit 钩子咬 3-4 轮 (漏 fetch / 派生文档漂移 / lane 混提交), 本工具把全部前置步骤固化。"
+inputs:
+  - name: submodule_path
+    type: string
+    description: "子模块路径 (如 projects/agora)"
+    required: true
+  - name: sha
+    type: string
+    description: "目标 gitlink SHA; 缺省取 ls-remote origin refs/heads/main tip"
+    required: false
+  - name: merge
+    type: boolean
+    description: "CI 全绿后自动 squash --admin 合并"
+    required: false
+  - name: timeout
+    type: integer
+    description: "CI 轮询超时秒数 (默认 900)"
+    required: false
+outputs:
+  - type: exit_code
+    description: "0 成功 | 2 脏树/用法错 | 3 CI 轮询超时 | 4 PR 命令失败 | 1 CI 失败"
+dependencies:
+  - bin/ssot/sync-bos-registry.py
+  - bin/gac/cockpit-ship.py
+triggers:
+  - type: manual
+related:
+  - bin/gac/gac-worktree.sh
+  - bin/ssot/submodule-pointer-transaction.sh
+maturity: draft
+last_reviewed: "2026-12-06"
