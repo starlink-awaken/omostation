@@ -1,49 +1,59 @@
-id: "WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION"
-title: "worktree claim 子模块 init 系统性污染 —— staged-D 批量假删除 + clone 版本漂移 + 对象缺失三连"
-dimension: "tooling"
-subdimension: "worktree-lifecycle"
-domain: "submodule-code"
-scope: "workspace"
-severity: "medium"
+id: WORKTREE-CLAIM-SUBMODULE-INIT-POLLUTION
+title: worktree claim 子模块 init 系统性污染 —— staged-D 批量假删除 + clone 版本漂移 + 对象缺失三连
+dimension: tooling
+subdimension: worktree-lifecycle
+domain: submodule-code
+scope: workspace
+severity: medium
 weight: 0.2
-entropy_class: "low"
-lifecycle_state: "identified"
-owner: "gac-team"
+entropy_class: low
+lifecycle_state: identified
+owner: gac-team
 affected_roots: []
 evidence_refs:
-- .omo/_knowledge/retros/BET-Y2Q4-T10-362.md  # §3.2 完整记录
-- projects/omlxc  # 370 文件 staged-D, reflog 单条 clone
-- projects/omo    # 1261 文件 staged-D + HEAD 522764f ≠ 父仓 pin 523537ef
-- projects/runtime  # 301 文件 staged-D + HEAD ≠ pin + pin 对象缺失 (远端 EOF)
-opened_at: "2026-11-28"
-last_reviewed_at: "2026-11-28"
-next_review_at: "2026-12-12"
+- .omo/_knowledge/retros/BET-Y2Q4-T10-362.md
+- projects/omlxc
+- projects/omo
+- projects/runtime
+opened_at: '2026-11-28'
+last_reviewed_at: '2026-11-28'
+next_review_at: '2026-12-12'
 gate_level: none
-x1_policy_ref: ""
-x3_tier: "Code"
-description: >-
-  gac-worktree.sh claim 的子模块 init 环节产出残废态 (2026-11-28 t362 worktree
-  实测三子模块全中): ① gitdir 活着但工作区未检出, 且 index 被 stage 成批量
-  假删除 (omlxc 370 / omo 1261 / runtime 301 文件, 纯删零增); ② clone 版本
-  落后父仓 gitlink pin (omo/runtime HEAD ≠ pin); ③ 远端 EOF 断流导致 pin
-  对象缺失 (runtime/l4-kernel reset 报 could not parse object)。
-  修复全靠手工三步: reset --hard 到父仓 pin (需用户过权限门) + 本地 URL
-  hack init (远端挂时) + fetch 主仓对象库/origin 补视野。claim 无自检、
-  无自动收敛路径, 污染发现要等 pre-commit submodule-guard 拦 commit 时。
-  连带假红: submodule-reachability 在无远端 tracking refs 的本地 clone 上
-  误判 "not an ancestor of any mainline ref" (fa111df3 实为远端 HEAD);
-  remote-hygiene 拦本地路径 origin。2026-11-29 t363 worktree 未复现
-  (网络正常时 init 干净), 说明触发与远端可达性相关。
-decision_needed: "修复路径选型: claim 后自动 submodule update + 健康自检 (rc≠0 即重试/报告), 或接受手工修复但 claim 输出加污染警告"
+x1_policy_ref: ''
+x3_tier: Code
+description: "gac-worktree.sh claim 的子模块 init 环节产出残废态 (2026-11-28 t362 worktree 实测三子模块全中):\
+  \ ① gitdir 活着但工作区未检出, 且 index 被 stage 成批量 假删除 (omlxc 370 / omo 1261 / runtime 301\
+  \ 文件, 纯删零增); ② clone 版本 落后父仓 gitlink pin (omo/runtime HEAD ≠ pin); ③ 远端 EOF 断流导致\
+  \ pin 对象缺失 (runtime/l4-kernel reset 报 could not parse object)。 修复全靠手工三步: reset --hard\
+  \ 到父仓 pin (需用户过权限门) + 本地 URL hack init (远端挂时) + fetch 主仓对象库/origin 补视野。claim 无自检、\
+  \ 无自动收敛路径, 污染发现要等 pre-commit submodule-guard 拦 commit 时。 连带假红: submodule-reachability\
+  \ 在无远端 tracking refs 的本地 clone 上 误判 \"not an ancestor of any mainline ref\" (fa111df3\
+  \ 实为远端 HEAD); remote-hygiene 拦本地路径 origin。2026-11-29 t363 worktree 未复现 (网络正常时 init\
+  \ 干净), 说明触发与远端可达性相关。\n\n## 2026-12-07 复测 —— 同一空壳态也出现在**手动 worktree** 上, claim 的自检覆盖不到\n\
+  \n本轮在 `/Users/xiamingxing/ws-sweep`（`git worktree add` 直建, **不是** `gac-worktree.sh\
+  \ claim`）\n上跑了一次 `git submodule update --init --recursive`, 因超时被杀, 留下若干空壳子模块\n（`projects/agora`\
+  \ / `projects/cockpit` / `projects/cockpit-ui` / `projects/bus-foundation`\n目录只剩\
+  \ `.git` 文件, 工作区空）。后果与立案时同形:\n- `git submodule status` 显示已初始化（无 `+`/`-` 标记）⇒ claim\
+  \ 的 `_uninitialized_submodules`\n  不会把它当未检出, `REQUIRED_SUBMODULES` / preflight 的\
+  \ not_measured 机制**也不覆盖**;\n- `gac-local-gate` 的 `check-cockpit-ui-dist` 在空壳上**尝试自愈构建**（`bun`/`npm\
+  \ run build`）\n  后硬红; `layer-dependency-check` 把空壳下的残留内容当父项目源码。\n\n⇒ 触发面比立案更宽: **任何\
+  \ `git submodule update --init`（含手动 / 递归）中途失败都会留空壳**,\n而 T377 的自检只装在 `claim` 路径上。恢复手法同\
+  \ `PITFALL-SUB-005`:\n`git submodule update --force --init <sub>`（必要时再 `--checkout`\
+  \ 归位 gitlink）。\n\n未改工具 —— 是否把自检下沉到「所有 worktree 的 post-checkout / 门禁 preflight」属新面,\
+  \ 待裁。"
+decision_needed: '修复路径选型: claim 后自动 submodule update + 健康自检 (rc≠0 即重试/报告), 或接受手工修复但
+  claim 输出加污染警告'
 history:
-- at: "2026-11-28T13:00:00+00:00"
+- at: '2026-11-28T13:00:00+00:00'
   action: identify
   note: t362 worktree 三子模块实测; 修复经用户确认 reset --hard 执行
-- at: "2026-12-01T03:30:00+00:00"
+- at: '2026-12-01T03:30:00+00:00'
   action: mitigate
-  note: >-
-    T377 修复 (选 A 健康自检): claim init 成功后三查, 污染指纹 (浅
-    reflog + 纯删零增 + pin 可达) 自动恢复到 pin, 非指纹红字报告,
-    纯指针漂 checkout, 缺对象给 fetch 指引。测试 heals + 安全边界
-    两 case 钉住 (15 全绿)。根因 (远端 EOF 网络层) 不在工具面,
-    债保持 identified-mitigated: 污染仍可能出现但 claim 时刻即见即修。
+  note: 'T377 修复 (选 A 健康自检): claim init 成功后三查, 污染指纹 (浅 reflog + 纯删零增 + pin 可达) 自动恢复到
+    pin, 非指纹红字报告, 纯指针漂 checkout, 缺对象给 fetch 指引。测试 heals + 安全边界 两 case 钉住 (15 全绿)。根因
+    (远端 EOF 网络层) 不在工具面, 债保持 identified-mitigated: 污染仍可能出现但 claim 时刻即见即修。'
+- at: '2026-12-07T11:45:33.184551+00:00'
+  action: update_description
+  note: Updated description (665 -> 1561 chars; sha256:c9a2a0a3bd9739519e34c9898e0e3593aca3801f6d45b818fda32de95ea4585f
+    -> sha256:3e1d96e84d1c0c23b82c6b95b418fd73a4034e06ec2e727a279c5313e27dafd3).
+  actor: governance-agent
