@@ -1424,6 +1424,20 @@ jobs:
     status: active
     owner: governance-team
     sfop_slot: S
+
+  - name: zhixing-refresh-pipeline
+    schedule: "*/5 * * * *"
+    command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/zhixing-refresh-pipeline.sh >> /Users/xiamingxing/.local/log/schedulers/zhixing-refresh-pipeline.log 2>&1'
+    steps:  # 批内承载的仓内脚本 (声明化; 采集器/orchestrator/fullrefresh 走部署根, 不入 steps)
+        - bin/panorama/compact-observation.py
+        - bin/panorama/projection-republisher.py
+        - bin/panorama/materialize-agent-brief.py
+    planes: [crontab]
+    reality: installed
+    note: '2026-12-07 补登 — 2026-12-04 下线潮 (T393) 迁入 ~/.local/bin/schedulers/ 的织星刷新流水线, */5 实装但漏登记 (A4 check_drift 报 orphan)。批内 run_step: panorama-collect-main / compact-observation / orchestrator / projection-republisher --gc / materialize-agent-brief / projection-full-refresh。登记面补齐, 非新挂载。'
+    status: active
+    owner: governance-team
+    sfop_slot: S
   - name: mini-cron-5m
     schedule: "*/5 * * * *"
     command: '/bin/bash /Users/xiamingxing/.local/bin/schedulers/mini-cron-5m.sh >> /Users/xiamingxing/.local/log/schedulers/mini-cron-5m.log 2>&1'
