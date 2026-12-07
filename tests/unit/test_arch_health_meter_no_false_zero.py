@@ -231,3 +231,38 @@ def test_scene_dimension_uses_canonical_parser(monkeypatch):
     assert "error" not in data, data
     assert data["total"] > 0, "场景维读出 0 —— 手写 frontmatter 正则又回来了"
     assert "supervised" in data["by_lifecycle"], data
+
+
+def test_perception_skill_count_is_file_count_not_prose_regex(monkeypatch, tmp_path):
+    """感知维的 skill 数必须来自文件计数, 不是 INDEX.md 的散文正则。
+
+    原实现 `re.search(r"共\\s*(\\d+)\\s*个\\s*skills", INDEX.md)`：INDEX.md 由本仓
+    之外的 generator 产出, 措辞一漂移正则就静默不匹配 ⇒ 读数退回 `0 skills`
+    （与「一个 skill 都没有」同形的假零）。
+
+    判据自证：装置里 INDEX 散文写 999、磁盘上只有 1 个 SKILL.md —— 散文实现会印
+    999, 文件计数实现印 1。改回散文正则 ⇒ 本用例当场红。
+    """
+    module = _load(monkeypatch)
+    skills = tmp_path / ".agents" / "skills"
+    (skills / "demo").mkdir(parents=True)
+    (skills / "demo" / "SKILL.md").write_text("# demo\n", encoding="utf-8")
+    (skills / "INDEX.md").write_text(
+        "# Skills Index\n\n> 自动生成，共 999 个 skills\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(module, "WS", tmp_path)
+
+    data = module.dim_perception()
+
+    assert data["skill_count"] == 1, data
+
+
+def test_perception_reports_unavailable_when_skills_plane_absent(monkeypatch, tmp_path):
+    """.agents/skills 缺席必须报不可用, 不得折叠成 `0 skills`。"""
+    module = _load(monkeypatch)
+    monkeypatch.setattr(module, "WS", tmp_path)
+
+    data = module.dim_perception()
+
+    assert data["error"], data
+    assert "skills" in data["error"], data
