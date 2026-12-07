@@ -108,3 +108,37 @@ class TestCLI:
                        cwd=tmp_path, capture_output=True)
         result = run_script("--json", workspace=tmp_path)
         assert result.returncode == 0
+
+    def test_stale_local_main_is_not_used_as_base(self, tmp_path):
+        """本地 `main` 停在旧位时，base 必须取 `origin/main`。
+
+        工作树共享 refs，本地 `main` 不会随 `git fetch` 前进。实测（2026-12-07）：
+        本地 main 落后 origin/main 87 提交时，`check-diff-debt` 把 #5946 已并入
+        的债务标记报成「新增债务」—— 与 PITFALL-COO-006 同族的假结论。
+        """
+        setup_git(tmp_path)
+        f = tmp_path / "file.py"
+        f.write_text("x = 1\n")
+        subprocess.run(["git", "add", "."], cwd=tmp_path, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "init"],
+                       cwd=tmp_path, capture_output=True)
+
+        # 远端前进一格（多了一个债务标记），本地 main 留在原地
+        subprocess.run(["git", "checkout", "-q", "-b", "feature"],
+                       cwd=tmp_path, capture_output=True)
+        f.write_text("x = 1\n# TODO: already on origin/main\n")
+        subprocess.run(["git", "add", "."], cwd=tmp_path, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "add marker"],
+                       cwd=tmp_path, capture_output=True)
+        remote_sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=tmp_path,
+            capture_output=True, text=True).stdout.strip()
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", remote_sha],
+                       cwd=tmp_path, capture_output=True)
+
+        result = run_script("--json", workspace=tmp_path)
+        assert result.returncode == 0, result.stderr
+        data = json.loads(result.stdout)
+        assert data["new_debt"] == [], (
+            f"已在 origin/main 的标记被报成新增: {data['new_debt']}"
+        )
