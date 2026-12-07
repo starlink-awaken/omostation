@@ -30,6 +30,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 def _repo_root() -> Path:
     """向上找仓根：同时含 `bin/` 与 `.omo/` 的那一层。
 
@@ -47,6 +49,18 @@ CONSUMER_ADAPTER = ROOT / "projects/cockpit/src/cockpit/dashboard/panorama_adapt
 PRODUCER_COLLECTOR = ROOT / "bin/panorama/panorama-collect.py"
 PRODUCER_OBSERVATION = ROOT / "bin/panorama/compact-observation.py"
 DEBT_REGISTRY = ROOT / ".omo/_truth/registry/debt.yaml"
+
+# 契约判据的输入是**消费端源码**。`projects/cockpit` 未 init (干净检出) 时该文件
+# 缺席, 断言只能读到空集 —— 那是检出形态, 不是回归, 故跳过并指名备齐命令。
+# 同族纪律见 TESTS-UNIT-CLEAN-CHECKOUT-RED (#5382/#5383): 本文件 2026-11-29 新增时
+# 漏了这道守卫, 在缺子模块的检出上红 3 条。
+_requires_consumer = pytest.mark.skipif(
+    not CONSUMER_ADAPTER.is_file(),
+    reason=(
+        f"消费端适配器缺席: {CONSUMER_ADAPTER.relative_to(ROOT)} —— "
+        "先 `git submodule update --init projects/cockpit` (缺席属检出形态, 不是回归)"
+    ),
+)
 
 # 已知漂移：facet → 背书它的债条 id。债条消失或注销后本用例转红。
 KNOWN_DRIFT = {
@@ -179,6 +193,7 @@ def _debt_item(debt_id: str) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
+@_requires_consumer
 def test_extractor_reads_both_sides() -> None:
     """抽取器自证：两侧都读到了东西，否则下面的断言全是空转。"""
     consumer_tree = _parse(CONSUMER_ADAPTER)
@@ -214,6 +229,7 @@ def test_extractor_reads_both_sides() -> None:
     )
 
 
+@_requires_consumer
 def test_no_undocumented_facet_contract_drift() -> None:
     """schema 不一致必须落在已登记的债条里；新漂移一律转红。"""
     consumer_tree = _parse(CONSUMER_ADAPTER)
@@ -252,6 +268,7 @@ def test_known_drift_is_still_registered() -> None:
         assert debt_id in registry_text, f"债条未登记进 debt.yaml: {debt_id}"
 
 
+@_requires_consumer
 def test_known_drift_debt_matches_actual_state() -> None:
     """背书必须对得上事实：契约若已被修好，债条就不能还挂在 `identified`。"""
     consumer_tree = _parse(CONSUMER_ADAPTER)
