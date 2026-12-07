@@ -60,7 +60,7 @@ phases:
   - id: mof-version-record
     mode: manual
     command:
-    - bin/mof-version
+    - bin/mof/mof-version
     - record
     - <description>
   verification:
@@ -79,7 +79,7 @@ phases:
   - id: mof-drift
     mode: required
     command:
-    - bin/mof-drift
+    - bin/mof/mof-drift
   - id: gac-local-gate
     mode: required
     command:

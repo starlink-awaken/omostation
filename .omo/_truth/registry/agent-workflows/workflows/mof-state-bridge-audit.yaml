@@ -50,7 +50,7 @@ phases:
   - id: mof-drift
     mode: required
     command:
-    - bin/mof-drift
+    - bin/mof/mof-drift
   - id: agent-workflow-doctor
     mode: required
     command:
