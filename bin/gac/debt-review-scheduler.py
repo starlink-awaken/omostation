@@ -77,6 +77,11 @@ def has_verifiable_evidence(item: dict, root: Path) -> bool:
     for ref in item.get("evidence_refs") or []:
         if not isinstance(ref, str):
             continue
+        # 空白 ref 不是路径: `Path("") == Path(".")` ⇒ `root / ""` 存在,
+        # 于是空串会被当成「证据就是仓库根」(与 _ref_is_existing_file 的分歧,
+        # 见债 OMO-DEBT-EVIDENCE-REF-ACCEPTANCE-TWO-JUDGES / 对拍守卫)。
+        if not ref.strip():
+            continue
         p = Path(ref)
         if not p.is_absolute():
             p = root / ref
