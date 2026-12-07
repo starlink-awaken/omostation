@@ -193,9 +193,12 @@ architecture-check:  ## 架构合规检查
 	$(PY) bin/gac/architecture-check.py --strict
 
 architecture-check-quick:  ## 快速架构检查 (pre-commit)
+	$(PY) bin/gac/materialize-system-state.py --json
 	$(PY) bin/gac/architecture-check.py --quick
 
 architecture-report:  ## 生成架构报告 (JSON)
+	@mkdir -p .omo/_delivery/architecture
+	$(PY) bin/gac/materialize-system-state.py --json
 	$(PY) bin/gac/architecture-check.py --json > .omo/_delivery/architecture/report.json
 
 scene-card-registry:  ## 场景卡注册校验
