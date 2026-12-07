@@ -64,7 +64,7 @@ check_engines:
       - ".omo/_truth/registry/harness-policy.yaml"
 
   mof_validation:
-    path: "projects/ecosys/src/ecos/ssot/mof/compiler/api.py"
+    path: "projects/ecos/src/ecos/ssot/mof/compiler/api.py"
     description: "MOF M1/M2 schema 校验"
     triggers:
       - "projects/ecos/src/ecos/ssot/mof/**"

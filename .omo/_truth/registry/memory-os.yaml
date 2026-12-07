@@ -3,9 +3,9 @@ version: 1
 status: phase10
 adr: 0372-memory-os-control-plane.md
 architecture_doc: docs/architecture/memory-os.md
-adapter_audit: docs/operations/memory-os-adapter-audit.md
+adapter_audit: .omo/_archive/operations-2026H1/memory-os-adapter-audit.md
 epic_retro: docs/operations/memory-os-epic-retro.md
-phase10_retro: docs/operations/memory-os-phase10-retro.md
+phase10_retro: .omo/_archive/operations-2026H1/memory-os-phase10-retro.md
 rbac_policy: .omo/_truth/registry/memory-rbac.yaml
 ops_contract: .omo/standards/memory-os-ops.md
 neo4j_ops: docs/operations/memory-os-neo4j-local.md
@@ -257,7 +257,7 @@ phases:
     - ADR-0372
     - docs/architecture/memory-os.md
     - .omo/_truth/registry/memory-os.yaml
-    - docs/operations/memory-os-adapter-audit.md
+    - .omo/_archive/operations-2026H1/memory-os-adapter-audit.md
     - .agents/skills/memory-recall/SKILL.md
   1:
     status: done

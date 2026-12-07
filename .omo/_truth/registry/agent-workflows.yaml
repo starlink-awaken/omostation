@@ -2145,11 +2145,11 @@ workflows:
     - projects/cockpit-ui/**
     - bin/panorama/**
     - runtime/dashboard/**
-    - docs/DASHBOARDS.md
+    - docs/architecture/DASHBOARDS.md
     - docs/PANORAMA-DASHBOARD.md
     write:
     - projects/cockpit-ui/**
-    - docs/DASHBOARDS.md
+    - docs/architecture/DASHBOARDS.md
     - docs/PANORAMA-DASHBOARD.md
   title: Dashboard & Panorama Evolution Workflow
 - agents:
