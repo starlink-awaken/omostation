@@ -15,9 +15,23 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 GATE = ROOT / "bin" / "gac" / "gac-local-gate.py"
 TOOL = ROOT / "bin" / "gac" / "x2-rule-lint.py"
+
+# 仓内规则集里 `X2-FRESH-OMO-LINT-SIZE` 的 target 是 `projects/omo/src/omo/omo_lint.py`。
+# `projects/omo` 未 init (干净检出) 时该 glob 0 匹配 ⇒ 工具按设计报 warn, 断言失义。
+# 缺席属检出形态, 不是回归 —— 同族纪律见 TESTS-UNIT-CLEAN-CHECKOUT-RED。
+_requires_omo = pytest.mark.skipif(
+    not (ROOT / "projects" / "omo" / "src" / "omo" / "__init__.py").is_file(),
+    reason=(
+        "omo 内核缺席 (projects/omo 未 init / 干净检出) —— 规则 target "
+        "`projects/omo/src/omo/omo_lint.py` 必然 0 匹配; "
+        "先 `git submodule update --init projects/omo`"
+    ),
+)
 
 
 def _load_gate():
@@ -99,6 +113,7 @@ def test_missing_target_warns_only_when_not_ignored(tmp_path: Path) -> None:
     assert not [i for i in mod.lint_rules([rule_ok], tmp_path) if "0 匹配" in i["msg"]]
 
 
+@_requires_omo
 def test_repo_rules_have_no_target_warnings() -> None:
     """对本仓实际规则集跑一遍: target glob 的 warn 必须为 0（2026-11-28 起）。"""
     mod = _load_tool()
