@@ -986,6 +986,25 @@ history:
     形态（实测 4 条非终态条目、12 条 ref 属该形态，两条判定都当成文件不存在）、④ 书写规范 ——
     三条仍待裁。
   actor: 'governance-agent'
+- at: '2026-12-06T23:54:18+00:00'
+  action: mitigate
+  note: >-
+    **对拍守卫上线, 并立刻抓到一条真实分歧**（#5920, `861eab4a1`; omo#282, `8214b4cb`）。
+    新增 `tests/unit/gac/test_evidence_ref_predicate_parity.py` —— 不统一两条判定
+    (判据口径变更仍留 principal), 而是钉住「终态面 `_ref_is_existing_file` 与非终态面
+    `_resolve_ref_path` 必须一致」, 任一侧被改出分歧即红。
+    **抓到的分歧**: 空串 ref —— 终态面显式判空白为未命中(`not ref.strip()`),
+    非终态面 `Path("") == Path(".")` ⇒ `repo_root / ""` 存在 ⇒ 判「证据存在」。
+    即 `evidence_refs: [""]` 在非终态面竟算有效证据。
+    **修法**: `_resolve_ref_path` 对空串/纯空白返回 None(与终态面同契约: 读不出当未命中
+    ⇒ 判 stale, 可见)。真实台账 155 条里没有任何空串 ref ⇒ 读数逐项不变
+    (同树对比 stale 29 / debt_health 0.0 / pointer_entropy 0.88)。
+    **验证**: 该用例在当前 pin 下 11 passed / 1 failed(正是空串那条), 修好后 12 passed;
+    omo 侧变异自证(删 blank 分支 ⇒ 1 failed); 从仓根跑(shadow 批形态)为 1 skipped
+    而非 collection error。
+    **仍未做(留 principal)**: 四条选项(单点定义 / 放开 `path:行号` / mitigation_refs 必填性 /
+    书写规范)一条未动 —— 本条只把「两套判定各写各的」变成可检测。
+  actor: 'governance-agent'
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
