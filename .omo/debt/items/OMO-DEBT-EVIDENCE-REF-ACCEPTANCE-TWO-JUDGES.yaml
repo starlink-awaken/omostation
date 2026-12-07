@@ -1005,6 +1005,22 @@ history:
     **仍未做(留 principal)**: 四条选项(单点定义 / 放开 `path:行号` / mitigation_refs 必填性 /
     书写规范)一条未动 —— 本条只把「两套判定各写各的」变成可检测。
   actor: 'governance-agent'
+- at: '2026-12-07T03:17:29+00:00'
+  action: mitigate
+  note: >-
+    **对拍扩到第三条判定, 又抓到同一枚 footgun 的另一份**（#5922, `4679cd3e6`）。
+    `tests/unit/gac/test_evidence_ref_predicate_parity.py` 加入主仓第三条证据判定
+    `bin/gac/debt-review-scheduler.py::has_verifiable_evidence`, 实测对
+    `{"evidence_refs": [""]}` 它判「可核」(True) 而 `_shared.check_evidence` 判未命中
+    (False) —— 同一枚 `Path("") == Path(".")` ⇒ `root / ""` 存在。
+    **修法**: `has_verifiable_evidence` 跳过空串/纯空白 ref(与终态面同契约)。
+    **验证**: 对拍三条判定 22 passed; 变异(删守卫)⇒ 恰好 `test_third_judge_agrees_on_shapes['']`
+    1 failed; 真实台账无空串 ref ⇒ 读数不变。
+    **三条判定现已全覆盖**(终态面 / omo 非终态面 / 主仓 scheduler), 任一侧再被改出分歧
+    即当场红; 比较时只给 `evidence_refs`, 避开 `close_reason` 的字段集差异(那条分歧是有意的)。
+    **仍未做(留 principal)**: 四条判据口径选项(单点定义 / 放开 `path:行号` /
+    `mitigation_refs` 必填性 / 书写规范)一条未动。
+  actor: 'governance-agent'
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
