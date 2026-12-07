@@ -3,9 +3,9 @@ id: bin/panorama/panorama-serve.py
 name: Panorama panorama-serve (织星全景驾驶舱 v5, 36 采集器)
 category: governance
 owner: agent-experience-steward
-description: 织星全景驾驶舱 v5。collect=只读 SSOT 聚合（36 采集器/36 板块）。
+description: 织星全景驾驶舱 v5 的静态服务：把 panorama-collect.py 的产物 runtime/dashboard/ serve 在 127.0.0.1:43910（只读、无 API、无写入；生产由 launchd 常驻）。
 inputs:
-  - name: --json / --gates / --check-side-effects / --port
+  - name: --once / --port / --no-refresh
     type: flag
     required: false
 outputs:
