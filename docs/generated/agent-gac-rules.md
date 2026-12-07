@@ -40,7 +40,7 @@
 | `CR-SEC-YAML-BYPASS` | L2 | yaml_bypass | 禁止 yaml.load (不安全), 必 safe_load/safe_load_all. memory frontmatter-safe-load-all. |
 | `CR-SUBMODULE-REWIND` | meta | audit_chain | 检测子模块指针是否被意外回退: 对比 index 当前指针与上一次 commit 的指针, 当前指针 NOT ancestor of 上一次指针 → rewind. 防止 Phase 4 等变更被意外撤销. 实施: bin/gac/c... |
 | `CR-X1-AGENT-AUDIT` | meta | audit_chain | agent 编辑经 MCP/omo CLI, 自动记 AppendOnlyLog (可追溯) |
-| `CR-X1-EXTERNAL-AGENT-AUDIT` | meta | audit_chain | 外部 agent 接入必须: 1) 注册 MCP 工具入口 2) 审计链记录操作 3) 不绕过 .omo ingress. 扩展 CR-X1-AGENT-AUDIT 覆盖外部 agent 场景. 实现: bin/gac/check-e... |
+| `CR-X1-EXTERNAL-AGENT-AUDIT` | meta | audit_chain | 外部 agent 接入必须: 1) 注册 MCP 工具入口 2) 审计链记录操作 3) 不绕过 .omo ingress. 扩展 CR-X1-AGENT-AUDIT 覆盖外部 agent 场景. 执行体: bin/gac/check-... |
 | `CR-X1-GOD-MODULE-LIMIT` | L2 | god_module | 防 god module 漂移: 当前已知 7 文件 > 1500L (gbrain 重灾区) + 51 文件 > 800L, 大多数是历史累积. 新代码不许引入 > 1500L 文件 (P0 audit 2026-07-02). 实... |
 | `CR-X1-POLICIES-SSOT` | meta | legacy_index | x1-governance-policies.yaml 中所有策略的 GaC 索引. 源文件包含: omni_bus_routing, governance_surfaces, direct_mutation_gate, arch_m... |
 | `CR-X2-GOD-MODULE-EDIT` | L2 | god_module | 编辑 god module (文件超 800L) 时警告, 拆分. memory check-god-module-mechanism. |
@@ -50,8 +50,8 @@
 | 规则 ID | 层 | 检查类型 | 描述 |
 |---------|:--:|---------|------|
 | `CR-AGE-MEMORY-01` | L2 | file_exists | Cell Memory Pipeline 必须维持 candidate → conflict → consolidate → forget 四阶段运转, 禁止跳过 conflict 检测直接写入记忆. 对齐 L0 CR-AGE-MEM... |
-| `CR-COMMIT-LLM-ASSIST` | meta | drift_audit | LLM 永远不能 auto-commit. 必须通过 bin/gac/commit-assist.py, 必须 write .commit-suggestion (侧车)
-然后用户显式 git commit -F .commit-su... |
+| `CR-COMMIT-LLM-ASSIST` | meta | drift_audit | LLM 永远不能 auto-commit. 必须通过 bin/commit-assist.py, 必须 write .commit-suggestion (侧车)
+然后用户显式 git commit -F .commit-sugges... |
 | `CR-EVIDENCE-DECLARED` | meta | drift_audit | ADR closeout 必须有真 evidence path. 防 ophist 反模式 (修真修真原则 P76-7-4).
 含 evidence_required 字段的 task close 必须引 evidence file ... |
 | `CR-FOUNDRY-MONITOR` | meta | drift_audit | Knowledge Foundry 9-cron deck 每 6h 跑一次, run ledger 持久化 (runtime/omo/_delivery/foundry/).
