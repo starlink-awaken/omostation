@@ -1,9 +1,23 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "bin/ssot/agent-cell-semantic-smoke.py"
+
+# `run_smoke` 要 `from omo.resident.task_queue import TaskQueue` 等。`projects/omo`
+# 未 init (干净检出) 时脚本自身抛可读的 `RuntimeError: OMO source is unavailable;
+# initialize projects/omo` —— 缺席属检出形态, 不是回归, 故跳过并指名备齐命令。
+# 同族纪律见 TESTS-UNIT-CLEAN-CHECKOUT-RED (#5382/#5383)。
+_requires_omo = pytest.mark.skipif(
+    not (ROOT / "projects/omo/src/omo/__init__.py").is_file(),
+    reason=(
+        "omo 内核缺席 (projects/omo 未 init / 干净检出) —— run_smoke 要 import "
+        "omo.resident/omo.workflow; 先 `git submodule update --init projects/omo`"
+    ),
+)
 
 
 def _module():
@@ -14,6 +28,7 @@ def _module():
     return module
 
 
+@_requires_omo
 def test_semantic_smoke_persists_and_reloads_role_capsule_mesh_queue(tmp_path, monkeypatch) -> None:
     module = _module()
     monkeypatch.setattr(module, "STATE_DIR", tmp_path)
@@ -30,6 +45,7 @@ def test_semantic_smoke_persists_and_reloads_role_capsule_mesh_queue(tmp_path, m
     assert (tmp_path / "semantic-smoke-receipts.jsonl").is_file()
 
 
+@_requires_omo
 def test_second_semantic_smoke_reuses_roles_and_chains_receipts(tmp_path, monkeypatch) -> None:
     module = _module()
     monkeypatch.setattr(module, "STATE_DIR", tmp_path)
@@ -75,6 +91,7 @@ def test_runtime_supports_deployed_root_and_state_overrides(tmp_path, monkeypatc
     assert module.STATE_DIR == state_dir.resolve()
 
 
+@_requires_omo
 def test_state_dir_follows_omostation_state_root_declared_after_import(tmp_path, monkeypatch) -> None:
     monkeypatch.delenv("AGENT_CELL_STATE_DIR", raising=False)
     monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)

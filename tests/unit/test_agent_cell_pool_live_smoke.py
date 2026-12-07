@@ -4,12 +4,26 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 
 # `--state-file` 必须落在 CellStateManager 的规范相对布局上
 # (state_root()/.omo/state/agent-cell/cell_states.json) —— state 根由 env 注入,
 # 所以用例不能随便给个 tmp 路径。
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "bin/ssot/agent-cell-pool-live-smoke.py"
+
+# `run_smoke` / verify 路径要 `from omo.resident import cell_state`。`projects/omo`
+# 未 init (干净检出) 时脚本自身抛可读的 `RuntimeError: OMO source is unavailable;
+# initialize projects/omo` —— 缺席属检出形态, 不是回归, 故跳过并指名备齐命令。
+# 同族纪律见 TESTS-UNIT-CLEAN-CHECKOUT-RED (#5382/#5383)。
+_requires_omo = pytest.mark.skipif(
+    not (ROOT / "projects/omo/src/omo/__init__.py").is_file(),
+    reason=(
+        "omo 内核缺席 (projects/omo 未 init / 干净检出) —— run_smoke/verify 要 import "
+        "omo.resident; 先 `git submodule update --init projects/omo`"
+    ),
+)
 
 
 def _module():
@@ -26,6 +40,7 @@ def _receipt_digest(receipt: dict) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+@_requires_omo
 def test_live_smoke_persists_real_cell_lifecycle_and_hash_chained_receipt(tmp_path) -> None:
     module = _module()
     state_file = tmp_path / ".omo" / "state" / "agent-cell" / "cell_states.json"
@@ -56,6 +71,7 @@ def test_live_smoke_persists_real_cell_lifecycle_and_hash_chained_receipt(tmp_pa
     assert rows[0]["persisted_state_sha256"] == module._sha256(state)
 
 
+@_requires_omo
 def test_second_smoke_chains_to_previous_durable_receipt(tmp_path) -> None:
     module = _module()
     state_file = tmp_path / ".omo" / "state" / "agent-cell" / "cell_states.json"
@@ -83,6 +99,7 @@ def test_receipt_loader_rejects_non_object_lines(tmp_path) -> None:
         raise AssertionError("expected malformed receipt line to fail closed")
 
 
+@_requires_omo
 def test_verify_mode_recomputes_durable_receipt_and_state_binding(tmp_path) -> None:
     module = _module()
     state_file = tmp_path / ".omo" / "state" / "agent-cell" / "cell_states.json"
@@ -99,6 +116,7 @@ def test_verify_mode_recomputes_durable_receipt_and_state_binding(tmp_path) -> N
     assert report["lifecycle_ok"] is True
 
 
+@_requires_omo
 def test_verify_mode_fails_closed_on_tampered_state_binding(tmp_path) -> None:
     module = _module()
     state_file = tmp_path / ".omo" / "state" / "agent-cell" / "cell_states.json"
@@ -134,6 +152,7 @@ def test_cleanup_expired_states_removes_only_expired_smoke_states(tmp_path) -> N
     assert set(retained) == {"cell-new", "cell-invalid"}
 
 
+@_requires_omo
 def test_verify_skips_expired_state_binding_but_keeps_full_receipt_chain(tmp_path) -> None:
     module = _module()
     state_file = tmp_path / ".omo" / "state" / "agent-cell" / "cell_states.json"
