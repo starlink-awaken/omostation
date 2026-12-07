@@ -51,9 +51,16 @@ def _load_spine(monkeypatch, source_path: Path, name: str) -> object:
     # 真实写者 exec 时会把 bin/lib 塞进 sys.path 并缓存 repo_root 模块; 兄弟尺的用例
     # 也会。不先清掉这份残留、「缝不可达去掉守卫」的变异就会侥幸 import 成功 ——
     # 用例 4 的红于是变成顺序依赖 (同类事故见 test_reporting_reads_ledger)。
-    lib_str = str(REPO / "bin" / "lib")
+    #
+    # 只摘**本检出**的 `bin/lib` 不够: 兄弟用例会把 `canonical_root()`(=`~/Workspace`)
+    # 的 `bin/lib` 插进 sys.path 且从不移除 (实证: `test_tests_conftest_watch_policy`
+    # 的 `_canonical()`), 于是变异体从 canonical 那份 repo_root 侥幸 import 成功。
+    # 判据改为「摘掉任何能提供 `repo_root.py` 的条目」—— 写者自己会 insert 它的
+    # `_LIB_DIR`, 所以正向用例不受影响。
     path_snapshot = list(sys.path)
-    sys.path[:] = [p for p in path_snapshot if p != lib_str]
+    sys.path[:] = [
+        p for p in path_snapshot if not (Path(p) / "repo_root.py").is_file()
+    ]
     sys.modules.pop("repo_root", None)
     try:
         return _exec(source_path, name)

@@ -10,7 +10,17 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 import sys
 
-sys.path.insert(0, str(ROOT / "projects" / "omo" / "src"))
+OMO_SRC = ROOT / "projects" / "omo" / "src"
+if not (OMO_SRC / "omo" / "__init__.py").is_file():
+    # 模块级 `from omo.workflow import ...` 需要 omo 子模块检出; 缺席时 import 失败
+    # 会让**整个 tests/ 平面** collection 中断。属检出形态, 不是回归。
+    pytest.skip(
+        f"omo 源码不在: {OMO_SRC} —— 先 `git submodule update --init projects/omo`"
+        "（缺席属检出形态, 不是回归）",
+        allow_module_level=True,
+    )
+
+sys.path.insert(0, str(OMO_SRC))
 
 from omo.workflow import diagnostics as diag
 
