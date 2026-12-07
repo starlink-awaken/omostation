@@ -20,6 +20,6 @@ triggers:
   - "manual: PR 准备阶段, 同步修复"
 related:
   - .omo/_knowledge/patterns/p73-truth-driven-engineering-pattern.md
-  - docs/OMOSTATION-FORWARD-PLAN.md §A3
+  - docs/OMOSTATION-FORWARD-PLAN-v2.md
 maturity: draft
 last_reviewed: "2026-09-19"

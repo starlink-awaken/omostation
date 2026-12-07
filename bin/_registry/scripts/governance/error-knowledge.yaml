@@ -23,6 +23,6 @@ triggers:
   - 错误知识库统计与一致性检查
 related:
   - bin/gac/gac-validate.py
-  - docs/operations/engineering-golden-rules.md
+  - .omo/_archive/operations-2026H1/engineering-golden-rules.md
 maturity: draft
 last_reviewed: "2026-08-25"
