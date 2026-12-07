@@ -40,28 +40,32 @@ from repo_root import state_file_read  # noqa: E402
 # 维度 1: 场景 (Scene)
 # ---------------------------------------------------------------------------
 def dim_scene() -> dict:
-    """扫描 docs/scene-cards/*.yaml frontmatter, 统计 lifecycle 分布."""
+    """扫描 docs/scene-cards/*.yaml, 统计 lifecycle 分布。
+
+    **用规范解析器 `lib/scene_card_document.load_scene_card_document`**, 不再手写
+    frontmatter 正则: 场景卡是没有行首 `---` 的 YAML 文档（`---` 在**尾部**当文档
+    分隔符）, 手写 `^---` 正则会一张都读不到 —— 实测规范解析器 70/70、手写正则 0/70,
+    周报的「场景」维因此长期印 `0 cards`（与真读数同形的假零）。
+    """
     scene_dir = WS / "docs" / "scene-cards"
     if not scene_dir.exists():
         return {"total": 0, "by_lifecycle": {}, "error": "docs/scene-cards/ missing"}
+    if str(WS) not in sys.path:
+        sys.path.insert(0, str(WS))
+    try:
+        from lib.scene_card_document import load_scene_card_document
+    except Exception as exc:  # 缺 PyYAML / 解析器缺席 —— 报不可用, 不折叠成 0
+        return {"total": 0, "by_lifecycle": {}, "error": f"scene-card 解析器不可用: {exc}"}
     distribution: Counter = Counter()
     total = 0
     for f in scene_dir.glob("*.yaml"):
         try:
-            text = f.read_text(encoding="utf-8", errors="ignore")
-        except Exception:
-            continue
-        if not text.startswith("---"):
-            continue
-        # 解析 frontmatter
-        m = re.match(r"^---\s*\n(.*?)\n---", text, re.DOTALL)
-        if not m:
-            continue
-        fm = m.group(1)
-        lc_match = re.search(r"^lifecycle:\s*(\S+)", fm, re.MULTILINE)
-        if lc_match:
-            distribution[lc_match.group(1)] += 1
-            total += 1
+            card = load_scene_card_document(f)
+        except Exception as exc:
+            return {"total": 0, "by_lifecycle": {}, "error": f"{f.name}: {exc}"}
+        lifecycle = str(getattr(card, "lifecycle", None) or "?")
+        distribution[lifecycle] += 1
+        total += 1
     return {
         "total": total,
         "by_lifecycle": dict(distribution.most_common()),
