@@ -1556,7 +1556,6 @@ workflow_triggers:
   - projects/agora
   - projects/knowledge/kairon
   - projects/agora/src/agora-services.json
-  - projects/knowledge/kairon/packages/agora/agora-services.json
 - workflow: debt-audit.yml
   triggers:
   - per_pr
