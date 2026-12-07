@@ -72,8 +72,8 @@ def check_target_exists(rule: dict) -> list[str]:
         return drifts
     # target 格式: "path::field" / "path" / "描述 (含空格括号)"
     path_part = target.split("::")[0].split(" (")[0]
-    # 跳过描述性 target (含空格/括号 = 非文件路径)
-    if " " in path_part or not path_part.startswith((".", "/", "projects")):
+    # 跳过非路径 target (描述性/外部/通配/裸文件名), 详见 _is_pathlike_target
+    if not _is_pathlike_target(path_part):
         return drifts
     # glob 模式 (含 * ? [) 不检查具体存在 (匹配多文件)
     if any(c in path_part for c in "*?["):
@@ -118,6 +118,32 @@ def _is_excluded(fpath: Path) -> bool:
     except ValueError:
         return True
     return any(p in EXCLUDE_DIRS for p in parts)
+
+
+# 非路径 target 的前缀 (外部/运行时面, 本仓不存在对应文件)
+_NON_PATH_PREFIXES = ("~", "$", "http", "sha256", "kos::")
+
+
+def _is_pathlike_target(path_part: str) -> bool:
+    """target 的 path 段是否是一个可按文件系统判存在的仓内路径.
+
+    旧判据是 `startswith((".", "/", "projects"))` —— 白名单漏掉了
+    `bin/` `docs/` `tests/` `runtime/` 等顶段, 于是这些 target 永不被检查
+    (2026-12-08 实测: 90 条规则里 10 条落在盲区, 其中
+    `CR-COMMIT-LLM-ASSIST -> bin/gac/commit-assist.py` 已失效)。
+    新判据改为「排除法」: 只跳过可辨识的非路径形状 ——
+    含空格/通配符、外部前缀、以及**不含 `/` 的裸文件名**
+    (如 `governance-checks.yaml::gac.rules vs ...` 的 path 段, 那是描述不是路径)。
+    """
+    if not path_part:
+        return False
+    if " " in path_part or any(c in path_part for c in "*?["):
+        return False
+    if path_part.startswith(_NON_PATH_PREFIXES):
+        return False
+    if not path_part.startswith("/") and "/" not in path_part:
+        return False
+    return True
 
 
 def check_ssot_drift(rule: dict) -> list[str]:
