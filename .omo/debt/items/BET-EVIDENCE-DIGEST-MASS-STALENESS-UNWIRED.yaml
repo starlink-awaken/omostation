@@ -1,0 +1,58 @@
+id: BET-EVIDENCE-DIGEST-MASS-STALENESS-UNWIRED
+title: 1654 条 evidence.* 摘要在 bet-ledger 里陈旧（351 BET），sync-bet-digests 能测但不接任何 CI ——
+  spec 那半已登记，evidence 这半没有
+dimension: governance
+subdimension: ledger-contract
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/ssot/sync-bet-digests.py
+- docs/plans/3y-bet-ledger.yaml
+- .omo/debt/items/BET-DONE-SPEC-DIGEST-MASS-STALENESS.yaml
+mitigation_refs: []
+opened_at: '2026-12-07T17:36:24.283463+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T17:36:24.283463+00:00'
+  action: register
+  note: Registered debt item BET-EVIDENCE-DIGEST-MASS-STALENESS-UNWIRED.
+  actor: governance-agent
+- at: '2026-12-07T17:36:49.995059+00:00'
+  action: update_description
+  note: Updated description (0 -> 1923 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:d1def4188ceb8fd0cdc89db0253054a3e818a902a1a3c90fc19f35d0dac3e5c5).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`python3 bin/ssot/sync-bet-digests.py --report` 在 `origin/main`\
+  \ 上读出\n**1985 条摘要漂移**，涉及 **351 个 BET**。按类型拆：\n\n| 类型 | 条数 |\n|---|---|\n| `spec`\
+  \ | 331 |\n| `evidence.operational.replay` | 236 |\n| `evidence.engineering.rollback`\
+  \ | 234 |\n| `evidence.engineering.diff` | 230 |\n| `evidence.operational.cleanup`\
+  \ | 227 |\n| `evidence.operational.live_canary` | 222 |\n| `evidence.engineering.tests`\
+  \ | 218 |\n| `evidence.operational.fresh_receipt` | 206 |\n| `evidence.value.*`（4\
+  \ 类） | 73 |\n| 其它 `evidence.engineering.replay` | 6 |\n\n**只有 `spec` 那半被登记**（`BET-DONE-SPEC-DIGEST-MASS-STALENESS`：329/451\
+  \ 条 done BET），\n**`evidence.*` 的 1654 条没有对应条目** —— 本条补这一半。\n\n【实测复核（不是工具误读）】抽 `BET-Y1Q3-T6-15`\
+  \ 的 `spec` 条目：\n```\nref      repo://docs/superpowers/specs/2026-08-28-post2408-main-recovery-and-required-gac-gate-design.md\n\
+  expected sha256:e78cb070…  （台账里记的）\nactual   sha256:8c616330…  （文件现在的真值）\n```\n\
+  手工 `shasum -a 256` 与工具的 `actual` **逐字节一致**（工具实现是\n`hashlib.sha256(path.read_bytes())`，无归一化）。该\
+  \ spec 最近三次提交是\n`fef14ccef`(#4328 frontmatter 批量补丁) / `94aa91fa6` / `2168a58ab`\
+  \ —— 与 spec 那条\n「批量 frontmatter 补丁改了 spec 没同步台账」同机理，evidence 文件同理。\n\n【为什么没人发现】`sync-bet-digests.py`\
+  \ **不接任何 CI**：`.github/workflows/`、`Makefile`、\n`.omo/cron/` 三处零命中（唯一提及在某债务条目的正文里）。于是「台账摘要\
+  \ vs 真值」\n这道核对只在本机手动跑时存在。\n\n【判据】① 一个能测的工具没有调用点 = 这道核对不存在（同 `check-test-collection`\
+  \ 的\n「孤儿测试」形状，只是这次孤儿是**检查器**而不是用例）；② 摘要漂移要分两类看：\n`spec` 是**契约摘要**（改了 spec 就必须改台账，否则交付口径失真），`evidence.*`\
+  \ 是\n**证据摘要**（证据文件被后续维护改动后摘要失配 —— 它到底是「噪声」还是「证据被改过」\n的信号，取决于证据面要不要不可变，这是口径问题，不是事实问题）。\n\
+  \n【待裁（不代决）】\n① `evidence.*` 摘要的**语义**先定：若证据面要不可变 ⇒ 1985 条是**真问题**，\n   `--apply`\
+  \ 之前先得守证据面（谁有权改证据）；若只是历史留痕 ⇒ 应把 `evidence.*`\n   从 `--check` 的判定里排除，只留 `spec`，让这条判据**说人话**（现在的\
+  \ 1985 会把\n   已登记的 331 淹没）。\n② 接线：`--check` 接进哪条 CI 面（`governance-check` / `doc-gov-check`）、\n\
+  \   `--apply` 走什么通道（台账是治理产物，`--apply` 一次性改 1985 处需要审批步）。\n③ 维持现状仅登记。\n\n【边界】本条不主张现在跑\
+  \ `--apply`：它会一次性改写 351 个 BET 的 1985 处摘要字面量，\n而 `--apply` 的安全契约（只改摘要字面量、禁全量 yaml.dump）是为**小批量**设计的。\n"
