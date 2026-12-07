@@ -1,12 +1,12 @@
 ---
 schema_version: specification/v1
-spec_version: 1.0.0
+spec_version: 1.1.0
 title: BET-Y2Q4-T10-394 specification
 bet_id: BET-Y2Q4-T10-394
 status: accepted
 lifecycle: spec
 owner: governance-team
-last-reviewed: 2026-12-06
+last-reviewed: 2026-12-07
 ---
 
 
@@ -159,3 +159,50 @@ _restore_switch_state 已覆盖 current 回滚 (switch_snapshot 在 migrate 开�
 (POINTER_UNAVAILABLE) 且 code identity 仍报 88143d37 — CODE_ROOT/STATE_ROOT
 来自 runtime_paths.py 的推导 (live_server.asset 只是 import 方), 该层
 (env 契约/路径解析) 是考古 v4 的对象。
+
+
+## 考古终稿 v4 + 死结全破 (2026-12-07 — 四层修复, migrate 六轮实战收口)
+
+**v3 遗留两层的真因与修复** (全在 PR #5924):
+
+1. **POINTER_UNAVAILABLE = migrate 迁 entrypoint 不写 STATE_ROOT env**。
+   runtime_paths.py 的 state_root() 在 env 缺失时 fallback 到 code_root;
+   服务进 release 目录后找不到 current-revision.json。bind-refresh 的
+   plist env 契约 (ZHIXING_DASHBOARD_STATE_ROOT=部署根) 早就写在
+   bind-refresh 路径里, migrate 漏了对齐。**修复 C**: migrate 改写 plist
+   时同写 `EnvironmentVariables.ZHIXING_DASHBOARD_STATE_ROOT`。
+2. **恒 CODE_DRIFT 终极层 = migrate 基线捕获了部署根老版 live_server**。
+   部署根 2987 行老版 (8b67dc0c) **无** managed_dashboard_identity 判定
+   (以 .zhixing-host-release.json 存在性为门), 身份走 git fallback 会向
+   目录树上爬找到部署根 .git, 拿部署根 git 指纹当身份 ⇒ 与 revision 期望
+   (基线 content_oid) 恒不等 ⇒ CODE_DRIFT 永真。**修复 D**: migrate 头部加
+   adopt 分支 — current 已指向可绑 release (identity helper 验得过) 时跳过
+   基线重建, 只迁 plist; 三个路径: already_migrated / adopt / baseline 重建。
+
+**另两层 (实战撞出的)**:
+- **修复 A — bootout→bootstrap 竞态**: launchd 杀进程后异步清理域条目,
+  零等待 bootstrap 撞 `Bootstrap failed: 5: Input/output error`。加有界
+  等待 (≤5s 每 0.2s 探测 `launchctl print`) + bootstrap 单次重试 (间隔 1s)。
+- **修复 B — 回滚裸奔**: 回滚只恢复磁盘文件不重载服务, 服务死了没人管
+  (实测: 第一轮 migrate 后 launchd 域空、43191 无监听)。回滚路径补
+  `_reload_launch_agent` (runtime 非 None 时)。
+
+**回归钉** (tests/unit/test_zhixing_migrate_runtime_convergence.py):
+adopt 路径钉 (版本目录数不变 + current 目标不变 + plist 迁受管形态含 env)
++ converge 的 env 断言 + 回滚双 reload 断言 (dashboard_restart 一次 +
+rollback 恢复一次) + recovery.ok 断言。
+
+**终态验收 (2026-12-07 03:40 UTC, 六轮 migrate 后)**:
+```
+/health:   code_drift=False  projection_status=BOUND_FRESH
+           dashboard_code_oid=a165289c…  pid=73706
+check:     ok=true  28 文件全 in_sync (三宿主资产 SHA 双侧一致)
+静态资源:  /ecosystem_ui.js→200  /workbench_ui.js→200  /api/v1/manifest→200
+migrate:   already_migrated 幂等收口 (二跑不动 current 不重建基线)
+```
+
+**考古 v2「republisher 断供」正式推翻**: renew() 的 basis 继承键含
+"dashboard" 整键 (projection-republisher.py), manifest 有值; v3 观察到的
+「期望自愈」正是基线被 publish 过一次后 revision 拿到正确身份。死结唯一
+真因就是 migrate 编排链四层缺陷, 全部收口于本 spec。观察项
+ZHIXING-IDENTITY-AXIS-MISMATCH 随本 PR 收割。
