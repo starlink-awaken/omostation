@@ -695,6 +695,8 @@ diff_checks:
   - projects/ecos/src/ecos/ssot/mof/**
   - projects/ecos/src/ecos/ssot/tools/mof-*.py
   required: true
+# [幻影待决 2026-12-08] state-stale-consume.py 已归档到 bin/_archive/（最后改动 #1209 / #1630）；
+# 本条目保留为历史登记，不再有执行体。收编见 TRUTH-REGISTRY-DEAD-REFS-NO-GATE。
 - command:
   - uv
   - run

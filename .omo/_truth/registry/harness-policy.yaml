@@ -41,6 +41,8 @@ spec:
   frontmatter_keys: [schema_version, spec_version, status, bet_id, risk_level, human_gate]
   frontmatter_bet_match: true  # bet_id == BET.id
   content_digest: "sha256:$(sha256sum spec)"  # 自动计算，非手填
+  # [幻影待决 2026-12-08] 该模板 git 历史零提交（从未存在）；specs/ 下是日期命名文档。
+  # 收编见 TRUTH-REGISTRY-DEAD-REFS-NO-GATE。
   template: docs/superpowers/specs/TEMPLATE.md  # objective/contract/done_when/metrics/non_goals
 
 # ──────────────────────────────────────────────────────────────
