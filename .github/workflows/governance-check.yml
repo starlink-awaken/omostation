@@ -1317,26 +1317,23 @@ jobs:
         # 钉失修分支口径 (protected branches 名单是入参, 不解析仓内 ref)。同上:
         # 自建 git 仓 + stdlib-only 脚本。实测 7 pass。
         run: python3 -m pytest tests/unit/test_stale_branches.py -q
-      # ── 补接线（2026-12-08）: 下面 2 件此前**不被任何 CI 路径执行**。
+      # ── 补接线（2026-12-08）: 下面这 1 件此前**不被任何 CI 路径执行**。
       #    扫面口径: tests/unit 289 件逐一对拍 .github/workflows/*.yml 的 pytest 调用点
       #    (ci-python-coverage 只 `cd projects/<pkg> && pytest`, 不含根 tests/unit)。
-      #    其余 6 件真测试文件未接, 各有原因:
+      #    其余未接的真测试文件都有据可查, 维持不接:
       #      · test_b4b_ruler_path_discriminator / test_gen_service_canonical_warning /
       #        test_panorama_runtime_scheduler / test_reference_cell_direct_local_schedule
-      #        —— :392 的 2026-12-06 评估已逐条记为「CI 必红」, 维持不接;
+      #        —— :392 的 2026-12-06 评估已逐条记为「CI 必红」;
+      #      · test_cron_interpreter_executability —— 本轮试过接线, CI 实测 2 failed
+      #        (test_real_registry_is_assessable 读真实 cron 登记面, runner 上为 0;
+      #        test_missing_dependency_is_reported_per_call_site 同因 host 状态), 已撤回;
       #      · test_scheduler_compile_launchd_plane 读 ~/Library/LaunchAgents、
-      #        test_live_server_time_semantics 起真实 socket 并耗时约 19s —— 两者本地
-      #        (macOS) 可过, 但与 ubuntu runner 的 host 面/耗时上限不同, 且本仓评估记录
-      #        (:392) 未覆盖它们 ⇒ 不擅接, 要接先补一次 CI 口径实测。
-      #    下面 2 件的文件头都写明是照 CI 友好写的, 且不复述 host 路径。
-      - name: cron interpreter executability gate
-        # CRON-BARE-PYTHON3-PY39-IMPORT-DEATH 决策(3) 的护栏: 钉「扫了却漏」的三种形状。
-        # 自建 git 仓 + 合成解释器, 不读 host (无 launchd/home/绝对路径依赖)。实测 27 pass。
-        run: python3 -m pytest tests/unit/test_cron_interpreter_executability.py -q
+      #        test_live_server_time_semantics 起真实 socket 且约 19s —— host 面/耗时与
+      #        ubuntu runner 不同, 评估记录 (:392) 未覆盖 ⇒ 不擅接。
       - name: gate detail contract gate
-        # PANORAMA-GATE-DETAIL-UNRELIABLE 的门禁单测: 平面一律注入, 不依赖宿主发布面
-        # (文件头明写「CI 检出里没有 ~/.local/share/zhixing-dashboard … 必须是读不出也不
-        # 误判的形状」)。实测 18 pass。
+        # PANORAMA-GATE-DETAIL-UNRELIABLE 的门禁单测: 平面一律注入 (tmp_path), 不依赖宿主
+        # 发布面; 文件头明写「CI 检出里没有 ~/.local/share/zhixing-dashboard … 必须是读不出
+        # 也不误判的形状」。仅 stdlib + yaml。实测 18 pass。
         run: python3 -m pytest tests/unit/test_gate_detail_contract.py -q
       - name: guard-submodules non-destructive alignment gate
         # 钉 guard-submodules --fix 的非破坏性 (INV-1..4): 从生产脚本抽取
