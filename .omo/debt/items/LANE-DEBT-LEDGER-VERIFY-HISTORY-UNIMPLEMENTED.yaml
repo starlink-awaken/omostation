@@ -1,0 +1,49 @@
+id: LANE-DEBT-LEDGER-VERIFY-HISTORY-UNIMPLEMENTED
+title: lane-debt-ledger 的 --verify-history 被登记条目与 gac-local-gate 注释引用，但脚本从未实现（argparse
+  直接报错）
+dimension: governance
+subdimension: declaration-reality-mirror
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/ops/lane-debt-ledger.py
+- bin/gac/gac-local-gate.py
+- bin/_registry/scripts/ops/lane-debt-ledger.yaml
+mitigation_refs: []
+opened_at: '2026-12-07T19:19:24.180190+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T19:19:24.180190+00:00'
+  action: register
+  note: Registered debt item LANE-DEBT-LEDGER-VERIFY-HISTORY-UNIMPLEMENTED.
+  actor: governance-agent
+- at: '2026-12-07T19:19:44.004690+00:00'
+  action: update_description
+  note: Updated description (0 -> 1111 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:5cbceb7e777066fb3e62b87a6ec74d43b6eb98ade625a4929d9ce98aede98639).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`bin/ops/lane-debt-ledger.py` 只定义两个 flag（`:230-231`）：\n`--check`（校验台账内在自洽）与\
+  \ `--write`（重新生成台账）。\n但 `--verify-history` 被**两处**当作既有能力引用：\n- `bin/_registry/scripts/ops/lane-debt-ledger.yaml`：`inputs`\
+  \ 列了它，`description` 用一整句解释\n  「`--verify-history` 与实际历史做等值校验 (需完整历史, 本地仓可用)」；\n\
+  - `bin/gac/gac-local-gate.py:626` 的注释：「完整等值校验用 `--verify-history` (本地仓)」。\n\n实测：\n\
+  ```\n$ python3 bin/ops/lane-debt-ledger.py --verify-history\nusage: lane-debt-ledger.py\
+  \ [-h] [--check] [--write]\nlane-debt-ledger.py: error: unrecognized arguments:\
+  \ --verify-history\n```\n\n【判据】同族：「声称的执行者要逐条核实」/ `CR-X1-AGENT-AUDIT-STUB-CLAIMED-AS-IMPL`\n\
+  （把恒 rc=0 的占位桩声称为实现）。这里是**反向**：能力被声称，实现不存在。\n识别式：登记条目/`description`/注释里点名的每个 flag，都要能在被登记脚本的\
+  \ argparse 里\n找到字面量；`grep -c '\"--flag\"' <脚本>` 为 0 即证据。本轮按此扫了全部 704 条登记条目，\n命中\
+  \ 3 条 5 个 flag（另两条见 PR #5965 的说明）。\n\n【处置】本 PR 已把登记条目与 description **对齐现实**（删掉 `--verify-history`，\n\
+  补上真实存在的 `--write`）。本条登记的是那个**能力缺口本身**。\n\n【待裁（不代决）】① 实现 `--verify-history`（与实际历史做等值校验，需完整历史，\n\
+  本地仓可用）——它是 `gac-local-gate` 注释里明写的意图；② 或彻底删掉两处引用\n（本 PR 已删登记侧，`gac-local-gate.py:626`\
+  \ 的注释还留着）；③ 维持现状仅登记。\n\n【边界】`--check`（内在自洽校验）是好的、且在 CI 里以 SOFT 方式真跑 —— 别把它一起删掉。\n"
