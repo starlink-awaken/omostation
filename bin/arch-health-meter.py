@@ -219,8 +219,32 @@ def dim_perception() -> dict:
     return {
         "skill_count": skill_count,
         "workflow_count": wf_count,
-        "silent_workflows": 0,  # TODO: 接入 P74 沉默工作流检测
+        "silent_workflows": _silent_workflow_count(),
     }
+
+
+def _silent_workflow_count() -> int:
+    """P74 沉默工作流数 —— 复用 `bin/gac/check-silent-workflows.py`（fail-soft）。
+
+    原实现写死 0（TODO），于是这张表永远报 `silent=0`，与真检测同形的假读数。
+    检测器缺席 / 非零退出 / 输出不可解析时退回 0，不拖累本维度。
+    """
+    checker = WS / "bin" / "gac" / "check-silent-workflows.py"
+    if not checker.is_file():
+        return 0
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(checker), "--json"],
+            capture_output=True, text=True, timeout=60, cwd=str(WS),
+        )
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    if proc.returncode != 0:
+        return 0
+    try:
+        return int(json.loads(proc.stdout).get("warn_count", 0))
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return 0
 
 
 # ---------------------------------------------------------------------------

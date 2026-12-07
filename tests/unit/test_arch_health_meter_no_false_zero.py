@@ -153,3 +153,51 @@ def test_markdown_surfaces_missing_ledger(monkeypatch):
 
     assert "ledger missing" in md, "台账缺席被渲染成 0/0 —— 读起来像没有 BET"
     assert "0/0 bet done" not in md
+
+
+def test_perception_silent_workflows_uses_real_checker(monkeypatch):
+    """感知维度的 silent_workflows 必须来自真检测, 不是写死的 0。
+
+    缺陷（2026-12-07 实测）：`dim_perception` 一直 `return {"silent_workflows": 0}`,
+    而 `bin/gac/check-silent-workflows.py --json` 能算出真值 —— 周报长期印 `silent=0`,
+    与真检测同形的假读数（本文件主题的另一实例）。
+    """
+    module = _load(monkeypatch)
+    seen = []
+
+    class _Result:
+        returncode = 0
+        stdout = '{"warn_count": 3}'
+        stderr = ""
+
+    def fake_run(cmd, **kwargs):
+        seen.append(cmd)
+        return _Result()
+
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    data = module.dim_perception()
+
+    assert seen, "dim_perception 未调用 silent-workflow 检测器"
+    assert any("check-silent-workflows.py" in str(part) for part in seen[0]), seen[0]
+    assert data["silent_workflows"] == 3, "检测器读数未进指标 —— 写死 0 的假绿"
+
+
+def test_perception_silent_workflows_fails_soft(monkeypatch):
+    """检测器失败/输出不可解析 ⇒ 退回 0, 不抛异常 (fail-soft 与改写死同值, 但不再撒谎)。"""
+    module = _load(monkeypatch)
+
+    class _Result:
+        returncode = 2
+        stdout = ""
+        stderr = "boom"
+
+    monkeypatch.setattr(module.subprocess, "run", lambda cmd, **kw: _Result())
+    assert module.dim_perception()["silent_workflows"] == 0
+
+    class _Bad:
+        returncode = 0
+        stdout = "not json"
+        stderr = ""
+
+    monkeypatch.setattr(module.subprocess, "run", lambda cmd, **kw: _Bad())
+    assert module.dim_perception()["silent_workflows"] == 0
