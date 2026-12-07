@@ -31,6 +31,11 @@ history:
   note: Updated description (0 -> 2287 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:83ef6cac6d19096f20d09feec769272c58863ae53e201e808b7c503f6b1eaa19).
   actor: governance-agent
+- at: '2026-12-07T21:53:14.640415+00:00'
+  action: update_description
+  note: Updated description (2287 -> 3686 chars; sha256:83ef6cac6d19096f20d09feec769272c58863ae53e201e808b7c503f6b1eaa19
+    -> sha256:d06052faeb706b1e9c1ea373ea47b35591dc3b89c7465733b457be04fa4b65e8).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -58,4 +63,19 @@ description: "【现象】把 #5965/#5967 的「登记条目 vs 现实逐条对�
   \ → `.omo/_archive/operations-2026H1/`）；定位不到且确需存在的补建；\n   确认废弃的删引用并**留注解**（照 `check-age-*`\
   \ 的格式）。\n② 或只加一道门禁：把上面的扫面做成 `bin/gac/check-registry-refs.py` 接进 gac-gate，\n   让新死引用当场红\
   \ —— 比一次性清理更持久（本仓已有 `check-ci-surfaces` 这类「登记↔接线」对拍的先例）。\n③ 维持现状仅登记。\n\n【边界】`bin/_registry/scripts/**`\
-  \ 那 4 条已由 #5967 修完；本条只覆盖 `.omo/_truth/registry/**`。\n"
+  \ 那 4 条已由 #5967 修完；本条只覆盖 `.omo/_truth/registry/**`。\n\n\n---\n\n## 订正（2026-12-08，同扫面复核）\n\
+  \n本条初版写的「26 条无注解」**偏高**，两个口径错误：\n\n1. **漏排除「带 `path:` 的条目」**：`external-write-roots.yaml`\
+  \ 里 `local-ops-t244`\n   等条目的 `patterns` 是**相对该条目自己的 `path:` 根**（如\n   `~/.local/share/zhixing-controller/workspaces/t244-local-ops-20261019`）解析的，\n\
+  \   不是本仓根。该根下 `bin/todo-sync` / `tests/test_todo_sync.py` / `bin/observer-daily.py`\n\
+  \   / `bin/aictl` **都存在** ⇒ 这 5 条是**扫面误报**。\n2. **行数 ≠ 唯一目标数**：`check-age-*` 那 5\
+  \ 个 `source_ref` 本身就带「幻影待决」注解，\n   不应算进「无注解」。\n\n**修正后**：同一扫面（排除带 `path:` 的条目 +\
+  \ 运行态面）得到 **13 个唯一死目标**，\n其中 5 个带注解 ⇒ **真正无注解的 8 个**：\n\n| 死目标 | 出处 |\n|---|---|\n\
+  | `bin/gac/state-stale-consume.py` | `agent-workflows.yaml` / `_root.yaml`（其命令已归档到\
+  \ `bin/_archive/`） |\n| `.omo/_truth/registry/branch-ttl-policy.yaml` | `branch-prefix-policy.yaml`\
+  \ |\n| `.omo/_knowledge/workflow-mesh/external-resource-pack-proposals/20260804-agt-proposal.yaml`\
+  \ | `external-channels.yaml` |\n| `.omo/standards/ssot-path-norm.md` | `governance-checks.yaml`\
+  \ |\n| `bin/gac/commit-assist.py` | `governance-checks.yaml` |\n| `docs/superpowers/specs/TEMPLATE.md`\
+  \ | `harness-policy.yaml` |\n| `projects/knowledge/kairon/packages/mos/adapters/mem0.py`\
+  \ | `memory-os.yaml` |\n| `projects/knowledge/kairon/packages/agora/agora-services.json`\
+  \ | `ci-surfaces.yaml`（**生成物**，镜像自 workflow 的 `on.push.paths`；真死路径在 `.github/workflows/config-check.yml`）\
+  \ |\n\n**纪律**：扫面判据要先排除「相对别的根解析」的条目，否则会把「别处的活文件」报成本仓的死引用 ——\n与 §7「判据报警先 print 原始行再定性」同族。\n"
