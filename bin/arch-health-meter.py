@@ -329,9 +329,11 @@ def to_markdown(report: dict, week: bool = False) -> str:
     out.append("")
     if week:
         out.append("## 趋势 (本周 vs 上周)")
-        out.append("- 多数维度持平, 自动化采集稳定")
-        out.append("- 关注防腐 drift 增长 (需修复)")
-        out.append("- 建议: 下周关注 进化 done 速率 (与本 bet 落地同步)")
+        # 这里原本写死三句断言（「多数维度持平, 自动化采集稳定」…），
+        # 而工具从不采集上周快照 —— 等于凭空给周报编结论。改成明说没有数据,
+        # 只保留「该看什么」的静态提示, 且标注它不是读数。
+        out.append("- ⚠️ 无上周快照 ⇒ 给不出真实趋势；下面是固定提示, 不是读数。")
+        out.append("- 该看: 防腐 drift 是否增长; 进化 done 速率 (与本 bet 落地同步)。")
     return "\n".join(out)
 
 
