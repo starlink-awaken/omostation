@@ -168,3 +168,4 @@ seed_items:
 - .omo/debt/items/MAKEFILE-CLONE-ONBOARD-TARGETS-DEAD.yaml
 - .omo/debt/items/GAC-HEALTHCHECK-SSOT-USAGE-ALWAYS-RED.yaml
 - .omo/debt/items/LAYER-CHECK-SCANS-STRAY-NESTED-CLONES.yaml
+- .omo/debt/items/SCENE-CARD-LIFECYCLE-MISSING-ON-SIX-CARDS.yaml
