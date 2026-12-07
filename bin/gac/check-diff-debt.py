@@ -191,21 +191,44 @@ def main():
 
     workspace = Path(args.workspace) if args.workspace else get_workspace()
 
-    def _resolve_ref(ref: str) -> str:
-        """解析 ref；失败时 fallback 到 origin/<ref>（CI PR checkout 场景）。"""
-        for candidate in (ref, f"origin/{ref}"):
+    def _resolve_ref(ref: str, prefer_origin: bool = False) -> str:
+        """解析 ref。
+
+        base 侧优先 `origin/<ref>`：工作树共享 refs，本地 `<ref>` 常停在旧位（不随
+        `git fetch` 前进），拿它当 base 会把**已在 origin/main 的改动**算成「新增」——
+        与 PITFALL-COO-006 同族的假结论。实测：本地 main 落后 87 提交时，
+        `check-diff-debt` 把 #5946 已并入的债务标记报成「新增债务」。
+        head 侧仍本地优先：`origin/HEAD` 存在，抢走 `HEAD` 会 diff 错对象。
+        """
+        candidates = (f"origin/{ref}", ref) if prefer_origin else (ref, f"origin/{ref}")
+        for candidate in candidates:
             try:
                 subprocess.run(
                     ["git", "rev-parse", candidate],
                     capture_output=True, text=True, check=True, cwd=workspace,
                 )
+                if prefer_origin and candidate != ref:
+                    local = subprocess.run(
+                        ["git", "rev-parse", ref],
+                        capture_output=True, text=True, check=False, cwd=workspace,
+                    ).stdout.strip()
+                    remote = subprocess.run(
+                        ["git", "rev-parse", candidate],
+                        capture_output=True, text=True, check=False, cwd=workspace,
+                    ).stdout.strip()
+                    if local and local != remote:
+                        print(
+                            f"[check-diff-debt] base 用 {candidate}"
+                            f"（本地 {ref} 停在 {local[:12]}，与远端不同）",
+                            file=sys.stderr,
+                        )
                 return candidate
             except subprocess.CalledProcessError:
                 continue
         print(f"ERROR: 无法解析 ref '{ref}' (及 origin/{ref})", file=sys.stderr)
         sys.exit(1)
 
-    base_ref = _resolve_ref(args.base_branch)
+    base_ref = _resolve_ref(args.base_branch, prefer_origin=True)
     head_ref = _resolve_ref(args.head_branch)
 
     results = run_checks(workspace, base_ref, head_ref)
