@@ -31,6 +31,11 @@ def _load_shared():
     return module
 
 
+def _shared_check_evidence(refs: list[object], root: Path) -> bool:
+    """主仓第一条判定: `_shared.check_evidence`（只给 evidence_refs, 不触发文本兜底）。"""
+    return bool(_load_shared().check_evidence({"evidence_refs": refs}, root)[1])
+
+
 def _terminal(ref: object, root: Path) -> bool:
     """终态面：整串当路径，读不出即未命中。"""
     return bool(_load_shared()._ref_is_existing_file(ref, root))
@@ -65,6 +70,23 @@ def _corpus() -> list[object]:
     return refs
 
 
+def _load_scheduler():
+    """主仓第三条判定: `bin/gac/debt-review-scheduler.py` (脚本, 用文件路径加载)。"""
+    spec = importlib.util.spec_from_file_location(
+        "debt_review_scheduler_under_test", ROOT / "bin" / "gac" / "debt-review-scheduler.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _scheduler(refs: list[object], root: Path) -> bool:
+    """只看 `evidence_refs` 时, 主仓 scheduler 的证据可核判定。"""
+    return bool(_load_scheduler().has_verifiable_evidence({"evidence_refs": refs}, root))
+
+
 def _shapes() -> list[object]:
     """合成形态：真路径 / 假路径 / `path:行号` / 长散文 / 非 str / 空串。"""
     return [
@@ -92,6 +114,21 @@ def test_shapes_agree(ref: object) -> None:
 def test_real_corpus_agrees() -> None:
     bad = [ref for ref in _corpus() if _terminal(ref, ROOT) != _nonterminal(ref, ROOT)]
     assert bad == [], f"{len(bad)} 条真实 ref 上两条判定分歧: {bad[:5]!r}"
+
+
+@pytest.mark.parametrize("ref", _shapes(), ids=repr)
+def test_third_judge_agrees_on_shapes(ref: object) -> None:
+    """主仓内部两条判定 (_shared.check_evidence vs debt-review-scheduler) 在看 evidence_refs 时必须一致。"""
+    assert _shared_check_evidence([ref], ROOT) == _scheduler([ref], ROOT), f"对 {ref!r} 分歧"
+
+
+def test_third_judge_agrees_on_real_corpus() -> None:
+    bad = [
+        ref
+        for ref in _corpus()
+        if _shared_check_evidence([ref], ROOT) != _scheduler([ref], ROOT)
+    ]
+    assert bad == [], f"{len(bad)} 条真实 ref 上主仓两条判定分歧: {bad[:5]!r}"
 
 
 def test_harness_detects_a_deliberate_divergence() -> None:
