@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-10-11
+last-reviewed: 2026-12-07
 ---
 
 version: 1
@@ -56,6 +56,10 @@ allowed_ignored_dirs:
   # 但未同步本政策 → 被判 ignored-unregistered 目录卫生违规。同日补齐。
   - _archive
   - .benchmarks
+  # .kb/ 是 bin/kb/knowledge-graph.py 的产物面 (graph.json, 会话级知识图谱)。
+  # 已在 .gitignore (且重复登记了两次) 但未同步本政策 → 被判 ignored-unregistered。
+  # 2026-12-08 补登 (dir-hygiene-check FAIL 后)。
+  - .kb
   - apps
   - external
   - logs
