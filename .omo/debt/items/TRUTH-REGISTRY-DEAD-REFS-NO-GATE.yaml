@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -18,7 +18,7 @@ evidence_refs:
 - .omo/_truth/registry/governance-checks.yaml
 mitigation_refs: []
 opened_at: '2026-12-07T20:25:04.418141+00:00'
-last_reviewed_at: '2026-12-07'
+last_reviewed_at: '2026-12-08'
 next_review_at: '2026-12-21'
 gate_level: none
 history:
@@ -51,6 +51,15 @@ history:
   note: Updated description (5093 -> 5573 chars; sha256:83a7bd5af6761469b680bc1c6c8b23a9c43af87a9793df4b84b3a465d71eb1ef
     -> sha256:f0617110215c31ef3ec06386d0fc32a17ed865332253c68d65b7e891d8cbfc58).
   actor: governance-agent
+- at: '2026-12-07T23:30:03.000000+00:00'
+  action: update_description
+  note: Updated description (5573 -> 6418 chars; sha256:f0617110215c31ef3ec06386d0fc32a17ed865332253c68d65b7e891d8cbfc58
+    -> sha256:f93737643d90881655dd10d95eddbdfd28d8c767313740cd0aad8632c9a0bf71).
+  actor: governance-agent
+- at: '2026-12-07T23:30:03.000000+00:00'
+  action: close
+  actor: governance-agent
+  note: 选项 ①（逐条收编）执行完毕，见 description 收编第一/二/三条。
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -111,4 +120,13 @@ description 都指向 `bin/gac/commit-assist.py`，而执行体在 `bin/commit-a
 `tests/` `runtime/` 顶段**永不检查**（90 条里 10 条落在盲区，只此 1 条真失效）。
 已改为排除法 `_is_pathlike_target`（跳过含空格 / 通配 / 外部前缀 / 裸文件名），
 90 条规则试跑唯一命中就是这条。自测 `tests/unit/gac/test_gac_drift_target_coverage.py`
-含正反面与变异对照（换回旧守卫 ⇒ 当场 2 条红）。\n"
+含正反面与变异对照（换回旧守卫 ⇒ 当场 2 条红）。\n\n\n### 收编（2026-12-08，第三条 —— 剩余 4 条全部补注解）\n\n剩下 4 条**无注解**死引用全部按 `check-age-*` 的「幻影待决」格式补上注释（写明为什么不存在）：\n\n| 死目标 | 注解 |\n|---|---|\n| `bin/gac/state-stale-consume.py` | 已归档到 `bin/_archive/`（最后改动 #1209/#1630），条目保留为历史登记 |\n| `.omo/_knowledge/workflow-mesh/.../20260804-agt-proposal.yaml` | git 历史零提交（从未存在），`status: proposal` 未推进 |\n| `docs/superpowers/specs/TEMPLATE.md` | git 历史零提交（从未存在），`specs/` 下是日期命名文档 |\n| `projects/knowledge/kairon/packages/mos/adapters/mem0.py` | 意图态路径（`status: stub_optional`），实际 adapter 在 `packages/mos/src/mos/adapters/mem0_shadow.py` |\n\n**收口**：选项 ①（逐条收编）执行完毕 —— 2 条改指向/删引用（#5976、#5977），4 条补注解（本 PR）。\n**这条债务的价值不在清掉了几条引用，而在两点判据**：\n① 扫面判据必须先排除三类盲区（相对别的根解析 / 运行态面 / `lifecycle: declared`），否则把别处的活文件\n   和设计上允许缺席的引用报成亡引用；\n② **生成物也会丢数据** —— `gen-ci-surfaces-triggers.py --write` 会重排整块并丢掉 `repo-visibility-guard`\n   的 `note:`，所以那次是手改单行。\n"
+closed_at: '2026-12-07T23:30:03.000000+00:00'
+close_reason: '选项 ①（逐条收编）执行完毕：2 条改指向/删引用（#5976 删 config-check 死触发路径、
+  #5977 订正 CR-COMMIT-LLM-ASSIST 的 target 并补 gac-drift 覆盖盲区），4 条补「幻影待决」注解（本 PR）。
+  收口后无注解死引用为 0。'
+resolution_evidence: 'PR #5976 / #5977 已合并（squash：004462063 / ae672025c）；4 处注解在
+  agent-workflows.yaml、agent-workflows/_root.yaml、external-channels.yaml、harness-policy.yaml、
+  memory-os.yaml 逐条核实（注解前用 git log --all 确认 TEMPLATE.md 与 agt-proposal 历史零提交）。
+  门禁实测：debt-integrity 169/169、script-registry 749、check-ci-surfaces 干净、gac-drift 0 drift、
+  check-pitfalls-index 109/109。'

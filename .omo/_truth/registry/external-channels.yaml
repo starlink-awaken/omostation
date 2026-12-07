@@ -216,6 +216,8 @@ channels:
     health: pending
     status: orphan
 
+  # [幻影待决 2026-12-08] connector 文档 git 历史零提交（从未存在）；status: proposal 未推进。
+  # 收编见 TRUTH-REGISTRY-DEAD-REFS-NO-GATE。
   - id: mesh-proposal:20260804-agt-proposal
     kind: tool_pack
     provider: mesh.proposal
