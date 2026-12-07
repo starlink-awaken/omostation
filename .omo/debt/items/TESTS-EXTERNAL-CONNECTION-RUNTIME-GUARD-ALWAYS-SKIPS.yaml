@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: gac-team
 affected_roots:
 - .omo
@@ -69,40 +69,34 @@ history:
   actor: governance-agent
 - at: '2026-12-06T19:49:43+00:00'
   action: mitigate
-  note: >-
-    **选项 ① 已落地（纯判据修正, 不动「是否接进 CI」这个决定）**（#5915, `75f9405cc`）。
-    守卫路径由不存在的 `projects/runtime/src/runtime/executor.py` 改为真实路径
-    `projects/runtime/src/runtime/cron_service/executor.py`（2026-12-06 `find` 实测）。
-    同批扫描全仓 `allow_module_level=True` 守卫, 又发现同族第二处:
-    `tests/test_gac_m1_tracked_truth.py` 的守卫判的是 `GAC-RULE-BRAND-NEW.yaml`
-    是否**存在** —— 而那是该文件自己创建的污染 fixture, 「唯一能执行的前提」被判成
-    「不该执行」, 3 条用例恒 skip; 已改为判**目录**。
-    **验证**: 两处修后各 3 passed (第二处 CI 口径亦 3 passed); fixture 清理后
-    `git -C projects/ecos status --porcelain` 为空; `gac-m1-sync` 默认 dry-run。
-    `bin/gac/check-test-collection.py` PASS (6699 可收集 / 1 项 env-skip) —— 修守卫
-    没有打坏可收集性。全仓放宽复扫: 真死守卫就这两处, 另两条命中是**合成 fixture
-    输入** (故意不存在), 不是守卫。
-    **仍未做（需主体决定）**: 把 `tests/test_external_connection_runtime.py` 接进 CI
-    需先给 CI 依赖面加 **pydantic** —— `agora.mcp.tool_contract` 会 import 它, 现依赖面
-    只有 pytest/pytest-timeout/pyyaml。本条不代为决定。
-  actor: 'governance-agent'
+  note: '**选项 ① 已落地（纯判据修正, 不动「是否接进 CI」这个决定）**（#5915, `75f9405cc`）。 守卫路径由不存在的 `projects/runtime/src/runtime/executor.py`
+    改为真实路径 `projects/runtime/src/runtime/cron_service/executor.py`（2026-12-06 `find`
+    实测）。 同批扫描全仓 `allow_module_level=True` 守卫, 又发现同族第二处: `tests/test_gac_m1_tracked_truth.py`
+    的守卫判的是 `GAC-RULE-BRAND-NEW.yaml` 是否**存在** —— 而那是该文件自己创建的污染 fixture, 「唯一能执行的前提」被判成
+    「不该执行」, 3 条用例恒 skip; 已改为判**目录**。 **验证**: 两处修后各 3 passed (第二处 CI 口径亦 3 passed);
+    fixture 清理后 `git -C projects/ecos status --porcelain` 为空; `gac-m1-sync` 默认 dry-run。
+    `bin/gac/check-test-collection.py` PASS (6699 可收集 / 1 项 env-skip) —— 修守卫 没有打坏可收集性。全仓放宽复扫:
+    真死守卫就这两处, 另两条命中是**合成 fixture 输入** (故意不存在), 不是守卫。 **仍未做（需主体决定）**: 把 `tests/test_external_connection_runtime.py`
+    接进 CI 需先给 CI 依赖面加 **pydantic** —— `agora.mcp.tool_contract` 会 import 它, 现依赖面 只有
+    pytest/pytest-timeout/pyyaml。本条不代为决定。'
+  actor: governance-agent
 - at: '2026-12-06T20:15:35+00:00'
   action: mitigate
-  note: >-
-    **更正上一条：「接进 CI 需先给依赖面加 pydantic」是错的。**
-    那是从最小依赖面 (`uv run --no-project --with pyyaml`) 试出
-    `ModuleNotFoundError: pydantic` 后直接外推的结论, 没有看真实执行环境。
-    实测 `interface-check` 在 `cd projects/omo` 之后先跑 `uv sync`
-    (该行注释就写着「确保 pydantic 等依赖装好」), 随后的
-    `uv run --with pytest-timeout pytest …` 用的是 **omo 的项目 venv** ——
-    `uv run --with pytest-timeout python -c "import pydantic"` 实测
-    `pydantic 2.14.4`, `fastmcp` 同在。
-    ⇒ 不需要任何依赖改动。#5917 已把该文件接进 interface-check 白名单,
-    与 CI 调用逐字一致实测 **3 passed**, 邻域 7 件同批 38 passed / 7 skipped。
-    `external-connection-fabric.yaml` 的 `validation.runtime_test` 从此真跑。
-    **教训**: 「某个依赖在**我的最小复现装置**里缺失」≠「在**真实执行面**缺失」——
-    接线/可用性判断必须到真实执行面复核, 否则会把一个不存在的障碍写成边界。
-  actor: 'governance-agent'
+  note: '**更正上一条：「接进 CI 需先给依赖面加 pydantic」是错的。** 那是从最小依赖面 (`uv run --no-project --with
+    pyyaml`) 试出 `ModuleNotFoundError: pydantic` 后直接外推的结论, 没有看真实执行环境。 实测 `interface-check`
+    在 `cd projects/omo` 之后先跑 `uv sync` (该行注释就写着「确保 pydantic 等依赖装好」), 随后的 `uv run --with
+    pytest-timeout pytest …` 用的是 **omo 的项目 venv** —— `uv run --with pytest-timeout
+    python -c "import pydantic"` 实测 `pydantic 2.14.4`, `fastmcp` 同在。 ⇒ 不需要任何依赖改动。#5917
+    已把该文件接进 interface-check 白名单, 与 CI 调用逐字一致实测 **3 passed**, 邻域 7 件同批 38 passed /
+    7 skipped。 `external-connection-fabric.yaml` 的 `validation.runtime_test` 从此真跑。
+    **教训**: 「某个依赖在**我的最小复现装置**里缺失」≠「在**真实执行面**缺失」—— 接线/可用性判断必须到真实执行面复核, 否则会把一个不存在的障碍写成边界。'
+  actor: governance-agent
+- at: '2026-12-07T07:46:24.210253+00:00'
+  action: close
+  note: '守卫判据已修 (#5915): 模块级守卫从不存在的 projects/runtime/src/runtime/executor.py 改为真实路径
+    projects/runtime/src/runtime/cron_service/executor.py (2026-12-06 实证)。2026-12-07
+    备齐子模块 + CI 依赖面 (pydantic/fastmcp) 实测 3 passed, 不再恒 skip。'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -141,3 +135,8 @@ description: '`tests/test_external_connection_runtime.py` 的模块级守卫判�
   免得下一个人以为它在跑。
 
   '
+closed_at: '2026-12-07T07:46:24.210084+00:00'
+close_reason: '守卫判据已修 (#5915): 模块级守卫从不存在的 projects/runtime/src/runtime/executor.py
+  改为真实路径 projects/runtime/src/runtime/cron_service/executor.py (2026-12-06 实证)。2026-12-07
+  备齐子模块 + CI 依赖面 (pydantic/fastmcp) 实测 3 passed, 不再恒 skip。'
+resolution_evidence: tests/test_external_connection_runtime.py
