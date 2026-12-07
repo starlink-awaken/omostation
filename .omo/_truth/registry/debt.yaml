@@ -178,3 +178,4 @@ seed_items:
 - .omo/debt/items/GEN-TOOLS-INDEX-SKILL-SCAN-ONE-LEVEL-ONLY.yaml
 - .omo/debt/items/LANE-DEBT-LEDGER-VERIFY-HISTORY-UNIMPLEMENTED.yaml
 - .omo/debt/items/TRUTH-REGISTRY-DEAD-REFS-NO-GATE.yaml
+- .omo/debt/items/SCRIPT-REGISTRY-46-ENTRIES-NO-DESCRIPTION.yaml
