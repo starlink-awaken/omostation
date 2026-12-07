@@ -962,6 +962,37 @@ def _kick_refresh_crontab() -> dict:
             "detail": (r.stdout or r.stderr or "")[-400:] or None}
 
 
+def _reload_launch_agent(label: str) -> dict:
+    """bootout+bootstrap 真重载 —— plist 磁盘变更必须走这条才生效.
+
+    kickstart -k 只按 launchd **内存态**定义重启进程, 不重读 plist (macOS 既定
+    行为)。T10-394 死结实证: migrate 改 plist entrypoint → current/live_server.py
+    后用 kickstart -k 重启, 服务仍按旧 entrypoint (直跑路径) 拉起, 身份恒回
+    直跑形态 ⇒ CODE_DRIFT 永真 ⇒ 收敛死循环。模式提炼自 bind-refresh 的
+    reload 闭包 (bootout → bootstrap → print 验证 entrypoint)。
+    """
+    service = f"gui/{os.getuid()}/{label}"
+    domain = f"gui/{os.getuid()}"
+    plist_path = _resolved(LAUNCH_AGENT_PLIST)
+    stopped = subprocess.run(["launchctl", "bootout", service],
+                             capture_output=True, text=True, timeout=30)
+    if stopped.returncode != 0:
+        return {"ok": False, "label": label, "reason": "bootout_failed",
+                "detail": (stopped.stderr or "")[:200]}
+    started = subprocess.run(["launchctl", "bootstrap", domain, str(plist_path)],
+                             capture_output=True, text=True, timeout=30)
+    if started.returncode != 0:
+        return {"ok": False, "label": label, "reason": "bootstrap_failed",
+                "detail": (started.stderr or "")[:200]}
+    verify = subprocess.run(["launchctl", "print", service],
+                            capture_output=True, text=True, timeout=30)
+    expected = next((arg for arg in plistlib.loads(plist_path.read_bytes())
+                     .get("ProgramArguments", []) if isinstance(arg, str)), "")
+    if verify.returncode != 0 or expected not in verify.stdout:
+        return {"ok": False, "label": label, "reason": "reload_verify_failed"}
+    return {"ok": True, "label": label, "returncode": 0, "detail": None}
+
+
 def coordinate_runtime(*, expected_oid: str | None = None,
                        timeout: int = RUNTIME_CONVERGENCE_TIMEOUT_SECONDS,
                        poll: int = RUNTIME_CONVERGENCE_POLL_SECONDS,
@@ -984,7 +1015,7 @@ def coordinate_runtime(*, expected_oid: str | None = None,
         steps.append({"step": "refresh_kickstart", **_kickstart(REFRESH_LAUNCH_AGENT_LABEL)})
     else:
         steps.append({"step": "refresh_republish", **_kick_refresh_crontab()})
-    steps.append({"step": "dashboard_restart", **_kickstart(LAUNCH_AGENT_LABEL, kill=True)})
+    steps.append({"step": "dashboard_restart", **_reload_launch_agent(LAUNCH_AGENT_LABEL)})
     deadline = time.monotonic() + max(timeout, 0)
     samples: list[dict] = []
     last: dict = {}
