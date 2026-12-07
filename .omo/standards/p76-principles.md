@@ -3,7 +3,7 @@ schema: md/v1
 status: active
 lifecycle: contract
 owner: governance-team
-last-reviewed: 2026-09-25
+last-reviewed: 2026-12-07
 type: ssot
 ---
 
@@ -347,7 +347,7 @@ type: ssot
 
 ### P76-8-3: dead-path-tool-fallback
 **含义**: 跨仓路径不在根, 工具检查应该 first-level + projects/*/first-level 双路 fallback
-**实施**: `bin/gac/check-dead-path-tool-fallback.py`（旧 check-dead-path-refs 已归档 bin/_archive/）接受 `.omo/{path}` OR `projects/ecos/.omo/{path}`
+**实施**: 原由检查器 bin/gac/check-dead-path-tool-fallback.py 承担，**已于 #5534 退役** —— 它是结构性空绿（三个 pattern 的 label 与总豁免列表完全相同，永不可能 FAIL），见债务 `DEAD-PATH-TOOL-FALLBACK-STRUCTURAL-NOOP`。原则符合性现由 `bin/gac/check-principle-enforcement.py` 的 `dead-path-tool-fallback → CR-PRINCIPLE-FOLLOWED` 映射承载（旧 check-dead-path-refs 已归档 `bin/_archive/`）。
 
 ### P76-8-4: incremental-commit-anti-clean
 **含义**: 每 sub-task 完成立即 commit, 防 X-Plane 反复 clean worktree 丢失工作
