@@ -30,6 +30,11 @@ history:
   note: Updated description (0 -> 1286 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:4ca4ff760e418fbc8d5d4ac85e8b1016af14cdb630773ad77ee3d775a323e8f0).
   actor: governance-agent
+- at: '2026-12-07T11:27:05.481266+00:00'
+  action: update_description
+  note: Updated description (1286 -> 1584 chars; sha256:4ca4ff760e418fbc8d5d4ac85e8b1016af14cdb630773ad77ee3d775a323e8f0
+    -> sha256:8764777e6703ac04ffc60c03072803b0b8fa5a6290fb903c7b41952b08352d3f).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -80,4 +85,19 @@ description: '【现象】canonical 检出上 `make check`（→ `ci-local-fast`
 
   `projects/knowledge/kairon-security` 这棵克隆清掉（机器动作, 需授权）;
 
-  ③ 维持现状, 但把「同一文件多副本」的例外改成按**内容/规则**而非路径。'
+  ③ 维持现状, 但把「同一文件多副本」的例外改成按**内容/规则**而非路径。
+
+
+  ## 2026-12-07 补测 —— 待裁路径 ① 已在 canonical 上实测有效
+
+
+  把 `check_project` 的循环加一条「跳过含 `.git` 的嵌套目录」并在 canonical 上跑
+
+  （`/tmp/ldc-patched.py --json`）：**`violation_count: 1 → 0`**。
+
+  即「未跟踪嵌套克隆不计入父项目源码」这条修法足以让 canonical 的 `make check`
+
+  从「两条红（layer + ratio）」降到「只剩 reserved 的 ratio 那条」。
+
+
+  未提交该改动 —— 它改变门禁的扫描面语义，仍按待裁处理。'
