@@ -1,0 +1,82 @@
+id: GAC-HEALTHCHECK-SSOT-USAGE-ALWAYS-RED
+title: gac-healthcheck 的 ssot_usage 探针恒红：68 条 registry 里 53 条 mtime>30d，而工具自述是 advisory（「可能需审核/删除」）——
+  ADR-0385「green only when stale=0」的假设已被现实打破
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/gac/gac-healthcheck.py
+- bin/ssot/ssot-usage.py
+- .omo/_knowledge/decisions/0385-ci-pruner-ssot-usage.md
+mitigation_refs: []
+opened_at: '2026-12-07T10:26:05.937513+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T10:26:05.937513+00:00'
+  action: register
+  note: Registered debt item GAC-HEALTHCHECK-SSOT-USAGE-ALWAYS-RED.
+  actor: governance-agent
+- at: '2026-12-07T10:26:26.696731+00:00'
+  action: update_description
+  note: Updated description (0 -> 1196 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:665dca456af149f7c717c9a51d6217e673ec333a48abc935d1e91617d0badb9b).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`make gac-healthcheck` 与 `make check` 里的 healthcheck 段恒红, 唯一红项是
+  `ssot_usage`:
+
+  `▶ SSOT使用率 (ADR-0385): ❌ files=68 stale=53`（2026-12-07 canonical 与 worktree 同读数;
+
+  最老 162d, 中位 89d, 阈值 30d）。
+
+
+  【张力】`bin/ssot/ssot-usage.py` 自己的人读输出写的是
+
+  `⚠️ N file(s) older than 30d (可能需审核/删除)` —— **advisory 措辞**;
+
+  但 `--json` 在 `stale_count > 0` 时 `return 1`, 而 `gac-healthcheck.py:463` 把它记成
+
+  `ok = (ssot_code == 0)` 的**硬红**。ADR-0385 D2 明写 「Non-staging (healthcheck green
+
+  only when stale=0)」, 其 Verification 预期是 `34 files, 0 stale` —— 该假设已被现实打破
+
+  （现在 68 条、53 条超龄, 且这些条目多为**活跃消费**的注册面, 如 `capability-providers.yaml` /
+
+  `agent-clis.yaml`）。
+
+
+  【为什么这是问题】`gac-healthcheck.py` 的 `classify_health` docstring 自己写着:
+
+  「把后两者折进 healthy 会让『总体健康』在任何干净检出上恒 ❌, 而那条红传递的信息量是 0 ——
+
+  读者会因此学会忽略整份报告」。`ssot_usage` 现在正是这种**恒红**: 一条与真缺陷同形的红,
+
+  逼着每个 agent 先手工定性一次。
+
+
+  【判据】① 该探针名叫「SSOT **使用率**」, 实测的是**文件 mtime 年龄**, 两者不是一回事 ——
+
+  而「拿 fs mtime 当新鲜度信号」正是本仓已登记过的陷阱（DEBT-STALE-EVIDENCE-FS-MTIME-CHECKOUT-ARTIFACT）;
+
+  ② 判「恒红」要同时看**工具自己的措辞**（⚠️/可能）与**接线方的 severity**（硬红），
+
+  两者不一致就是接线问题, 不是读数问题。
+
+
+  【待裁（不代决）】① 把它降级为 advisory / not_measured（与 `classify_health` 的三态设计一致）;
+
+  ② 换真口径（谁消费 = 真实引用计数, 而不是 mtime）; ③ 抬阈值 / 让活跃注册面豁免;
+
+  ④ 或者真的去清理那 53 条 —— 但「68 条里 53 条”本身说明阈值与本仓注册面的维护节奏不匹配。'
