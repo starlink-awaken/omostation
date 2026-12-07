@@ -14,6 +14,21 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[3] / "bin" / "gac" / "gac-local-gate.py"
+SGF_POLICY = (
+    Path(__file__).resolve().parents[3]
+    / "projects" / "ecos" / "src" / "ecos" / "ssot" / "mof" / "m1" / "governance" / "sgf-policy.yaml"
+)
+
+# `only_in_default` 的差异只在 sgf-policy 真被加载时存在；`projects/ecos` 未 init
+# (干净检出) 时 `load_sgf_policy()` 退回 DEFAULT_POLICY ⇒ 差异集为空, 断言失义。
+# 缺席属检出形态, 不是回归 —— 同族纪律见 TESTS-UNIT-CLEAN-CHECKOUT-RED。
+_requires_sgf_policy = pytest.mark.skipif(
+    not SGF_POLICY.is_file(),
+    reason=(
+        f"sgf-policy 缺席: {SGF_POLICY.relative_to(Path(__file__).resolve().parents[3])} —— "
+        "先 `git submodule update --init projects/ecos` (缺席属检出形态, 不是回归)"
+    ),
+)
 
 
 @pytest.fixture(scope="module")
@@ -149,6 +164,7 @@ def test_default_only_gates_are_backfilled_into_the_live_set(mod):
         )
 
 
+@_requires_sgf_policy
 def test_renamed_submodule_gate_is_not_backfilled(mod):
     """`submodule-ancestry-gate` 与 sgf-policy 的 `check-submodule-rewind` 是同一脚本,
     回填等于把同一个检查跑两遍 —— 必须留在 only_in_default 里。"""
