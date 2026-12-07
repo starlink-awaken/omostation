@@ -1,0 +1,83 @@
+id: LAYER-CHECK-SCANS-STRAY-NESTED-CLONES
+title: layer-dependency-check 扫 projects/<declared>/ 下的一切 .py（含未跟踪的嵌套克隆）⇒ 契约例外按路径匹配，绕开例外的同名文件被误报；canonical
+  的 make check 因此红
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/layer-dependency-check.py
+- docs/layer-contract.yaml
+mitigation_refs: []
+opened_at: '2026-12-07T11:01:36.387680+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T11:01:36.387680+00:00'
+  action: register
+  note: Registered debt item LAYER-CHECK-SCANS-STRAY-NESTED-CLONES.
+  actor: governance-agent
+- at: '2026-12-07T11:01:56.131049+00:00'
+  action: update_description
+  note: Updated description (0 -> 1286 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:4ca4ff760e418fbc8d5d4ac85e8b1016af14cdb630773ad77ee3d775a323e8f0).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】canonical 检出上 `make check`（→ `ci-local-fast` → `check-layers`）红:
+
+  `❌ Found 1 layer dependency violation(s): knowledge (L2) → agora (I0) in
+
+  projects/knowledge/kairon-security/packages/forge/src/forge/market.py`。
+
+  而同一个文件在**契约钉的** `projects/knowledge/kairon/packages/forge/src/forge/market.py`
+
+  上**不红** —— 因为 `docs/layer-contract.yaml` 的 exceptions 里有一条
+
+  `(knowledge, agora)` 明确列了后者那个路径。
+
+
+  【根因】`projects/knowledge/kairon-security` 是一棵**未跟踪的完整克隆**
+
+  （`git -C … remote -v` → `git@github.com:starlink-awaken/kairon.git`, HEAD `642311f4`;
+
+  `git ls-files projects/knowledge/kairon-security` 为空, 也不是 submodule）。
+
+  `bin/layer-dependency-check.py` 的 `check_all()` 遍历 `projects/*` 并对声明的
+
+  `knowledge` 做 `project_path.rglob("*.py")` —— **扫的不只是跟踪内容, 而是目录下一切
+
+  `.py`**, 于是这棵克隆被当成 knowledge 的源码; `_resolve_file_project` 只认契约里
+
+  声明过的项目名（`kairon` 不在契约里）⇒ 文件被归属给 `knowledge`,
+
+  而例外清单按**路径**匹配 ⇒ 绕开例外的同名文件被误报。
+
+
+  【判据】① `git ls-files <dir>` 为空 + `<dir>/.git` 存在 = 未跟踪的嵌套克隆,
+
+  不是本项目的源码; ② 判「gate 红」先分「被检物不干净」与「判据错」——
+
+  同文件在被钉路径上不红、在克隆路径上红, 就是判据的面问题; ③ 例外清单按路径
+
+  白名单, 对「同一文件的多份副本」天然脆弱（与 DIRECT-IO-GATE-TWO-TREES-TWO-COPIES
+
+  的「同名多副本」同族）。
+
+
+  【待裁（不代决）】① 检查器跳过「含 `.git` 的嵌套目录」（未跟踪克隆与子模块都不算
+
+  父项目的源码; 已声明的子模块由 `_resolve_file_project` 单独处理）; ② 或把
+
+  `projects/knowledge/kairon-security` 这棵克隆清掉（机器动作, 需授权）;
+
+  ③ 维持现状, 但把「同一文件多副本」的例外改成按**内容/规则**而非路径。'
