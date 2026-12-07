@@ -1,7 +1,7 @@
 name: Config Check
 on:
   push:
-    paths: ["projects/agora", "projects/knowledge/kairon", "projects/knowledge/kairon/packages/agora/agora-services.json", "projects/agora/src/agora-services.json"]
+    paths: ["projects/agora", "projects/knowledge/kairon", "projects/agora/src/agora-services.json"]
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -19,13 +19,11 @@ jobs:
         with:
           python-version: "3.14"
       - name: Validate agora config
-        # P41-W1 fix: projects/knowledge/kairon is .gitignore'd. Use the in-monorepo agora config (src/agora-services.json)
-        # which is the canonical authoritative copy for this monorepo CI.
+        # kairon 子仓的 packages/agora/agora-services.json 已在 a7670d45 删除，本仓
+        # projects/agora/src/agora-services.json 是唯一权威副本，也是唯一的校验对象。
         run: |
           if [ -f "projects/agora/src/agora-services.json" ]; then
             python3 -c "import json; json.load(open('projects/agora/src/agora-services.json')); print('Config valid (in-monorepo agora-services.json) ✅')"
-          elif [ -f "projects/knowledge/kairon/packages/agora/agora-services.json" ]; then
-            python3 -c "import json; json.load(open('projects/knowledge/kairon/packages/agora/agora-services.json')); print('Config valid (kairon agora-services.json) ✅')"
           else
-            echo "No agora-services.json found in monorepo (kairon path is .gitignore'd) — skipping."
+            echo "No agora-services.json found in monorepo — skipping."
           fi
