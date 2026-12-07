@@ -1,0 +1,48 @@
+id: CRON-EXEC-TEST-HOST-DEPENDENT-NOT-CI-WIRED
+title: test_cron_interpreter_executability 未被任何 CI 路径执行，且 27 条里 2 条依赖 host cron 登记面（本机过
+  / CI 红）
+dimension: governance
+subdimension: test-hygiene
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- tests/unit/test_cron_interpreter_executability.py
+- .github/workflows/governance-check.yml
+- .omo/debt/items/CRON-BARE-PYTHON3-PY39-IMPORT-DEATH.yaml
+mitigation_refs: []
+opened_at: '2026-12-07T16:59:07.982372+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T16:59:07.982372+00:00'
+  action: register
+  note: Registered debt item CRON-EXEC-TEST-HOST-DEPENDENT-NOT-CI-WIRED.
+  actor: governance-agent
+- at: '2026-12-07T16:59:25.491893+00:00'
+  action: update_description
+  note: Updated description (0 -> 1017 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:5537d74e89a2ed25edc820eb1693736d825ed927f211a1ea2b97269236eba110).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`tests/unit/test_cron_interpreter_executability.py`（27 条）是\n`CRON-BARE-PYTHON3-PY39-IMPORT-DEATH`\
+  \ 决策(3) 的护栏，但它**不被任何 CI 路径执行**：\n逐一对拍 `.github/workflows/*.yml` 的 pytest 调用点零命中（`ci-python-coverage`\
+  \ 只\n`cd projects/<pkg> && pytest`，不含根 `tests/unit`）。\n\n2026-12-08 试着把它接进 `governance-verify`，**CI\
+  \ 实测 2 failed / 25 passed**：\n- `test_real_registry_is_assessable`：`assert res[\"\
+  jobs_scanned\"] + res[\"jobs_off_host\"] > 0`\n  → runner 上 `0 + 0`（读**真实** cron\
+  \ 登记面，CI 检出里没有）；\n- `test_missing_dependency_is_reported_per_call_site`：`install_reason`\
+  \ 为 `None`，同因 host 状态。\n\n本机（macOS，有 cron 登记面）**27 passed** ⇒ 典型的「本机过 ≠ CI 过」。已撤回接线。\n\
+  \n【判据】① 文件头写「钉判据形状而不是当前读数」不等于 hermetic —— 断言里只要有一次\n读**真实登记面/宿主状态**，本机与 runner 就会分叉；②\
+  \ 判「能不能接 CI」必须**在 CI 口径下\n实测**（或至少把这些宿主依赖点列出来），本机全绿不构成证据；\n③ 与 `:392` 的 2026-12-06\
+  \ 评估同一类：那 4 件被记为「CI 必红」并刻意不接 ——\n本条是同类里的**漏网**（评估没覆盖到它）。\n\n【危害】一个「已闭债决策」的护栏只有本地证据；本机\
+  \ cron 登记面一旦变化，\n这 27 条的读数就变，而 CI 永远不会告诉你。\n\n【待裁（不代决）】① 把 2 条 host 依赖用例改成注入（平面/登记面临时物），让它整体可接\
+  \ CI；\n② 或保留 host 依赖、显式标注「仅本地跑」并写进评估记录（`:392` 那类清单），\n让它不被误接；③ 维持现状仅登记。\n"
