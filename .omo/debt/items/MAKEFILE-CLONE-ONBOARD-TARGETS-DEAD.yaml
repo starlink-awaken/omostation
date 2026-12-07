@@ -1,0 +1,49 @@
+id: MAKEFILE-CLONE-ONBOARD-TARGETS-DEAD
+title: Makefile 的 clone-onboard-scan / clone-onboard-apply 指向 2026-09-21 已归档的 agent-clone-onboard.py
+  —— 跑必 Error 2，且无 checker 覆盖（meta-doctor dead_refs 不扫 Makefile），而 tests/test_clone_lifecycle.py
+  反向钉住该目标名存在
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- Makefile
+- tests/test_clone_lifecycle.py
+mitigation_refs: []
+opened_at: '2026-12-07T09:13:17.774442+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T09:13:17.774442+00:00'
+  action: register
+  note: Registered debt item MAKEFILE-CLONE-ONBOARD-TARGETS-DEAD.
+  actor: governance-agent
+- at: '2026-12-07T09:13:53.044850+00:00'
+  action: update_description
+  note: Updated description (0 -> 1052 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:458340c96d60b5e483db4bc06d13ce6fcad90276542854f4578beed99925c05c).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`make clone-onboard-scan` / `make clone-onboard-apply` 立即失败:\n \
+  \ `.venv/bin/python: can't open file '.../bin/gac/agent-clone-onboard.py': [Errno\
+  \ 2] No such file or directory`\n  ⇒ `make: *** [clone-onboard-scan] Error 2`（2026-12-07\
+  \ 实测）。\n\n【成因】两个目标指向 `bin/gac/agent-clone-onboard.py`，该脚本 2026-09-21 已归档到\n`bin/_archive/2026-09-21-bin-quota-offset/`（连同款\
+  \ .yaml 一起），归档时没同步 Makefile。\n它当时的职责是「扫活跃 workflow run → 为每个 delivery attempt 批量创建\
+  \ clone」，\n与现在的 `clone-lifecycle.py onboard`（单 agent、需 `--agent-id`/`--destination`）\n\
+  **语义不同**，不是改个名能解决的。\n\n【为什么没被任何 checker 抓到】`bin/gac/meta-doctor.py` 的 dead_refs\
+  \ 只扫\nuser-crontab / `.omo/cron/documents-content-plane-crontab` / launchd plist\
+  \ 三类源,\n**不扫 Makefile** ⇒ 实测 `dead_refs: 0`；`bin/ssot/script-registry.py` 只校验 `bin/`\
+  \ 下脚本,\n也不管 Makefile 目标。\n\n【反向钉住】`tests/test_clone_lifecycle.py::test_makefile_has_one_clone_onboard_target_and_separate_scan_target`\n\
+  断言 `\"clone-onboard-scan:\" in makefile` —— 「扫描变体存在」被测试钉着, 删目标必须同步改钉。\n\n【待裁（不代决）】①\
+  \ 删这两个目标并同步改那条钉（要动测试预期）;\n② 补一个活的 scan 变体（例如给 clone-lifecycle 加 batch-onboard 子命令）;\
+  \ ③ 维持现状仅登记。"
