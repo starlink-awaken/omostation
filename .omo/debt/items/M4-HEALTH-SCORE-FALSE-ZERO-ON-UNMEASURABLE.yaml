@@ -1,0 +1,53 @@
+id: M4-HEALTH-SCORE-FALSE-ZERO-ON-UNMEASURABLE
+title: m4-health-score 三个分量在「测不了」时返回 0/N —— 权重 60 的 mof_validate 静默掉分，读数与真 0/N 同形
+dimension: tooling
+subdimension: measurement
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/mof/m4-health-score.py
+- .omo/_knowledge/decisions/0140-m4-health-score.md
+mitigation_refs: []
+opened_at: '2026-12-07T16:22:37.312926+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T16:22:37.312926+00:00'
+  action: register
+  note: Registered debt item M4-HEALTH-SCORE-FALSE-ZERO-ON-UNMEASURABLE.
+  actor: governance-agent
+- at: '2026-12-07T16:22:59.080989+00:00'
+  action: update_description
+  note: Updated description (0 -> 1539 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:ce05ce8ca0fb89fdc85195392854310ee83948c1b29028cf2c82d468fcb8ee3e).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`bin/mof/m4-health-score.py` 的三个分量在**测不了**时返回 `0/N`，读数与「真的 0/N」同形：\n\
+  \n| 分量 | 位置 | 缺席/解析失败时的返回 | 权重 |\n|---|---|---|---|\n| `score_mof_validate` | `:51-70`\
+  \ | `(0, 1, 0.0)` —— 逐行找 `节点:` 解析 `节点: N \\| 通过: M \\| 错误: K`，找不到就 0/1 | **60**\
+  \ |\n| `score_adr_accepted` | `:115-119` | `(0, 8, 0.0)` —— `.omo/_knowledge/decisions/INDEX.md`\
+  \ 缺席 | 5 |\n| `score_40_tests` / `_live` | `:135-144` / `:154-171` | `(0, 40, 0.0)`\
+  \ —— 派生面缺席 / 正则 `(\\d+)/(\\d+) PASS` 不匹配 | bonus（不进 overall） |\n\n`mof_validate`\
+  \ 那 60 分直接进 `main_total`（`:182`）⇒ 输出格式一变（或 `uv run` 失败/超时），\noverall 静默从 ~96 掉到\
+  \ ~36，而读数印的是 `mof_validate: {passed: 0, total: 1, rate: 0.0}` ——\n看起来像「mof-validate\
+  \ 真的 0/1 通过」。\n\n`--with-live-tests` 更进一层：正则不匹配时把 `passed: 0, total: 40` **写进**\n\
+  `projects/ecos/.omo/_derived/m4-health.json`（gitignored 派生面），假读数落盘。\n\n【实测当前读数（对照）】overall\
+  \ **96.55**；`mof_validate` = 1378/1462（`节点: 1462 | 通过: 1378 | 错误: 84`）。\n即今天的解析是对的\
+  \ —— 这是**潜伏**假零，不是现行红灯。\n\n【判据】与 `arch-health-meter` 已修的三处同族（AGENTS.md §7「缺席不是 0」）：\n\
+  `return 0, N, 0.0` 里的 `N` 让它看起来像一次真实测量；`total=1` 尤其像「就一个节点且没过」。\n辨别式：**这个 0 是「测出来是\
+  \ 0」还是「没测到」？** 判据必须能区别这两者。\n\n【待裁（不代决）】\n① **单个分量缺席时整体怎么办**：(a) 该权重移出分母（overall\
+  \ 仍是一个数，但满分不再是 100）；\n   (b) 整个 `overall_score` 报不可用（照 arch-health-meter 的「不可用（…）」口径）；\n\
+  \   (c) 保持算术不变，但给 metric dict 加 `status: \"unavailable\"` + `reason`，并在顶层加\n   `overall_score_status:\
+  \ \"degraded\"` —— 数字还在，但不允许被单独读。\n   **分数口径由 ADR-0140（ACCEPTED）定义**，改口径要么改 ADR\
+  \ 要么在 ADR 里补一节「缺席语义」。\n② 假零落盘那一面（`--with-live-tests`）：不匹配时**别写** bonus 字段（留空 = 没测），\n\
+  \   还是写 `passed: null`？这一条比 ① 更独立，可以先做。\n\n【边界】本条只谈**读数诚实性**，不碰 ADR-0140 的分数公式与权重。\n"
