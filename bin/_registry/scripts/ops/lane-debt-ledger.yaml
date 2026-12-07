@@ -3,12 +3,12 @@ id: bin/ops/lane-debt-ledger.py
 name: Lane Debt Ledger
 category: ops
 owner: governance-team
-description: "生成 lane 隔离的历史欠账台账 (.omo/_truth/registry/lane-debt-ledger.yaml) —— ADR-0122 §46 的欠账显形面。背景: lane 隔离规则在 2026-10-30 之前从未真正生效 (三条执行路径全空转), 期间 main 上积累了 126 个混 lane commit。**台账不被任何门禁消费** —— 它是纯记录面, 不是豁免: 历史欠账本来也拦不住人 (pre-commit 判暂存区; pre-push 判 merge-base..HEAD, 历史 commit 在 merge-base 之前; CI 判 PR 的 base..head), 台账补的是**记录缺口** (让后续人能区分「有意为之」与「历史遗留」)。两种校验: --check 只验台账内在自洽 (不依赖完整历史, 适用于 CI 的 depth=1); --verify-history 与实际历史做等值校验 (需完整历史, 本地仓可用)。成因分类: multi-surface / boundary-code-vs-governance-code / classifier-gap-other / boundary-governance-registration / submodule-pointer-mixed / boundary-code-vs-config。"
+description: "生成 lane 隔离的历史欠账台账 (.omo/_truth/registry/lane-debt-ledger.yaml) —— ADR-0122 §46 的欠账显形面。背景: lane 隔离规则在 2026-10-30 之前从未真正生效 (三条执行路径全空转), 期间 main 上积累了 126 个混 lane commit。台账只被 `bin/gac/gac-local-gate.py` 的 `lane-debt-ledger` 条当作 **SOFT** 校验消费 (不阻断), 不是豁免: 历史欠账本来也拦不住人 (pre-commit 判暂存区; pre-push 判 merge-base..HEAD, 历史 commit 在 merge-base 之前; CI 判 PR 的 base..head), 台账补的是**记录缺口** (让后续人能区分「有意为之」与「历史遗留」)。校验: `--check` 只验台账内在自洽 (不依赖完整历史, 适用于 CI 的 depth=1); `--write` 重新生成台账。 (曾设计过 `--verify-history` 与实际历史做等值校验, 但脚本未实现该 flag —— 见债务 LANE-DEBT-LEDGER-VERIFY-HISTORY-UNIMPLEMENTED。)成因分类: multi-surface / boundary-code-vs-governance-code / classifier-gap-other / boundary-governance-registration / submodule-pointer-mixed / boundary-code-vs-config。"
 inputs:
   - name: --check
     description: 校验台账内在自洽 (CI 可用, 不依赖完整历史)
-  - name: --verify-history
-    description: 与实际历史等值校验 (需完整历史)
+  - name: --write
+    description: 重新生成台账
 outputs:
   - type: exit_code
   - type: json
