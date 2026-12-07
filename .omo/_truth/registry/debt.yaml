@@ -177,3 +177,4 @@ seed_items:
 - .omo/debt/items/DOCS-DRIFT-GATE-LABELLED-CI-BUT-NOT-WIRED.yaml
 - .omo/debt/items/GEN-TOOLS-INDEX-SKILL-SCAN-ONE-LEVEL-ONLY.yaml
 - .omo/debt/items/LANE-DEBT-LEDGER-VERIFY-HISTORY-UNIMPLEMENTED.yaml
+- .omo/debt/items/TRUTH-REGISTRY-DEAD-REFS-NO-GATE.yaml

@@ -1,0 +1,61 @@
+id: TRUTH-REGISTRY-DEAD-REFS-NO-GATE
+title: '.omo/_truth/registry/** 有 26 条无注解死引用（14 个文件）—— 扫描口径同 #5965/#5967，但这个面没有门禁'
+dimension: governance
+subdimension: reference
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- .omo/_truth/registry/agent-workflows.yaml
+- .omo/_truth/registry/external-write-roots.yaml
+- .omo/_truth/registry/memory-os.yaml
+- .omo/_truth/registry/governance-checks.yaml
+mitigation_refs: []
+opened_at: '2026-12-07T20:25:04.418141+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T20:25:04.418141+00:00'
+  action: register
+  note: Registered debt item TRUTH-REGISTRY-DEAD-REFS-NO-GATE.
+  actor: governance-agent
+- at: '2026-12-07T20:25:12.534102+00:00'
+  action: update_description
+  note: Updated description (0 -> 2287 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:83ef6cac6d19096f20d09feec769272c58863ae53e201e808b7c503f6b1eaa19).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】把 #5965/#5967 的「登记条目 vs 现实逐条对拍」从 `bin/_registry/scripts/**` 扩到\n\
+  `.omo/_truth/registry/**`（109 个 registry 文件），同一条判据：\n\n```\n对每个字符串引用：去 glob/占位（*\
+  \ { } <）→ 去空格的路径 → Path(...).exists() 为假 → 死引用\n（先排除运行态/生成态目录：.om/_delivery/ .omo/_control/\
+  \ .omo/state/ .omo/_derived/\n  .omo/debt/{items,dashboard,reviews,review-queue,action-packet,owner-routing}/\
+  \ .omo/evidence/）\n```\n\n命中 **14 个 registry 文件**；其中 **7 条有注解**（`governance-checks.yaml`\
+  \ 的\n`check-age-*.py` 标着「幻影待决 2026-09-27」+ owner 表态），\n**26 条无注解** —— 即没有任何地方记着「这条引用为什么不存在」。\n\
+  \n无注解的 26 条（去重后 18 个不同目标）分布：\n- `agent-workflows.yaml` / `agent-workflows/_root.yaml`：`bin/gac/state-stale-consume.py`、\n\
+  \  `projects/agora/etc/services.yaml`（实际是 `bos-services.yaml`）、`docs/DASHBOARDS.md`\n\
+  \  （已移到 `docs/architecture/DASHBOARDS.md`）、`projects/agora/etc/bos-registry.json`\n\
+  - `dashboard-evolution.yaml` / `resident-runtime-observe.yaml`：`docs/DASHBOARDS.md`、\n\
+  \  `projects/agora/etc/bos-registry.json`\n- `external-write-roots.yaml`：`bin/observer-daily.py`\
+  \ + 4 个 `tests/test_*.py`\n- `memory-os.yaml`：`docs/operations/memory-os-{adapter-audit,phase10-retro}.md`\n\
+  \  （已归档到 `.omo/_archive/operations-2026H1/`）、`projects/knowledge/kairon/packages/mos/adapters/mem0.py`\n\
+  - `ci-surfaces.yaml`：`projects/knowledge/kairon/packages/agora/agora-services.json`\n\
+  - `architecture-perception-registry.yaml`：`projects/ecosys/src/...`（实际目录是 `projects/ecos/`）\n\
+  - `branch-prefix-policy.yaml`：`.omo/_truth/registry/branch-ttl-policy.yaml`\n- `external-channels.yaml`：`.omo/_knowledge/workflow-mesh/.../20260804-agt-proposal.yaml`\n\
+  - `harness-policy.yaml`：`docs/superpowers/specs/TEMPLATE.md`\n\n【判据】与 #5965（flag）/#5967（脚本注册表路径）同族，这是**第三个面**：\n\
+  `.omo/_truth/registry/**` 是 SSOT 平面，agent 按它认定权威来源 —— 死引用会让人\n去读不存在的文件、或以为某能力有宿主。\n\
+  扫面脚本本身要自证（#4606 纪律）：先确认它在**合成死引用**上命中、在存在路径上不命中。\n\n【为什么无注解的更值得管】有注解的（如 `check-age-*`）是**已知幻影\
+  \ + owner 已表态**；\n无注解的连「这是幻影」都没人记 —— 下一个人会把它当真。\n\n【待裁（不代决）】\n① 逐条收编：能定位 successor\
+  \ 的改指向（如 `docs/DASHBOARDS.md` → `docs/architecture/DASHBOARDS.md`、\n   `memory-os-*.md`\
+  \ → `.omo/_archive/operations-2026H1/`）；定位不到且确需存在的补建；\n   确认废弃的删引用并**留注解**（照 `check-age-*`\
+  \ 的格式）。\n② 或只加一道门禁：把上面的扫面做成 `bin/gac/check-registry-refs.py` 接进 gac-gate，\n   让新死引用当场红\
+  \ —— 比一次性清理更持久（本仓已有 `check-ci-surfaces` 这类「登记↔接线」对拍的先例）。\n③ 维持现状仅登记。\n\n【边界】`bin/_registry/scripts/**`\
+  \ 那 4 条已由 #5967 修完；本条只覆盖 `.omo/_truth/registry/**`。\n"
