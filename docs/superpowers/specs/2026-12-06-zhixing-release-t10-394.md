@@ -138,3 +138,24 @@ _restore_switch_state 已覆盖 current 回滚 (switch_snapshot 在 migrate 开�
 **考古教训**: 三次误判全部源于「在陈旧检出上读码」—— 主树 c670844 落后 origin/main
 20+ commits, 读到的 migrate 是旧版。读码判 bug 前必须先确认读的是哪个版本
 (本仓 source_tree_probe 的 stale 判定就是在防这个, 结果自己撞上)。
+
+
+## 考古续记 v3 (2026-12-07 — reload 层修复 + 死结下一层)
+
+**v2 后新进展**:
+1. 期望侧昨夜自愈: 活跃 revision 83ad2d3a 的 dashboard 字段已非空
+   (code_oid=a165289c, managed_release_manifest 形态) — republisher 断供
+   假设对该 revision 不再成立 (来源待查, 大概率某轮 collect 在 current
+   在位窗口发布)
+2. 轴彻底洗清: 基线 helper 报的身份与 revision 期望四指纹全同
+   (a165289c/39eb/f82f/5a74) — 「轴错位」从未成立
+3. **reload 层真 bug (本轮修复)**: coordinate_runtime 的 dashboard_restart
+   用 kickstart -k — 它按 launchd 内存态重启, 不重读 plist。migrate 改
+   entrypoint 后 kick 出的服务仍按旧定义 (直跑路径) 拉起。已提炼
+   bind-refresh 的 bootout+bootstrap 模式为 _reload_launch_agent 并替换。
+   实测: 服务确实换环境了 (projection_status 从 CODE_DRIFT 变 POINTER_UNAVAILABLE)
+
+**死结下一层 (挂账继续)**: 服务进 release 环境后 pointer 解析失效
+(POINTER_UNAVAILABLE) 且 code identity 仍报 88143d37 — CODE_ROOT/STATE_ROOT
+来自 runtime_paths.py 的推导 (live_server.asset 只是 import 方), 该层
+(env 契约/路径解析) 是考古 v4 的对象。

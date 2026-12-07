@@ -42,6 +42,9 @@ def zhs_env(tmp_path, monkeypatch):
     monkeypatch.setattr(zhs, "_kickstart",
                         lambda label, *, kill=False: {"ok": True, "label": label,
                                                       "returncode": 0, "detail": None})
+    monkeypatch.setattr(zhs, "_reload_launch_agent",
+                        lambda label: {"ok": True, "label": label,
+                                       "returncode": 0, "detail": None})
 
     def health_probe(port=43191):
         # kickstart -k replaces the process: the pid changes once `current`

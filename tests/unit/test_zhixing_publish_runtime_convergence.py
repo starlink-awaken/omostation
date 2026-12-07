@@ -73,6 +73,13 @@ class LaunchdRecorder:
         self.calls.append(("kickstart", label, kill))
         return {"ok": True, "label": label, "returncode": 0, "detail": None}
 
+    def reload(self, label):
+        self.calls.append(("reload", label))
+        return {"ok": True, "label": label, "returncode": 0, "detail": None}
+
+    def reloads(self) -> list[tuple]:
+        return [call for call in self.calls if call[0] == "reload"]
+
     def kickstarts(self) -> list[tuple]:
         return [call for call in self.calls if call[0] == "kickstart"]
 
@@ -139,6 +146,7 @@ def publisher(tmp_path, monkeypatch):
     recorder = LaunchdRecorder()
     monkeypatch.setattr(zhs, "_launchd_job_loaded", recorder.loaded_job)
     monkeypatch.setattr(zhs, "_kickstart", recorder.kickstart)
+    monkeypatch.setattr(zhs, "_reload_launch_agent", recorder.reload)
     return SimpleNamespace(zhs=zhs, host=host, old=old, oid=oid, launchd=recorder,
                             candidate=zhs.RELEASES_DIR / oid)
 
@@ -186,7 +194,7 @@ def test_runtime_identity_will_break_triggers_convergence(publisher, monkeypatch
     assert result["runtime"]["converged"] is True
     kicks = publisher.launchd.kickstarts()
     assert ("kickstart", REFRESH_LABEL, False) in kicks
-    assert ("kickstart", DASHBOARD_LABEL, True) in kicks
+    assert ("reload", DASHBOARD_LABEL) in publisher.launchd.reloads()
     assert zhs.CURRENT_LINK.resolve() == publisher.candidate
 
 
@@ -299,4 +307,4 @@ def test_restore_coordinates_when_binding_will_break(publisher, monkeypatch):
     assert result["runtime"]["converged"] is True
     assert zhs.CURRENT_LINK.resolve() == publisher.old
     kicks = publisher.launchd.kickstarts()
-    assert ("kickstart", DASHBOARD_LABEL, True) in kicks
+    assert ("reload", DASHBOARD_LABEL) in publisher.launchd.reloads()
