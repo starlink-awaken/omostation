@@ -23,6 +23,6 @@ triggers:
   - 在场注册与心跳
 related:
   - bin/gac/gac-worktree.sh
-  - docs/operations/worktree-hygiene.md
+  - .omo/_archive/operations-2026H1/worktree-hygiene.md
 maturity: draft
 last_reviewed: "2026-08-25"

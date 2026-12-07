@@ -12,7 +12,7 @@ dependencies:
 triggers:
   - cron
 related:
-  - .omo/_truth/registry/x2-freshness-rules.yaml
+  - .omo/_truth/x2-freshness-rules.yaml
   - .omo/_control/debt-dashboard/current.yaml
 maturity: active
 last_reviewed: "2026-10-21"
