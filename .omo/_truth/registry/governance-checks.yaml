@@ -905,7 +905,7 @@ gac:
     dimension: X2
     layer: meta
     name: LLM-assisted commit (advisory 硬门)
-    description: 'LLM 永远不能 auto-commit. 必须通过 bin/gac/commit-assist.py, 必须 write .commit-suggestion
+    description: 'LLM 永远不能 auto-commit. 必须通过 bin/commit-assist.py, 必须 write .commit-suggestion
       (侧车)
 
       然后用户显式 git commit -F .commit-suggestion 接受.
@@ -916,7 +916,7 @@ gac:
 
       '
     check_type: drift_audit
-    target: bin/gac/commit-assist.py
+    target: bin/commit-assist.py  # 2026-12-08 路径订正: 执行体在 bin/ 根, 与 source_ref 一致
     source_ref: bin/commit-assist.py  # 2026-09-27 路径笔误修正: 真实执行体在 bin/ 根 (T10-01 判定表误判幽灵, 本 run 改判换名)::query_llm
     executor:
     - omo_audit
