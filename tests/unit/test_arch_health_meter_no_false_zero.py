@@ -201,3 +201,18 @@ def test_perception_silent_workflows_fails_soft(monkeypatch):
 
     monkeypatch.setattr(module.subprocess, "run", lambda cmd, **kw: _Bad())
     assert module.dim_perception()["silent_workflows"] == 0
+
+
+def test_week_mode_does_not_fabricate_trend(monkeypatch):
+    """周报的「趋势」节不得写死断言 —— 本工具从不采集上周快照。
+
+    原实现写死三句（「多数维度持平, 自动化采集稳定」/「关注防腐 drift 增长」/
+    「建议: 下周关注 进化 done 速率」），读起来像读数, 实际凭空编造。
+    """
+    module = _load(monkeypatch)
+    md = module.to_markdown(_report(), week=True)
+
+    assert "无上周快照" in md, "没明说没有数据 ⇒ 读者会把它当读数"
+    assert "多数维度持平" not in md and "自动化采集稳定" not in md, (
+        "写死的趋势断言又回来了"
+    )
