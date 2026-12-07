@@ -216,3 +216,18 @@ def test_week_mode_does_not_fabricate_trend(monkeypatch):
     assert "多数维度持平" not in md and "自动化采集稳定" not in md, (
         "写死的趋势断言又回来了"
     )
+
+
+def test_scene_dimension_uses_canonical_parser(monkeypatch):
+    """场景维必须走规范解析器 —— 手写 `^---` frontmatter 正则读出 0/70。
+
+    场景卡是没有行首 `---` 的 YAML 文档（`---` 在尾部当分隔符），规范解析器
+    `lib/scene_card_document.load_scene_card_document` 用 `yaml.safe_load_all`
+    能读 70/70；手写正则一张都读不到，周报长期印 `0 cards`。
+    """
+    module = _load(monkeypatch)
+    data = module.dim_scene()
+
+    assert "error" not in data, data
+    assert data["total"] > 0, "场景维读出 0 —— 手写 frontmatter 正则又回来了"
+    assert "supervised" in data["by_lifecycle"], data
