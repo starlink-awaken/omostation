@@ -78,7 +78,23 @@ description: "2026-11-16 在 `origin/main` 的 **fresh worktree**（不 init 子
   \   的那批（25 个）；本轮改用 `grep -rE '^\\s*(import omo|from omo)' tests/` 才扫全。\n2. `tests/unit/gac/**`\
   \ 的 lane 是 `governance_code`，与其它 `tests/**`（`code`）\n   不能同一个 commit（`change-lane-check`\
   \ 拦下）—— 分 commit 即可，不必分 PR。\n\n**仍未处理**：`tests/integration/test_runtime_e2e.py`\
-  \ 在本装置下「no tests ran」\n（疑为装置缺依赖，未复现其真实前提）；`tests/projects/omo/**` 属子仓面，未纳入本轮。\n"
+  \ 在本装置下「no tests ran」\n（疑为装置缺依赖，未复现其真实前提）；`tests/projects/omo/**` 属子仓面，未纳入本轮。\n\n\
+  \n## 2026-12-07 复测 —— tests/unit 面 11 红 → 0；顶层 collection 中断已修\n\n**装置**：`git worktree\
+  \ add ws-clean origin/main`（**不 init 子模块**，13 个 `-`），\n依赖面 `uv run --no-project\
+  \ --with pytest --with pyyaml --with pytest-timeout --with rich`。\n\n| 面 | 改前 |\
+  \ 改后 |\n|---|---|---|\n| `pytest tests/unit` | 3241 passed / **11 failed** / 152\
+  \ skipped | **3251 passed / 0 failed / 153 skipped** |\n| `pytest tests/integration\
+  \ tests/test_*.py --collect-only` | `Interrupted: 2 errors during collection` |\
+  \ 2882 collected，0 error |\n\n**11 条红的归因**：10 条是「输入缺席」（同一病根，#5382/#5383 漏补的新文件）——\n\
+  `test_agent_cell_pool_live_smoke`(5) / `test_agent_cell_semantic_smoke`(3) 缺 `projects/omo`；\n\
+  `test_gate_coverage_report`(1) 缺 `projects/ecos` 的 sgf-policy；\n`test_gate_x2_rule_lint`(1)\
+  \ 的规则 target glob 必然 0 匹配。\n1 条是**顺序依赖**（非缺席）：`test_b4b_spine_seam_reachability::test_the_guard_is_what_makes_that_red`\n\
+  —— 兄弟用例 `test_tests_conftest_watch_policy` 把 `canonical_root()`(=`~/Workspace`)\
+  \ 的\n`bin/lib` 留在 sys.path ⇒ 变异体侥幸 import 成功。\n\n**交付**：#5930（10 条缺席守卫）、#5931（b4b\
+  \ 反证用例改判据为「摘掉任何能提供\n`repo_root.py` 的 sys.path 条目」+ `tests/test_requirement_iteration_gate.py`\
+  \ 补\n`allow_module_level` 守卫）。\n\n**边界**：`tests/integration` 全量在本装置下 I/O 受限跑不完（>14min\
+  \ 无进展，已停）；\n改用静态扫面 —— 该面**没有**未守卫的子模块模块级 import（唯一一条\n`test_delivery_journey_e2e.py`\
+  \ 已有 cockpit 守卫），且 collection 通过。\n"
 decision_needed: "三选一（本条不代决）：\n- (a) **加一个「检出未备齐」的总信号**：在 `tests/unit` 的 `conftest.py`\
   \ 里探测\n  子模块是否齐（复用 `gac-local-gate.py::preflight_report` 的判据），未备齐时给一条\n  显式的 session\
   \ 级提示，并把这些用例标成 `skipped(reason=\"子模块未检出\")`。\n  与门禁的 `not_measured` 对称 —— **不做「无条件跳过」**，只在输入确实缺席时跳。\n\
@@ -319,4 +335,9 @@ history:
     \ 拦下）—— 分 commit 即可，不必分 PR。\n\n**仍未处理**：`tests/integration/test_runtime_e2e.py`\
     \ 在本装置下「no tests ran」\n（疑为装置缺依赖，未复现其真实前提）；`tests/projects/omo/**` 属子仓面，未纳入本轮。\n\
     '."
+  actor: governance-agent
+- at: '2026-12-07T06:43:49.386599+00:00'
+  action: update_description
+  note: Updated description (4767 -> 6062 chars; sha256:9c6440df9eefe40ac7c3493c4b71930333054968cba96be907f5a5e0cf38a549
+    -> sha256:53b41d0ec5de5e0537071849139c4c43798b8cb94a8d3ae3af156c0b5c55d18d).
   actor: governance-agent
