@@ -52212,7 +52212,8 @@ bets:
     (releases 结构 + current symlink + plist entrypoint 迁移) → publish (三文件受管发布) → live
     server 重绑 → /health 收敛验收。全程从干净 worktree (origin/main) 执行, 发布源 git commit 干净。code_bundle_sha256
     两侧一致 (内容同, 仅指纹差), 重绑风险低。'
-  status: in_progress
+  status: done
+  done_at: 2026-12-07
   window: Y2Q4
   track: T10-TOOLING
   priority: P2
@@ -52236,10 +52237,31 @@ bets:
   - 手动跑 zhixing-host-sync.py check 三文件 in_sync + drift=0
   - curl /api/v1/identity 无 projection_code_drift
   - bin/gac/check-scheduler-heartbeats.py 两机 4/4 fresh
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: delivery_accepted
+    axes:
+      engineering:
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit: {ref: 'git://origin/main@1f70ead8b6d7fbd13c3e9dd37b307474da66b44e'}
+          tests: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
+          diff: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
+          rollback: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
+      operational:
+        status: PROVEN
+        evidence:
+          live_canary: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md#verify'}
+          fresh_receipt: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
+          replay: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md#replay'}
+          cleanup: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-06-zhixing-release-t10-394.md
-    spec_version: 1.0.0
-    content_digest: sha256:1f3bbe4e9f2eb61b1cb5ddb89ec675b38d90a7748e4e14a6bdc770a1a43d91ef
+    spec_version: 1.1.0
+    content_digest: sha256:7019149f33094d125b5da470b47b15760d49cc2080ec58d6e7880181eee9ebad
     decision_ref: decision://accepted/BET-Y2Q4-T10-394
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST

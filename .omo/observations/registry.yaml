@@ -39,13 +39,3 @@ observations:
     title: omlxc 子项目黄 (8+ 天未动)
     expires: 2026-12-20
     note: 观察不主动修; 若 14 天未动升格提请裁定
-  - id: ZHIXING-IDENTITY-AXIS-MISMATCH
-    title: 驾驶舱 migrate 收敛死结 — 真因 revision dashboard_code_oid 断供
-    expires: 2026-12-13
-    note: >
-      考古终稿 v2 (12-06 22:10): 真因是 revision manifest 的 dashboard_code_oid
-      为 None — republisher 续期只重打时间戳不写此字段, live_server 判
-      expected(None) != observed(基线 content_oid) 恒 CODE_DRIFT。此前两个假设
-      (架构轴错位 / migrate 缺 _switch_current) 均被推翻 — 后者 origin/main 已有,
-      死结跑的是主树陈旧版工具。修复方向: republisher 续期时从 current release
-      身份 helper 重算该字段。三次误判同源于在陈旧检出上读码。
