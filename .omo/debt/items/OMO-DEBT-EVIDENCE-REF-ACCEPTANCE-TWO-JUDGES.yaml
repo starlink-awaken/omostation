@@ -969,58 +969,45 @@ history:
   actor: governance-agent
 - at: '2026-12-06T16:31:56+00:00'
   action: mitigate
-  note: >-
-    **非终态面 ref 判定的健壮性已收敛到与终态面同一契约**（omo#281 / 主仓 #5905）。
-    `collect_stale_evidence_item_ids` 此前直接 `ref.exists()` / `ref.stat()`，而 `evidence_refs`
-    里写散文注解是既有用法且可任意长 —— 超长名在 Linux 抛 `ENAMETOOLONG`、macOS `Errno 63`，
-    只要 `any()` 没被前面的 ref 短路，整个债务度量平面就崩。新增 `_path_exists` /
-    `_path_mtime`（读不出 ⇒ False / None，不上抛），与终态面
-    `bin/ssot/_shared.py:_ref_is_existing_file` 同一契约：读不出当未命中 ⇒ 该条目判 stale（可见）。
-    **实测**：真实台账 155 条中非终态 34 条、192 条 ref，两条判定在真实语料上 **0 处分歧**
-    （差异只在「文本型证据兜底」与「mtime 新鲜度」两处规则，不在 ref 解析本身）；读数逐项不变
-    （stale 31 / debt_health 0.0 / pointer_entropy 0.94）。缺陷潜伏于真实条目
-    `DIRECT-IO-GATE-TWO-TREES-TWO-COPIES`（400 字 ref，因其前面的 ref 恰好都不存在所以 any 短路）。
-    **变异自证须在 Python 3.13 下复现**（3.14 的 `Path.exists()` 已把超长名内部吞成 False，
-    只有 `stat()` 仍抛；CI 与本机 .venv 都是 3.13）。
-    **未做**：① 单点定义（跨仓无法直接 import，需主仓侧镜像 + 对拍用例）、② 接受 `path:行号`
-    形态（实测 4 条非终态条目、12 条 ref 属该形态，两条判定都当成文件不存在）、④ 书写规范 ——
-    三条仍待裁。
-  actor: 'governance-agent'
+  note: '**非终态面 ref 判定的健壮性已收敛到与终态面同一契约**（omo#281 / 主仓 #5905）。 `collect_stale_evidence_item_ids`
+    此前直接 `ref.exists()` / `ref.stat()`，而 `evidence_refs` 里写散文注解是既有用法且可任意长 —— 超长名在
+    Linux 抛 `ENAMETOOLONG`、macOS `Errno 63`， 只要 `any()` 没被前面的 ref 短路，整个债务度量平面就崩。新增
+    `_path_exists` / `_path_mtime`（读不出 ⇒ False / None，不上抛），与终态面 `bin/ssot/_shared.py:_ref_is_existing_file`
+    同一契约：读不出当未命中 ⇒ 该条目判 stale（可见）。 **实测**：真实台账 155 条中非终态 34 条、192 条 ref，两条判定在真实语料上
+    **0 处分歧** （差异只在「文本型证据兜底」与「mtime 新鲜度」两处规则，不在 ref 解析本身）；读数逐项不变 （stale 31 / debt_health
+    0.0 / pointer_entropy 0.94）。缺陷潜伏于真实条目 `DIRECT-IO-GATE-TWO-TREES-TWO-COPIES`（400
+    字 ref，因其前面的 ref 恰好都不存在所以 any 短路）。 **变异自证须在 Python 3.13 下复现**（3.14 的 `Path.exists()`
+    已把超长名内部吞成 False， 只有 `stat()` 仍抛；CI 与本机 .venv 都是 3.13）。 **未做**：① 单点定义（跨仓无法直接 import，需主仓侧镜像
+    + 对拍用例）、② 接受 `path:行号` 形态（实测 4 条非终态条目、12 条 ref 属该形态，两条判定都当成文件不存在）、④ 书写规范 —— 三条仍待裁。'
+  actor: governance-agent
 - at: '2026-12-06T23:54:18+00:00'
   action: mitigate
-  note: >-
-    **对拍守卫上线, 并立刻抓到一条真实分歧**（#5920, `861eab4a1`; omo#282, `8214b4cb`）。
-    新增 `tests/unit/gac/test_evidence_ref_predicate_parity.py` —— 不统一两条判定
-    (判据口径变更仍留 principal), 而是钉住「终态面 `_ref_is_existing_file` 与非终态面
-    `_resolve_ref_path` 必须一致」, 任一侧被改出分歧即红。
-    **抓到的分歧**: 空串 ref —— 终态面显式判空白为未命中(`not ref.strip()`),
-    非终态面 `Path("") == Path(".")` ⇒ `repo_root / ""` 存在 ⇒ 判「证据存在」。
-    即 `evidence_refs: [""]` 在非终态面竟算有效证据。
-    **修法**: `_resolve_ref_path` 对空串/纯空白返回 None(与终态面同契约: 读不出当未命中
-    ⇒ 判 stale, 可见)。真实台账 155 条里没有任何空串 ref ⇒ 读数逐项不变
-    (同树对比 stale 29 / debt_health 0.0 / pointer_entropy 0.88)。
-    **验证**: 该用例在当前 pin 下 11 passed / 1 failed(正是空串那条), 修好后 12 passed;
-    omo 侧变异自证(删 blank 分支 ⇒ 1 failed); 从仓根跑(shadow 批形态)为 1 skipped
-    而非 collection error。
-    **仍未做(留 principal)**: 四条选项(单点定义 / 放开 `path:行号` / mitigation_refs 必填性 /
-    书写规范)一条未动 —— 本条只把「两套判定各写各的」变成可检测。
-  actor: 'governance-agent'
+  note: '**对拍守卫上线, 并立刻抓到一条真实分歧**（#5920, `861eab4a1`; omo#282, `8214b4cb`）。 新增 `tests/unit/gac/test_evidence_ref_predicate_parity.py`
+    —— 不统一两条判定 (判据口径变更仍留 principal), 而是钉住「终态面 `_ref_is_existing_file` 与非终态面 `_resolve_ref_path`
+    必须一致」, 任一侧被改出分歧即红。 **抓到的分歧**: 空串 ref —— 终态面显式判空白为未命中(`not ref.strip()`), 非终态面
+    `Path("") == Path(".")` ⇒ `repo_root / ""` 存在 ⇒ 判「证据存在」。 即 `evidence_refs: [""]`
+    在非终态面竟算有效证据。 **修法**: `_resolve_ref_path` 对空串/纯空白返回 None(与终态面同契约: 读不出当未命中 ⇒ 判 stale,
+    可见)。真实台账 155 条里没有任何空串 ref ⇒ 读数逐项不变 (同树对比 stale 29 / debt_health 0.0 / pointer_entropy
+    0.88)。 **验证**: 该用例在当前 pin 下 11 passed / 1 failed(正是空串那条), 修好后 12 passed; omo 侧变异自证(删
+    blank 分支 ⇒ 1 failed); 从仓根跑(shadow 批形态)为 1 skipped 而非 collection error。 **仍未做(留
+    principal)**: 四条选项(单点定义 / 放开 `path:行号` / mitigation_refs 必填性 / 书写规范)一条未动 —— 本条只把「两套判定各写各的」变成可检测。'
+  actor: governance-agent
 - at: '2026-12-07T03:17:29+00:00'
   action: mitigate
-  note: >-
-    **对拍扩到第三条判定, 又抓到同一枚 footgun 的另一份**（#5922, `4679cd3e6`）。
-    `tests/unit/gac/test_evidence_ref_predicate_parity.py` 加入主仓第三条证据判定
-    `bin/gac/debt-review-scheduler.py::has_verifiable_evidence`, 实测对
-    `{"evidence_refs": [""]}` 它判「可核」(True) 而 `_shared.check_evidence` 判未命中
-    (False) —— 同一枚 `Path("") == Path(".")` ⇒ `root / ""` 存在。
-    **修法**: `has_verifiable_evidence` 跳过空串/纯空白 ref(与终态面同契约)。
-    **验证**: 对拍三条判定 22 passed; 变异(删守卫)⇒ 恰好 `test_third_judge_agrees_on_shapes['']`
-    1 failed; 真实台账无空串 ref ⇒ 读数不变。
-    **三条判定现已全覆盖**(终态面 / omo 非终态面 / 主仓 scheduler), 任一侧再被改出分歧
-    即当场红; 比较时只给 `evidence_refs`, 避开 `close_reason` 的字段集差异(那条分歧是有意的)。
-    **仍未做(留 principal)**: 四条判据口径选项(单点定义 / 放开 `path:行号` /
-    `mitigation_refs` 必填性 / 书写规范)一条未动。
-  actor: 'governance-agent'
+  note: '**对拍扩到第三条判定, 又抓到同一枚 footgun 的另一份**（#5922, `4679cd3e6`）。 `tests/unit/gac/test_evidence_ref_predicate_parity.py`
+    加入主仓第三条证据判定 `bin/gac/debt-review-scheduler.py::has_verifiable_evidence`, 实测对 `{"evidence_refs":
+    [""]}` 它判「可核」(True) 而 `_shared.check_evidence` 判未命中 (False) —— 同一枚 `Path("") ==
+    Path(".")` ⇒ `root / ""` 存在。 **修法**: `has_verifiable_evidence` 跳过空串/纯空白 ref(与终态面同契约)。
+    **验证**: 对拍三条判定 22 passed; 变异(删守卫)⇒ 恰好 `test_third_judge_agrees_on_shapes['''']`
+    1 failed; 真实台账无空串 ref ⇒ 读数不变。 **三条判定现已全覆盖**(终态面 / omo 非终态面 / 主仓 scheduler), 任一侧再被改出分歧
+    即当场红; 比较时只给 `evidence_refs`, 避开 `close_reason` 的字段集差异(那条分歧是有意的)。 **仍未做(留 principal)**:
+    四条判据口径选项(单点定义 / 放开 `path:行号` / `mitigation_refs` 必填性 / 书写规范)一条未动。'
+  actor: governance-agent
+- at: '2026-12-07T08:16:16.365320+00:00'
+  action: update_description
+  note: Updated description (7088 -> 7694 chars; sha256:1dffb297d370a890edffd1ebf4494b53c5a10edc5d329e4a251dcf13fee3f327
+    -> sha256:b62af0eb7d15ba2ea4be3e029c4f8ddd1b30cf6681dee45825e073b2413769f7).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -1107,7 +1094,14 @@ description: "`evidence_refs` 的「有效证据」语义没有单一定义：�
   \ `2f3b63e4c`）。\n前提自证过：\n`mitigation_refs` 的必填性在 `.omo/standards/` / `docs/governance/`\
   \ / registry\n三处**都没有出处**，而 154 条里 122 条为空。实测非终态 stale **32 → 27**。\n\n⇒ §7 的 ③\
   \ 已闭。仍待裁的是 ①（把「一条 ref 算不算有效」收敛成单一函数 —— 会同时\n移动终态面 120 条与非终态面 34 条）、②（两处都接受 `path:行号\
-  \ (注解)` 写法）、\n④（立书写规范 + 批量补写他人条目）。本条不因 ③ 收口。\n"
+  \ (注解)` 写法）、\n④（立书写规范 + 批量补写他人条目）。本条不因 ③ 收口。\n\n\n## 2026-12-07 补测 —— `close_reason`\
+  \ 字段集差异是潜伏的，今日 0 实例\n\n第三条判定 `bin/gac/debt-review-scheduler.py::has_verifiable_evidence`\
+  \ 除了\n`resolution_evidence` / `closed_evidence` 还认 `close_reason`，而\n`bin/ssot/_shared.py::check_evidence`\
+  \ 只认前两个（对拍守卫因此只比 `evidence_refs`）。\n\n实测（2026-12-07，155 条台账）：**终态 124 条里没有任何一条是「只有\
+  \ `close_reason`、\n没有 `evidence_refs` / `resolution_evidence` / `closed_evidence`」**\
+  \ ⇒ 该字段集差异\n当前不产生读数差（0 实例）。\n\n判据：`close_reason` 由 broker 注入（`projects/omo/tests/test_omo_debt_closure_fields.py`\n\
+  记 kernel 会丢弃它），不是 kernel 字段；两条判定对它是否等价，取决于台账里是否出现\n「仅靠 `close_reason` 撑证据」的终态条目。若将来出现，`verify\
+  \ --mode task` 会先红。\n"
 decision_needed: '待裁（四选一，均属判据口径变更，留 principal）：
 
 
