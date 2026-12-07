@@ -169,3 +169,4 @@ seed_items:
 - .omo/debt/items/GAC-HEALTHCHECK-SSOT-USAGE-ALWAYS-RED.yaml
 - .omo/debt/items/LAYER-CHECK-SCANS-STRAY-NESTED-CLONES.yaml
 - .omo/debt/items/SCENE-CARD-LIFECYCLE-MISSING-ON-SIX-CARDS.yaml
+- .omo/debt/items/M4-HEALTH-SCORE-FALSE-ZERO-ON-UNMEASURABLE.yaml
