@@ -181,14 +181,39 @@ def main():
         protected = set(b.strip() for b in args.protected_branches.split(",")
                         if b.strip())
 
-    base_ref = args.base_branch
-    try:
-        subprocess.run(
-            ["git", "rev-parse", base_ref],
-            capture_output=True, text=True, check=True, cwd=workspace,
+    # base 侧优先 origin/<ref>：工作树共享 refs，本地 ref 常停在旧位（同 check-diff-debt）
+    base_ref = None
+    for candidate in (f"origin/{args.base_branch}", args.base_branch):
+        try:
+            subprocess.run(
+                ["git", "rev-parse", candidate],
+                capture_output=True, text=True, check=True, cwd=workspace,
+            )
+            if candidate != args.base_branch:
+                local = subprocess.run(
+                    ["git", "rev-parse", args.base_branch],
+                    capture_output=True, text=True, check=False, cwd=workspace,
+                ).stdout.strip()
+                remote = subprocess.run(
+                    ["git", "rev-parse", candidate],
+                    capture_output=True, text=True, check=False, cwd=workspace,
+                ).stdout.strip()
+                if local and local != remote:
+                    print(
+                        f"[check-stale-branches] base 用 {candidate}"
+                        f"（本地 {args.base_branch} 停在 {local[:12]}，与远端不同）",
+                        file=sys.stderr,
+                    )
+            base_ref = candidate
+            break
+        except subprocess.CalledProcessError:
+            continue
+    if base_ref is None:
+        print(
+            f"ERROR: 无法解析 base ref '{args.base_branch}'"
+            f" (及 origin/{args.base_branch})",
+            file=sys.stderr,
         )
-    except subprocess.CalledProcessError:
-        print(f"ERROR: 无法解析 base ref '{base_ref}'", file=sys.stderr)
         sys.exit(1)
 
     results = run_checks(workspace, args.ttl_days, protected, base_ref)

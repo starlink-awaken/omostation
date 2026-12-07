@@ -122,3 +122,31 @@ class TestCLI:
         result = run_script("--json", "--protected-branches", "main",
                            workspace=tmp_path)
         assert result.returncode == 0
+
+    def test_stale_local_main_is_not_used_as_base(self, tmp_path):
+        """本地 main 停在旧位时 base 取 origin/main（与 check-diff-debt 同一判据）。
+
+        否则已合进远端的分支会被报成「未合并」。
+        """
+        setup_git(tmp_path)
+        (tmp_path / "file.txt").write_text("hello")
+        subprocess.run(["git", "add", "."], cwd=tmp_path, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "init"],
+                       cwd=tmp_path, capture_output=True)
+        subprocess.run(["git", "checkout", "-q", "-b", "feature"],
+                       cwd=tmp_path, capture_output=True)
+        (tmp_path / "file.txt").write_text("hello\nworld\n")
+        subprocess.run(["git", "add", "."], cwd=tmp_path, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "feature work"],
+                       cwd=tmp_path, capture_output=True)
+        remote = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=tmp_path,
+            capture_output=True, text=True).stdout.strip()
+        # 远端前进到 feature 尖；本地 main 留在 init
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", remote],
+                       cwd=tmp_path, capture_output=True)
+
+        result = run_script("--json", "--ttl-days", "9999", workspace=tmp_path)
+        assert result.returncode == 0, result.stderr
+        data = json.loads(result.stdout)
+        assert "feature" in [b["name"] for b in data["merged_branches"]], data
