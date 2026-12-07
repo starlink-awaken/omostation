@@ -82,5 +82,5 @@ immortal:
   - "origin/main"
   - "origin/HEAD"
 
-# 合并后保留 TTL 策略的引用
-ttl_bridge: ".omo/_truth/registry/branch-ttl-policy.yaml"
+# TTL 策略已并入本文件（上方 ttl_days 各条）；原 ttl_bridge 指向的
+# .omo/_truth/registry/branch-ttl-policy.yaml 从未存在（git 历史零提交），已删除。
