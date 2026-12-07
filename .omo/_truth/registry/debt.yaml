@@ -167,3 +167,4 @@ seed_items:
 - .omo/debt/items/CI-SURFACES-FALSE-WIRING-BLIND-SPOTS.yaml
 - .omo/debt/items/MAKEFILE-CLONE-ONBOARD-TARGETS-DEAD.yaml
 - .omo/debt/items/GAC-HEALTHCHECK-SSOT-USAGE-ALWAYS-RED.yaml
+- .omo/debt/items/LAYER-CHECK-SCANS-STRAY-NESTED-CLONES.yaml
