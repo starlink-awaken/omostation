@@ -46,6 +46,11 @@ history:
   note: Updated description (4850 -> 5093 chars; sha256:e193c9588db9545f712d5e5ac65c836371ef850f392bdfd25472c683bfcada12
     -> sha256:83a7bd5af6761469b680bc1c6c8b23a9c43af87a9793df4b84b3a465d71eb1ef).
   actor: governance-agent
+- at: '2026-12-07T23:09:29.000000+00:00'
+  action: update_description
+  note: Updated description (5093 -> 5573 chars; sha256:83a7bd5af6761469b680bc1c6c8b23a9c43af87a9793df4b84b3a465d71eb1ef
+    -> sha256:f0617110215c31ef3ec06386d0fc32a17ed865332253c68d65b7e891d8cbfc58).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -93,11 +98,17 @@ description: "【现象】把 #5965/#5967 的「登记条目 vs 现实逐条对�
   \ `source_ref` 允许缺席**。\n`CR-L0-SSOT-PATH-NORM` 就是这种 —— description 里明写「已声明意图态……待实现对应\n\
   lint rule 后激活为 active」，`gac-bootstrap` 层4 `check_indexed_integrity()` 也\n明示忽略未物化的\
   \ declared 引用（该条已 closed：`GAC-BOOTSTRAP-10-SOURCE-REFS-DEAD`）。\n\n把三类豁免全加上（`path:`\
-  \ 根 / 运行态面 / `lifecycle: declared`）后，最终读数：\n\n**5 个唯一死目标**（9 处引用）：\n\n| 死目标 | 出处\
+  \ 根 / 运行态面 / `lifecycle: declared`）后，最终读数：\n\n**4 个唯一死目标**（7 处引用）：\n\n| 死目标 | 出处\
   \ |\n|---|---|\n| `bin/gac/state-stale-consume.py` | `agent-workflows.yaml` / `_root.yaml`（workflow\
   \ 命令，脚本已归档到 `bin/_archive/`） |\n| `.omo/_knowledge/workflow-mesh/external-resource-pack-proposals/20260804-agt-proposal.yaml`\
-  \ | `external-channels.yaml` |\n| `bin/gac/commit-assist.py` | `governance-checks.yaml`（规则的\
-  \ `target`） |\n| `docs/superpowers/specs/TEMPLATE.md` | `harness-policy.yaml`（`template`）\
+  \ | `external-channels.yaml` |\n\n| `docs/superpowers/specs/TEMPLATE.md` | `harness-policy.yaml`（`template`）\
   \ |\n| `projects/knowledge/kairon/packages/mos/adapters/mem0.py` | `memory-os.yaml`（`target_module`）\
   \ |\n\n**结论**：这条的能量主要不在「还有多少没修」，而在**扫面判据本身的三类盲区**\n（相对别的根解析 / 运行态面 / declared 意图态）——\
-  \ 判据不加这三类豁免，就会把\n**别处的活文件**和**设计上允许缺席的引用**报成亡引用。\n\n\n---\n\n## 收编（2026-12-08，第一条）\n\n`projects/knowledge/kairon/packages/agora/agora-services.json` 已收编：\nkairon 子仓在 a7670d45 删了该文件，而 `.github/workflows/config-check.yml` 的\n`on.push.paths` 与校验用的 `elif` 分支仍留着它 —— 两处都已删。\n`ci-surfaces.yaml` 的对应条目同步删除；**该文件虽是生成物，但生成器\n`gen-ci-surfaces-triggers.py --write` 会重排整块并丢掉 `repo-visibility-guard`\n的 `note:` ⇒ 此处手改单行，不跑 `--write`**（判据：生成器源码无 `note` 处理）。\n剩 5 个唯一死目标。\n"
+  \ 判据不加这三类豁免，就会把\n**别处的活文件**和**设计上允许缺席的引用**报成亡引用。\n\n\n---\n\n## 收编（2026-12-08，第一条）\n\n`projects/knowledge/kairon/packages/agora/agora-services.json` 已收编：\nkairon 子仓在 a7670d45 删了该文件，而 `.github/workflows/config-check.yml` 的\n`on.push.paths` 与校验用的 `elif` 分支仍留着它 —— 两处都已删。\n`ci-surfaces.yaml` 的对应条目同步删除；**该文件虽是生成物，但生成器\n`gen-ci-surfaces-triggers.py --write` 会重排整块并丢掉 `repo-visibility-guard`\n的 `note:` ⇒ 此处手改单行，不跑 `--write`**（判据：生成器源码无 `note` 处理）。\n剩 5 个唯一死目标。\n\n\n### 收编（2026-12-08，第二条）\n\n`bin/gac/commit-assist.py` 已收编：`CR-COMMIT-LLM-ASSIST` 的 `target` 与
+description 都指向 `bin/gac/commit-assist.py`，而执行体在 `bin/commit-assist.py`
+（`source_ref` 早在 2026-09-27 就订正过，另两处漏了）。剩 4 个唯一死目标。\n\n**同时补掉了一个判据盲区**：`bin/gac/gac-drift.py::check_target_exists` 用
+白名单前缀（点 / 斜杠 / projects 三选一）决定查哪些 target ⇒ `bin/` `docs/`
+`tests/` `runtime/` 顶段**永不检查**（90 条里 10 条落在盲区，只此 1 条真失效）。
+已改为排除法 `_is_pathlike_target`（跳过含空格 / 通配 / 外部前缀 / 裸文件名），
+90 条规则试跑唯一命中就是这条。自测 `tests/unit/gac/test_gac_drift_target_coverage.py`
+含正反面与变异对照（换回旧守卫 ⇒ 当场 2 条红）。\n"
