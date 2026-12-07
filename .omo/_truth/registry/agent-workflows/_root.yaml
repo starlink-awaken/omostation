@@ -1029,7 +1029,7 @@ diff_checks:
   required: true
   paths:
   - bin/mof/gen-service-configs.py
-  - projects/agora/etc/services.yaml
+  - projects/agora/etc/bos-services.yaml
   - .github/workflows/**
   command:
   - uv

@@ -802,7 +802,7 @@ diff_checks:
   id: gen-service-configs-validate
   paths:
   - bin/mof/gen-service-configs.py
-  - projects/agora/etc/services.yaml
+  - projects/agora/etc/bos-services.yaml
   - .github/workflows/**
   required: true
 - command:
@@ -3162,7 +3162,6 @@ workflows:
     - projects/omo/src/omo/resident/roles.py
     - projects/ecos/src/ecos/ssot/mof/m1/agent/AGENT-RESIDENT-ROLES.yaml
     - projects/agora/etc/bos-services.yaml
-    - projects/agora/etc/bos-registry.json
     write: []
   title: Resident runtime observe
 - agents:
