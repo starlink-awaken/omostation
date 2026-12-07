@@ -107,3 +107,28 @@ class TestCLI:
         non_repo.mkdir()
         result = run_script("--workspace", str(non_repo))
         assert result.returncode != 0
+
+    def test_stale_local_main_is_not_used_as_base(self, tmp_path):
+        """本地 main 停在旧位时 base 取 origin/main（与 check-diff-debt 同一判据）。"""
+        setup_git(tmp_path)
+        f = tmp_path / "file.py"
+        f.write_text("x = 1\n")
+        subprocess.run(["git", "add", "."], cwd=tmp_path, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "init"],
+                       cwd=tmp_path, capture_output=True)
+        subprocess.run(["git", "checkout", "-q", "-b", "feature"],
+                       cwd=tmp_path, capture_output=True)
+        f.write_text("x = 1\ny = 2\n")
+        subprocess.run(["git", "add", "."], cwd=tmp_path, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "grow"],
+                       cwd=tmp_path, capture_output=True)
+        remote = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=tmp_path,
+            capture_output=True, text=True).stdout.strip()
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", remote],
+                       cwd=tmp_path, capture_output=True)
+
+        result = run_script("--json", workspace=tmp_path)
+        assert result.returncode == 0, result.stderr
+        data = json.loads(result.stdout)
+        assert data["stats"]["files_changed"] == 0, data
