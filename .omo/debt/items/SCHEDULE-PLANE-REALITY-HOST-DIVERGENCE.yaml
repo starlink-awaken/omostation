@@ -79,7 +79,16 @@ description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (6
   三个「红」确实都已消失或有明确归属，但**迁移本身仍无仓内记录** —— 在\n`.omo/_knowledge` / `.omo/_truth` / `docs`\
   \ / `bin` 全量搜 `consolidated` / `MBP-local` /\n`Phase 3`，命中的全是无关同名（Wave 4 consolidated、Phase\
   \ 16 等），没有 2026-12-04 21:48\n那次「64 条 consolidated crontab → 4 条 MBP-local 入口」的记录。\n\
-  \n**结论**：本条不按「已解决」收口 —— 三个后果点已消除（读数如上），但「迁移记录进仓」\n这一问仍空缺。补一份迁移记录（时间/范围/权威机/回退方式）即可闭合。\n"
+  \n**结论**：本条不按「已解决」收口 —— 三个后果点已消除（读数如上），但「迁移记录进仓」\n这一问仍空缺。补一份迁移记录（时间/范围/权威机/回退方式）即可闭合。\n\
+  \n\n## 2026-12-07 复测 —— 「resident 常驻 daemon 也停了」这句是错的\n\n原条目写: 「resident 常驻 daemon\
+  \ 也停了 —— 5 份水位 mtime 全是 2026-12-04 21:48」。\n**水位确实停了, 但 daemon 没停**（把「水位不更新」读成「进程不存在」的经典误判）:\n\
+  \n- `launchctl list` 有 `com.omostation.resident-roles` (最后退出 0), plist `StartInterval=120`;\n\
+  - `~/.local/log/schedulers/omostation-resident-tick.log` mtime 是**当前时刻**,\n  已累积\
+  \ **886 轮** `=== resident tick round start ===`, 每轮 5 个角色各跑一次\n  `omo resident daemon\
+  \ --once --role <role>`;\n- 但每轮每个角色都是 `processed: 0` / `picked: 0` —— 因为 `services.yaml`\
+  \ 里\n  enabled 的 resident 角色是 **0**（体系整体停用）, tick 实际是**空转**。\n\n⇒ 准确的表述: **resident\
+  \ 平面「停了」的是\"有活干\"这件事, 不是进程** —— 进程每 2 分钟\n空转一轮。这与 AGENTS §7 那条「日志/状态文件 mtime 冻结\
+  \ ≠ 进程没在跑」是同一枚硬币的反面\n（这里是「水位冻结 ≠ 进程停了」）。\n\n未改机器状态（停不停那个 plist 属机器动作, 待授权）。"
 decision_needed: '① **仍未做**: 把「cron 平面的权威机」写进仓内声明面。机制已存在, 不需要新造: registry 条目有 `hosts`
   字段 (现成先例 `work-agent-respire-mbp-watchdog`: `hosts: [''mini'', ''Mac-mini'']`),
   由 `bin/lib/cron_normalize.py::host_scoped_jobs` 消费 —— 未声明 `hosts` = 全部机器, 声明了 =
@@ -174,4 +183,9 @@ history:
     \ 16 等），没有 2026-12-04 21:48\n那次「64 条 consolidated crontab → 4 条 MBP-local 入口」的记录。\n\
     \n**结论**：本条不按「已解决」收口 —— 三个后果点已消除（读数如上），但「迁移记录进仓」\n这一问仍空缺。补一份迁移记录（时间/范围/权威机/回退方式）即可闭合。\n\
     '."
+  actor: governance-agent
+- at: '2026-12-07T13:43:43.311370+00:00'
+  action: update_description
+  note: Updated description (2849 -> 3582 chars; sha256:158371896ad3dbed48394dae3d408ec0f4971044cf3b03d5facde155b24803c9
+    -> sha256:c0c17f2717cde889c19457b332de33ebfea26587b2be4cbbe91336339bbb1cca).
   actor: governance-agent
