@@ -29,6 +29,11 @@ history:
   note: Updated description (0 -> 1539 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:ce05ce8ca0fb89fdc85195392854310ee83948c1b29028cf2c82d468fcb8ee3e).
   actor: governance-agent
+- at: '2026-12-07T16:24:49.201334+00:00'
+  action: update_description
+  note: Updated description (1539 -> 1696 chars; sha256:ce05ce8ca0fb89fdc85195392854310ee83948c1b29028cf2c82d468fcb8ee3e
+    -> sha256:4ec33a855221b93f9c6fbad8b6a727c2977df20a37dd670cf1e45495aa485322).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -49,5 +54,8 @@ description: "【现象】`bin/mof/m4-health-score.py` 的三个分量在**测�
   \ 仍是一个数，但满分不再是 100）；\n   (b) 整个 `overall_score` 报不可用（照 arch-health-meter 的「不可用（…）」口径）；\n\
   \   (c) 保持算术不变，但给 metric dict 加 `status: \"unavailable\"` + `reason`，并在顶层加\n   `overall_score_status:\
   \ \"degraded\"` —— 数字还在，但不允许被单独读。\n   **分数口径由 ADR-0140（ACCEPTED）定义**，改口径要么改 ADR\
-  \ 要么在 ADR 里补一节「缺席语义」。\n② 假零落盘那一面（`--with-live-tests`）：不匹配时**别写** bonus 字段（留空 = 没测），\n\
-  \   还是写 `passed: null`？这一条比 ① 更独立，可以先做。\n\n【边界】本条只谈**读数诚实性**，不碰 ADR-0140 的分数公式与权重。\n"
+  \ 要么在 ADR 里补一节「缺席语义」。\n② 假零**落盘**那一面（`--with-live-tests`）：不匹配时**别写** bonus 字段（留空\
+  \ = 没测），\n   还是写 `passed: null`？注意**读侧同形** —— `score_40_tests`（`:135-144`）在派生面缺席\n\
+  \   或没有 bonus 字段时同样是 `bonus.get(\"regression_tests_40\", {})` → `p=0, t=40`\n  \
+  \ ⇒ 只让写侧「不写」并不能让读数变诚实，**两侧必须一起改**，所以它并不比 ① 独立。\n\n【边界】本条只谈**读数诚实性**，不碰 ADR-0140\
+  \ 的分数公式与权重。\n"
