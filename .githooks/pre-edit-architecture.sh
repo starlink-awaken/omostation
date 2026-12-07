@@ -128,7 +128,14 @@ check_standards() {
 
   # 运行 architecture-check.py
   if [ -f "$ROOT/bin/gac/architecture-check.py" ]; then
-    run_py "$ROOT/bin/gac/architecture-check.py" 2>&1 | sed 's/^/[pre-edit] /' >&2 || {
+    # 两个前提都与 .github/workflows/architecture-check.yml 同序:
+    #  ① profile —— 检查器 :56 惰性 `import yaml`; 走 stdlib 会让每个文件都报
+    #     「无法解析」(实测 workspace venv 无 pyyaml 时 7 errors / rc=1), 于是干净检出上
+    #     `.omo/standards/*.yaml` 的编辑被整批拦死。
+    #  ② 输入 —— `.omo/state/system.yaml` 是 ADR-0456 B5 已摘库的生成态, 由创建者供上
+    #     (CI 在检查前跑 materialize-system-state.py); 缺席时 --gate/--strict 都 rc=1。
+    run_py_with_yaml "$ROOT/bin/gac/materialize-system-state.py" --json >/dev/null 2>&1 || true
+    run_py_with_yaml "$ROOT/bin/gac/architecture-check.py" 2>&1 | sed 's/^/[pre-edit] /' >&2 || {
       echo "[pre-edit] ❌ 架构标准一致性检查失败" >&2
       return 1
     }
@@ -150,7 +157,9 @@ check_harness() {
   echo "[pre-edit] 🎛️ Harness 编辑检测，运行合规校验..." >&2
 
   if [ -f "$ROOT/bin/gac/harness-compliance-check.py" ]; then
-    run_py "$ROOT/bin/gac/harness-compliance-check.py" 2>&1 | sed 's/^/[pre-edit] /' >&2 || {
+    # profile 同上: 该检查器 :95 惰性 `import yaml`; 走 stdlib 会让 `_load_yaml`
+    # 返回 None, 再以 `check_fn()` 调用 → `TypeError: missing argument 'data'`。
+    run_py_with_yaml "$ROOT/bin/gac/harness-compliance-check.py" 2>&1 | sed 's/^/[pre-edit] /' >&2 || {
       echo "[pre-edit] ❌ Harness 合规检查失败" >&2
       return 1
     }

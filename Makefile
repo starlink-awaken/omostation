@@ -189,6 +189,7 @@ gac-validate:  ## GaC 规则验证 (--gate)
 	$(PY) bin/gac/gac-validate.py --gate
 
 architecture-check:  ## 架构合规检查
+	$(PY) bin/gac/materialize-system-state.py --json
 	$(PY) bin/gac/architecture-check.py --strict
 
 architecture-check-quick:  ## 快速架构检查 (pre-commit)
