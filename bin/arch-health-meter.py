@@ -207,19 +207,24 @@ def dim_anticorrosion() -> dict:
 # 维度 6: 感知 (Perception)
 # ---------------------------------------------------------------------------
 def dim_perception() -> dict:
-    """skill INDEX 注册数 + workflow 沉默数."""
-    skills_index = WS / ".agents" / "skills" / "INDEX.md"
+    """skill 数 + workflow 沉默数.
+
+    skill 数取 `.agents/skills/**/SKILL.md` 的**文件计数** —— AGENTS.md 指定的实时
+    计数。原实现解析 `INDEX.md` 的「共 N 个 skills」散文，而该文件由本仓之外的
+    generator 产物，措辞一漂移正则就静默不匹配，读数退回 `0 skills`（与「一个
+    skill 都没有」同形的假零）。
+    """
+    skills_dir = WS / ".agents" / "skills"
     wf_dir = WS / ".omo" / "_truth" / "registry" / "agent-workflows"
-    skill_count = 0
-    if skills_index.exists():
-        # 第一段 "共 N 个 skills" 文本
-        text = skills_index.read_text(encoding="utf-8")
-        m = re.search(r"共\s*(\d+)\s*个\s*skills", text)
-        if m:
-            skill_count = int(m.group(1))
-    wf_count = 0
-    if wf_dir.exists():
-        wf_count = sum(1 for f in wf_dir.rglob("*.yaml"))
+    if not skills_dir.is_dir():
+        return {
+            "skill_count": 0,
+            "workflow_count": 0,
+            "silent_workflows": _silent_workflow_count(),
+            "error": ".agents/skills/ missing",
+        }
+    skill_count = sum(1 for f in skills_dir.rglob("SKILL.md"))
+    wf_count = sum(1 for f in wf_dir.rglob("*.yaml")) if wf_dir.is_dir() else 0
     return {
         "skill_count": skill_count,
         "workflow_count": wf_count,
@@ -328,7 +333,10 @@ def to_markdown(report: dict, week: bool = False) -> str:
     out.append(f"| 防腐 | drift={drft}, ssot-guardian={ssg} | — | — |")
 
     p = report["perception"]
-    out.append(f"| 感知 | {p['skill_count']} skills + {p['workflow_count']} workflows (silent={p['silent_workflows']}) | — | — |")
+    if p.get("error"):
+        out.append(f"| 感知 | 不可用（{p['error']}） | — | — |")
+    else:
+        out.append(f"| 感知 | {p['skill_count']} skills + {p['workflow_count']} workflows (silent={p['silent_workflows']}) | — | — |")
 
     out.append("")
     if week:
