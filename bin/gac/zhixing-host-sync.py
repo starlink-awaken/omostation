@@ -970,6 +970,9 @@ def _reload_launch_agent(label: str) -> dict:
     后用 kickstart -k 重启, 服务仍按旧 entrypoint (直跑路径) 拉起, 身份恒回
     直跑形态 ⇒ CODE_DRIFT 永真 ⇒ 收敛死循环。模式提炼自 bind-refresh 的
     reload 闭包 (bootout → bootstrap → print 验证 entrypoint)。
+
+    bootout 后有界等待域清理 + bootstrap 单次重试 —— 零等待会撞 launchd
+    teardown 竞态 (EIO 5, 2026-12-07 migrate 实证)。
     """
     service = f"gui/{os.getuid()}/{label}"
     domain = f"gui/{os.getuid()}"
@@ -979,8 +982,25 @@ def _reload_launch_agent(label: str) -> dict:
     if stopped.returncode != 0:
         return {"ok": False, "label": label, "reason": "bootout_failed",
                 "detail": (stopped.stderr or "")[:200]}
-    started = subprocess.run(["launchctl", "bootstrap", domain, str(plist_path)],
-                             capture_output=True, text=True, timeout=30)
+    # bootout 杀进程后 launchd 异步清理域条目; 零等待 bootstrap 会撞
+    # "Bootstrap failed: 5: Input/output error" (2026-12-07 migrate 实证:
+    # 手动 sleep 2 后 bootstrap 成功, 工具零等待失败)。有界等待服务
+    # 从域中消失, 最多 5s。
+    domain_clear_deadline = time.monotonic() + 5.0
+    while time.monotonic() < domain_clear_deadline:
+        probe = subprocess.run(["launchctl", "print", service],
+                               capture_output=True, text=True, timeout=10)
+        if probe.returncode != 0:
+            break
+        time.sleep(0.2)
+    started = None
+    for attempt in (1, 2):
+        started = subprocess.run(["launchctl", "bootstrap", domain, str(plist_path)],
+                                 capture_output=True, text=True, timeout=30)
+        if started.returncode == 0:
+            break
+        if attempt == 1:
+            time.sleep(1.0)
     if started.returncode != 0:
         return {"ok": False, "label": label, "reason": "bootstrap_failed",
                 "detail": (started.stderr or "")[:200]}
@@ -1225,7 +1245,13 @@ def restore() -> dict:
 
 
 def migrate() -> dict:
-    """plist 迁移: entrypoint → current/live_server.py (先以当前部署态建立基线版本)。
+    """plist 迁移: entrypoint → current/live_server.py.
+
+    三种路径:
+    - already_migrated: entrypoint 已在 current 且 release 可绑 ⇒ 收工;
+    - adopt: current 已指向可绑 release 但 plist 还是直跑形态 ⇒ 只迁 plist
+      (entrypoint/WorkingDirectory/STATE_ROOT env), 不重建基线、不动 current;
+    - baseline: 无可绑 current ⇒ 以当前部署态建立基线版本再切换。
 
     前置: 当前部署态可捕获 (host 文件与 repo 资产对齐或接受为基线)。
     """
@@ -1233,10 +1259,17 @@ def migrate() -> dict:
     if not registration.get("ok"):
         return {"ok": False, "reason": "launch_agent_identity_unverified", "registration": registration}
     current_entry = registration["entrypoint"]
-    if (CURRENT_LINK.is_symlink()
-            and _resolved(Path(current_entry)) == _resolved(CURRENT_ENTRYPOINT)):
-        if release_identity_of(CURRENT_LINK.resolve()).get("ok"):
-            return {"ok": True, "already_migrated": True, "entrypoint": current_entry}
+    adopt_current_identity = None
+    if CURRENT_LINK.is_symlink():
+        current_identity = release_identity_of(CURRENT_LINK.resolve())
+        if current_identity.get("ok"):
+            if _resolved(Path(current_entry)) == _resolved(CURRENT_ENTRYPOINT):
+                return {"ok": True, "already_migrated": True, "entrypoint": current_entry}
+            # current 已指向可绑 release 但 plist 还是直跑形态 ⇒ 只迁 plist, 不重建
+            # 基线。重建基线会把部署根的**老版** live_server 打进基线 —— 老版无
+            # managed 判定, 恒回 git 判定 (climb 到部署根 .git) ⇒ CODE_DRIFT
+            # 死循环 (2026-12-07 六层考古定稿)。
+            adopt_current_identity = current_identity
         # current 指向的 release 运行期绑不了 (旧形态基线: 无身份 helper / 无内容
         # 寻址身份) ⇒ 不能就此收工: 继续重建一个可绑定的基线。
     plist_path = _resolved(LAUNCH_AGENT_PLIST)
@@ -1272,6 +1305,14 @@ def migrate() -> dict:
             errors.append(f"backup_restore_failed:{exc}")
         if version_dir is not None:
             _discard_new_version(version_dir, version_existed)
+        # runtime 非 None 说明 coordinate_runtime 已介入服务 (bootout/renew),
+        # 回滚只恢复磁盘文件不会让运行中的进程跟上 —— 服务可能已死或停在
+        # 中间形态 (2026-12-07 实证: bootstrap EIO 触发回滚后服务裸奔直到
+        # 人工 bootstrap)。按恢复后的 plist 真重载拉回。
+        if runtime is not None:
+            reload_result = _reload_launch_agent(LAUNCH_AGENT_LABEL)
+            if not reload_result.get("ok"):
+                errors.append(f"service_reload_failed:{reload_result.get('reason')}")
         result = {"ok": False, "reason": reason, "recovery": {"ok": not errors, "errors": errors}}
         if detail is not None:
             result["detail"] = detail
@@ -1288,46 +1329,61 @@ def migrate() -> dict:
     except OSError as exc:
         return rollback("plist_backup_failed", detail=str(exc))
 
-    # Capture the installed runtime code and packaged resources, not mutable
-    # dashboards, caches, worktrees, history, or other host data.
-    assets = _runtime_baseline_assets()
-    if assets is None:
-        return rollback("baseline_runtime_tree_unsafe")
-    if not assets:
-        return rollback("baseline_no_deployed_files")
-    # 基线必须自带身份 helper —— 否则采集器与 live server 连「这个 release 是谁」
-    # 都读不出来 (部署根里本来就没有这个文件)。
-    identity_asset = HOST_DIR / f"{BASELINE_IDENTITY_ASSET}.asset"
-    if identity_asset.is_symlink() or not identity_asset.is_file():
-        return rollback("baseline_identity_helper_missing", detail=str(identity_asset))
-    assets = tuple(sorted(assets + ((BASELINE_IDENTITY_ASSET, str(identity_asset)),)))
-    baseline = _baseline_version_id(assets, DASHBOARD_DIR)
-    if baseline is None:
-        return rollback("baseline_source_unreadable")
-    version_dir = RELEASES_DIR / baseline
-    version_existed = version_dir.exists()
-    prepared = _prepare_version(assets, baseline, source_dir=DASHBOARD_DIR)
-    if not prepared.get("ok"):
-        return rollback(prepared["reason"], detail=prepared.get("detail"),
-                        version_dir=version_dir, version_existed=version_existed)
-    candidate = Path(prepared["version_dir"])
-    # 切换前证明基线可被运行期绑定 —— 绑不了的 release 一旦被 current 指到,
-    # 采集器与 live server 都会拒绝它 ⇒ 迁移不得激活它。
-    candidate_identity = release_identity_of(candidate)
-    if not candidate_identity.get("ok"):
-        return rollback("baseline_release_unbindable", detail=candidate_identity.get("reason"),
-                        version_dir=version_dir, version_existed=version_existed)
-    runtime_state = _running_registered_runtime()
-    snapshot = runtime_binding_snapshot(expected_pid=runtime_state.get("pid"))
-    binding = check_runtime_binding(candidate, snapshot)
-    if (binding.get("checked") and not binding.get("ok")
-            and not _runtime_coordination_available()):
-        return rollback("runtime_coordination_unavailable", runtime=binding,
-                        version_dir=version_dir, version_existed=version_existed)
-    switched = _switch_current(candidate)
-    if not switched.get("ok"):
-        return rollback(switched["reason"], detail=switched.get("detail"),
-                        version_dir=version_dir, version_existed=version_existed)
+    version_dir: Path | None = None
+    version_existed = True
+    if adopt_current_identity is None:
+        # Capture the installed runtime code and packaged resources, not mutable
+        # dashboards, caches, worktrees, history, or other host data.
+        assets = _runtime_baseline_assets()
+        if assets is None:
+            return rollback("baseline_runtime_tree_unsafe")
+        if not assets:
+            return rollback("baseline_no_deployed_files")
+        # 基线必须自带身份 helper —— 否则采集器与 live server 连「这个 release 是谁」
+        # 都读不出来 (部署根里本来就没有这个文件)。
+        identity_asset = HOST_DIR / f"{BASELINE_IDENTITY_ASSET}.asset"
+        if identity_asset.is_symlink() or not identity_asset.is_file():
+            return rollback("baseline_identity_helper_missing", detail=str(identity_asset))
+        assets = tuple(sorted(assets + ((BASELINE_IDENTITY_ASSET, str(identity_asset)),)))
+        baseline = _baseline_version_id(assets, DASHBOARD_DIR)
+        if baseline is None:
+            return rollback("baseline_source_unreadable")
+        version_dir = RELEASES_DIR / baseline
+        version_existed = version_dir.exists()
+        prepared = _prepare_version(assets, baseline, source_dir=DASHBOARD_DIR)
+        if not prepared.get("ok"):
+            return rollback(prepared["reason"], detail=prepared.get("detail"),
+                            version_dir=version_dir, version_existed=version_existed)
+        candidate = Path(prepared["version_dir"])
+        # 切换前证明基线可被运行期绑定 —— 绑不了的 release 一旦被 current 指到,
+        # 采集器与 live server 都会拒绝它 ⇒ 迁移不得激活它。
+        candidate_identity = release_identity_of(candidate)
+        if not candidate_identity.get("ok"):
+            return rollback("baseline_release_unbindable", detail=candidate_identity.get("reason"),
+                            version_dir=version_dir, version_existed=version_existed)
+        runtime_state = _running_registered_runtime()
+        snapshot = runtime_binding_snapshot(expected_pid=runtime_state.get("pid"))
+        binding = check_runtime_binding(candidate, snapshot)
+        if (binding.get("checked") and not binding.get("ok")
+                and not _runtime_coordination_available()):
+            return rollback("runtime_coordination_unavailable", runtime=binding,
+                            version_dir=version_dir, version_existed=version_existed)
+        switched = _switch_current(candidate)
+        if not switched.get("ok"):
+            return rollback(switched["reason"], detail=switched.get("detail"),
+                            version_dir=version_dir, version_existed=version_existed)
+    else:
+        # adopt 路径: current 已指向可绑 release, 只迁 plist (entrypoint/
+        # WorkingDirectory/STATE_ROOT env), 不动 current、不建新版本目录。
+        candidate = CURRENT_LINK.resolve()
+        candidate_identity = adopt_current_identity
+        runtime_state = _running_registered_runtime()
+        snapshot = runtime_binding_snapshot(expected_pid=runtime_state.get("pid"))
+        binding = check_runtime_binding(candidate, snapshot)
+        if (binding.get("checked") and not binding.get("ok")
+                and not _runtime_coordination_available()):
+            return rollback("runtime_coordination_unavailable", runtime=binding)
+        baseline = candidate.name
 
     # 入口和执行根必须作为一个配置变化切换到 current。
     try:
@@ -1349,6 +1405,15 @@ def migrate() -> dict:
                         version_existed=version_existed)
     # WorkingDirectory 对齐迁移后的运行根 (版本目录), 否则 root_mismatch
     payload["WorkingDirectory"] = str(CURRENT_LINK)
+    # STATE_ROOT env 必须随 entrypoint 一起迁移 (bind-refresh 同款契约):
+    # live_server 的 state_root() 在 env 缺失时 fallback 到 code_root ——
+    # 服务进 release 目录后会去 release 目录找 current-revision.json,
+    # 必然 POINTER_UNAVAILABLE (2026-12-07 migrate 实证: restart ok 但
+    # last.projection_status=POINTER_UNAV, 收敛恒败)。
+    payload["EnvironmentVariables"] = dict(
+        payload.get("EnvironmentVariables") or {},
+        ZHIXING_DASHBOARD_STATE_ROOT=str(DASHBOARD_DIR),
+    )
     try:
         _atomic_write_bytes(plist_path, plistlib.dumps(payload))
     except OSError as exc:
