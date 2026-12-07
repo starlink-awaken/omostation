@@ -189,6 +189,8 @@ adapters:
     status: stub_optional
     default: false
     module: projects/knowledge/kairon/packages/kos/src/kos/adapters/mem0_adapter.py
+    # [幻影待决 2026-12-08] 意图态路径（status: stub_optional）；实际 adapter 在
+    # packages/mos/src/mos/adapters/mem0_shadow.py。收编见 TRUTH-REGISTRY-DEAD-REFS-NO-GATE。
     target_module: projects/knowledge/kairon/packages/mos/adapters/mem0.py
     production_ready: false
     notes:
