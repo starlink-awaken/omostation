@@ -1,0 +1,104 @@
+id: ARCH-DIAGRAM-GENERATOR-NEEDS-AGORA-NO-CI-GATE
+title: gen-architecture-diagrams 输入含 projects/agora 子模块、--check 未接任何 CI —— 跟踪产物已漂移且
+  CI 无法复现
+dimension: tooling
+subdimension: tooling
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/ssot/gen-architecture-diagrams.py
+- docs/architecture/ecos-architecture.md
+mitigation_refs: []
+opened_at: '2026-12-07T17:27:03.610593+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T17:27:03.610593+00:00'
+  action: register
+  note: Registered debt item ARCH-DIAGRAM-GENERATOR-NEEDS-AGORA-NO-CI-GATE.
+  actor: governance-agent
+- at: '2026-12-07T17:27:22.234446+00:00'
+  action: update_description
+  note: Updated description (0 -> 1581 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:526ececc10052a326584eb80e2a028cd5cb2b6200821685a7c2322a789b7f3c9).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`bin/ssot/gen-architecture-diagrams.py --check` 报
+
+  `需要重新生成: docs/architecture/ecos-architecture.md`（跟踪产物，`git ls-files` 命中）。
+
+
+  实测漂移只有 frontmatter 两行（本体逐字节相同）：
+
+  ```
+
+  -lifecycle: entry        +lifecycle: derived
+
+  -last-reviewed: 2026-10-10  +last-reviewed: 2026-12-08
+
+  ```
+
+  即**生成器早已改过它产出的 frontmatter，而跟踪的那份没跟着重生成**。
+
+
+  【为什么没人发现】这个生成器**没接任何 CI**：`.github/workflows/`、`Makefile`、
+
+  `.omo/cron/` 三处零命中（对比 `gen-capability-registry` 有 `--check` 且无漂移、
+
+  `generate-docs-index` 接在 `doc-gov-check.yml`）。于是「产物 vs 生成器」没有任何门禁。
+
+
+  【为什么 CI 也补不上】生成器的输入含**子模块**（`:37-40`）：
+
+  ```
+
+  REGISTRY = docs/project-registry.yaml                       (父仓)
+
+  BOS      = projects/agora/etc/bos-services.yaml              (子模块!)
+
+  FABRIC   = .omo/_truth/registry/external-connection-fabric.yaml (父仓)
+
+  GITMODULES = .gitmodules                                    (父仓)
+
+  ```
+
+  `Model.__init__` 里 `self.bos = load_yaml(BOS)` 无 try/except ⇒ 在**不检子模块**的
+
+  CI 检出里会直接 `FileNotFoundError`。即：这道检查要接 CI 就必须先让 CI 检 `projects/agora`，
+
+  否则接上去就是红。与 `DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT` 同根
+
+  （生成/判据面依赖子模块检出形态），但那条是「扫描面」，本条是「输入文件」。
+
+
+  【判据】① 一个 `--check` 存在的生成器，必须有一个 CI 调用点，否则「产物是否最新」
+
+  没有判据 —— 与「判据不被任何 CI 路径跑 = 不存在」同族；② 生成器读子模块文件时，
+
+  要先回答「这个文件不在时会怎样」：本例是**硬抛**，而仓里已有正确先例
+
+  （`check-submodule-pointer-drift.py::declaration_surface_drift` 取不到即返回
+
+  `{"unverifiable": True}`，并显式印出来，不把「没核对」洗成「无漂移」）。
+
+
+  【待裁（不代决）】① 让生成器对缺席输入 fail-soft（照 declaration_surface_drift 的
+
+  `unverifiable` 形状），再接 `--check` 进 `doc-gov-check`；② 或让 `doc-gov-check`
+
+  检 `projects/agora` 后接；③ 只重生成那两行 frontmatter（最小，但下一次的漂移仍无人拦）。
+
+
+  【边界】本条不主张改 `docs/architecture/ecos-architecture.md` 的本体（实测未变）。
+
+  '
