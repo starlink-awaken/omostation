@@ -17,6 +17,7 @@ release 在运行期根本绑不了:
 /health 探针换成脚本化读数替身; 部署面与宿主面都在临时目录里。
 """
 import json
+import os
 import plistlib
 import shutil
 from pathlib import Path
@@ -269,6 +270,11 @@ def test_migrate_converges_and_reports_runtime_readings(migrated, monkeypatch):
     # plist, 改 entrypoint 后 kick 出的服务仍按旧定义拉起 —— 收敛死循环真因)
     assert ("reload", zhs.LAUNCH_AGENT_LABEL) in migrated.launchd.reloads()
     # dashboard_restart 不再 kickstart(kill=True) —— 改真重载 (见 reloads 断言)
+    # STATE_ROOT env 随 entrypoint 一起迁移: 缺 env 时 live_server 的
+    # state_root() fallback 到 code_root (release 目录), 必然 POINTER_UNAVAILABLE。
+    migrated_payload = plistlib.loads(migrated.plist.read_bytes())
+    assert (migrated_payload["EnvironmentVariables"]["ZHIXING_DASHBOARD_STATE_ROOT"]
+            == str(migrated.deploy))
 
 
 def test_migrate_labels_degraded_criterion_when_runtime_unidentified(migrated, monkeypatch):
@@ -313,6 +319,13 @@ def test_migrate_rolls_back_when_convergence_fails(migrated, monkeypatch):
     assert zhs._switch_state_snapshot() == before
     assert not zhs.CURRENT_LINK.is_symlink()
     assert migrated.plist.read_bytes() == _plist(str(migrated.deploy / "live_server.py"))
+    # runtime 非 None 的回滚必须把服务按恢复后的 plist 重载拉回 ——
+    # 只恢复磁盘文件会让服务裸奔 (2026-12-07 bootstrap EIO 事故实证):
+    # dashboard_restart 至少 reload 一次, rollback 恢复再 reload 一次。
+    reload_calls = [c for c in migrated.launchd.reloads()
+                    if c == ("reload", zhs.LAUNCH_AGENT_LABEL)]
+    assert len(reload_calls) >= 2
+    assert result["recovery"]["ok"] is True
 
 
 def test_migrate_refuses_when_identity_helper_asset_missing(migrated, monkeypatch):
@@ -327,6 +340,48 @@ def test_migrate_refuses_when_identity_helper_asset_missing(migrated, monkeypatc
     assert result["reason"] == "baseline_identity_helper_missing"
     assert zhs._switch_state_snapshot() == before
     assert not zhs.CURRENT_LINK.is_symlink()
+
+
+def test_migrate_adopts_bindable_current_without_rebuilding(migrated, monkeypatch):
+    """current 已指向可绑 release + plist 直跑残留 ⇒ 只迁 plist, 不重建基线。
+
+    场景: 上一轮 migrate 失败回滚只恢复了 plist 磁盘 (直跑 entrypoint), current
+    仍指向可绑 release —— 重建基线会把部署根的老版 live_server 打进基线, 老版无
+    managed 判定恒 CODE_DRIFT (2026-12-07 六层考古), 必须走 adopt 路径。
+    """
+    zhs = migrated.zhs
+
+    def provider(_index):
+        if zhs.CURRENT_LINK.is_symlink():
+            return rebound_reading(migrated)
+        return unidentified_reading()
+
+    monkeypatch.setattr(zhs, "_runtime_health_probe", HealthStub(provider))
+
+    def registered_from_plist():
+        payload = plistlib.loads(migrated.plist.read_bytes())
+        entry = next(a for a in payload["ProgramArguments"]
+                     if isinstance(a, str) and a.endswith(".py"))
+        return {"ok": True, "pid": RUNTIME_PID, "entrypoint": entry}
+
+    monkeypatch.setattr(zhs, "_running_registered_runtime", registered_from_plist)
+
+    first = zhs.migrate()
+    assert first["ok"], first
+    assert zhs.CURRENT_LINK.is_symlink()
+    before_dirs = sorted(p.name for p in zhs.RELEASES_DIR.iterdir())
+    before_current = os.readlink(zhs.CURRENT_LINK)
+    # 模拟回滚残留: plist 磁盘被恢复成直跑 entrypoint, current 未动。
+    migrated.plist.write_bytes(_plist(str(migrated.deploy / "live_server.py")))
+    second = zhs.migrate()
+    assert second["ok"], second
+    # adopt: 不建新版本目录、不动 current。
+    assert sorted(p.name for p in zhs.RELEASES_DIR.iterdir()) == before_dirs
+    assert os.readlink(zhs.CURRENT_LINK) == before_current
+    # plist 迁到受管形态: entrypoint→current + STATE_ROOT env。
+    payload = plistlib.loads(migrated.plist.read_bytes())
+    assert payload["ProgramArguments"][2] == str(zhs.CURRENT_ENTRYPOINT)
+    assert payload["EnvironmentVariables"]["ZHIXING_DASHBOARD_STATE_ROOT"] == str(migrated.deploy)
 
 
 def test_migrate_is_idempotent_on_a_bound_release(migrated, monkeypatch):
