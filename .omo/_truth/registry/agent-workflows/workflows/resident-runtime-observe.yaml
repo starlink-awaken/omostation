@@ -20,7 +20,7 @@ surfaces:
   - projects/omo/src/omo/resident/roles.py
   - projects/ecos/src/ecos/ssot/mof/m1/agent/AGENT-RESIDENT-ROLES.yaml
   - projects/agora/etc/bos-services.yaml
-  - projects/agora/etc/bos-registry.json
+  - projects/agora/etc/bos-services.yaml
   write: []
 phases:
   preflight:
