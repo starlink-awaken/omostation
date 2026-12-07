@@ -399,7 +399,6 @@ projects/omo-debt/
 data/chain-runs/
 .omo/state/attestations/
 .kb/
-.kb/
 
 # tool caches (root-governance allowed)
 .benchmarks/
