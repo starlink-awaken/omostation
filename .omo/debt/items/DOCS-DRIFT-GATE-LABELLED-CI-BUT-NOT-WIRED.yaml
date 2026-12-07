@@ -1,0 +1,57 @@
+id: DOCS-DRIFT-GATE-LABELLED-CI-BUT-NOT-WIRED
+title: make check-docs-drift 注释自称「CI 门禁」但不在任何 CI 路径里，且实测 FAIL —— CLI-REFERENCE 的 MCP
+  工具数仍是 0（实际 24/75/28/6）
+dimension: governance
+subdimension: gate
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- Makefile
+- bin/ssot/gen-help-docs.py
+- docs/CLI-REFERENCE.md
+- .github/workflows/ci-lint.yml
+mitigation_refs: []
+opened_at: '2026-12-07T18:13:07.761789+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T18:13:07.761789+00:00'
+  action: register
+  note: Registered debt item DOCS-DRIFT-GATE-LABELLED-CI-BUT-NOT-WIRED.
+  actor: governance-agent
+- at: '2026-12-07T18:13:28.491758+00:00'
+  action: update_description
+  note: Updated description (0 -> 1662 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:2d4b2c06e930f671cb68b6fa608943c1cb7138d46cc941e3ddecea5798aabce9).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`make check-docs-drift` **实测 FAIL**：\n```\n❌ 文档漂移! 运行 make sync-all-docs\
+  \ 修复\n```\n漂移在两份跟踪的派生文档（`check-docs-drift` 用 `git diff --exit-code` 判）：\n- `docs/CLI-REFERENCE.md`：MCP\
+  \ 工具映射表里 `cockpit omo` = **0**（实际 **24**）、\n  `cockpit gbrain` 0→**75**、`cockpit\
+  \ model-driven` 0→**28**、`cockpit family-hub` 0→**6**。\n- `docs/INDEX-MCP.md`：74\
+  \ 行差异（新增 c2g / model-driven-fastmcp 等段）。\n\n【为什么没人发现】`Makefile:384` 的注释写着\n`check-docs-drift:\
+  \ check-capability-registry  ## 检测文档漂移 (CI 门禁)`，\n`:75` 的 help 也写「检测派生文档漂移 (CI 门禁)」——\
+  \ **但 `.github/workflows/` 里\n`check-docs-drift` / `gen-help-docs` / `CLI-REFERENCE`\
+  \ / `INDEX-MCP` / `CAPABILITY-MAP`\n全部零引用**（`ci-lint.yml` 只跑了 `gen-capability-registry.py\
+  \ --check`）。\n即：**注释里的 \"CI 门禁\" 是声明，不是执行面**。\n\n【为什么不能直接本地 `make sync-all-docs`\
+  \ 修】`ci-lint.yml:244` 的注释已经记着原因：\n> 生成器的产出依赖检出内容(子模块/已装技能), 本地无法复现 CI 口径, 所以由 CI\
+  \ 自己生成\n> 才是唯一可靠来源 —— 2026-10-22 实测本机生成 550 MCP 工具而 CI 口径 643, 任何本地\n> 重新生成都会造出一份\
+  \ CI 必然判漂移的文件。\n\n`check-docs-drift` 也一样：`gen-help-docs.py` 数的是**当前检出里**的子模块工具，\n\
+  所以那 4 个 `0` 大概率是**在没有对应子模块的检出里**生成的。本地（ws-sweep，子模块齐）\n重生成会得到 24/75/28/6 —— 与 CI（`submodules:\
+  \ recursive`）口径一致，\n但**仍然不该由本地产出**（同一台机器换个子模块状态就变）。\n\n【判据】① 与 `CI-SURFACE-FALSE-WIRING-*`\
+  \ / 「判据不被任何 CI 路径跑 = 不存在」同族：\n凡是注释/文档里写着「CI 门禁」的，都要能对拍一个真实的 workflow 调用点；\n② 「谁生成」是这类派生文档的**归属问题**，不是内容问题\
+  \ —— 本仓已就\n`capability-registry` 定了规矩（CI 自愈 + 开 PR，不本地 push），help 文档该照同一规矩办。\n\n\
+  【待裁（不代决）】\n① **接线**：把 `check-docs-drift` 接进 `ci-lint.yml` 的 `capability-registry-drift`\
+  \ job\n   （它已经 `submodules: recursive`），先由 **CI** 跑一次 `gen-help-docs.py` 并把产物\n\
+  \   开 PR 提交，之后转为常规门禁 —— 照 `capability-registry` 已有的 self-heal 形状；\n② **或改注释**：把\
+  \ Makefile 两处「(CI 门禁)」改成「(本地/按需)」，让声明不再撒谎\n   （最省，但漂移仍无人拦）；\n③ 维持现状仅登记。\n\n【边界】本条不主张本地重生成那两份文档。\n"
