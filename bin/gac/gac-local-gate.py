@@ -800,6 +800,12 @@ _DEFAULT_CHECK_TIMEOUTS = {
     # bet-retro-due-check: CI 冷环境 import yaml + 读 378-bet ledger 需 7-8s,
     # gate 内系统负载下超 15s 默认 → false TIMEOUT (2026-09-08 CI 实证, PR #3436)
     "bet-retro-due-check": 60,
+    # agent-workflow-compliance: 同默认 15s 太薄。实测（共享 delivery 面 168 个
+    # run）稳定 17.4 / 18.1 / 17.6s ⇒ **此前每次必超时**（门禁里 returncode=-1
+    # `TIMEOUT after 15s`）而单跑 rc=0 —— 与 bet-retro-due-check 同类的
+    # false TIMEOUT, 只是触发面在「带共享 delivery 锚点的检出」而非 CI 冷环境。
+    # 60s ≈ 3.3× 实测最大值, 与 governance-semantic-gate 的余量口径一致。
+    "agent-workflow-compliance": 60,
     # pitfall-gat006-check: 内部 git fetch origin main 自身就有 ~10s 超时,
     # 15s 外层默认给 fetch+log 的余量太薄, CI 负载下反复 false TIMEOUT
     # (2026-09-11 CI 实证, PR #3518, 与 PR #3436 同一类问题同一个修法)
