@@ -604,7 +604,7 @@ jobs:
         - bin/gac/cross-domain-trend.py
     planes: [crontab]
     reality: installed
-    note: '2026-12-05 恢复排程 (下线潮 T393 后真空补位) — crontab :05 挂每小时治理批。批内 step: omo-debt-refresh / omo-health-refresh (env -u OMOSTATION_STATE_ROOT 锚检出根写面, CI 与本地门禁读面所在地) / omo-state-sync (prod 状态根 ADR-0456) / zhixing-host-drift (rc=1 已知遗留: 读已迁移 plist) + 6h 槽 cross-domain-trend + 日槽。手动验证: 全批 2:22 跑通, system_health 7 services updated, state-freshness PASS, meta-doctor ok=true。一条登记承载整个批 (同 schedule+command 唯一性不变量, test_registry_no_duplicate_schedule_command_pairs); 2026-12-06 新增 materialize-agent-brief 一步 (债 AGENT-BRIEF-CANONICAL-ROOT-NO-SCHEDULED-WRITER 选项 ①)'
+    note: '2026-12-05 恢复排程 (下线潮 T393 后真空补位) — crontab :05 挂每小时治理批。批内 step: omo-debt-refresh / omo-health-refresh (env -u OMOSTATION_STATE_ROOT 锚检出根写面, CI 与本地门禁读面所在地) / omo-state-sync (env -u 锚检出根, 2026-12-08 双根分裂裁定 — state root 投影面停用, 检查读面全在检出根) / zhixing-host-drift (rc=1 已知遗留: 读已迁移 plist) + 6h 槽 cross-domain-trend + 日槽。手动验证: 全批 2:22 跑通, system_health 7 services updated, state-freshness PASS, meta-doctor ok=true。一条登记承载整个批 (同 schedule+command 唯一性不变量, test_registry_no_duplicate_schedule_command_pairs); 2026-12-06 新增 materialize-agent-brief 一步 (债 AGENT-BRIEF-CANONICAL-ROOT-NO-SCHEDULED-WRITER 选项 ①)'
     status: active
     owner: governance-team
     sfop_slot: S
@@ -628,7 +628,7 @@ jobs:
       效果: meta-doctor stale_beats 1→0, composite health_score 46→73, governance_anomaly 20→0。
   - name: omo-state-sync
     schedule: "5 * * * *"
-    command: 'cd /Users/xiamingxing/Workspace && /Users/xiamingxing/Workspace/projects/omo/.venv/bin/omo state sync >> runtime/cron/omo-state-sync.log 2>&1'
+    command: 'cd /Users/xiamingxing/Workspace && env -u OMOSTATION_STATE_ROOT /Users/xiamingxing/Workspace/projects/omo/.venv/bin/omo state sync >> runtime/cron/omo-state-sync.log 2>&1'
     planes: [crontab]
     reality: declared_only
     note: '2026-12-05 并入 omostation-periodic-batch 批登记 (同 schedule+command 唯一性不变量 — 一条 crontab 行不得两条 active 登记, 否则作业跑多遍)。本条目 retired 化保留语义痕迹: 其运行时使命 (health.yaml/governance-data.json 投影写入, prod 状态根 ADR-0456) 由批内 step omo-state-sync 承载, 手动验证 state sync ok=true + state.yaml task 计数同步。'
