@@ -183,3 +183,4 @@ seed_items:
 - .omo/debt/items/CHECK-INDEX-DRIFT-CI-SKIP-VS-TWO-OTHER-SOURCES.yaml
 - .omo/debt/items/GAC-CONSENSUS-INJECT-CHECK-NEVER-RUNS.yaml
 - .omo/debt/items/GATE-CI-ONLY-PLUS-CI-SKIP-NEVER-RUNS.yaml
+- .omo/debt/items/GENERATOR-SCRIPTS-IGNORE-HELP.yaml
