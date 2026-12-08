@@ -565,3 +565,13 @@ last-reviewed: 2026-12-07
 - **门禁的生效组合要枚举，别只看当前跑没跑（2026-12-08 系统审计口径）**：`gac-local-gate` 的门禁面由 **CI × strict × ci_only × ci_skip × agent_workflow_only × ops_only** 六个维度共同决定,任何单份文件都看不全 —— **一条门禁实际什么时候跑, 只有枚举才知道**。口径: 在 `{CI, 非CI} × {strict, 非strict}` 四种组合下各调一次 `gate_checks(scope='staged', strict=…)`, 统计每条门禁的**可执行组合数**。**判据** —— ① 「只在单一组合下跑」是异常信号: 本次全量 100 条里 4 条如此, 其中 3 条是 `ci_only: true` + `ci_skip: true` **同条目并存**（两 flag 在 `gate_checks()` 里顺序相反而**互相抵消**）,只有 `非CI + strict` 能跑 ⇒ **CI 实际路径（CI+strict）下全被跳过**, 而三条的注释都写着「CI strict 跑」;第 4 条 `agent-workflow-doctor` 才是故意的（无 `ci_only`、无注释矛盾）。② 叠加第二条判据即可定性: **注释与 flag 矛盾时, 注释是作者意图的证词**。③ 还要排除「跑不过才 skip」: 三条同机直跑均 `rc=0`。**纪律** —— 新增/修改 `ci_only` / `ci_skip` / `agent_workflow_only` / `ops_only` 时, 这四种组合各跑一遍并把结果写进提交说明 —— 否则「加了 flag」与「门禁失效」在报告里同形（都是一个不跑的名字）。
 
 - **写面门禁的 historical 有效性只能推送时留证 —— pre-push `write-owner-audit` 曾对 6 次手工 `.omo/debt/items/` 写入未生效（2026-12-08 实证）**：**证据** —— 本会话先后 6 次**手工**新增债条目并 push 成功（`GATE-FLAG-BROKEN-LIVES-IN-SUBMODULE-POLICY` / `CHECK-INDEX-DRIFT-CI-SKIP-VS-TWO-OTHER-SOURCES` / `GAC-CONSENSUS-INJECT-CHECK-NEVER-RUNS` / `GATE-CI-ONLY-PLUS-CI-SKIP-NEVER-RUNS` / `GENERATOR-SCRIPTS-IGNORE-HELP` / `AGENT-REDLINES-STALE-GENERATED-DOC`）；而 `.omo/_delivery/omo-debt-writes.jsonl` 里这 6 个 id **一条 broker 回执都没有**（同文件另有 41 条**并发 agent 用 `omo-debt` CLI** 写出来的回执），且拿这些 commit 的 range **现在**跑 `write-owner-audit.py --range <sha>^..<sha> --verify-local-proof` **全部 FAIL**。**已排除**：范围解析（新分支首推也能解析，`export-push-range.py` 有 `origin/HEAD` 降级路径）、活跃 workflow claim（无任何 run 的 `paths` 覆盖 `.omo/debt`）、broker 回执（无）、`SWARM_ESCAPE_ID`/`AGENT_WORKFLOW_RUN_ID`/`CI` 豁免（均为空）、`core.hooksPath`（正常指向 `.githooks`）。**判据** —— ① 判「某道门禁**当时**有没有生效」，**只能在推送时留证**（hook 的完整输出）；事后用同一判据反推「当时应该拦」**不等价** —— 判据脚本、write-owners 声明、hook-runner、Python/profile 都可能在两次之间变过，而**报告里不会显示这些差别**；② 反过来说，**「现在拦」也不能证明「一直拦」** —— 想确认一道闸的 historical 有效性，看它**有没有被真实触发过**（回执/日志），不是看它现在的判定逻辑对不对。**纪律** —— 新增/收紧一道写面门禁后，**立刻用一个合成违规验证它真的阻断**（而不是只看它现在返回 FAIL）；本条的根因**未定位**，留作后续追查（同族：`GATE-CLEAN-CHECKOUT-NOISE` 的「检出形态能伪造恒红」，本条是它的**恒绿**面）。
+
+**补一条可复用的验证方法（本次实证）** —— 要验证一道**写面闸**真的会拦, 又不想在远端留垃圾分支: 推到一个**本地 bare 远端**。
+
+```bash
+rm -rf /tmp/fake-origin.git && git init -q --bare /tmp/fake-origin.git
+git remote add fake /tmp/fake-origin.git
+git push fake <branch>   # pre-push 钩子照样跑
+```
+
+本次用它证实了两件事: ① 推一个**新增债条目**的 commit ⇒ 当场被 `write-owner-audit` 拦下; ② 推一个**已合并进 origin/main** 的 commit ⇒ 不被拦 —— 这不是洞, 是 `export-push-range.py` 的**设计**: `merge-base(base, local) == local` 时输出 SKIP（「本地分支与远端无新增 commit (range 为空)」）, 整段 lane/audit 块随之跳过。⇒ 判「闸有没有生效」时, **先分清被推的 commit 是不是新 commit** —— 拿已合并的 commit 去试, 得到的「没拦」什么也证明不了。
