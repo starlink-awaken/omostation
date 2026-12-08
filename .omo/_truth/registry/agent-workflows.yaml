@@ -1285,7 +1285,7 @@ internal_integrations:
   mof:
     authority: model_registry
     capabilities: .omo/_truth/registry/mof-capabilities.yaml
-    drift: bin/mof-drift
+    drift: bin/mof/mof-drift
     gate_binding: mof-schema-validate
     health_command:
     - python3
@@ -2624,7 +2624,7 @@ workflows:
       id: edit-mof-model
       mode: manual
     - command:
-      - bin/mof-version
+      - bin/mof/mof-version
       - record
       - <description>
       id: mof-version-record
@@ -2666,7 +2666,7 @@ workflows:
       id: mof-state-bridge
       mode: required
     - command:
-      - bin/mof-drift
+      - bin/mof/mof-drift
       id: mof-drift
       mode: required
     - command:
@@ -2733,7 +2733,7 @@ workflows:
       mode: required
     verification:
     - command:
-      - bin/mof-drift
+      - bin/mof/mof-drift
       id: mof-drift
       mode: required
     - command:
