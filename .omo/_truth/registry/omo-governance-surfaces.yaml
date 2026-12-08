@@ -2,9 +2,19 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-11-29
+last-reviewed: 2026-12-08
 ---
 
+# 2026-12-08 复审 (governance-agent):
+#   雷达 14d SLA 预先复审 (X2-FRESH-OMO-GOVERNANCE-SURFACES, 原戳 11-29 将于 12-14 越界):
+#   顶层资产双向对账 —— .omo 文件系统 20 个顶层目录 vs 48 条 ref 声明: 实况→声明
+#   **零未登记** (CR-OMO-SURFACE-01 保持通过); 声明→实况的 17 条「悬空」ref 逐条
+#   定性为 gitignore 运行时目录的正常形态 (locks/capabilities/workers/debt 派生面/
+#   goals/evidence/tests/run-continuation/_log, 条目自带 runtime: true 或 persistence
+#   语义), 非漂移。projects/omo 为 gitlink 假阳性。上轮遗留的 owner 待决项 (3 条无
+#   写者声明 LOCKS/TESTS/ingress_plane · c2g 迁移遗留声明 · compass_radar 两处提示串)
+#   本轮复核仍在, 维持不代决策。
+#
 # 2026-11-29 复审 (governance-team):
 #   雷达 14d SLA 预先复审: X4-C01 (44 assets), CR-OMO-SURFACE-01 (36 顶层资产全部登记),
 #   CR-OMO-SURFACE-02 (state_plane + governance_kernel) 保持通过, 资产登记与文件系统一致。

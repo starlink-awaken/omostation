@@ -16,6 +16,16 @@ observations:
     expires: 2026-12-13
     note: 安装位落后 origin/main 72+ 提交; ~/.local/opt/omostation 的 projects/ecos
       有未提交 MOF 验证器工作 (并发会话)。等收尾后 bash bin/ssot/anchor-install-root.sh
+  - id: SPINE-FOUNDRY-UNREGISTERED
+    title: projects/spine 与 projects/foundry 双登记面缺席
+    expires: 2026-12-22
+    note: >
+      2026-12-08 INVENTORY SLA 复审发现: projects/spine (LECP 入口管道, pyproject/
+      src/tests 俱全, T3-05/T3-02/T5-02 多 BET 交付, SH-2 后仍活跃维护) 与
+      projects/foundry (仅 decks/X1-X4 治理甲板资产) 均不在 docs/project-registry.yaml
+      顶层 18 键, 也不在 INVENTORY §1.1/§1.2。处置需 owner 裁定: spine 入册
+      (active) 还是归并口径; foundry 是否属治理资产目录而非项目。补册顺序按
+      INVENTORY §1.3 原则 1: 先 registry 后派生文档。
   - id: ZHIXING-DATA-CHAIN-CONCURRENT
     title: zhixing 数据链代码面 drift — release BET 留裁定
     expires: 2026-12-20
