@@ -115,7 +115,7 @@ rules:
         - ontoderive[web]
         - runtime
     - name: fastmcp
-      baseline: '>=4.2.2'
+      baseline: '>=4.2.6'
       reason: 'Consumed by 15 project(s)'
       consumers:
         - aetherforge
@@ -155,7 +155,7 @@ rules:
       consumers:
         - agora[grpc]
     - name: httpx
-      baseline: '>=0.28.1'
+      baseline: '>=0.29.0'
       reason: 'Consumed by 10 project(s)'
       consumers:
         - aetherforge
@@ -199,7 +199,7 @@ rules:
       consumers:
         - minerva[tier2]
     - name: openai
-      baseline: '>=3.55.1'
+      baseline: '>=3.60.0'
       reason: 'Consumed by 3 project(s)'
       consumers:
         - aetherforge
@@ -295,7 +295,7 @@ rules:
       consumers:
         - cockpit
     - name: pyyaml
-      baseline: '>=6.0.3'
+      baseline: '>=6.0.4'
       reason: 'Consumed by 17 project(s)'
       consumers:
         - aetherforge-gateway
