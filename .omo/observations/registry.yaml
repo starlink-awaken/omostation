@@ -16,23 +16,6 @@ observations:
     expires: 2026-12-13
     note: 安装位落后 origin/main 72+ 提交; ~/.local/opt/omostation 的 projects/ecos
       有未提交 MOF 验证器工作 (并发会话)。等收尾后 bash bin/ssot/anchor-install-root.sh
-  - id: STATE-PROJECTION-DUAL-ROOT-SPLIT
-    title: 心跳投影写面双根分裂 — 任一检查根必有一项恒旧
-    expires: 2026-12-22
-    note: >
-      2026-12-08 meta-doctor stale_beats 考古: periodic-batch 的两个 step 写面
-      分裂在两个根 —— omo-health-refresh (env -u OMOSTATION_STATE_ROOT) 写检出根
-      system_health.yaml; omo-state-sync (无 env -u) 写 state root
-      (~/.local/state/omostation/prod) 的 health/system/brief/governance-data。
-      meta-doctor/state-freshness-check 无 env 时读检出根 ⇒ health.yaml 恒旧
-      (72h SLA 结构性红); 带 env 读 state root ⇒ system_health.yaml 恒旧
-      (实测双向反转, 2026-12-08 两向读数在案)。属 ADR-0129 双根迁移 B4 收尾
-      未竟 (repo_root.py:39 自注「把 profile 值真正写进安装位是 B4」)。
-      修法方向需 owner 裁定: ① 批两 step 写面统一 (sync 补 env -u 写检出,
-      或 refresh 去 env -u 写 state root) ② 检查器按写者定向读
-      (心跳声明带 read_root) ③ sync 双写两根 (重活双倍, 不推荐)。
-      临时缓解: 手动 env -u omo state sync 补检出 health (2026-12-08 已补,
-      有效 ≤72h)。
   - id: GOV-EVOLUTION-UNTRACKED-21
     title: gov-evolution packages 报 21 条 untracked 读数
     expires: 2026-12-13
