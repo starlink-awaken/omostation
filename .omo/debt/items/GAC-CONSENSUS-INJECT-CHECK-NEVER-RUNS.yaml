@@ -1,0 +1,66 @@
+id: GAC-CONSENSUS-INJECT-CHECK-NEVER-RUNS
+title: "gac-consensus-inject-check 同时声明 ci_only 与 ci_skip ⇒ CI 永不执行, 且与自己的注释「CI strict 跑」矛盾"
+dimension: governance
+subdimension: gate
+domain: infrastructure
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo/_truth/registry
+- bin/gac/gac-consensus-inject.py
+evidence_refs:
+- projects/ecos/src/ecos/ssot/mof/m1/governance/sgf-policy.yaml
+- bin/gac/gac-local-gate.py
+- bin/gac/gac-consensus-inject.py
+mitigation_refs: []
+opened_at: '2026-12-08T06:50:08.645388+00:00'
+last_reviewed_at: '2026-12-08'
+next_review_at: '2026-12-22'
+gate_level: none
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: Tool
+description: >-
+  【现象】`gac-consensus-inject-check` 在同一条 policy 条目里**同时**声明 `ci_only: true` 与
+  `ci_skip: true`, 而这两个 flag 在 `gate_checks()` 里**顺序相反、互相抵消**:
+
+  ```
+  if name in CI_ONLY_CHECKS and not strict: continue   # 非 strict 跳过
+  if name in CI_SKIP_CHECKS and _is_ci_env(): continue # CI 跳过
+  ```
+
+  ⇒ 生效组合只剩 **非 CI + strict**（本地手跑 `--strict`）; **CI 永远不执行它** —— 尽管该条目自己的注释写着
+  **# 「本地无共识注入需求, CI strict 跑」**。flag 与它自己的注释直接矛盾（`ci_skip` 的语义是「CI 跳过」,
+  作者想说的显然是「本地跳过」）。
+
+  【实测】四种组合下该门禁是否出现在生效集合（`gate_checks(scope='staged', ...)`）:
+
+  | CI | strict | 在生效集？ |
+  |---|---|---|
+  | 否 | 否（pre-commit 路径） | 否 |
+  | 否 | 是（本地全量） | **是** |
+  | 是 | 否 | 否 |
+  | 是 | 是（**CI 实际路径**） | **否** |
+
+  而它**能跑且通过**: 同机 `python3 bin/gac/gac-consensus-inject.py --check` → `rc=0`
+  （`✅ KOS DB accessible, found 0 consensus entities`）。即不是「跑不过才 skip」。
+
+  【判据】① 一个门禁的 flag 组合应当**枚举一遍生效组合**再定, 尤其 `ci_only` / `ci_skip` 这种**互斥语义**的
+  成对 flag —— 同时出现时必须问「那它到底什么时候跑」; ② 判据用**运行时生效集合**（`gate_checks(...)` 的四种
+  组合都列一遍）, 不看文件; ③ 注释与 flag 矛盾时,**注释是作者意图的证词** —— 以注释为准复核 flag。
+
+  【待裁（不代决）】① 按注释的意图（「CI strict 跑」）**删掉 `ci_skip: true`** —— 保留 `ci_only: true` 即可
+  表达「只在 strict 跑」; 但需先确认它在 CI 真能过（本地 `rc=0` 不构成 CI 证据, CI 无 KOS DB 时该脚本的
+  降级路径要核）; ② 或改注释承认「永不执行」并说明为什么留一个恒不跑的门禁; ③ 维持现状仅登记。**本条不代决。**
+
+  【边界】本条与已 closed 的 `GATE-POLICY-SOURCE-COVERAGE-SKEW` 同族但不同面: 那条讲**门禁集合**在两套策略间
+  的差集, 本条讲**同一门禁的 flag 值**自相矛盾。改 flag 仍需走子模块三步交付。
+history:
+- at: '2026-12-08T06:50:08.645388+00:00'
+  action: register
+  actor: governance-agent
+  note: '登记：ci_only+ci_skip 互斥抵消，生效组合只剩非CI+strict；注释自述 CI strict 跑。'
