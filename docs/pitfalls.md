@@ -3,7 +3,7 @@ schema: md/v1
 status: active
 lifecycle: history
 owner: governance
-last-reviewed: 2026-12-07
+last-reviewed: 2026-12-08
 ---
 
 # Workspace Agent Pitfalls —— 历史实证避坑档案
@@ -575,3 +575,5 @@ git push fake <branch>   # pre-push 钩子照样跑
 ```
 
 本次用它证实了两件事: ① 推一个**新增债条目**的 commit ⇒ 当场被 `write-owner-audit` 拦下; ② 推一个**已合并进 origin/main** 的 commit ⇒ 不被拦 —— 这不是洞, 是 `export-push-range.py` 的**设计**: `merge-base(base, local) == local` 时输出 SKIP（「本地分支与远端无新增 commit (range 为空)」）, 整段 lane/audit 块随之跳过。⇒ 判「闸有没有生效」时, **先分清被推的 commit 是不是新 commit** —— 拿已合并的 commit 去试, 得到的「没拦」什么也证明不了。
+
+- **同一 job 里「加了新版没删旧版」的重复步骤, 会让自愈成功与 job 红灯同时出现（2026-12-09 实证, #6016）**：**证据** —— `ci-lint.yml` 的 `capability-registry-drift` 有**两步同名、`if` 完全相同**的 self-heal：A 重新生成 → push 到 `chore/auto-…` 分支 → 开 PR；B 重新生成 → `git push origin HEAD:main`。两步都在 `push` + `main` + `failure()` 下, 而 B 在 A **之后**执行。B 是死代码 —— 分支保护拒绝直推（#4864 的 commit message 已实录 `failed to push some refs`；`origin/main` 上**没有任何 `omostation-ci` 的提交**, 三次 self-heal #4865 / #5860 / #5881 全走 PR 落地）—— 但它会让 job 在每次漂移时**必然转红**, 而这时自愈**已经开了 PR**：红灯只是噪声, 且会被读成「自愈失败」。**判据**：① 加一步/加一个 flag 前先扫两种形状 —— 「同一 job 内重复 `steps[].name`」（`yaml` 解析后按 job 统计）与「同条目互斥 flag」（`ci_only: true` + `ci_skip: true` 并存 ⇒ 两 flag 在 `gate_checks()` 里**顺序相反、互相抵消**, 见本文件「门禁的生效组合要枚举」条）；② 判某步「有没有生效过」要看**它自己的产物**（远端分支 / PR / 提交作者）, 不是看它声明了什么 —— `git log origin/main --author=<bot>` 为空即「从未成功」；③ 与「判据不被任何 CI 路径跑 = 不存在」是同一枚硬币的两面：那条讲**没有调用点**, 本条讲**调用点重复、且其中一个必然失败**。**纪律** —— 新增一个「更好的版本」时**显式删除被它取代的那一步**, 并在 commit message 里写「删掉了 X」；否则两步同条件并存, 读数永远是红的, 而红线会被后来者当成「自愈正在工作」的证据。
