@@ -1037,6 +1037,12 @@ jobs:
       - name: gate timeout budget gate
         # 钉各门禁的超时预算不被悄悄放大 (超时是挂起兜底, 放大等于关掉它)。实测 8 pass。
         run: python3 -m pytest tests/unit/test_gate_timeout_budget.py -q
+      - name: write-owner audit self-proof gate
+        # 钉 write-owner-audit 的检测器自证 (§7②): 用真实 write-owners.yaml 断言合成
+        # `.omo/debt/items/*.yaml` 必须被点名、非属主路径不得误伤、两种豁免语义不串。
+        # 背景: 本会话 6 次手工债条目写入曾绕过该闸 (详见 pitfalls「写面门禁的 historical
+        # 有效性只能推送时留证」) —— 这条自证保证检测器本身不空转。实测 7 pass。
+        run: python3 -m pytest tests/unit/test_write_owner_audit_selfproof.py -q
       - name: generator --help surface gate
         # 钉 5 个生成器支持 --help: 原实现无 argparse, --help 被忽略后照常执行 ⇒ 重写受跟踪
         # 文档/注册表 (干净检出被弄脏); gen-agent-redlines 更把 argv[1] 当输出路径, --help 会
