@@ -2,7 +2,7 @@
 status: active
 lifecycle: generated
 owner: governance-team
-last-reviewed: 2026-11-09
+last-reviewed: 2026-12-08
 ---
 
 # INDEX-PROJECTS.md — 项目索引
@@ -14,7 +14,7 @@ last-reviewed: 2026-11-09
 > - validation: 与 project-registry.yaml 项目数一致
 > - status: active
 > - created_at: 2026-07-14
-> - generated_at: 2026-11-09T10:14:23.844671+00:00
+> - generated_at: 2026-12-08T15:41:47.553824+00:00
 
 ---
 
@@ -24,7 +24,7 @@ last-reviewed: 2026-11-09
 |----|------|-----|---------|
 | I0 | agora | Python (uv, pytest) | 各项目 `AGENTS.md` |
 | L0 | ecos | Python (uv, pytest) | 各项目 `AGENTS.md` |
-| L1 | omlxc, runtime, surface | Python (uv, pytest) + Python (uv, pytest, Textual) + Rust | 各项目 `AGENTS.md` |
+| L1 | omlxc, runtime, spine, surface | Python (>=3.13) + Python (uv, pytest) + Python (uv, pytest, Textual) + Rust | 各项目 `AGENTS.md` |
 | L1-L3 | toolbox | Multi (TypeScript MCP / JS Skills / Python CLI / Pipeline) | 各项目 `AGENTS.md` |
 | L2 | domain-cartridges, family-hub, knowledge, metaos, omo | ? + Python (FastMCP) + Python (stdlib only) + Python (uv, pytest) | 各项目 `AGENTS.md` |
 | L3 | cockpit, cockpit-ui | Python (uv, pytest) + TypeScript (Vite, React) | 各项目 `AGENTS.md` |
@@ -41,6 +41,7 @@ last-reviewed: 2026-11-09
 | ? | knowledge |
 | Docker | observability |
 | Multi (TypeScript MCP / JS Skills / Python CLI / Pipeline) | toolbox |
+| Python (>=3.13) | spine |
 | Python (FastMCP) | family-hub |
 | Python (stdlib only) | domain-cartridges |
 | Python (uv, pytest) | aetherforge, agora, bus-foundation, cockpit, ecos, l4-kernel, metaos, model-driven, omo, runtime |
@@ -69,7 +70,8 @@ last-reviewed: 2026-11-09
 | omlxc | L1 | 本地算力运行时 · omlxcd 守护进程、物理放置与算力驾驶舱 | ✅ |
 | omo | L2 | 治理中枢 · Agent OS 内核 | ✅ |
 | runtime | L1 | 运行时 · Matrix/Scheduler/KEI 沙箱 | ✅ |
-| toolbox | L1-L3 | 本地服务入口 — L1 寻址 / L2 分区 / L3 实例 (MCP×5 / Skill×5 / CLI×1 / Pipeline×2) | ✅ |
+| spine | L1 | LECP 邮件/日历信号入口管道 — 解析原始邮件与日历事件, 经 LECP 分诊引擎写入系统信号流 (BET-Y2Q1-T2-06) | ✅ |
+| toolbox | L1-L3 | 本地服务入口 — L1 寻址 / L2 分区 / L3 实例 (MCP×4 / Skill×4 / CLI×1 / Pipeline×2) | ✅ |
 
 ### TypeScript (bun) 项目
 
