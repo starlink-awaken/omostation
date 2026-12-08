@@ -305,6 +305,15 @@ projects:
     src_dir: "tinybos/src/"
     notes: "非子模块目录; Rust 边缘守护进程 (daemon) + 二进制帧 wire protocol + HRV/加速度/气压传感器 + P2P peer 注册表/路由表"
 
+  spine:
+    layer: "L1"
+    stack: "Python (>=3.13)"
+    role: "LECP 邮件/日历信号入口管道 — 解析原始邮件与日历事件, 经 LECP 分诊引擎写入系统信号流 (BET-Y2Q1-T2-06)"
+    status: "active"
+    submodule: false
+    physical_location: "projects/spine/"
+    src_dir: "src/"
+    notes: "非子模块目录; 2026-12-08 SPINE-FOUNDRY-UNREGISTERED 裁定入册 (此前多 BET 交付但双登记面缺席); 依赖 icalendar/structlog"
   toolbox:
      layer: "L1-L3"
      layer_aligned_with: "ecos/src/ecos/ssot/mof/m1/domain/DOMAIN-toolbox-tools.yaml"
