@@ -11,6 +11,7 @@
 
 import os
 import sys
+from datetime import UTC, datetime
 from collections import defaultdict
 
 import yaml
@@ -43,7 +44,20 @@ def main():
     for r in rules:
         (red if derive_severity(r) == "red" else gray).append(r)
 
+    # frontmatter 由本生成器自产 (2026-12-08): 此前那段头部是 #4328 手工批量补的,
+    # 直接重生会把它静默删掉。last-reviewed 取当天, 避免每次重生都写死同一个日期。
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
     L = [
+        "---",
+        "schema: md/v1",
+        "status: active",
+        "lifecycle: history",
+        "owner: governance-team",
+        f"last-reviewed: {today}",
+        "type: derived",
+        "source: bin/mof/gen-agent-redlines.py → .omo/_truth/registry/governance-checks.yaml::gac.rules",
+        "---",
+        "",
         "# Agent 红线/灰线清单 (宪法 Wave 1)",
         "",
         f"> 自动生成 from `governance-checks.yaml::gac.rules` ({len(rules)} rules). **不要手编辑**.",
