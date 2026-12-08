@@ -16,13 +16,26 @@ from collections import defaultdict
 import yaml
 
 REGISTRY = ".omo/_truth/registry/governance-checks.yaml"
-OUTPUT = sys.argv[1] if len(sys.argv) > 1 else "docs/generated/agent-redlines.md"
 # gac_severity.py 在 bin/gac/, 本脚本在 bin/mof/, 需把 bin/gac 加进 path (DRY with bin/gac/gac-drift.py)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gac"))
 from gac_severity import derive_severity
 
 
 def main():
+    # 原实现把 sys.argv[1] 直接当输出路径 ⇒ `--help` 会在 cwd 打出一个叫 `--help`
+    # 的文件（2026-12-08 实测踩到）。改为 argparse: --help 生效、未知参数报错,
+    # 位置参数 output_path 保持原契约不变。
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "output_path",
+        nargs="?",
+        default="docs/generated/agent-redlines.md",
+        help="输出路径 (默认 docs/generated/agent-redlines.md)",
+    )
+    args = parser.parse_args()
+
     docs = list(yaml.safe_load_all(open(REGISTRY)))
     body = docs[1] if len(docs) > 1 else docs[0]
     rules = body.get("gac", {}).get("rules", [])
@@ -89,9 +102,9 @@ def main():
     else:
         L += ["(no enforced_red_lines)", ""]
 
-    os.makedirs(os.path.dirname(OUTPUT) or ".", exist_ok=True)
-    open(OUTPUT, "w").write("\n".join(L))  # audit-exempt: non-atomic-write (generated docs)
-    print(f"✅ {OUTPUT}: {len(red)} red + {len(gray)} gray = {len(rules)} gac; {len(chain_rows)} redlines.yaml rows")
+    os.makedirs(os.path.dirname(args.output_path) or ".", exist_ok=True)
+    open(args.output_path, "w").write("\n".join(L))  # audit-exempt: non-atomic-write (generated docs)
+    print(f"✅ {args.output_path}: {len(red)} red + {len(gray)} gray = {len(rules)} gac; {len(chain_rows)} redlines.yaml rows")
 
 
 if __name__ == "__main__":
