@@ -888,6 +888,16 @@ surfaces:
   - push
   status: active
   note: 校验能力注册表投影无漂移
+- id: bin-ssot-gen-help-docs-py
+  tool: bin/ssot/gen-help-docs.py
+  workflow: ci-lint.yml
+  gate: true
+  triggers:
+  - manual
+  - per_pr
+  - push
+  status: active
+  note: 重生成 help 派生文档并校验无漂移（CLI-REFERENCE / INDEX-MCP / docs/cli / cockpit CAPABILITY-MAP）
 - id: bin-ssot-matrix-consistency-lint-py
   tool: bin/ssot/matrix-consistency-lint.py
   workflow: gac-gate.yml
