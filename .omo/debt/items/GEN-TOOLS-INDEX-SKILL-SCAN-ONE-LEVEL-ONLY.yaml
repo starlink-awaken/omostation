@@ -32,6 +32,11 @@ history:
   note: Updated description (0 -> 1331 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:0c1dabb0306b255a0bea0ba57260b14e151206a09d0367fd7ee5d95e13601806).
   actor: governance-agent
+- at: '2026-12-08T02:34:59.000000+00:00'
+  action: update_description
+  note: Updated description (1331 -> 2339 chars; sha256:0c1dabb0306b255a0bea0ba57260b14e151206a09d0367fd7ee5d95e13601806
+    -> sha256:8ec076fa42c3c9fe6c55150d2202ef3b0e123fce17347b53d7069681cf68b3c4).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -50,4 +55,4 @@ description: "【现象】同一个事实，两个读数差 1：\n- `.agents/ski
   \ 少列一个 skill，读者按它找会漏。\n但它与本轮修的 `arch-health-meter` 场景维/感知维同族 —— **读者扫的面比真值窄**。\n\
   \n【待裁（不代决）】① 把 `scan_skills()` 改成 `rglob(\"SKILL.md\")`（并取相对路径当名字），\n让容器形态被计入；②\
   \ 或明说 `auto-crystallized/` 是**分类容器**、skill 就该在顶层，\n把这个 skill 挪到 `.agents/skills/sema-terminology-replace/`（动的是\
-  \ skill 布局，影响面更大）；\n③ 维持现状仅登记。\n"
+  \ skill 布局，影响面更大）；\n③ 维持现状仅登记。\n\n\n【2026-12-08 复核：选项 ① 不是「改 rglob」那么便宜，先补三条实测】\n\n1. `.agents/skills/**` 是**gitignore 的本地同步面**（`.agents/skills/.gitignore` 内容是 `*`；根 `.gitignore` 的 `!.agents/skills/` 只撤销目录本身）⇒ 各检出各不相同：**canonical `~/Workspace` 有 58 个符号链接 skill 目录**（指向 `~/.config/magpie/library/skills/...`），而 worktree 里 0 个。\n2. `Path.rglob('SKILL.md')` **默认不跟进目录符号链接** —— 实测 canonical：one-level `iterdir()` = **142**、`rglob` = **137**（**反而少 5 个**）；worktree：44 vs 45（多 1 个）。⇒ 同一条改法在两棵树上的读数**方向相反**。\n3. `os.walk(followlinks=True)` 会深入符号链接（canonical 实测 **212** 个），把 magpie 库里的嵌套 SKILL.md 也拖进来，超出本条范围。\n\n**真值面是「被跟踪的那 45 个」**：`git ls-files .agents/skills | grep -c SKILL.md` = **45**，与 `.agents/skills/INDEX.md` 的「共 45 个 skills」一致，且**含** `auto-crystallized/sema-terminology-replace`。而 committed `docs/INDEX-TOOLS.md` 列的是**本机符号链接**那份（含 Browser/bailian-* 等未跟踪项）⇒ 该文档的 skill 段口径本身就是**机器本地的**，且**不在任何 CI 校验里**（`.github/workflows/` 与 `Makefile` 零引用）。\n\n**结论**：动手前先得裁决「文档该列**跟踪集**还是**本机可用集**」—— 前者确定性、可 CI 校验，后者永远随机器漂移。没裁决就改生成器，会同时制造「换台机器就漂」和「符号链接漏扫」两个新坑。\n"
