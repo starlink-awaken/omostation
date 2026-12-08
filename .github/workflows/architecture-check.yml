@@ -5,6 +5,8 @@ on:
       - 'docs/scene-cards/**'
       - 'docs/journey-specs/**'
       - '.omo/standards/**'
+      - 'bin/gac/architecture-check.py'
+      - 'bin/gac/materialize-system-state.py'
       - 'bin/mof/**'
       - 'bin/ssot/**'
 
