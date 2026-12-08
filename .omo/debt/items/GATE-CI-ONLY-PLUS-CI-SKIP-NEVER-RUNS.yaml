@@ -1,5 +1,5 @@
 id: GATE-CI-ONLY-PLUS-CI-SKIP-NEVER-RUNS
-title: "三条门禁同形: ci_only:true + ci_skip:true + 注释「CI strict 跑」 ⇒ CI 实际路径下全被跳过"
+title: '三条门禁同形: ci_only:true + ci_skip:true + 注释「CI strict 跑」 ⇒ CI 实际路径下全被跳过'
 dimension: governance
 subdimension: gate
 domain: infrastructure
@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo/_truth/registry
@@ -23,45 +23,35 @@ gate_level: none
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: Tool
-description: >-
-  【现象】子仓 `sgf-policy.yaml` 里有**三条**门禁是同一个形状: `ci_only: true` 紧跟着 `ci_skip: true`,
-  而紧邻的注释都写着「**CI strict 跑**」: 
-
-  | 门禁 | 注释 |
-  |---|---|
-  | `gac-consensus-inject-check` | 本地无共识注入需求, CI strict 跑 |
-  | `zones-check` | 本地 ecos 子模块可能已漂移, CI strict 跑 |
-  | `state-freshness-check` | local env 无完整 state 快照, CI strict 跑 |
-
-  【为什么这是缺陷】`gate_checks()` 里两个 flag 顺序相反、互相抵消:
-
-  ```
-  if name in CI_ONLY_CHECKS and not strict: continue   # 非 strict 跳过
-  if name in CI_SKIP_CHECKS and _is_ci_env(): continue # CI 跳过
-  ```
-
-  ⇒ 三条的生效组合都只剩 **非 CI + strict**（本地手跑 `--strict`）; **CI 实际路径（CI+strict）下三条全被跳过** ——
-  与各自注释声明的「CI strict 跑」**正好相反**。`ci_skip` 的语义是「CI 跳过」, 作者想说的显然是「本地跳过」。
-
-  【不是「跑不过才 skip」】三条同机直跑均 `rc=0`: 
-  `gac-consensus-inject.py --check`（✅ KOS DB accessible）、
-  `partition_import_lint.py --json`（violations 0）、`state-freshness-check.py --json`（optional, file_missing）。
-
-  【系统审计口径（可复用）】把 `gate_checks(scope='staged', strict=…)` 在 **{CI, 非CI} × {strict, 非strict}** 四种组合下各跑一遍,
-  统计每条门禁的**可执行组合数**: 全量 100 条里 **4 条只在单一组合下跑**, 其中 3 条是本模式, 第 4 条
-  `agent-workflow-doctor` 是**故意**的（只有 `ci_skip` + `agent_workflow_only`, 无注释矛盾, 属运维诊断）。
-  ⇒ 「只在单一组合下跑」是识别此类缺陷的判据; 再叠加「注释与 flag 矛盾」即可定性。
-
-  【待裁（不代决）】① 按注释意图删掉三条的 `ci_skip: true`（保留 `ci_only: true` 即表达「只在 strict 跑」）——
-  但每条都要单独确认其在 CI 真能过（本地 rc=0 不构成 CI 证据: 三条的注释分别点了 KOS DB / ecos 子模块 /
-  state 快照这三样 CI 未必有的输入, 需逐条核降级路径）; ② 或改注释承认「只在本地 strict 跑」并说明理由;
-  ③ 维持现状仅登记。**本条不代决。**
-
-  【同族】单条实例见 `GAC-CONSENSUS-INJECT-CHECK-NEVER-RUNS`（#6001）; 
-  `GATE-FLAG-BROKEN-LIVES-IN-SUBMODULE-POLICY` 与 `CHECK-INDEX-DRIFT-CI-SKIP-VS-TWO-OTHER-SOURCES` 是同一
-  「子仓 policy 与其余来源不一致」族。改 flag 仍需走子模块三步交付。
+description: "【现象】子仓 `sgf-policy.yaml` 里有**三条**门禁是同一个形状: `ci_only: true` 紧跟着 `ci_skip:\
+  \ true`, 而紧邻的注释都写着「**CI strict 跑**」: \n| 门禁 | 注释 | |---|---| | `gac-consensus-inject-check`\
+  \ | 本地无共识注入需求, CI strict 跑 | | `zones-check` | 本地 ecos 子模块可能已漂移, CI strict 跑 | |\
+  \ `state-freshness-check` | local env 无完整 state 快照, CI strict 跑 |\n【为什么这是缺陷】`gate_checks()`\
+  \ 里两个 flag 顺序相反、互相抵消:\n``` if name in CI_ONLY_CHECKS and not strict: continue  \
+  \ # 非 strict 跳过 if name in CI_SKIP_CHECKS and _is_ci_env(): continue # CI 跳过 ```\n\
+  ⇒ 三条的生效组合都只剩 **非 CI + strict**（本地手跑 `--strict`）; **CI 实际路径（CI+strict）下三条全被跳过** ——\
+  \ 与各自注释声明的「CI strict 跑」**正好相反**。`ci_skip` 的语义是「CI 跳过」, 作者想说的显然是「本地跳过」。\n【不是「跑不过才\
+  \ skip」】三条同机直跑均 `rc=0`:  `gac-consensus-inject.py --check`（✅ KOS DB accessible）、\
+  \ `partition_import_lint.py --json`（violations 0）、`state-freshness-check.py --json`（optional,\
+  \ file_missing）。\n【系统审计口径（可复用）】把 `gate_checks(scope='staged', strict=…)` 在 **{CI,\
+  \ 非CI} × {strict, 非strict}** 四种组合下各跑一遍, 统计每条门禁的**可执行组合数**: 全量 100 条里 **4 条只在单一组合下跑**,\
+  \ 其中 3 条是本模式, 第 4 条 `agent-workflow-doctor` 是**故意**的（只有 `ci_skip` + `agent_workflow_only`,\
+  \ 无注释矛盾, 属运维诊断）。 ⇒ 「只在单一组合下跑」是识别此类缺陷的判据; 再叠加「注释与 flag 矛盾」即可定性。\n【待裁（不代决）】① 按注释意图删掉三条的\
+  \ `ci_skip: true`（保留 `ci_only: true` 即表达「只在 strict 跑」）—— 但每条都要单独确认其在 CI 真能过（本地 rc=0\
+  \ 不构成 CI 证据: 三条的注释分别点了 KOS DB / ecos 子模块 / state 快照这三样 CI 未必有的输入, 需逐条核降级路径）; ② 或改注释承认「只在本地\
+  \ strict 跑」并说明理由; ③ 维持现状仅登记。**本条不代决。**\n【同族】单条实例见 `GAC-CONSENSUS-INJECT-CHECK-NEVER-RUNS`（#6001）;\
+  \  `GATE-FLAG-BROKEN-LIVES-IN-SUBMODULE-POLICY` 与 `CHECK-INDEX-DRIFT-CI-SKIP-VS-TWO-OTHER-SOURCES`\
+  \ 是同一 「子仓 policy 与其余来源不一致」族。改 flag 仍需走子模块三步交付。"
 history:
 - at: '2026-12-08T07:09:57.499688+00:00'
   action: register
   actor: governance-agent
-  note: '登记：三条门禁 ci_only+ci_skip 同形，注释与 flag 矛盾，CI 实际路径全跳过。'
+  note: 登记：三条门禁 ci_only+ci_skip 同形，注释与 flag 矛盾，CI 实际路径全跳过。
+- at: '2026-12-08T16:12:25.689984+00:00'
+  action: close
+  note: '子仓 ecos #103 摘掉 ci_skip（保留 ci_only）；主仓 #6013 对齐兜底并把 purity 用例改为正向断言（CI strict
+    生效）'
+closed_at: '2026-12-08T16:12:25.689818+00:00'
+close_reason: '子仓 ecos #103 摘掉 ci_skip（保留 ci_only）；主仓 #6013 对齐兜底并把 purity 用例改为正向断言（CI
+  strict 生效）'
+resolution_evidence: '主仓 PR #6013 + 子仓 ecos PR #103'
