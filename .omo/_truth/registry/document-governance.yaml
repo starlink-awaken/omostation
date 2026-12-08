@@ -2,9 +2,16 @@
 status: active
 lifecycle: ssot
 owner: governance-team
-last-reviewed: 2026-12-06
+last-reviewed: 2026-12-08
 ---
 
+# 2026-12-08 复审 (governance-agent):
+#   雷达 7d SLA 预先复审 (X2-FRESH-DOC-LIFECYCLE, 原戳 12-06 将于 12-14 越界):
+#   重跑 doc-governance-check 全量扫描 (4967 files, ok=true, errors=0, warnings=0,
+#   --no-new-warnings --scope tracked 口径与 12-05 轮一致); surfaces 定义 11 条与
+#   文档树抽样匹配, review_days 全部维持 11-28 校准版不动, warning_exceptions
+#   预算机制未动。12-05 轮清偿后的零 warning 状态保持。
+#
 # 2026-12-05 复审 (governance-agent):
 #   雷达 7d SLA 触发: 真复审 = 重跑 doc-governance-check 全量扫描 (4963 files,
 #   ok=true, 0 errors) + 清偿 3 条 warning (389 waiver 的 lifecycle current→history
