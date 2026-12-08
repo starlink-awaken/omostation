@@ -586,6 +586,7 @@ jobs:
             ../../tests/unit/gac/test_sync_submodules_push_invalid_transient.py \
             ../../tests/unit/gac/test_worktree_hygiene_audit.py \
             ../../tests/unit/gac/test_tests_conftest_watch_policy.py \
+            ../../tests/unit/gac/test_ci_surface_trigger_coverage.py \
             ../../tests/test_adr0443_convergence_skeleton.py \
             ../../tests/test_adr_coverage_regex.py \
             ../../tests/test_adr_frontmatter_backfill.py \
