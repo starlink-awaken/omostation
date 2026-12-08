@@ -50,8 +50,18 @@ description: >-
   【待裁（不代决）】① 给这 5 个生成器加 argparse（`--help` 生效 + 未知参数报错）;
   ② 或至少让 `gen-agent-redlines.py` 拒绝非 `.md` 的输出路径（`--help` 就不会落成一个文件）;
   ③ 维持现状仅登记。**本条不代决。**
+  **2026-12-08 处置：选项 ① 已执行** —— 5 个脚本统一加 argparse：`--help` 生效、未知参数报错；
+  `gen-agent-redlines.py` 保留 `[output_path]` 位置参数（契约不变，Makefile 无参调用）。
+  实测 5 个 `--help` 均只出 usage、零落盘；默认行为逐条复跑不变。
+  回归测试 `tests/unit/test_generator_help_surface.py`（3 pass，已进 CI 白名单）。
+  遗留：`gen-agent-redlines.yaml` 的 `inputs: []` 与 `argv[1]` 输出路径的不符仍未改（未在本轮范围）。
 history:
 - at: '2026-12-08T09:06:44.567691+00:00'
   action: register
   actor: governance-agent
   note: '登记：391 脚本 --help 普查，5 个生成器照常执行，8 个受跟踪文件被改。'
+- at: '2026-12-08T09:43:32.000000+00:00'
+  action: update_description
+  note: Updated description (1219 -> 1542 chars; sha256:e770d6ce02b64c08da3668748f1c97e6ac178ace5594ef22770fcd671efe8c54
+    -> sha256:8ac3e0ee0f9d9fcd0e989ec5ab987b1689f404a30fade2139f3b94cd59706f60).
+  actor: governance-agent

@@ -179,6 +179,11 @@ def emit_yaml(channels: list[dict]) -> str:
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="External Channels Inventory 生成器 (ECCP P0).")
+    parser.parse_args()  # --help 生效; 未知参数报错 (原实现忽略 --help 照常执行)
+
     channels: list[dict] = []
     channels += scan_iris_resources()
     channels += scan_runtime_ingest()
