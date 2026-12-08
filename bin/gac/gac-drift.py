@@ -79,6 +79,9 @@ def check_target_exists(rule: dict) -> list[str]:
     if any(c in path_part for c in "*?["):
         return drifts
     fpath = WORKSPACE / path_part
+    # 运行时/生成态面: 存在性取决于本机或生成步骤, 静态检查不适用 (见 _is_runtime_plane)
+    if _is_runtime_plane(path_part):
+        return drifts
     # 运行时派生面 (gitignored _derived 等) 存在性取决于本地生成, 静态检查不适用
     if _is_excluded(fpath):
         return drifts
@@ -118,6 +121,22 @@ def _is_excluded(fpath: Path) -> bool:
     except ValueError:
         return True
     return any(p in EXCLUDE_DIRS for p in parts)
+
+
+# 运行时/生成态面 (存在性取决于本机或生成步骤, 不是静态属性)
+RUNTIME_PLANE_PREFIXES = (
+    ".omo/state/",  # ADR-0456 B5: system.yaml 已摘库, 由 materialize-system-state.py
+    # 从 .omo/goals + .omo/tasks 派生; .gitignore:316 ⇒ fresh checkout 按构造不存在
+)
+
+
+def _is_runtime_plane(path_part: str) -> bool:
+    """target 是否指向运行时/生成态面 (存在性不可静态判定).
+
+    2026-12-08 实证: 本机有 `.omo/state/system.yaml`、干净检出没有 ⇒ 不豁免就是
+    **判据对环境敏感** (本地 0 drift / CI 报 1 条), 已由新接入的 CI 阻断步当场抓到。
+    """
+    return path_part.startswith(RUNTIME_PLANE_PREFIXES)
 
 
 # 非路径 target 的前缀 (外部/运行时面, 本仓不存在对应文件)

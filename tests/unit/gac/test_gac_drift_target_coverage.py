@@ -75,6 +75,9 @@ def test_detector_is_not_a_no_op(gd) -> None:
         "runtime/omo/_delivery/ingress/ingress-trail.jsonl",
         # 外部/家目录路径，本仓不存在对应文件
         "~/.local/share/zhixing-dashboard/current.json",
+        # 生成态面：fresh checkout 按构造不存在 (.gitignore:316) —— 2026-12-08
+        # 由新接入的 CI 阻断步当场抓到 (本机有、干净检出没有 ⇒ 判据对环境敏感)
+        ".omo/state/system.yaml::health_score",
         # 通配与含空格括号：匹配多文件 / 非路径
         "projects/*/src/**",
         "bin/gac/gac-bootstrap.py (GaC 自身完整性自检)",
@@ -89,7 +92,27 @@ def test_existing_repo_relative_target_passes(gd) -> None:
     assert gd.check_target_exists(_rule("bin/gac/gac-drift.py")) == []
 
 
-# ── ③ 全量：锁住当前 registry 的 target 面 ─────────────────────────────
+# ── ③ 生成态面：豁免必须是结构性的，不靠文件在不在 ──────────────────────
+
+
+def test_runtime_plane_exemption_is_structural(gd, tmp_path, monkeypatch) -> None:
+    """把 WORKSPACE 指到空目录 —— 判据不得因「本机恰好有那个文件」而变绿。
+
+    2026-12-08 实证：`.omo/state/system.yaml` 本机存在、干净检出不存在，
+    于是「豁免存在」与「文件存在」在本地**同形**，连变异测试都测不出来
+    （把豁免删掉本地照样全绿）；是 CI 阻断步在干净检出上当场抓到
+    （本地 0 drift / CI 报 1 条 `CR-X4-HEALT-SSOT`）。
+    """
+    monkeypatch.setattr(gd, "WORKSPACE", tmp_path)
+    assert gd.check_target_exists(_rule(".omo/state/system.yaml")) == []
+    assert gd.check_target_exists(_rule(".omo/state/system.yaml::health_score")) == []
+    # 同一个空 WORKSPACE 下，非生成态的缺失路径必须仍被点名（否则豁免过宽）
+    assert gd.check_target_exists(_rule("bin/definitely-absent.py")) == [
+        "CR-TEST-SYNTHETIC: target 文件不存在 bin/definitely-absent.py"
+    ]
+
+
+# ── ④ 全量：锁住当前 registry 的 target 面 ─────────────────────────────
 
 
 def test_registry_target_plane_is_clean(gd) -> None:
