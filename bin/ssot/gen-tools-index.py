@@ -303,6 +303,11 @@ def generate_footer():
 
 
 def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(description="")
+    parser.parse_args()  # --help 生效; 未知参数报错 (原实现忽略 --help 照常执行)
+
     generated_at = datetime.datetime.now(UTC).isoformat()
 
     skills = scan_skills()
