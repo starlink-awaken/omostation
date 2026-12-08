@@ -41,3 +41,17 @@ def test_agent_workflow_doctor_has_explicit_full_integration_timeout() -> None:
 
     assert module._DEFAULT_CHECK_TIMEOUTS["agent-workflow-doctor"] == 120
     assert module._CHECK_TIMEOUTS["agent-workflow-doctor"] >= 120
+
+
+def test_agent_workflow_compliance_timeout_exceeds_measured_runtime() -> None:
+    """`agent-workflow-compliance` 的预算必须高于它的实测耗时。
+
+    2026-12-08 实测: 共享 delivery 面 168 个 run 下稳定 **17.4 / 18.1 / 17.6s**,
+    而它此前没有显式条目 ⇒ 吃 15s 默认 ⇒ **每次必超时** (门禁 JSON 里
+    `returncode: -1` / `stderr: "TIMEOUT after 15s"`), 而单跑 `rc=0`。
+    与 `bet-retro-due-check` / `pitfall-gat006-check` 同属「15s 默认太薄」的
+    false TIMEOUT, 只是触发面在**带共享 delivery 锚点的检出**而非 CI 冷环境。
+    """
+    module = _load_module()
+    assert module._DEFAULT_CHECK_TIMEOUTS["agent-workflow-compliance"] >= 60
+    assert module._CHECK_TIMEOUTS["agent-workflow-compliance"] >= 60
