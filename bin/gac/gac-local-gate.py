@@ -1453,7 +1453,7 @@ def _missing_entrypoint(name: str, command: object, item: dict[str, object]) -> 
     for token in tokens:
         if not token or token.startswith("-"):
             continue
-        if not token.startswith(("bin/", "projects/", "tests/", "runtime/", "protocols/", "docs/", ".omo/")):
+        if not token.startswith(("bin/", "projects/", "tests/", "runtime/", "protocols/", "docs/", ".omo/", "lib/")):
             continue
         if not (WORKSPACE / token).exists():
             return token
