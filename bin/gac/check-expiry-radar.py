@@ -354,13 +354,19 @@ def main(argv: list[str] | None = None) -> int:
             for i in r["imminent"]:
                 b = i.get("budget_max_findings")
                 tag = f" [预算 {b}]" if b else " [无预算]"
-                print(f"   ⏳ {i['remaining_days']}d 后越界: {i['path']} "
-                      f"(SLA {i['sla_days']}d, last-reviewed={i['reviewed']}){tag}")
+                # observations 面的条目无 sla_days/reviewed (到期制非 SLA 制,
+                # 2026-12-06 接入) —— 硬引会 KeyError, 按面分叉展示。
+                detail = (f"(SLA {i['sla_days']}d, last-reviewed={i['reviewed']})"
+                          if "sla_days" in i
+                          else f"(expires {i.get('expires', '?')}, {i.get('name', i.get('id', '?'))})")
+                print(f"   ⏳ {i['remaining_days']}d 后越界: {i['path']} {detail}{tag}")
             for i in r["expired"][:10]:
                 b = i.get("budget_max_findings")
                 tag = f" [预算 {b}]" if b else " [无预算]"
-                print(f"   ❌ 已越界 {-i['remaining_days']}d: {i['path']} "
-                      f"(SLA {i['sla_days']}d, age={i['age_days']}d){tag}")
+                detail = (f"(SLA {i['sla_days']}d, age={i['age_days']}d)"
+                          if "sla_days" in i
+                          else f"(expires {i.get('expires', '?')}, {i.get('name', i.get('id', '?'))})")
+                print(f"   ❌ 已越界 {-i['remaining_days']}d: {i['path']} {detail}{tag}")
             print("\n   含义: 这些日期一到, 对应 gate 的处理**取决于该桶有无预算**:")
             print("        · 无预算 → unbaselined → error → **当天对所有 PR 变红**;")
             print("        · 有预算 → 被 warning_exceptions 吸收, 不变红, 但债务在累积")
