@@ -1,0 +1,57 @@
+id: GENERATOR-SCRIPTS-IGNORE-HELP
+title: "5 个生成器不支持 --help（被忽略后照常执行, 重写受跟踪文档/注册表; gen-agent-redlines 更把 argv[1] 当输出路径）"
+dimension: governance
+subdimension: declaration-reality-mirror
+domain: infrastructure
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo/_truth/registry
+evidence_refs:
+- bin/ssot/gen-tools-index.py
+- bin/ssot/gen-agents-index.py
+- bin/ssot/gen-external-channels-inventory.py
+- bin/ssot/gen-scene-card-lineage.py
+- bin/mof/gen-agent-redlines.py
+mitigation_refs: []
+opened_at: '2026-12-08T09:06:44.567691+00:00'
+last_reviewed_at: '2026-12-08'
+next_review_at: '2026-12-22'
+gate_level: none
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: Tool
+description: >-
+  【现象】对全仓 **391 个** 脚本逐个跑 `--help`（`bin/gac` `bin/ssot` `bin/mof` `bin/ops`）做参数面普查时,
+  **5 个生成器不输出帮助, 而是照常执行** —— 它们没有 argparse, `--help` 只是被忽略, 于是:
+
+  | 脚本 | `--help` 时的实际行为 |
+  |---|---|
+  | `bin/ssot/gen-tools-index.py` | 重写 `docs/INDEX-TOOLS.md` |
+  | `bin/ssot/gen-agents-index.py` | 重写 `docs/INDEX-AGENTS.md` |
+  | `bin/ssot/gen-external-channels-inventory.py` | 重写 `.omo/_truth/registry/external-channels.yaml` |
+  | `bin/ssot/gen-scene-card-lineage.py` | 重写 `docs/generated/scene-card-lineage.yaml` |
+  | `bin/mof/gen-agent-redlines.py` | **把 `sys.argv[1]` 当输出路径** ⇒ 在 cwd 打出一个叫 `--help` 的文件 |
+
+  实测后果: **8 个受跟踪文件被改写**（另有 `docs/CLI-REFERENCE.md` / `INDEX-KNOWLEDGE.md` / `INDEX-MCP.md` /
+  `INDEX-PROJECTS.md` 在更早一轮同类执行中被改）+ 1 个名为 `--help` 的垃圾文件。已全部回退。
+
+  【判据】① `--help` 是 POSIX 惯例: 脚本要么支持它, 要么**显式拒绝未知参数**; 「忽略未知参数后照常执行」
+  对**生成器**尤其危险 —— 它会重写**受跟踪**文档/注册表, 把干净检出弄脏（本次就发生了）。
+  ② 判别口径: 跑 `--help` 后看输出里有没有帮助文本, 以及 `git status` 是否变化 —— 两者都不看就会把
+  「支持 --help」误读成「调用成功」。
+  ③ 附带一处登记面不符: `bin/_registry/scripts/governance/gen-agent-redlines.yaml` 的 `inputs: []`,
+  而实现接受 `argv[1]` 作为输出路径 —— 与本轮清理的「登记 vs 实现」同族。
+
+  【待裁（不代决）】① 给这 5 个生成器加 argparse（`--help` 生效 + 未知参数报错）;
+  ② 或至少让 `gen-agent-redlines.py` 拒绝非 `.md` 的输出路径（`--help` 就不会落成一个文件）;
+  ③ 维持现状仅登记。**本条不代决。**
+history:
+- at: '2026-12-08T09:06:44.567691+00:00'
+  action: register
+  actor: governance-agent
+  note: '登记：391 脚本 --help 普查，5 个生成器照常执行，8 个受跟踪文件被改。'
