@@ -1,0 +1,26 @@
+schema: agent-error/v1
+id: PITFALL-MEA-010
+category: measurement
+severity: medium
+title: 新扫描面接入未对齐消费面字段契约 — expiry-radar observations KeyError
+symptom: 'check-expiry-radar.py 跑到 imminent 打印段直接 KeyError: ''sla_days'' (bin/gac/check-expiry-radar.py:358)。触发条件:
+  2026-12-06 接入的 scan_observations 条目 (到期制, 只有 expires/reviewed_on) 首次进入 horizon 7
+  (12-13 到期项在 12-08 进窗) — 接入后前两天静默, 第三天开机即炸'
+root_cause: scan() 把三个面 (doc_surfaces/x2_rules/observations) 的条目混进同一个 imminent/expired
+  列表, main() 格式化层硬引 i['sla_days']/i['reviewed']/i['age_days'] — 只有前两个面产这些字段。新面接入时只写了产出端没核对消费端的字段契约
+  (P73 同族)
+solution: '按面分叉展示: docs/x2 条目打 (SLA Nd, last-reviewed=…), observations 条目打 (expires
+  <日期>, <观察项 id>)。判据 ''sla_days'' in i 分支。回归钉 tests/test_expiry_radar.py 两用例 + 红绿对照
+  (旧版同装置 KeyError 实证)。PR #5983'
+prevention: '往 scan() 汇总管道接入新扫描面时: ① 列出消费端 (main 打印层/JSON 消费者) 引用的全部字段清单 ② 新面条目逐字段对齐或显式分叉
+  ③ 回归钉必须造一个新面条目进 imminent 的用例 (接入当天就该写, 不是炸了才写)'
+tags:
+- p73
+- scan-pipeline
+- field-contract
+- radar
+discovered_by: unknown
+discovered_at: '2026-12-08'
+times_encountered: 1
+last_confirmed_at: '2026-12-08'
+status: active
