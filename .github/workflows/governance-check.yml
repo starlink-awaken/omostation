@@ -1037,6 +1037,11 @@ jobs:
       - name: gate timeout budget gate
         # 钉各门禁的超时预算不被悄悄放大 (超时是挂起兜底, 放大等于关掉它)。实测 8 pass。
         run: python3 -m pytest tests/unit/test_gate_timeout_budget.py -q
+      - name: generator --help surface gate
+        # 钉 5 个生成器支持 --help: 原实现无 argparse, --help 被忽略后照常执行 ⇒ 重写受跟踪
+        # 文档/注册表 (干净检出被弄脏); gen-agent-redlines 更把 argv[1] 当输出路径, --help 会
+        # 在 cwd 落一个叫 --help 的文件。实测 3 pass。
+        run: python3 -m pytest tests/unit/test_generator_help_surface.py -q
       - name: LLM helper gateway confinement gate
         # 钉 LLM 调用只能经 gateway —— 旁路调用会绕过额度/审计。实测 12 pass。
         run: python3 -m pytest tests/unit/test_llm_helper_gateway.py -q
