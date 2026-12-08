@@ -277,6 +277,40 @@ jobs:
       # 漂移时必然转红: 自愈已经开了 PR, 红灯只是噪声, 且会被误读成「自愈失败」。
       # 判据: #4864 加 PR 版时应同时删掉直推版 —— 留下的是「加了却没删」。
 
+  # ── 6b. help-docs-drift — gen-help-docs.py 的派生文档 ────────────────
+  help-docs-drift:
+    name: help docs drift (gen-help-docs 产物)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.CROSS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pyyaml
+        run: pip install --quiet pyyaml
+      - name: Check help docs drift
+        # gen-help-docs.py 的产物**没有任何自动重生成路径**: registry 被 self-heal 更新后
+        # (#5860 / #5881 等), 这些文档就停在旧口径 —— 实测 `docs/CLI-REFERENCE.md` 的
+        # MCP 计数全是 0 (实际 24/75/28/6)、`docs/INDEX-MCP.md` 漂 74 行、
+        # `projects/cockpit/CAPABILITY-MAP.md` 的 MCP 643→644 / BOS 325→323。
+        # `Makefile:384` 的 check-docs-drift 自称「(CI 门禁)」但此前在
+        # `.github/workflows/` 里零调用点 (债 DOCS-DRIFT-GATE-LABELLED-CI-BUT-NOT-WIRED)。
+        #
+        # 只检查、**不 self-heal**: 4 条路径里 `projects/cockpit/CAPABILITY-MAP.md` 落在
+        # 子模块内, 自动修复要先向子仓开 PR 再 bump gitlink, 而超仓 self-heal 做不到
+        # (gitlink 指向未合并的 commit 会让所有 checkout 失败)。修复方式:
+        # `make sync-all-docs` + 子模块侧 PR。
+        run: |
+          python3 bin/ssot/gen-help-docs.py > /dev/null
+          git diff --exit-code -- \
+            projects/cockpit/CAPABILITY-MAP.md \
+            docs/CLI-REFERENCE.md \
+            docs/cli \
+            docs/INDEX-MCP.md
+
   # ── 7. agent-skills-lint — 智能体技能 frontmatter 静态校验 ────────
   agent-skills-lint:
     name: agent-skills-lint (Skills SSOT)
