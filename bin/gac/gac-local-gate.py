@@ -623,8 +623,11 @@ for _gap_gate in (
     {
         # lane 隔离历史欠账台账的自洽校验 (ADR-0122 §46)。
         # --check 只验台账**内在自洽** (不依赖完整历史) —— CI 的 checkout 默认
-        # depth=1, 等值校验在 CI 上必然误报; 完整等值校验用 --verify-history
-        # (本地仓)。台账是纯记录面 (不被消费、不构成豁免), 故列为 SOFT。
+        # depth=1, 而「台账 == 实际历史」的等值校验要读全历史, 在 CI 上必然误报,
+        # 故该 flag **刻意未实现** (理由同 lane-debt-ledger.py::_check_ledger 的
+        # docstring; 曾被引作 --verify-history, 债条目
+        # LANE-DEBT-LEDGER-VERIFY-HISTORY-UNIMPLEMENTED)。
+        # 台账是纯记录面 (不被消费、不构成豁免), 故列为 SOFT。
         "id": "lane-debt-ledger",
         "command": ["bin/ops/lane-debt-ledger.py", "--check"],
     },

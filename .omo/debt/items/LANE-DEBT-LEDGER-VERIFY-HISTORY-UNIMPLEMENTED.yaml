@@ -31,6 +31,11 @@ history:
   note: Updated description (0 -> 1111 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:5cbceb7e777066fb3e62b87a6ec74d43b6eb98ade625a4929d9ce98aede98639).
   actor: governance-agent
+- at: '2026-12-08T01:52:40.000000+00:00'
+  action: update_description
+  note: Updated description (1111 -> 1195 chars; sha256:5cbceb7e777066fb3e62b87a6ec74d43b6eb98ade625a4929d9ce98aede98639
+    -> sha256:94d45ced91ab628cf0bb11c14b8a15d46be1d845572ebdfb668caf0229fd40ee).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -44,6 +49,8 @@ description: "【现象】`bin/ops/lane-debt-ledger.py` 只定义两个 flag（`
   （把恒 rc=0 的占位桩声称为实现）。这里是**反向**：能力被声称，实现不存在。\n识别式：登记条目/`description`/注释里点名的每个 flag，都要能在被登记脚本的\
   \ argparse 里\n找到字面量；`grep -c '\"--flag\"' <脚本>` 为 0 即证据。本轮按此扫了全部 704 条登记条目，\n命中\
   \ 3 条 5 个 flag（另两条见 PR #5965 的说明）。\n\n【处置】本 PR 已把登记条目与 description **对齐现实**（删掉 `--verify-history`，\n\
-  补上真实存在的 `--write`）。本条登记的是那个**能力缺口本身**。\n\n【待裁（不代决）】① 实现 `--verify-history`（与实际历史做等值校验，需完整历史，\n\
-  本地仓可用）——它是 `gac-local-gate` 注释里明写的意图；② 或彻底删掉两处引用\n（本 PR 已删登记侧，`gac-local-gate.py:626`\
-  \ 的注释还留着）；③ 维持现状仅登记。\n\n【边界】`--check`（内在自洽校验）是好的、且在 CI 里以 SOFT 方式真跑 —— 别把它一起删掉。\n"
+  补上真实存在的 `--write`）。本条登记的是那个**能力缺口本身**。\n\n【待裁（不代决）】① 实现 `--verify-history`（与实际历史做等值校验，需完整历史，\
+  本地仓可用）；③ 维持现状仅登记。\n\n**2026-12-08：选项 ② 已执行** —— `gac-local-gate.py`\
+  那条注释已改成「该 flag **刻意未实现**」，依据是 `lane-debt-ledger.py::\
+  _check_ledger` 的 docstring（等值校验需读全历史，CI depth=1 必然误报）。\
+  **① 仍未做**，本条继续挂着。\n\n【边界】`--check`（内在自洽校验）是好的、且在 CI 里以 SOFT 方式真跑 —— 别把它一起删掉。\n"
