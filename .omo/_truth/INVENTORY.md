@@ -10,6 +10,7 @@ content-reviewed-at: 2026-12-08
 
 # Workspace 项目资产索引
 
+> 更新: 2026-12-08 补录 (SPINE-FOUNDRY-UNREGISTERED 裁定落地): §1.1 补 `projects/spine/` 为第 18 条 active (registry 顶层同步入册); §1.2 补 `projects/foundry/` 治理资产目录归口说明 (不设 registry 条目)。观察项随裁定收割。
 > 更新: 2026-12-08 (雷达 14d SLA 预先复审: §1.1 的 17 条 active 与 registry 顶层 18 键对账 —— 16 仓内条目 13 子模块 gitlink + 3 普通目录全部在位, ecos 为默认 active (无显式 status 字段); §1.2 归口 family-hub=paused / mesh-router=archived + archived 段 4 条与 registry 一致; 二章 4 个指针目标全部存在。**新发现挂账**: `projects/spine/` (LECP 入口管道, pyproject/src/tests 俱全, T3-05/T3-02/T5-02 多 BET 交付物) 与 `projects/foundry/` (仅 decks/X1-X4 治理甲板) 未入 registry 与本索引 —— 已登记观察项 SPINE-FOUNDRY-UNREGISTERED, 补册路径由 owner 裁定)
 > 更新: 2026-11-29 (雷达 14d SLA 预先复审: 核对 `docs/project-registry.yaml` 17 个 active 与 paused/archived 状态保持一致，项目边界及调用链无漂移)
 > 更新: 2026-11-28 (到期真复核: 逐项核对 `docs/project-registry.yaml` —— `projects` 段 20 条中 active 17 项与 §1.1 的 17 条**逐一对应**; `archived` 段的 4 条 (compute-mesh / swarm-engine / hermes-console→cockpit-ui / agora-dashboard→cockpit HTTP :8090) 与 §1.2 归口一致; family-hub=paused、mesh-router=archived 两项状态一致; §1.2 列出的 c2g / omo-debt / _archived 三条路径均为**已归档/内包的历史引用**, 非漂移)
@@ -58,6 +59,7 @@ content-reviewed-at: 2026-12-08
 - `projects/bus-foundation/` — 总线能力
 - `projects/domain-cartridges/` — L2 领域场景卡内容包（BET-Y2Q4-T7-01）
 - `projects/observability/` — 可观测性栈
+- `projects/spine/` — L1 邮件/日历信号入口管道 (LECP 分诊)
 - `toolbox`（外部存储 `~/ToolBox/`）— L1-L3 本地服务入口能力，registry 注册为项目但**不在 `projects/` 下**
 
 ### 1.2 Archived / Legacy / 内包收敛
@@ -69,6 +71,7 @@ content-reviewed-at: 2026-12-08
 - `projects/hermes-console/` — 已合并进 `cockpit-ui`（registry `archived` 条目）
 - `projects/family-hub/` — registry `status: paused`，非 active
 - `projects/mesh-router/` — registry `status: archived`，owner 已收敛至 `aetherforge`
+- `projects/foundry/` — 治理资产目录（仅 `decks/X1-X4-governance.yaml` 甲板资产），非独立项目，不设 registry 条目
 - 其他已归档能力以 [../../docs/PANORAMA.md](../../docs/PANORAMA.md) 的项目附录为准
 
 ### 1.3 使用原则
