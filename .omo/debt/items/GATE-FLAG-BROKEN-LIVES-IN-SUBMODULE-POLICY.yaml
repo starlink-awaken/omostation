@@ -59,8 +59,24 @@ description: >-
   gitlink bump; 但注意该检查**恒返回 0**, 摘掉只是让它多跑一次、多一行 PASS, 不增信号）；
   ② 或保留标记, 把 `broken_reason` 改成事实（「`--check` 为恒真轻量检查, 不提供信号, 待补真实判据」）
   —— 标记语义从「会超时」纠正为「无信号」, 且不改变行为; ③ 维持现状仅登记。**本条不代决。**
+  【同族第二例（2026-12-08 补）: `check-work-landed` 的 timeout 也没改在生效的那份上】
+  主仓 `gac-local-gate.py:305-307` 写着「45s 会超时被杀误报 FAIL (2026-10-14 实证) ⇒ timeout 提到 240」,
+  但子仓 `sgf-policy.yaml:164-166` 对该门禁声明 **`timeout: 45`** ⇒ `_CHECK_TIMEOUTS` 取的是 POLICY 那份 ⇒
+  **生效超时是 45s, 不是 240s**（实测 `m._CHECK_TIMEOUTS["check-work-landed"] == 45`）。
+  这解释了该门禁当时的偶发超时（修复前实测 38-44s, 离 45s 只剩几秒）—— 也说明**那次「提 timeout」的修复和
+  #575 一样, 改在了不生效的那份文件上**。后续 #5991 从根因（225 次 `git log`）把它降到 ~5s 才真正消除;
+  但**子仓那份 `timeout: 45` 至今没动**。
+
+  **推论（本条最值钱的一句）** —— 主仓 `gac-local-gate.py` 里所有针对**具体门禁**的 flag / timeout 调整,
+  只要子仓 `sgf-policy.yaml` 对该门禁有同名声明, **就都是改在兜底上**。动手前必须先跑一遍运行时读数
+  （`_CHECK_TIMEOUTS` / `BROKEN_CHECKS` / `gate_checks(...)`）确认权威源, 再决定改哪份。
 history:
 - at: '2026-12-08T05:07:59.381327+00:00'
   action: register
   actor: governance-agent
   note: '登记：门禁 flag 的权威源在子仓 policy；#575 的摘除只改了兜底，对运行无效。'
+- at: '2026-12-08T06:21:16.000000+00:00'
+  action: update_description
+  note: Updated description (1781 -> 2474 chars; sha256:d7ed8651ace5888480ac370b17d4862b08d62ebae475ab901c420e62e6b1a927
+    -> sha256:2b009bcc1827825101c6ca689f3daa366b9d5f0e5369ee7ece5f7d5ab680c09c).
+  actor: governance-agent
