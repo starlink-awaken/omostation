@@ -153,6 +153,52 @@ def test_missing_registry_does_not_crash(tmp_path):
                              today=date(2026, 9, 21)) == []
 
 
+# ── observations 面 (2026-12-06 接入): 条目结构与 docs/x2 不同 ──
+
+
+def _obs_registry(tmp_path: Path, *, expires: str, obs_id: str = "OBS-X") -> Path:
+    """造一个只含观察项的 registry (frontmatter + observations 列表)."""
+    obs_dir = tmp_path / ".omo" / "observations"
+    obs_dir.mkdir(parents=True)
+    (obs_dir / "registry.yaml").write_text(
+        "---\nstatus: active\n---\n\nobservations:\n"
+        f"  - id: {obs_id}\n    title: t\n    expires: {expires}\n    note: n\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def test_observations_in_horizon_do_not_crash_cli(tmp_path, monkeypatch, capsys):
+    """observations 条目进入 imminent/expired 时 main() 打印不得 KeyError。
+
+    2026-12-08 实证: scan_observations 条目无 sla_days/reviewed/age_days
+    (到期制非 SLA 制), 12-13 到期的观察项首次进入 horizon 7 时
+    main() 硬引 i['sla_days'] 即炸 —— 新扫描面接入未对齐格式化契约。
+    """
+    mod = _load()
+    root = _obs_registry(tmp_path, expires="2026-12-13")
+    monkeypatch.setattr(mod, "_ROOT", root)
+    monkeypatch.setattr(mod, "DOC_GOV", root / ".omo/_truth/registry/document-governance.yaml")
+    monkeypatch.setattr(mod, "X2_RULES", root / ".omo/_truth/x2-freshness-rules.yaml")
+
+    assert mod.main(["--today", "2026-12-08"]) == 0
+    out = capsys.readouterr().out
+    assert "OBS-X" in out and "expires 2026-12-13" in out
+
+
+def test_expired_observation_prints_expires_not_sla(tmp_path, monkeypatch, capsys):
+    """已越界的观察项打 expires 语义, 不打 SLA 字段。"""
+    mod = _load()
+    root = _obs_registry(tmp_path, expires="2026-12-07")
+    monkeypatch.setattr(mod, "_ROOT", root)
+    monkeypatch.setattr(mod, "DOC_GOV", root / ".omo/_truth/registry/document-governance.yaml")
+    monkeypatch.setattr(mod, "X2_RULES", root / ".omo/_truth/x2-freshness-rules.yaml")
+
+    assert mod.main(["--today", "2026-12-08", "--strict"]) == 1
+    out = capsys.readouterr().out
+    assert "已越界 1d" in out and "expires 2026-12-07" in out
+
+
 # ── CLI ──────────────────────────────────────────────────
 
 
