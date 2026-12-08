@@ -43,17 +43,6 @@ observations:
       (心跳声明带 read_root) ③ sync 双写两根 (重活双倍, 不推荐)。
       临时缓解: 手动 env -u omo state sync 补检出 health (2026-12-08 已补,
       有效 ≤72h)。
-  - id: ZHIXING-DATA-CHAIN-CONCURRENT
-    title: zhixing 数据链代码面 drift — release BET 留裁定
-    expires: 2026-12-20
-    note: >
-      2026-12-06 根因收口 — 数据链断供真因是 refresh-pipeline 批 (原 launchd,
-      StartInterval 300) T393 退役时未迁移, 已 crontab 批形态重挂 (*/5) 并
-      registry 登记 (第三刀, #5886)。数据面已活: current.json 刷新, revision
-      ba4dda9f 发布, 43191 错误从 projection_stale 转 projection_code_drift。
-      剩余 — 代码面三文件 (template/ecosystem_ui/workbench_ui) drift;
-      zhixing-host-sync capture/restore 为 G0/M0 硬封锁 (生产发布必须走单独
-      release BET), 不硬撬。处置路径: 立项 release BET 或用户裁定豁免。
   - id: GOV-EVOLUTION-UNTRACKED-21
     title: gov-evolution packages 报 21 条 untracked 读数
     expires: 2026-12-13
