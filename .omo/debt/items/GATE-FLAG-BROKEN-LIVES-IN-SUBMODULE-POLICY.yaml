@@ -1,5 +1,6 @@
 id: GATE-FLAG-BROKEN-LIVES-IN-SUBMODULE-POLICY
-title: "gac-compute-onboard-check 的 broken 标记在子仓 sgf-policy.yaml 里, 且理由已陈旧; 主仓 #575 的摘除只改了兜底那份 ⇒ 对真实运行无效"
+title: 'gac-compute-onboard-check 的 broken 标记在子仓 sgf-policy.yaml 里, 且理由已陈旧; 主仓 #575
+  的摘除只改了兜底那份 ⇒ 对真实运行无效'
 dimension: governance
 subdimension: declaration-reality-mirror
 domain: infrastructure
@@ -7,7 +8,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo/_truth/registry
@@ -24,59 +25,52 @@ gate_level: none
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: Tool
-description: >-
-  【现象】`gac-compute-onboard-check` 当前 `broken: true`, 理由是「依赖本地算力服务
-    (cc-switch/codexbar/litellm/omlxc), 本地不存在 → 超时」—— 但那条理由**已不成立**:
-  `bin/gac/gac-compute-onboard.py --check` 走的是 `_fast_check()`（其 docstring 明写「必须在
-  15s 内完成, 因此只做存在性检查」, 未就绪通道标「非阻塞」并**恒返回 0**）。
-  实测同机三次 **0.06s / 0.06s / 0.06s**, `rc=0`。
-  ⇒ 这不是「会超时的坏门禁」, 而是「恒真的轻量存在性检查」。
-
-  【更值钱的一半: 一次修复改错了文件】主仓 **#575**（`798edfbf6`, 2026-07-29, commit message
-  明写「In practice, the --check mode uses a lightweight _fast_check ... completes well under
-  the 15s gate timeout. Removing the broken flag allows it to run as a normal gate check.」）
-  **已经把这条 broken 摘掉过** —— 但它摘的是 `load_sgf_policy()` 里那份**硬编码兜底**
-  （`gac-local-gate.py` 的 `DEFAULT_POLICY`）。而
-  `GATES_LIST = list(POLICY.get("gates", DEFAULT_POLICY["gates"]))` ⇒ **生效的是 `projects/ecos`
-  子仓的 `sgf-policy.yaml`**, 兜底那份只在子模块缺席时才用。实测：子仓
-  `sgf-policy.yaml:135-136` 至今仍带着 `broken: true` + 同一句理由；加载后
-  `BROKEN_CHECKS` 确实含 `gac-compute-onboard-check` —— 模块 dump 与根文件文本**不一致**,
-  只有读 POLICY 才看得见。
-
-  【先例】同一个文件里已有**完全相同手法**的成功先例: 2026-12-05 前那 5 条 `agent-workflow-*`
-  也曾标 broken, 理由「worktree 状态不完整, 依赖不全」; 实测两种环境后确认失败属「输入没备齐」
-  而非「检查失败」, 配合主仓 #5809 把该场景的退出码改成 `CHECK_SKIP_EXIT_CODE`(78),
-  **已在 policy 里摘掉 broken**（注释仍在）。子仓侧也有对应 commit `9f01ee66b`
-  （「清掉 5 条过期 broken —— 它们不是坏, 是『输入没备齐』」#102）。
-
-  【判据】改门禁 flag（broken / ci_skip / ci_only）前, 先确认**哪份是权威源**: 本仓
-  `GATES_LIST` **优先** `load_sgf_policy()` 读到的子仓 `sgf-policy.yaml`, 主仓
-  `DEFAULT_POLICY` 只是兜底 —— 只改兜底那份, 运行时不生效, 还会留下「我已经改过了」的假记录
-  （#575 即此）。判别方法: 载入 `gac-local-gate` 后打印 `BROKEN_CHECKS` 与 `GATES_LIST`
-  对应条目, 和根文件文本对拍（本次二者不一致）。
-
-  【待裁（不代决）】① 在**子仓** `sgf-policy.yaml` 摘掉 broken（走子模块三步交付 + 主仓
-  gitlink bump; 但注意该检查**恒返回 0**, 摘掉只是让它多跑一次、多一行 PASS, 不增信号）；
-  ② 或保留标记, 把 `broken_reason` 改成事实（「`--check` 为恒真轻量检查, 不提供信号, 待补真实判据」）
-  —— 标记语义从「会超时」纠正为「无信号」, 且不改变行为; ③ 维持现状仅登记。**本条不代决。**
-  【同族第二例（2026-12-08 补）: `check-work-landed` 的 timeout 也没改在生效的那份上】
-  主仓 `gac-local-gate.py:305-307` 写着「45s 会超时被杀误报 FAIL (2026-10-14 实证) ⇒ timeout 提到 240」,
-  但子仓 `sgf-policy.yaml:164-166` 对该门禁声明 **`timeout: 45`** ⇒ `_CHECK_TIMEOUTS` 取的是 POLICY 那份 ⇒
-  **生效超时是 45s, 不是 240s**（实测 `m._CHECK_TIMEOUTS["check-work-landed"] == 45`）。
-  这解释了该门禁当时的偶发超时（修复前实测 38-44s, 离 45s 只剩几秒）—— 也说明**那次「提 timeout」的修复和
-  #575 一样, 改在了不生效的那份文件上**。后续 #5991 从根因（225 次 `git log`）把它降到 ~5s 才真正消除;
-  但**子仓那份 `timeout: 45` 至今没动**。
-
-  **推论（本条最值钱的一句）** —— 主仓 `gac-local-gate.py` 里所有针对**具体门禁**的 flag / timeout 调整,
-  只要子仓 `sgf-policy.yaml` 对该门禁有同名声明, **就都是改在兜底上**。动手前必须先跑一遍运行时读数
-  （`_CHECK_TIMEOUTS` / `BROKEN_CHECKS` / `gate_checks(...)`）确认权威源, 再决定改哪份。
+description: "【现象】`gac-compute-onboard-check` 当前 `broken: true`, 理由是「依赖本地算力服务\n  (cc-switch/codexbar/litellm/omlxc),\
+  \ 本地不存在 → 超时」—— 但那条理由**已不成立**:\n`bin/gac/gac-compute-onboard.py --check` 走的是 `_fast_check()`（其\
+  \ docstring 明写「必须在 15s 内完成, 因此只做存在性检查」, 未就绪通道标「非阻塞」并**恒返回 0**）。 实测同机三次 **0.06s /\
+  \ 0.06s / 0.06s**, `rc=0`。 ⇒ 这不是「会超时的坏门禁」, 而是「恒真的轻量存在性检查」。\n【更值钱的一半: 一次修复改错了文件】主仓\
+  \ **#575**（`798edfbf6`, 2026-07-29, commit message 明写「In practice, the --check mode\
+  \ uses a lightweight _fast_check ... completes well under the 15s gate timeout.\
+  \ Removing the broken flag allows it to run as a normal gate check.」） **已经把这条 broken\
+  \ 摘掉过** —— 但它摘的是 `load_sgf_policy()` 里那份**硬编码兜底** （`gac-local-gate.py` 的 `DEFAULT_POLICY`）。而\
+  \ `GATES_LIST = list(POLICY.get(\"gates\", DEFAULT_POLICY[\"gates\"]))` ⇒ **生效的是\
+  \ `projects/ecos` 子仓的 `sgf-policy.yaml`**, 兜底那份只在子模块缺席时才用。实测：子仓 `sgf-policy.yaml:135-136`\
+  \ 至今仍带着 `broken: true` + 同一句理由；加载后 `BROKEN_CHECKS` 确实含 `gac-compute-onboard-check`\
+  \ —— 模块 dump 与根文件文本**不一致**, 只有读 POLICY 才看得见。\n【先例】同一个文件里已有**完全相同手法**的成功先例: 2026-12-05\
+  \ 前那 5 条 `agent-workflow-*` 也曾标 broken, 理由「worktree 状态不完整, 依赖不全」; 实测两种环境后确认失败属「输入没备齐」\
+  \ 而非「检查失败」, 配合主仓 #5809 把该场景的退出码改成 `CHECK_SKIP_EXIT_CODE`(78), **已在 policy 里摘掉 broken**（注释仍在）。子仓侧也有对应\
+  \ commit `9f01ee66b` （「清掉 5 条过期 broken —— 它们不是坏, 是『输入没备齐』」#102）。\n【判据】改门禁 flag（broken\
+  \ / ci_skip / ci_only）前, 先确认**哪份是权威源**: 本仓 `GATES_LIST` **优先** `load_sgf_policy()`\
+  \ 读到的子仓 `sgf-policy.yaml`, 主仓 `DEFAULT_POLICY` 只是兜底 —— 只改兜底那份, 运行时不生效, 还会留下「我已经改过了」的假记录\
+  \ （#575 即此）。判别方法: 载入 `gac-local-gate` 后打印 `BROKEN_CHECKS` 与 `GATES_LIST` 对应条目, 和根文件文本对拍（本次二者不一致）。\n\
+  【待裁（不代决）】① 在**子仓** `sgf-policy.yaml` 摘掉 broken（走子模块三步交付 + 主仓 gitlink bump; 但注意该检查**恒返回\
+  \ 0**, 摘掉只是让它多跑一次、多一行 PASS, 不增信号）； ② 或保留标记, 把 `broken_reason` 改成事实（「`--check` 为恒真轻量检查,\
+  \ 不提供信号, 待补真实判据」） —— 标记语义从「会超时」纠正为「无信号」, 且不改变行为; ③ 维持现状仅登记。**本条不代决。** 【同族第二例（2026-12-08\
+  \ 补）: `check-work-landed` 的 timeout 也没改在生效的那份上】 主仓 `gac-local-gate.py:305-307` 写着「45s\
+  \ 会超时被杀误报 FAIL (2026-10-14 实证) ⇒ timeout 提到 240」, 但子仓 `sgf-policy.yaml:164-166`\
+  \ 对该门禁声明 **`timeout: 45`** ⇒ `_CHECK_TIMEOUTS` 取的是 POLICY 那份 ⇒ **生效超时是 45s, 不是 240s**（实测\
+  \ `m._CHECK_TIMEOUTS[\"check-work-landed\"] == 45`）。 这解释了该门禁当时的偶发超时（修复前实测 38-44s,\
+  \ 离 45s 只剩几秒）—— 也说明**那次「提 timeout」的修复和 #575 一样, 改在了不生效的那份文件上**。后续 #5991 从根因（225\
+  \ 次 `git log`）把它降到 ~5s 才真正消除; 但**子仓那份 `timeout: 45` 至今没动**。\n**推论（本条最值钱的一句）** ——\
+  \ 主仓 `gac-local-gate.py` 里所有针对**具体门禁**的 flag / timeout 调整, 只要子仓 `sgf-policy.yaml`\
+  \ 对该门禁有同名声明, **就都是改在兜底上**。动手前必须先跑一遍运行时读数 （`_CHECK_TIMEOUTS` / `BROKEN_CHECKS` /\
+  \ `gate_checks(...)`）确认权威源, 再决定改哪份。"
 history:
 - at: '2026-12-08T05:07:59.381327+00:00'
   action: register
   actor: governance-agent
-  note: '登记：门禁 flag 的权威源在子仓 policy；#575 的摘除只改了兜底，对运行无效。'
+  note: 登记：门禁 flag 的权威源在子仓 policy；#575 的摘除只改了兜底，对运行无效。
 - at: '2026-12-08T06:21:16.000000+00:00'
   action: update_description
   note: Updated description (1781 -> 2474 chars; sha256:d7ed8651ace5888480ac370b17d4862b08d62ebae475ab901c420e62e6b1a927
     -> sha256:2b009bcc1827825101c6ca689f3daa366b9d5f0e5369ee7ece5f7d5ab680c09c).
   actor: governance-agent
+- at: '2026-12-08T16:13:46.717194+00:00'
+  action: close
+  note: '子仓 ecos #103 修正权威源声明（broken_reason 纠正为「恒真、不提供信号」；check-index-drift ci_skip→ci_only），主仓
+    #6013 bump gitlink；check-index-drift 放进 CI 后当场暴露 spine 未入 INDEX-PROJECTS.md 的真实漂移，已重生成修复'
+closed_at: '2026-12-08T16:13:46.717019+00:00'
+close_reason: '子仓 ecos #103 修正权威源声明（broken_reason 纠正为「恒真、不提供信号」；check-index-drift
+  ci_skip→ci_only），主仓 #6013 bump gitlink；check-index-drift 放进 CI 后当场暴露 spine 未入 INDEX-PROJECTS.md
+  的真实漂移，已重生成修复'
+resolution_evidence: '主仓 PR #6013 + 子仓 ecos PR #103；check-index-drift rc=0'
