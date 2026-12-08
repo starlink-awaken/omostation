@@ -1420,6 +1420,20 @@ jobs:
         # `python3 -m pytest <path>`。没有它, 删掉任一 step 无人察觉 ⇒ 回归静默。
         # 实测 1 pass; 删掉任一 pytest 路径 ⇒ 本条当场红。
         run: python3 -m pytest tests/unit/gac/test_ci_surface_judges_wired.py -q
+      - name: gac-drift target coverage gate
+        # 钉 check_target_exists 的**覆盖面**: 旧判据用白名单前缀 (., /, projects) 决定
+        # 查哪些 target ⇒ bin/ docs/ tests/ runtime/ 顶段永不检查; 90 条规则里 10 条
+        # 落在盲区, CR-COMMIT-LLM-ASSIST 指向早已不存在的 bin/gac/commit-assist.py
+        # 而 drift 长期报 0 (#5977 改为排除法 _is_pathlike_target)。
+        # 含正反面 + 变异对照 (换回旧白名单 ⇒ 当场 2 条红)。实测 10 pass。
+        run: python3 -m pytest tests/unit/gac/test_gac_drift_target_coverage.py -q
+      - name: gac-local-gate entrypoint coverage gate
+        # 钉 _missing_entrypoint 的覆盖面: 白名单漏 lib/ ⇒ documents-consumer-audit
+        # 的两条真实入口在盲区 (#5979 加入 lib/)。全量用例同时钉住 #340 漏改的
+        # bin/mof-drift / bin/mof-version; 唯一豁免 (#5978 已注解的归档件
+        # bin/gac/state-stale-consume.py) 若被修好会红, 防豁免清单陈旧。
+        # 实测 10 pass; 去掉 lib/ ⇒ 当场 1 条红。
+        run: python3 -m pytest tests/unit/gac/test_gac_local_gate_entrypoint_coverage.py -q
       - name: Root judge batch (shadow tier)
         # 根仓判据的**执行面**: 一次目录级 pytest 调用覆盖 tests/unit 下全部判据。
         # 逐文件白名单只覆盖 119/275 个判据 (BET-Y2Q4-T10-381 实测, 口径 = 「某个
