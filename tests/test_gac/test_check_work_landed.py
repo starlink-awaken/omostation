@@ -468,3 +468,46 @@ def test_bet_log_refs_extracts_pr_from_main(tmp_path: Path, monkeypatch):
             },
         )
     ]
+
+
+# ── git log 全文的进程内缓存 ───────────────────────────────────────────
+
+
+def test_main_log_blob_cached_across_calls(monkeypatch):
+    """`git log origin/main --oneline` 整进程只跑一次。
+
+    回归 (2026-12-08 实测): 原实现把 log_blob 放在 `_refs_landed` 的**局部变量**
+    里, 而该函数是在 `main()` 的 per-run 循环里逐个调用的 ⇒ 225 个 run 跑
+    225 次 `git log`, 累计 27.8s (其中 `select.poll` 等待 21.5s), 是
+    `check-work-landed` 在并行门禁里**偶发超时被杀**的根因 (串行 PASS /
+    并行 FAIL; 门禁 `:307` 早已把 timeout 提到 240 仍不够)。
+    缓存到模块级后整进程只跑一次, 读数逐字节不变 (43.7s → 5.9s)。
+    """
+    calls: list = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return SimpleNamespace(returncode=0, stdout="abc1234 fix (#123)\n", stderr="")
+
+    _patch_subprocess_run(monkeypatch, fake_run)
+    monkeypatch.setattr(_module, "_LOG_BLOB", None)
+
+    for n in (123, 12, 1234):
+        _module._refs_landed({f"pr:{n}"})
+
+    assert len(calls) == 1, f"`git log origin/main --oneline` 被调了 {len(calls)} 次，应只 1 次"
+
+    # 词边界语义不回退: #12 不得命中 #123
+    assert _module._refs_landed({"pr:123"})["pr:123"] is True
+    assert _module._refs_landed({"pr:12"})["pr:12"] is False
+
+
+def test_main_log_blob_failure_is_fail_closed(monkeypatch):
+    """git log 失败时 pr# 一律判未落地 (与原实现等价, 不静默)。"""
+    def fake_run(cmd, **kwargs):
+        return SimpleNamespace(returncode=1, stdout="", stderr="fatal: no origin/main")
+
+    _patch_subprocess_run(monkeypatch, fake_run)
+    monkeypatch.setattr(_module, "_LOG_BLOB", None)
+
+    assert _module._refs_landed({"pr:1"})["pr:1"] is False
