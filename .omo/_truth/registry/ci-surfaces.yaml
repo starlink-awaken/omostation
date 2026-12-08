@@ -1463,6 +1463,8 @@ workflow_triggers:
   - docs/scene-cards/**
   - docs/journey-specs/**
   - .omo/standards/**
+  - bin/gac/architecture-check.py
+  - bin/gac/materialize-system-state.py
   - bin/mof/**
   - bin/ssot/**
 - workflow: audit-rollout-monthly.yml
@@ -1511,6 +1513,11 @@ workflow_triggers:
   - .pre-commit-config.yaml
   - bin/cockpit/**
   - bin/ssot/check-agent-skills.py
+  - bin/ssot/gen-capability-registry.py
+  - bin/ssot/gen-help-docs.py
+  - docs/CLI-REFERENCE.md
+  - docs/INDEX-MCP.md
+  - docs/cli/**
   - docs/generated/capability-registry.yaml
   - docs/local-compute/**
   - projects/aetherforge
@@ -1701,6 +1708,7 @@ workflow_triggers:
   path_filtered: true
   paths:
   - .github/workflows/metaos-ci.yml
+  - bin/mof/check-doc-claims.py
   - projects/metaos
   - projects/metaos/**
 - workflow: mof-update.yml
