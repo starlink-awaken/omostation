@@ -243,6 +243,10 @@ DEFAULT_POLICY = {
         {
             "id": "gac-consensus-inject-check",
             "command": ["bin/gac/gac-consensus-inject.py", "--check"],
+            # 与子仓 sgf-policy.yaml（权威源）对齐: 只在 strict/CI 跑。
+            # 2026-12-08 前兜底与权威源在此 flag 上分叉, 而兜底只在子模块缺席时生效
+            # ⇒ 两份声明各自演化 (债 GATE-CI-ONLY-PLUS-CI-SKIP-NEVER-RUNS)。
+            "ci_only": True,
         },
         {
             "id": "gac-compute-onboard-check",
