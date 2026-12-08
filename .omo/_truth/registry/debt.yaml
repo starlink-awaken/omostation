@@ -182,3 +182,4 @@ seed_items:
 - .omo/debt/items/GATE-FLAG-BROKEN-LIVES-IN-SUBMODULE-POLICY.yaml
 - .omo/debt/items/CHECK-INDEX-DRIFT-CI-SKIP-VS-TWO-OTHER-SOURCES.yaml
 - .omo/debt/items/GAC-CONSENSUS-INJECT-CHECK-NEVER-RUNS.yaml
+- .omo/debt/items/GATE-CI-ONLY-PLUS-CI-SKIP-NEVER-RUNS.yaml
