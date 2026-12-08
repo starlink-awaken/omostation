@@ -148,6 +148,11 @@ def emit_yaml(scenes: list[dict], candidates: list[dict], relations: dict) -> st
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Scene Card Lineage 生成器 (ECCP N8).")
+    parser.parse_args()  # --help 生效; 未知参数报错 (原实现忽略 --help 照常执行)
+
     scenes = scan_scene_cards()
     candidates = scan_candidates()
     relations = build_connector_relations(scenes)
