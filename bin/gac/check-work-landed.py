@@ -313,23 +313,22 @@ def _sha_landed(sha: str) -> bool:
     return i < len(_LANDED_SORTED) and _LANDED_SORTED[i].startswith(sha)
 
 
-def _refs_landed(refs: set[str]) -> dict[str, bool]:
-    """For each ref, decide presence on origin/main (batched).
+_LOG_BLOB: str | None = None
 
-    PR#: one `git log origin/main --oneline` cached, `#N\b` matched in-memory
-         (word boundary keeps #12 from matching #123 — same semantics as
-         --grep=#N).
-    SHA: set membership against the per-repo rev-list union built by
-         _load_landed_shas (prefix-exact for abbreviated refs via bisect).
+
+def _main_log_blob() -> str:
+    """`git log origin/main --oneline` 全文, 进程内缓存一次。
+
+    原实现把 log_blob 放在 `_refs_landed` 的**局部变量**里, 而该函数是在
+    per-run 循环里逐个调用的 (`main()` 的 `landed = _refs_landed(refs)`) ⇒
+    一个 run 一次 `git log`: 实测 225 个 run 跑 225 次, 累计 **27.8s**
+    (其中 `select.poll` 等待 21.5s), 是 `check-work-landed` 在并行门禁里
+    偶发超时被杀的根因 (2026-12-08 实证: 串行 PASS / 并行 FAIL, 门禁注释
+    早已记过同一现象并在 :307 把 timeout 提到 240)。
+    缓存到模块级后整进程只跑一次, 读数不变。
     """
-    landed: dict[str, bool] = {}
-    if not refs:
-        return landed
-    # 一次 git log 拿全量 message, pr# 在缓存里判 (替代每 ref 一次全历史 grep;
-    # #N 需词边界防 #12 误命中 #123 —— 与 --grep=#N 的精确语义对齐)
-    pr_refs = [r for r in refs if r.startswith("pr:")]
-    log_blob = ""
-    if pr_refs:
+    global _LOG_BLOB
+    if _LOG_BLOB is None:
         try:
             cp = subprocess.run(
                 ["git", "log", "origin/main", "--oneline"],
@@ -338,18 +337,28 @@ def _refs_landed(refs: set[str]) -> dict[str, bool]:
                 text=True,
                 timeout=30,
             )
-            if cp.returncode == 0:
-                log_blob = cp.stdout
-            else:
-                for ref in pr_refs:
-                    landed[ref] = False
+            _LOG_BLOB = cp.stdout if cp.returncode == 0 else ""
         except Exception as exc:  # K3: 不静默 (pipe-mask 同族)
-            print(f"[warn] _refs_landed git log: {exc}", file=sys.stderr)
-            for ref in pr_refs:
-                landed[ref] = False
+            print(f"[warn] _main_log_blob git log: {exc}", file=sys.stderr)
+            _LOG_BLOB = ""
+    return _LOG_BLOB
+
+
+def _refs_landed(refs: set[str]) -> dict[str, bool]:
+    """For each ref, decide presence on origin/main (batched).
+
+    PR#: `git log origin/main --oneline` 全文**进程内缓存一次**, `#N\b`
+         matched in-memory (word boundary keeps #12 from matching #123 —
+         same semantics as --grep=#N).
+    SHA: set membership against the per-repo rev-list union built by
+         _load_landed_shas (prefix-exact for abbreviated refs via bisect).
+    """
+    landed: dict[str, bool] = {}
+    if not refs:
+        return landed
+    pr_refs = [r for r in refs if r.startswith("pr:")]
+    log_blob = _main_log_blob()
     for ref in pr_refs:
-        if ref in landed:
-            continue
         n = ref.split(":", 1)[1]
         landed[ref] = re.search(rf"#{n}\b", log_blob) is not None
     for ref in refs:
