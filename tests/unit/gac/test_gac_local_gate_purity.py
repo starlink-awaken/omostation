@@ -184,3 +184,69 @@ def test_runtime_final_tree_gate_is_root_owned_and_blocking() -> None:
     assert "omo-runtime-final-tree" not in module.SOFT_CHECKS
     assert "omo-runtime-final-tree" not in module.CI_ONLY_CHECKS
     assert "omo-runtime-final-tree" not in module.OPS_ONLY_CHECKS
+
+
+# 门禁的「生效组合」= (CI, strict)。一条**只在单一组合下跑**的门禁, 通常是 flag
+# 互相抵消 —— 最典型的形状是同条目里 `ci_only: true` 与 `ci_skip: true` 并存:
+# 两者在 `gate_checks()` 里**顺序相反**, 于是「CI 跳过」把「只在 CI 跑」抵消掉,
+# 生效组合只剩 `非CI + strict` ⇒ **CI 实际路径（CI+strict）下反而被跳过**。
+#
+# 2026-12-08 实测（全量 100 条生效门禁）: 4 条命中, 其中 3 条是该形状 ——
+# `gac-consensus-inject-check` / `zones-check` / `state-freshness-check`,
+# 三条的注释都写着「CI strict 跑」, 与各自实际行为**正好相反**
+# （债: GATE-CI-ONLY-PLUS-CI-SKIP-NEVER-RUNS）。第 4 条是**故意**的。
+#
+# 本清单被测试钉住: 新增任何「只在单一组合下跑」的门禁 ⇒ 当场红, 必须先补理由。
+SINGLE_COMBO_GATES = {
+    # 故意: 只有 ci_skip + agent_workflow_only, 无 ci_only、无注释矛盾 (运维诊断)
+    "agent-workflow-doctor",
+    # 已知缺陷 (子仓 policy flag 自相矛盾, 已登记; 修在子模块, 此处先钉住不新增)
+    "gac-consensus-inject-check",
+    "zones-check",
+    "state-freshness-check",
+}
+
+
+def _effective_combos(module, monkeypatch: pytest.MonkeyPatch) -> dict[str, set[tuple[bool, bool]]]:
+    """每条门禁在 {CI,非CI} × {strict,非strict} 四组合里各出现在哪些。"""
+    combos: dict[str, set[tuple[bool, bool]]] = {}
+    for ci in (False, True):
+        for strict in (False, True):
+            monkeypatch.setattr(module, "staged_files_git", lambda: [])
+            monkeypatch.setattr(module, "_is_ci_env", lambda ci=ci: ci)
+            selected = module.gate_checks("staged", None, "", strict)
+            for name, _command in selected:
+                combos.setdefault(name, set()).add((ci, strict))
+    return combos
+
+
+def test_single_combo_gates_are_explicitly_allowlisted(monkeypatch) -> None:
+    """只在单一 (CI, strict) 组合下跑的门禁必须显式登记并写明理由。
+
+    判据本体: 把四组合各跑一遍统计可执行组合数 —— 比「看当前跑没跑」可靠,
+    因为 `ci_only` / `ci_skip` / `agent_workflow_only` / `ops_only` 六个维度
+    共同决定生效面, 任何单份文件都看不全。
+    """
+    module = _load_module()
+    combos = _effective_combos(module, monkeypatch)
+    assert combos, "未解析到任何生效门禁"
+    single = {gid for gid, c in combos.items() if len(c) == 1}
+    assert single == SINGLE_COMBO_GATES, (
+        "「只在单一组合下跑」的门禁集合变了 —— 新增项必须先在 SINGLE_COMBO_GATES "
+        "里补理由（是故意？还是 flag 互相抵消？后者是缺陷）"
+    )
+
+
+def test_defect_gates_effective_combo_is_exactly_local_strict(monkeypatch) -> None:
+    """三条已知缺陷门禁的生效组合**恰好**是 {(非CI, strict)} —— 精确钉住缺陷形状。
+
+    这条把「缺陷长什么样」写死: 一旦子仓 policy 的 `ci_skip` 被摘掉, 它们的组合会
+    变成 {(CI,strict), (非CI,strict)}, 本条与 `test_single_combo_gates_are_explicitly_allowlisted`
+    会同时红 —— 提醒把名字从 SINGLE_COMBO_GATES 删掉, 不让允许清单无声膨胀。
+    """
+    module = _load_module()
+    combos = _effective_combos(module, monkeypatch)
+    for gid in ("gac-consensus-inject-check", "zones-check", "state-freshness-check"):
+        assert combos.get(gid) == {(False, True)}, (
+            f"{gid} 的生效组合已变（修好了？）—— 请同步 SINGLE_COMBO_GATES 与债条目"
+        )
