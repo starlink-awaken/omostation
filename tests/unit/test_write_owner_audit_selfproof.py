@@ -62,12 +62,29 @@ def test_synthetic_debt_item_is_flagged(mod) -> None:
     assert any("SYNTHETIC-SELF-PROOF.yaml" in v for v in violations), violations
 
 
+def test_debt_dir_is_also_declared_in_fields_plane() -> None:
+    """`.omo/debt/` 同时出现在**另一本账** `fields` 里 —— 它不是死声明。
+
+    `fields` 是「路径 → 属主字段」, 由 `bin/gac/omo-state-write-guard.py` 消费
+    （检测受保护路径的未暂存删除）。#6008 首版注释把该条目写成「不被消费的死声明」,
+    是错的 —— 本断言把两本账分清, 防止再犯。
+    """
+    import yaml
+
+    data = yaml.safe_load(OWNERS.read_text(encoding="utf-8"))
+    assert ".omo/debt/" in (data.get("fields") or {}), (
+        "`.omo/debt/` 的 fields 声明不见了 —— 它会变成真正的死声明"
+    )
+
+
 def test_debt_dir_rule_actually_matches(mod) -> None:
     """真正生效的属主声明要成立: 顶层列表里有 `.omo/debt/**` 且 owner 是 script:*。
 
-    注意 `write-owners.yaml` 里另有一个**嵌套**块 `.omo/debt/: {_dir: omo-debt,
-    _rule: no-direct-write}` —— 它**不被 `load_owners()` 消费**（后者只读顶层
-    `write_owners` 列表）。生效的是列表条目, 所以本断言只认列表。
+    注意 `write-owners.yaml` 里另有一个 `.omo/debt/` 条目, 但它在**另一个顶层键
+    `fields`** 下（路径 → 属主字段, 由 `bin/gac/omo-state-write-guard.py` 消费,
+    用来检测受保护路径的未暂存删除）—— 不在 `write_owners` 列表里, 所以
+    `load_owners()`（只读 `write_owners`）看不见它, 本断言只认列表。
+    （更正：#6008 的首版注释曾把它写成「死声明」, 那是错的 —— `fields` 是另一本账。）
     """
     owners = _owners()
     debt_rules = [r for r in owners if ".omo/debt/" in str(r.get("path", ""))]
