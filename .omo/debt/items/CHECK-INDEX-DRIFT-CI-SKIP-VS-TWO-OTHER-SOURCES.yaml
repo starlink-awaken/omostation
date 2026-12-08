@@ -1,0 +1,49 @@
+id: CHECK-INDEX-DRIFT-CI-SKIP-VS-TWO-OTHER-SOURCES
+title: "check-index-drift 在三处给出互斥 flag（脚本自述 CI gate / 根兜底 ci_only / 权威 policy ci_skip）⇒ CI 里被静默跳过"
+dimension: governance
+subdimension: declaration-reality-mirror
+domain: infrastructure
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo/_truth/registry
+- bin/ssot/check-index-drift.py
+evidence_refs:
+- bin/ssot/check-index-drift.py
+- bin/gac/gac-local-gate.py
+- projects/ecos/src/ecos/ssot/mof/m1/governance/sgf-policy.yaml
+mitigation_refs: []
+opened_at: '2026-12-08T05:56:16.474842+00:00'
+last_reviewed_at: '2026-12-08'
+next_review_at: '2026-12-22'
+gate_level: none
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: Tool
+description: >-
+  【现象】同一个门禁, **三处给出互斥的 flag**, 而生效的那份与另外两份都矛盾:
+
+  | 来源 | 值 | 含义 |
+  |---|---|---|
+  | `bin/ssot/check-index-drift.py` 的 docstring | `Trigger: CI gate / manual verification` | 自述该在 CI 跑 |
+  | 主仓 `load_sgf_policy()` 的 `DEFAULT_POLICY`（兜底） | `ci_only: True` | 只在 CI 跑 |
+  | **子仓 `sgf-policy.yaml`（权威源）** | `ci_skip: true` | **CI 跳过** |
+
+  `GATES_LIST = list(POLICY.get("gates", DEFAULT_POLICY["gates"]))` ⇒ 生效的是子仓那份。实测（`GITHUB_ACTIONS=true` 下调 `gate_checks(scope="run", strict=True)`）：**`check-index-drift` 被跳过**（93 条生效门禁里没有它）。
+
+  【它验的是什么】`docs/INDEX-PROJECTS.md` ↔ `docs/project-registry.yaml` 的一致性（`check_projects_index()`）。同机直接跑 `bin/ssot/check-index-drift.py` **rc=0** —— 不是「跑不过才 skip」, 而是被静默排除。
+
+  【历史】`ci_skip: true` 来自子仓 `74c3c77e2`（#78「补录 14 个失联 checks」）。该 commit 的 message 说「14 项试跑验证绿后补录」, 但本条带 `ci_skip` —— 与「验证绿」自相矛盾; 且同批补录时**没有**同步主仓兜底里的 `ci_only: True` ⇒ 两份从此分叉。
+
+  【判据】① 判断某 flag 是否生效, 用**运行时**的生效集合, 不看任何单份文件 —— 本次 `gate_checks(...)` 的输出与根文件文本不一致; ② 「多层来源 + 兜底」的配置, 补录/修改时必须**两份一起改**, 否则权威源与兜底各自演化（#575 摘 broken 摘了个空是同族）。
+
+  【待裁（不代决）】① 若它该在 CI 跑: 把子仓 `ci_skip` 去掉（并复核同批补录的其他条目是否也被 `ci_skip` 误伤）; ② 若确实不该跑: 把脚本 docstring 与主仓兜底的 `ci_only` 一并改成「manual only」, 让三份一致; ③ 维持现状仅登记。**本条不代决。**
+history:
+- at: '2026-12-08T05:56:16.474842+00:00'
+  action: register
+  actor: governance-agent
+  note: '登记：三处 flag 互斥，生效那份与脚本自述/根兜底矛盾，CI 静默跳过。'
