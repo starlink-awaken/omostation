@@ -185,3 +185,4 @@ seed_items:
 - .omo/debt/items/GATE-CI-ONLY-PLUS-CI-SKIP-NEVER-RUNS.yaml
 - .omo/debt/items/GENERATOR-SCRIPTS-IGNORE-HELP.yaml
 - .omo/debt/items/SUBREPO-DEPENDABOT-PIP-ECOSYSTEM-STALE-UV-LOCK.yaml
+- .omo/debt/items/OMO-DEBT-DOCS-TEST-ASSERTS-ARCHIVED-DOC.yaml

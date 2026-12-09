@@ -1,0 +1,59 @@
+id: OMO-DEBT-DOCS-TEST-ASSERTS-ARCHIVED-DOC
+title: test_omo_debt_docs.py 断言已归档的 .omo/_knowledge/usage/AGENT.md，且断言的命令串在该文档中不存在
+  —— --run-real-omo 下必红
+dimension: governance
+subdimension: tooling
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- projects/omo
+evidence_refs: []
+mitigation_refs: []
+opened_at: '2026-12-09T11:35:25.632943+00:00'
+last_reviewed_at: '2026-12-09'
+next_review_at: '2026-12-23'
+gate_level: none
+history:
+- at: '2026-12-09T11:35:25.632943+00:00'
+  action: register
+  note: Registered debt item OMO-DEBT-DOCS-TEST-ASSERTS-ARCHIVED-DOC.
+  actor: governance-agent
+- at: '2026-12-09T11:36:57.150918+00:00'
+  action: update_description
+  note: Updated description (0 -> 2118 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:5ce7c746f78e7a15180b9561de005aba92a8e233767d638caa0f19c2bba36318).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "判据指向已归档对象: `projects/omo/tests/test_omo_debt_docs.py` 断言\n`.omo/_knowledge/usage/AGENT.md`\
+  \ 里有 `uv run --project projects/omo omo debt refresh --omo-dir .omo`\n等命令串, 但该文档\
+  \ **2026-06-23 已归档** (`status: archived` / `lifecycle: history` /\n`archived-since:\
+  \ 2026-06-23`, 归档说明「P56 R2 历史文档批量归档」), 且全文\n`uv run --project projects/omo omo debt`\
+  \ 命中 **0** —— 文档里真实的形式是\n`uv run python -m omo.cli debt refresh --omo-dir .omo`\
+  \ (旧入口, :243)。\n\n\n【实测证据 (2026-12-09)】\n\n- `grep -c \"uv run --project projects/omo\
+  \ omo debt\" .omo/_knowledge/usage/AGENT.md` = **0**。\n- 该用例在 `--run-real-omo` 下实跑:\
+  \ **1 failed** ——\n  `assert 'uv run --project projects/omo --frozen omo debt refresh\
+  \ --omo-dir .omo' in content`\n  失败, content 首部即 `status: archived`。\n- 同批 9 个 debt\
+  \ 测试文件在 `--run-real-omo` 下 (正确项目环境\n  `uv run --frozen --project .`): **21 failed\
+  \ / 38 passed**; 默认口径\n  **13 passed / 45 skipped**。\n  ⚠ 装置留痕: 若用 `uv run --no-project`\
+  \ 跑, `sys.executable` 是临时 venv 的\n  python, `python -m omo.omo_debt` 报 `No module\
+  \ named omo.omo_debt`, 读数会虚高到\n  46 failed —— 与债 OMO-DEBT-PACKET-COMMAND-DEAD-SCRIPT\
+  \ 立案时的 46 同形, 先分辨再下结论。\n\n\n【不可见的原因】\n\n`--run-real-omo` 在 `.github/workflows/`、`projects/omo/.github/workflows/`、\n\
+  `Makefile`、`projects/omo/Makefile`、`projects/omo/pyproject.toml` **全无启用面**\n(全仓\
+  \ rg 只命中债文件自身) ⇒ 这批用例在 CI 与默认本地口径下都不真跑,\n只在真机上手动加旗标时必红。\n\n\n【成因】\n\n债 `OMO-DEBT-PACKET-COMMAND-DEAD-SCRIPT`\
+  \ 于 2026-12-06 由 omo#277 结案: 把 packet\n的 5 条派发命令从已删除的 `scripts/omo_debt.py` 改为\n\
+  `uv run --project projects/omo omo debt <verb>`, 并同步改了 8 个测试文件的断言串\n(含本文件 10 处)。但**文档面没跟上**\
+  \ —— 被断言的 AGENT.md 早已归档, 且从未包含新形式。\n结案说明里「9 个受影响测试文件 16 passed/46 skipped」只覆盖默认口径,\n\
+  `--run-real-omo` 前景数 (46 failed) 原样保留。\n\n后续 omo#286 又给这 5 条命令加了 `--frozen`, 本文件的\
+  \ 10 处断言同步加了 ——\n但**加在 skip 集里, 从未被验证**, 也不改变结果 (该用例先 AssertionError)。\n\n\n【待裁\
+  \ (不代决)】\n\n① 退役/删除该用例 (被断言的文档已归档, 内容无活体承载);\n② 把断言改指到活体面 (需先定 debt 命令的权威文档落在哪 ——\
+  \ 目前 `.omo/_knowledge/`\n   与 `docs/` 全无 `omo debt` 命令串);\n③ 只加「文档已归档则 skip」的守卫\
+  \ —— 代价是该用例恒 skip, 属「按构造就绿」的近邻,\n   且 `--run-real-omo` 的 21 红里另外 20 条 (test_omo_debt_cli\
+  \ / test_omo_debt_outputs)\n   仍需单独定位 (疑似 cwd=parents[2] 解析与跨机 PATH/venv 口径, 见\n\
+  \   OMO-DEBT-PACKET-COMMAND-DEAD-SCRIPT 的 decision_needed ①)。"
