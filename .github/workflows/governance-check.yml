@@ -429,6 +429,13 @@ jobs:
           #   test_git_publication_effect_owner 同批 3 红 (名字含 no_push 却断言网络行为)
           #   —— 剔除。
           #   skip (omo 不在 sys.path) ⇒ 退出码 5; 本块在 cd projects/omo 下跑, omo 可导入。
+          # 2026-12-09 追加 tests/unit/gac/test_orca_r0_verify_fields.py: 钉住 A6 门禁
+          # (orca-r0-verify) 的字段形状契约 —— 现行 Orca API 是扁平 `state`/`stage`/
+          # terminalState, 旧形状是 `workerState` + show 的三层嵌套; 只认旧形状时
+          # settlement 恒 {unknown: N}/reconciled=0/取不到样本 ⇒ A6 静默永远红
+          # (2026-12-09 实测 100/100 unknown)。三件: 现行形状必须绿 / 旧形状仍绿 /
+          # 两种都不认必须红。走真实 subprocess + 假 orca(按 argv 分发), 不读宿主态。
+          # 变异对照: 换回改造前脚本 ⇒ 第 1 件当场红((ok=False, unknown=2), 第 2/3 件不变。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -870,6 +877,7 @@ jobs:
             ../../tests/test_task_ownership.py \
             ../../tests/test_fix_submodule_drift.py \
             ../../tests/test_adr_number_prefix_form.py \
+            ../../tests/unit/gac/test_orca_r0_verify_fields.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
             echo "❌ One or more governance checks failed."
