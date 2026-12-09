@@ -58,6 +58,23 @@ workers, dispatch tasks, or resolve gates.
 | TX2 | worker_done_accepted | `worker-show` | `worker.state=succeeded` and (`worker.stage=settled` OR dispatch completed) |
 | TX3 | resource_reclaimed | `worker-show` / list row | `terminalState ∈ {released, reclaimable}` |
 
+### 4.1 字段形状（2026-12-09 实测订正）
+
+本节原文按 `worker-list` 行的 `workerState` / `dispatchStatus` 与 `worker-show`
+的 `result.worker` / `result.dispatch` / `result.terminal` 三层嵌套书写。现行
+Orca API（`/Applications/Orca.app`）返回的是**扁平**形状：
+
+- `worker-list` 行：`dispatchId, taskId, runId, state, stage, liveness, terminal,
+  terminalState, workspace, host` —— 没有 `workerState`，也没有 `dispatchStatus`
+- `worker-show` 的 `result`：同上扁平字段直接挂 `result`，无 `worker` / `dispatch`
+  子对象
+
+只认旧形状时 `settlement.by_worker_state` 恒为 `{unknown: N}`、`reconciled=0`、
+取不到样本，A6 门禁**静默永远红**（2026-12-09 实测 100/100 unknown）。
+`orca-r0-verify.py` 现为**两种形状都认**（`_worker_state` 与 show 侧的扁平优先 +
+嵌套回退）；§7 的 write-argv guard 不变。回归判据见
+`tests/unit/gac/test_orca_r0_verify_fields.py`（含「两种形状都不认时必须红」的牙齿件）。
+
 ## 5. Read probes
 
 | id | argv |
@@ -71,7 +88,8 @@ workers, dispatch tasks, or resolve gates.
 
 ## 6. Settlement report
 
-From `worker-list` rows:
+From `worker-list` rows（`workerState` 为旧形状字段名，现行扁平形状为 `state`，
+见 §4.1；实现经 `_worker_state()` 两者都认）：
 
 - `reconciled`: workerState in {succeeded, stopped, failed, cancelled, abandoned}
   AND terminalState in {released, reclaimable}
