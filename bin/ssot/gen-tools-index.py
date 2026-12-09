@@ -114,12 +114,26 @@ def scan_cockpit_commands():
 
 
 def scan_skills():
+    """skill 目录名 —— 两种形态都要认。
+
+    多数 skill 直接住在 `skills/<name>/`，但 `skills/auto-crystallized/` 是**容器
+    目录**（自己没有 SKILL.md），第 45 个 skill 在它里面一层。只扫一层会让同一个
+    事实的两个读者给出 44 / 45 两个读数（债 GEN-TOOLS-INDEX-SKILL-SCAN-ONE-LEVEL-ONLY;
+    对拍 `.agents/skills/INDEX.md` 的「共 45 个 skills」）。
+    """
     skills_dir = WORKSPACE_ROOT / ".agents" / "skills"
-    skills = []
-    if skills_dir.exists():
-        for d in sorted(skills_dir.iterdir()):
-            if d.is_dir() and (d / "SKILL.md").exists():
-                skills.append(d.name)
+    skills: list[str] = []
+    if not skills_dir.exists():
+        return skills
+    for d in sorted(skills_dir.iterdir()):
+        if not d.is_dir():
+            continue
+        if (d / "SKILL.md").exists():
+            skills.append(d.name)
+            continue
+        for sub in sorted(d.iterdir()):
+            if sub.is_dir() and (sub / "SKILL.md").exists():
+                skills.append(sub.name)
     return skills
 
 
