@@ -27,6 +27,11 @@ history:
   note: Updated description (0 -> 2121 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:866ca300068ff1f563b5903da4b8447122b69152818ec5a0d3331171d8eaa86b).
   actor: governance-agent
+- at: '2026-12-09T21:00:08.385534+00:00'
+  action: update_description
+  note: Updated description (2121 -> 2747 chars; sha256:866ca300068ff1f563b5903da4b8447122b69152818ec5a0d3331171d8eaa86b
+    -> sha256:f80634de06f1f885a2d5ecb50750ea5ef6960f2aab379f6585ba09c1b978b8c8).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -55,4 +60,12 @@ description: "`--run-real-omo` 口径下 9 个 debt 测试文件 **20 failed / 3
   \n\n【待裁 (不代决)】\n\n① 把这批用例改为 `tests/fixtures/minimal_omo.generate()` 自造 fixture\n\
   \   (该 fixture 已提供 `DEBT-TEST-001..003` 合成条目 + `_truth/registry/debt.yaml`)\n  \
   \ —— 彻底解耦真债务面, 推荐;\n② 逐个改指现存 seed —— 需逐条核对属性 (severity/gate_level/history 形状),\n\
-  \   且仍耦合主仓数据面, 风险高;\n③ 只把 registry 路径那 2 处修对, 其余维持 —— 边际收益小, 不解决根因。"
+  \   且仍耦合主仓数据面, 风险高;\n③ 只把 registry 路径那 2 处修对, 其余维持 —— 边际收益小, 不解决根因。\n\n## 2026-12-10\
+  \ 续: registry 路径那一半已修, 并露出 load/write 不对称\n\n**已修 (omo#288)**: `test_debt_register_creates_new_item`\
+  \ 的 fixture/断言从 legacy\n兜底面 (`.omo/debt/registry.yaml`) 改指 truth 注册表 (`.omo/_truth/registry/debt.yaml`)。\n\
+  `--run-real-omo` 下 **20 → 19 passed**。\n\n**露出的真实不对称 (未改生产代码, 记此备查)**: 只有 legacy\
+  \ 注册表存在的部署里,\n`load_debt_ledger` 读 legacy (`omo_debt_registry.py:63-71`: truth 不在才\
+  \ fallback),\n而 `register` 写 truth (`omo_debt_lifecycle.py:157`, 恒指 truth) ⇒ **两份注册表自此\n\
+  分叉, legacy 那份再也不会被写**。写权威面本身是对的 (P42 SSOT 纪元), 但「读兜底面」\n与「写权威面」不对称这件事没有任何地方记着 ——\
+  \ 排查注册表不一致时别假设它对称。\n\n**仍未修**: 另外 19 条红全部是 seed 条目缺失 (见本条上半部分), 需 fixture 化或改指现存\n\
+  seed, 属待裁。\n"
