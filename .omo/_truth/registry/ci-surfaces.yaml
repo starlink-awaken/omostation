@@ -93,6 +93,21 @@ surfaces:
     先做 advisory（只报告不阻断）——实测 14 个 uv 工程里 8 条漂移（omo 4 / runtime 4），
     而 `uv lock` 是**全量重解析**（runtime 实测 765 行 diff 且顺带升传递依赖），
     拿它当清理等于升级，属升级决策而非本条范围。
+- id: bin-gac-debt-review-scheduler-py
+  tool: bin/gac/debt-review-scheduler.py
+  workflow: governance-check.yml
+  gate: false
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    债务定期复审调度器（复审队列 + 逾期读数）。**2026-12-09 前无任何活跃调用者** ——
+    全仓只有债条目提到它, cron / CI / workflow 里零引用 ⇒ 登记在册却无执行面,
+    「债务复审节奏」这件事实际上没人看得见。接到 ci-check-runner 后逾期读数进 CI 日志
+    （当前 7 条, 含 3 条 high; 总条目 175）。默认 exit 0（`--strict` 才让 overdue 阻断）,
+    故按 advisory 接线 —— 要转阻断得先清掉那 7 条逾期。
 - id: bin-gac-contract-gatekeeper-copies-py
   tool: bin/gac/contract-gatekeeper-copies.py
   workflow: governance-check.yml

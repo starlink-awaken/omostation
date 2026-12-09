@@ -89,18 +89,23 @@ def run_surfaces(workflow: str, cwd: Path = WORKSPACE) -> dict:
             results.append({"tool": tool, "ok": False, "detail": "timeout (>300s)"})
             failures += 1
             continue
+        out = (proc.stderr or "").strip() or (proc.stdout or "").strip()
         ok = proc.returncode == 0
+        advisory = surface.get("gate") is False
         if not ok:
             failures += 1
-        results.append(
-            {
-                "tool": tool,
-                "ok": ok,
-                "detail": (proc.stderr or proc.stdout).strip().splitlines()[-1][:160]
-                if not ok and (proc.stderr or proc.stdout)
-                else "",
-            }
-        )
+            detail = out.splitlines()[-1][:160] if out else ""
+        elif advisory and proc.stdout.strip():
+            # advisory(gate:false) 工具的读数此前被**整段丢弃** —— detail 只在失败时填,
+            # 而 human 输出又只在失败时打印 ⇒ 登记在册却永远看不见（2026-12-09 实证:
+            # omo-state-projection-guard 的 10 条 finding、check-uv-lock-drift 的 8 条漂移,
+            # debt-review-scheduler 的 7 条逾期, 在 CI 日志里一条都看不到）。
+            detail = proc.stdout.strip()
+            if len(detail) > 1200:
+                detail = detail[:1200] + " …（截断）"
+        else:
+            detail = ""
+        results.append({"tool": tool, "ok": ok, "advisory": advisory, "detail": detail})
     return {
         "ok": failures == 0,
         "workflow": workflow,
@@ -128,8 +133,16 @@ def main() -> int:
     print(f"=== CI check runner: {workflow} ({report['selected']} checks) ===")
     for r in report["results"]:
         mark = "✅" if r["ok"] else "❌"
-        detail = f" — {r['detail']}" if not r["ok"] and r["detail"] else ""
-        print(f"  {mark} {r['tool']}{detail}")
+        if not r["ok"] and r["detail"]:
+            print(f"  {mark} {r['tool']} — {r['detail']}")
+        elif r.get("advisory") and r["detail"]:
+            # advisory 的读数必须可见, 否则「登记了」等于「没登记」
+            lines = r["detail"].splitlines()
+            shown = lines if len(lines) <= 8 else lines[:8] + [f"… 还有 {len(lines) - 8} 行"]
+            body = "".join(f"\n       {ln[:160]}" for ln in shown)
+            print(f"  {mark} {r['tool']}{body}")
+        else:
+            print(f"  {mark} {r['tool']}")
     if report["ok"]:
         print(f"✅ {report['selected']} checks PASS")
     return 0 if report["ok"] else 1
