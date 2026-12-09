@@ -55,7 +55,7 @@ omo_cli() {
     return $?
   fi
   if command -v uv >/dev/null 2>&1; then
-    uv run --project "$ROOT/projects/omo" python -m omo.cli "$@"
+    uv run --project "$ROOT/projects/omo" --frozen python -m omo.cli "$@"
     return $?
   fi
   echo "❌ cannot run omo.cli (missing projects/omo/src)" >&2
