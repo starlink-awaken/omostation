@@ -35,6 +35,7 @@ def main() -> int:
         "run",
         "--project",
         "projects/omo",
+        "--frozen",
         "omo",
         "event",
         "emit",
