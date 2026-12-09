@@ -16,7 +16,7 @@ if [[ -f "$ROOT/bin/memory-os-env.sh" ]]; then
 fi
 set -- "${_ASOF_ARGV[@]+"${_ASOF_ARGV[@]}"}"
 
-COCKPIT=(uv run --project projects/cockpit cockpit)
+COCKPIT=(uv run --project projects/cockpit --frozen cockpit)
 JSON_FLAG=()
 if [[ "${1:-}" == "--json" ]]; then
   JSON_FLAG=(--json)
