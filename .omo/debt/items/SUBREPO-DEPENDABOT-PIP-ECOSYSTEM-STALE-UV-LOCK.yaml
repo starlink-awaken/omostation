@@ -1,0 +1,67 @@
+id: SUBREPO-DEPENDABOT-PIP-ECOSYSTEM-STALE-UV-LOCK
+title: 子仓 dependabot 全用 pip 生态 ⇒ 只改 pyproject.toml、从不刷新 uv.lock（Astral 官方：要刷 uv.lock
+  必须用 uv 生态）
+dimension: governance
+subdimension: tooling
+domain: infrastructure
+scope: governance_kernel
+severity: medium
+weight: 0.1
+entropy_class: medium
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .github
+evidence_refs: []
+mitigation_refs: []
+opened_at: '2026-12-09T02:48:34.288761+00:00'
+last_reviewed_at: '2026-12-09'
+next_review_at: '2026-12-23'
+gate_level: none
+history:
+- at: '2026-12-09T02:48:34.288761+00:00'
+  action: register
+  note: Registered debt item SUBREPO-DEPENDABOT-PIP-ECOSYSTEM-STALE-UV-LOCK.
+- at: '2026-12-09T02:48:43.867879+00:00'
+  action: update_description
+  note: Updated description (0 -> 1625 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:19dd4d78978b9758782bd0cc89c093b0bbf2b6b8149d60a262bcd1db75efc6a5).
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【单位口径】2026-12-09 实测: 逐个解析 12 个带 uv.lock 的子仓, 把根包的 `[package.metadata]
+  requires-dist` 与 `pyproject.toml` 的 `[project.dependencies]` / `[project.optional-dependencies]`
+  逐条比对（缺 specifier 的 editable/directory 源跳过, 具名 extra 单独比）。
+
+
+  【现象】**6 个子仓的 dependabot 全用 `package-ecosystem: "pip"`**（agora / cockpit / l4-kernel
+  / metaos / omo / runtime）, 而根仓用的是 `uv`。据 Astral 官方文档（docs.astral.sh/uv/guides/integration/dependabot）:
+  「Dependabot supports updating uv.lock files. **To enable it, add the `uv` package-ecosystem**
+  to your updates list」—— 即 **`pip` 生态不会刷新 `uv.lock`**。于是 dependabot 每抬一次下限, lock
+  就漂移一次, 而且**永远不会自愈**（除非有人手工跑 uv）。
+
+
+  【实测漂移】12 个子仓里 **2 个已漂移**:
+
+  - `omo` 4 条: fastmcp >=4.2.6/>=4.2.2、httpx >=0.29.0/>=0.28.1、openai >=3.60.0/>=3.55.1、pyyaml
+  >=6.0.4/>=6.0.3（#268 抬了下限, lock 没跟上）
+
+  - `runtime` 4 条: croniter >=7.0.0/>=6.2.4、fastapi >=0.165.0/>=0.162.0、fastmcp >=4.2.2/>=4.1.4,
+  另 1 条
+
+  - 其余 10 个干净 —— 因为它们近期没被 dependabot bump 过, **不是因为它们不受影响**。
+
+
+  【后果】`uv run --project <x>` 在 manifest 与 lock 不一致时会**重解析并回写 lockfile**。#6024 已给两条「已被实证会回写」的路径加
+  `--frozen`; 但 35 处 `uv run --project` 命令字面量里仍有 32 处没冻结, 只要被调用就会再改一次 lock —— 运行期命令静默改写跟踪文件,
+  且 lock 内容不可复现。
+
+
+  【待裁（不代决）】① 把 6 个子仓的 dependabot 换成 `uv` 生态 —— 但 omo 的 dependabot.yml 注释记着它们选 `pip`
+  是因为 `[tool.uv.sources]` 的 path 源在 dependabot 隔离容器里取不到（会 `path_dependencies_not_reachable`）,
+  换 `uv` 是否同样受影响**未验证**; ② 保留 `pip` + 在 dependabot PR 上加一步 `uv lock` 刷新（或加一个定期刷新 lock
+  的 workflow）; ③ 维持现状, 靠 `uv run` 自愈（但那是「运行期改写跟踪文件」, 与本仓纪律相抵）。**本条不代决。**
+
+
+  【判据】判断「lock 是否与 manifest 一致」不要信 `uv lock --check` —— 实测它在 lock 记着旧下限（httpx>=0.28.1
+  vs manifest >=0.29.0）时**仍 exit 0**（假绿）; 要逐条比 `requires-dist` 的 specifier。'
