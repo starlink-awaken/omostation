@@ -48,8 +48,14 @@ def _git(*args: str, cwd: Path = WS) -> str:
     return out.strip() if rc == 0 else ""
 
 
-def score_mof_validate() -> tuple[int, int, float]:
-    """mof-validate 通过率: 0-60 分"""
+def score_mof_validate() -> tuple[int, int, float, str | None]:
+    """mof-validate 通过率: 0-60 分。
+
+    第 4 项是「测不到」的原因（None = 测到了）。缺席/解析失败时返回
+    `(0, 1, 0.0, reason)` —— 前三项保持旧形状（**算术不变**），但**不允许被单独读**:
+    `total=1` 与「真有一个节点且没过」同形, 是债 M4-HEALTH-SCORE-FALSE-ZERO-ON-UNMEASURABLE
+    记的假零 (本项权重 60, 掉分最狠)。
+    """
     rc, out, _ = _run(
         [
             "uv",
@@ -66,8 +72,8 @@ def score_mof_validate() -> tuple[int, int, float]:
             parts = line.split("|")
             passed = int(parts[1].split(":")[1].strip())
             total = int(parts[0].split(":")[1].strip())
-            return passed, total, passed / total * 60
-    return 0, 1, 0.0
+            return passed, total, passed / total * 60, None
+    return 0, 1, 0.0, "mof-validate 输出里没有「节点:」行（工具失败/超时/输出形状变化）"
 
 
 def score_4check_strict() -> tuple[bool, float]:
@@ -112,11 +118,11 @@ print("all 8 mapped")
     return rc == 0, 5.0 if rc == 0 else 0.0
 
 
-def score_adr_accepted() -> tuple[int, int, float]:
+def score_adr_accepted() -> tuple[int, int, float, str | None]:
     """8 个 ADR 全 ACCEPTED: 5 分 (按比例给分)"""
     index = WS / ".omo/_knowledge/decisions/INDEX.md"
     if not index.exists():
-        return 0, 8, 0.0
+        return 0, 8, 0.0, "ADR INDEX 缺席（.omo/_knowledge 未物化）"
     content = index.read_text()
     # 找 0132..0139 (M4 系列)
     m4_adrs = ["0132", "0133", "0134", "0135", "0136", "0137", "0138", "0139"]
@@ -129,10 +135,10 @@ def score_adr_accepted() -> tuple[int, int, float]:
                 ac += 1
                 break
     rate = ac / len(m4_adrs)
-    return ac, len(m4_adrs), rate * 5
+    return ac, len(m4_adrs), rate * 5, None
 
 
-def score_40_tests() -> tuple[int, int, float]:
+def score_40_tests() -> tuple[int, int, float, str | None]:
     """40 回归测试 — 回放最近 m4-health.json 派生面 (避免循环依赖)
 
     注意: 跑 `python bin/mof/m4-health-score.py` 时不应递归子进程跑
@@ -141,17 +147,19 @@ def score_40_tests() -> tuple[int, int, float]:
     bonus 字段表示测试套件质量, 不参与 overall_score 计算。
     """
     if not DERIVED_PATH.exists():
-        return 0, 40, 0.0
+        return 0, 40, 0.0, "m4-health.json 派生面缺席（先跑 tests/integration/m4_metamodel）"
     import json as _json
 
     data = _json.loads(DERIVED_PATH.read_text())
     bonus = data.get("bonus", {}).get("regression_tests_40", {})
+    if not bonus:
+        return 0, 40, 0.0, "派生面里没有 regression_tests_40 记录（tests 还没写 bonus）"
     p = bonus.get("passed", 0)
     t = bonus.get("total", 40)
-    return p, t, p / t * 100 if t else 0.0
+    return p, t, (p / t * 100 if t else 0.0), None
 
 
-def score_40_tests_live() -> tuple[int, int, float]:
+def score_40_tests_live() -> tuple[int, int, float, str | None]:
     """实际跑 tests (CLI 单独命令, 不在 compute_health 内嵌)"""
     rc, out, _ = _run(
         [
@@ -166,21 +174,36 @@ def score_40_tests_live() -> tuple[int, int, float]:
     )
     m = re.search(r"(\d+)/(\d+) PASS", out)
     if not m:
-        return 0, 40, 0.0
+        return 0, 40, 0.0, "run_all.py 输出里没有「N/M PASS」行（工具失败/超时/输出形状变化）"
     p, t = int(m.group(1)), int(m.group(2))
-    return p, t, p / t * 100
+    return p, t, p / t * 100, None
 
 
 def compute_health() -> dict:
     """计算 M4 Health Score + 所有分量"""
-    passed, total, mof60 = score_mof_validate()
+    passed, total, mof60, mof_reason = score_mof_validate()
     check4, c430 = score_4check_strict()
     meta_ok, meta5 = score_meta_mapping()
-    ac, total9, adr5 = score_adr_accepted()
-    p40, t40, tests_rate = score_40_tests()
+    ac, total9, adr5, adr_reason = score_adr_accepted()
+    p40, t40, tests_rate, tests_reason = score_40_tests()
 
     main_total = mof60 + c430 + meta5 + adr5
     overall = round(min(main_total, 100), 2)
+
+    # 「测不到」≠「测出来是 0」。三个分量在输入缺席时返回 reason —— 数字保持旧算术
+    # (不改分量、不改权重、不改 overall), 但**不允许被单独读**: 顶层
+    # overall_score_status=degraded 是它们的汇总信号。
+    # 另两个分量 (five_check_strict / meta_mapping_8x4x4) 的 rc!=0 无法区分
+    # 「检查确实失败」与「工具没跑起来」, 故不标 —— 别把不确定的当成已判定。
+    unmeasured = {
+        name: reason
+        for name, reason in (
+            ("mof_validate", mof_reason),
+            ("adr_accepted_9", adr_reason),
+            ("regression_tests_40", tests_reason),
+        )
+        if reason
+    }
 
     return {
         "version": "1.0.0",
@@ -188,6 +211,8 @@ def compute_health() -> dict:
         "workspace": str(WS),
         "git_sha": _git("rev-parse", "HEAD"),
         "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
+        "overall_score_status": "degraded" if unmeasured else "ok",
+        "unmeasured": unmeasured,
         "metrics": {
             "mof_validate": {
                 "passed": passed,
@@ -195,6 +220,8 @@ def compute_health() -> dict:
                 "rate": round(passed / total * 100, 2),
                 "score": round(mof60, 2),
                 "weight": 60,
+                "status": "unavailable" if mof_reason else "ok",
+                "reason": mof_reason,
             },
             "five_check_strict": {
                 "all_pass": check4,
@@ -211,6 +238,8 @@ def compute_health() -> dict:
                 "total": total9,
                 "score": round(adr5, 2),
                 "weight": 5,
+                "status": "unavailable" if adr_reason else "ok",
+                "reason": adr_reason,
             },
         },
         "bonus": {
@@ -218,6 +247,8 @@ def compute_health() -> dict:
                 "passed": p40,
                 "total": t40,
                 "rate": round(tests_rate, 2),
+                "status": "unavailable" if tests_reason else "ok",
+                "reason": tests_reason,
             },
         },
         "overall_score": overall,
@@ -242,6 +273,11 @@ def print_human(h: dict) -> None:
     print(f"# M4 Health Score ({h['generated_at']})")
     print(f"  branch: {h['branch']}  sha: {h['git_sha'][:8]}")
     print(f"  overall: {h['overall_score']}/100")
+    if h.get("overall_score_status") == "degraded":
+        # 「测不到」≠「测出来是 0」：数字还在, 但不允许被单独读
+        print(f"  ⚠️  overall_score_status: degraded —— 下列分量未测到, 分数不可单独引用:")
+        for name, reason in sorted((h.get("unmeasured") or {}).items()):
+            print(f"       - {name}: {reason}")
     print()
     print(
         f"  mof-validate:  {m['mof_validate']['passed']}/{m['mof_validate']['total']}"
@@ -299,19 +335,23 @@ def main() -> int:
 
     # 可选: 先跑 live tests 把结果填进 bonus
     if args.with_live_tests:
-        live_p, live_t, _ = score_40_tests_live()
-        DERIVED_PATH.parent.mkdir(parents=True, exist_ok=True)
-        seed = {
-            "version": "1.0.0",
-            "bonus": {
-                "regression_tests_40": {
-                    "passed": live_p,
-                    "total": live_t,
-                    "rate": round(live_p / live_t * 100, 2) if live_t else 0,
-                }
-            },
-        }
-        DERIVED_PATH.write_text(json.dumps(seed, ensure_ascii=False, indent=2))
+        live_p, live_t, _, live_reason = score_40_tests_live()
+        if live_reason:
+            # 旧实现会把 (0, 40) 当读数写进派生面 —— 那正是债里说的「假读数落盘」
+            print(f"⚠️  live tests 未测到: {live_reason} —— 不写派生面（避免把假零落盘）")
+        else:
+            DERIVED_PATH.parent.mkdir(parents=True, exist_ok=True)
+            seed = {
+                "version": "1.0.0",
+                "bonus": {
+                    "regression_tests_40": {
+                        "passed": live_p,
+                        "total": live_t,
+                        "rate": round(live_p / live_t * 100, 2) if live_t else 0,
+                    }
+                },
+            }
+            DERIVED_PATH.write_text(json.dumps(seed, ensure_ascii=False, indent=2))
 
     h = compute_health()
 
