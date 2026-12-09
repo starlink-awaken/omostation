@@ -133,7 +133,7 @@ def check_lifecycle_timeliness(rules: list[dict], draft_days: int = 7) -> list[s
     import datetime
 
     warnings: list[str] = []
-    today = datetime.date.today()
+    today = datetime.datetime.now(UTC).date()
     for r in rules:
         if r.get("lifecycle") != "draft":
             continue

@@ -90,12 +90,19 @@ def check(workspace: Path) -> dict:
     return result
 
 
-def should_block(result: dict, today: datetime.date, strict: bool) -> bool:
+def should_block(
+    result: dict,
+    today: datetime.date,
+    strict: bool,
+    enforce_after: datetime.date | None = None,
+) -> bool:
     if result["error"]:
         return True
     if strict:
         return result["dead"] > 0
-    return result["dead"] > 0 and today >= ENFORCE_AFTER
+    # `enforce_after` 显式传入时以它为准 —— 否则 `--enforce-after` 只是个
+    # 「解析了、打印了、却不参与判定」的空操作 flag (2026-12-09 实证)。
+    return result["dead"] > 0 and today >= (enforce_after or ENFORCE_AFTER)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -108,8 +115,9 @@ def main(argv: list[str] | None = None) -> int:
 
     workspace = resolve_workspace(args.workspace)
     result = check(workspace)
-    today = datetime.date.today()
-    blocking = should_block(result, today, args.strict)
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    enforce_after = datetime.date.fromisoformat(args.enforce_after)
+    blocking = should_block(result, today, args.strict, enforce_after=enforce_after)
 
     if args.as_json:
         payload = dict(result)
