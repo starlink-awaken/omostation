@@ -91,3 +91,68 @@ def test_code_spans_and_fullwidth_brackets_are_matched_verbatim(tmp_path):
     ws = _tree(tmp_path, [f"「{phrase}」"], [phrase + "（2026-11-09 实测）"])
     r = m.check(ws)
     assert (r["total"], r["dead"]) == (1, 0)
+
+
+def test_main_honors_enforce_after_flag(tmp_path, capsys):
+    """`--enforce-after` 必须真的参与判定, 不能只是「解析了、打印了」。
+
+    修前 `main()` 把该 flag 解析进 `args.enforce_after` 却只用于打印,
+    `should_block` 读的是模块常量 ⇒ 传「明天」与「昨天」得到同一个 blocking。
+    本仓 pitfall 明确要求: 每个带期限的门禁都必须能用显式日期参数复算。
+    """
+    import json
+
+    m = _mod()
+    ws = _tree(tmp_path, ["「改写后的说法」"], ["原判据的完整条首原文（2026-01-01 实测）"])
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    future = (today + datetime.timedelta(days=1)).isoformat()
+    past = (today - datetime.timedelta(days=1)).isoformat()
+
+    assert m.main(["--workspace", str(ws), "--json", "--enforce-after", future]) == 0
+    assert json.loads(capsys.readouterr().out)["blocking"] is False
+    assert m.main(["--workspace", str(ws), "--json", "--enforce-after", past]) == 1
+    assert json.loads(capsys.readouterr().out)["blocking"] is True
+
+
+def test_default_now_is_timezone_independent(tmp_path, monkeypatch, capsys):
+    """默认 `now` 取 UTC —— 否则「哪天翻阻断」随机器时区漂移。
+
+    **为什么先探测再断言**: 两个时区的「今天」只在一天的一部分时间里不同
+    (Kiritimati=UTC+14 与 Midway=UTC-11 的日期差随当前时刻在 0/1 之间变)。
+    不加这个前置探测, 用例会退化成「按运行时刻决定结果」的假绿 ——
+    正是本仓 AGENTS.md §7③ 点名的那种形状。
+
+    探测通过(至少两个日期不同)后, 取 `--enforce-after = UTC 今天`:
+    UTC 口径下判定恒为 blocking; 若实现用本地日期, 那个日期更早的时区会给出
+    advisory ⇒ 读数分裂。
+    """
+    import json
+    import time
+
+    if not hasattr(time, "tzset"):
+        import pytest
+
+        pytest.skip("本机无 time.tzset (非 POSIX), 时区缝测不了")
+
+    m = _mod()
+    ws = _tree(tmp_path, ["「改写后的说法」"], ["原判据的完整条首原文（2026-01-01 实测）"])
+    utc_today = datetime.datetime.now(datetime.timezone.utc).date()
+    local_dates = {}
+    for tz in ("Pacific/Kiritimati", "Pacific/Midway"):
+        monkeypatch.setenv("TZ", tz)
+        time.tzset()
+        local_dates[tz] = datetime.date.today()
+    if len(set(local_dates.values()) | {utc_today}) < 2:
+        import pytest
+
+        pytest.skip(f"此刻各时区日期相同, 时区缝测不出东西: {local_dates} vs UTC {utc_today}")
+
+    verdicts = []
+    for tz in ("Pacific/Kiritimati", "Pacific/Midway"):
+        monkeypatch.setenv("TZ", tz)
+        time.tzset()
+        m.main(["--workspace", str(ws), "--json", "--enforce-after", utc_today.isoformat()])
+        verdicts.append(json.loads(capsys.readouterr().out)["blocking"])
+    monkeypatch.undo()
+    time.tzset()
+    assert verdicts[0] == verdicts[1] is True, f"时区不同读数不同 ⇒ 用了本地日期: {verdicts}"
