@@ -66,6 +66,11 @@ history:
   action: update_refs
   note: Updated refs (evidence=3, mitigation=0).
   actor: governance-agent
+- at: '2026-12-09T20:25:14.543371+00:00'
+  action: update_description
+  note: Updated description (796 -> 1782 chars; sha256:8dc525320d045644468b02888a620f33e825897902f0ad3657fb042d1f027631
+    -> sha256:4d4eaa5136ad58f11c7477ca735da444d2876033098266e802186fe944cd9083).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -100,5 +105,48 @@ description: '原 `OMO-DEBT-GATE-GOVERNANCE-RATIO-CI-HAS-NO-POPULATION-WAIVER-CA
   PR 号 / CI 强制先物化台账。两者都动 ADR-0249 的执行平面，且会改变既有 blocked 读数的
 
   可比性。
+
+
+
+  ## 2026-12-10 实测 —— 「判据能 FAIL 的平面」上, 文档化的全量门禁是红的
+
+
+  `make gac-local-gate`（AGENTS.md 指向的 full local governance gate, 非 strict）实测:
+
+
+  ```
+
+  [FAIL] check-governance-ratio :: ratio 48.1% > ceiling 40%  (30d / 158 runs: flex
+  82, governance 76)
+
+  GaC local gate: FAIL | 1 SOFT WARN
+
+  ```
+
+
+  即: **本机跑仓库自己文档化的全量门禁, 一条硬失败**。CI 同一条判据是 `measured:false`
+
+  (population 面缺席) ⇒ 绿。正是本条讲的「两个平面永不同时成立」, 只是后果比「豁免不生效」
+
+  更日常: 每个在本机跑 `make gac-local-gate` 的 agent 都会撞到它。
+
+
+  **附带查清 (同族死分支)**: `check-governance-ratio.py::_classify` 的**第一条快路径**
+
+  `if evt.get("track") in {"governance","collaboration","flex"}` 是**死代码** ——
+
+  `.omo/_delivery/agent-workflows/events.jsonl` 580 条 `agent_workflow_start` 的 `track`
+
+  **全为 None**, 生产者 `projects/omo/src/omo/workflow/lifecycle_ledger.py:57-64` 的事件体
+
+  根本不写该字段, `git log -S''"track"'' -- <该文件>` 零命中。⇒ 分类永远落到
+
+  profile 规则 (`GOVERNANCE_PROFILES`), 这正是 high 债
+
+  `OMO-DEBT-GOVERNANCE-RATIO-INFLOW-MISROUTED-TO-GOVERNANCE-WORKFLOW` 讲的过计数入口;
+
+  那条债的「修入口」杠杆不动分类器, 但**分类器里那条看起来最正确的快路径从未生效** ——
+
+  排查时别把它当成可用的正确信号。
 
   '
