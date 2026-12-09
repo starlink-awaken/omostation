@@ -1192,7 +1192,7 @@ external_patterns:
     status: optional_adapter
   bmad:
     authority: input_adapter
-    bridge: uv run --project projects/omo omo bridge --format bmad <source-file>
+    bridge: uv run --project projects/omo --frozen omo bridge --format bmad <source-file>
     command: bmad
     health_command:
     - bmad
@@ -1216,7 +1216,7 @@ external_patterns:
     status: optional_adapter
   openspec:
     authority: input_adapter
-    bridge: uv run --project projects/omo omo bridge --format openspec <source-file>
+    bridge: uv run --project projects/omo --frozen omo bridge --format openspec <source-file>
     command: openspec
     health_command:
     - openspec
@@ -1340,7 +1340,7 @@ projection:
   lifecycle: read_only_generated_compatibility
   schema: agent-workflow-compat-projection/v1
   source: .omo/_truth/registry/agent-workflows
-  source_digest: sha256:df93a6a0a8e35b7cf5aa1a79505473d98241c253c69ef12f78e680b40173e346
+  source_digest: sha256:eabd77955c179610d86cea499527309b673e0b5442f555a9340f5d39af0a5a6a
   writer: bin/agent-workflow.py projection-sync
 requirement_iteration_policy:
   adr: ADR-0203
