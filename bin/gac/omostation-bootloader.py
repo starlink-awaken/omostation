@@ -26,7 +26,7 @@ def find_top_finding() -> dict | None:
     """
     try:
         result = subprocess.run(
-            ["uv", "run", "--project", "projects/omo", "omo", "governance", "--json"],
+            ["uv", "run", "--project", "projects/omo", "--frozen", "omo", "governance", "--json"],
             cwd=WORKSPACE,
             capture_output=True,
             text=True,
