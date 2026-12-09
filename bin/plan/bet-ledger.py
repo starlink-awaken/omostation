@@ -136,10 +136,7 @@ def _yaml_parse_diagnostic(text: str, error: yaml.YAMLError, *, source: str) -> 
     end = min(len(lines), mark.line + 2)
     context = " | ".join(f"{index + 1}: {lines[index]}" for index in range(start, end))
     problem = getattr(error, "problem", str(error))
-    return (
-        f"YAML_PARSE_ERROR {source}: line {line}, column {column}: {problem}; "
-        f"context: {context}"
-    )
+    return f"YAML_PARSE_ERROR {source}: line {line}, column {column}: {problem}; context: {context}"
 
 
 def _walk_yaml_mappings(value: Any, path: str) -> list[tuple[str, dict[str, Any]]]:
@@ -468,10 +465,9 @@ HUMAN_APPROVAL_BLOCKED_REENTRY_POLICY = "human_approval_required"
 
 def _requires_human_approval_for_blocked_reentry(bet: dict[str, Any]) -> bool:
     """Return whether a blocked BET is intentionally closed to agent re-entry."""
-    return (
-        bet.get("status") == "blocked"
-        and bet.get("blocked_reentry_policy") == HUMAN_APPROVAL_BLOCKED_REENTRY_POLICY
-    )
+    return bet.get("status") == "blocked" and bet.get("blocked_reentry_policy") == HUMAN_APPROVAL_BLOCKED_REENTRY_POLICY
+
+
 SPECIFICATION_SCHEMA_VERSION = "specification/v1"
 SPEC_FRONTMATTER_GRANDFATHER_ALLOWLIST = {
     "BET-Y1Q2-T1-19": {
@@ -527,9 +523,8 @@ _REPO_ALLOWED_SIGNERS = str(
 _LOCAL_ALLOWED_SIGNERS = str(
     Path(__file__).resolve().parents[2] / "runtime" / "omo" / "human-attestation-allowed-signers"
 )
-HUMAN_ATTESTATION_ALLOWED_SIGNERS = (
-    os.environ.get("HUMAN_ATTESTATION_ALLOWED_SIGNERS")
-    or (_LOCAL_ALLOWED_SIGNERS if Path(_LOCAL_ALLOWED_SIGNERS).is_file() else _REPO_ALLOWED_SIGNERS)
+HUMAN_ATTESTATION_ALLOWED_SIGNERS = os.environ.get("HUMAN_ATTESTATION_ALLOWED_SIGNERS") or (
+    _LOCAL_ALLOWED_SIGNERS if Path(_LOCAL_ALLOWED_SIGNERS).is_file() else _REPO_ALLOWED_SIGNERS
 )
 
 
@@ -563,12 +558,8 @@ PROVIDER_ATTEMPT_KEYS = frozenset(
         "receipt_digest",
     }
 )
-PROVIDER_ATTEMPT_BINDING_KEYS = frozenset(
-    {"run_id", "packet_id", "packet_hash", "instruction_digest"}
-)
-PROVIDER_ATTEMPT_AUTHORITY_KEYS = frozenset(
-    {"operation_level", "workspace_admission", "write_scope"}
-)
+PROVIDER_ATTEMPT_BINDING_KEYS = frozenset({"run_id", "packet_id", "packet_hash", "instruction_digest"})
+PROVIDER_ATTEMPT_AUTHORITY_KEYS = frozenset({"operation_level", "workspace_admission", "write_scope"})
 PROVIDER_ATTEMPT_PROFILE_KEYS = frozenset(
     {
         "backend_ref",
@@ -641,8 +632,7 @@ def load_provider_attempt_profiles(*, workspace: Path = WS) -> dict[str, dict[st
                 or any(state not in PROVIDER_ATTEMPT_STATES for state in states)
                 or profile.get("operation_level") not in {"L0", "L1"}
                 or profile.get("write_scope") not in {"none", "bounded", "human_gated"}
-                or profile.get("workspace_admission")
-                not in {"not_required_read_only", "verified_independent_clone"}
+                or profile.get("workspace_admission") not in {"not_required_read_only", "verified_independent_clone"}
             ):
                 raise ProviderConformanceError("PROVIDER_ATTEMPT_PROFILE_INVALID")
             profiles[transport_id] = {**profile, "states": frozenset(states)}
@@ -656,11 +646,7 @@ def _provider_attempt_transport_policy(
 ) -> dict[str, Any]:
     profiles = load_provider_attempt_profiles(workspace=workspace)
     policy = profiles.get(transport) if isinstance(transport, str) else None
-    if (
-        policy is None
-        or provider_id != policy["backend_ref"]
-        or route_ref != policy["route_ref"]
-    ):
+    if policy is None or provider_id != policy["backend_ref"] or route_ref != policy["route_ref"]:
         raise ProviderConformanceError("PROVIDER_ATTEMPT_ROUTE_REJECTED")
     return policy
 
@@ -725,7 +711,10 @@ def validate_provider_attempt_receipt(payload: dict[str, Any]) -> dict[str, Any]
             raise ProviderConformanceError("PROVIDER_ATTEMPT_ERROR_REQUIRED")
     elif error_code is not None:
         raise ProviderConformanceError("PROVIDER_ATTEMPT_ERROR_FORBIDDEN")
-    if not isinstance(payload.get("evidence_digest"), str) or SHA256_REF_RE.fullmatch(payload["evidence_digest"]) is None:
+    if (
+        not isinstance(payload.get("evidence_digest"), str)
+        or SHA256_REF_RE.fullmatch(payload["evidence_digest"]) is None
+    ):
         raise ProviderConformanceError("PROVIDER_ATTEMPT_EVIDENCE_INVALID")
     previous_attempt_id = payload.get("previous_attempt_id")
     if previous_attempt_id is not None and (
@@ -734,8 +723,7 @@ def validate_provider_attempt_receipt(payload: dict[str, Any]) -> dict[str, Any]
         raise ProviderConformanceError("PROVIDER_ATTEMPT_LINEAGE_INVALID")
     previous_receipt_digest = payload.get("previous_receipt_digest")
     if previous_receipt_digest is not None and (
-        not isinstance(previous_receipt_digest, str)
-        or SHA256_REF_RE.fullmatch(previous_receipt_digest) is None
+        not isinstance(previous_receipt_digest, str) or SHA256_REF_RE.fullmatch(previous_receipt_digest) is None
     ):
         raise ProviderConformanceError("PROVIDER_ATTEMPT_LINEAGE_INVALID")
     revision = payload.get("revision")
@@ -750,9 +738,7 @@ def validate_provider_attempt_receipt(payload: dict[str, Any]) -> dict[str, Any]
     return payload
 
 
-def validate_provider_attempt_transition(
-    previous: dict[str, Any], current: dict[str, Any]
-) -> dict[str, Any]:
+def validate_provider_attempt_transition(previous: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
     """Require replay identity or explicit lineage from one failed attempt."""
     validate_provider_attempt_receipt(previous)
     validate_provider_attempt_receipt(current)
@@ -821,10 +807,7 @@ def build_provider_attempt_receipt(
         if policy["write_scope"] != "none":
             raise ProviderConformanceError("PROVIDER_ATTEMPT_CLONE_REQUIRED")
         raise ProviderConformanceError("PROVIDER_ATTEMPT_AUTHORITY_INVALID")
-    binding = {
-        key: binding_receipt.get(key)
-        for key in sorted(PROVIDER_ATTEMPT_BINDING_KEYS)
-    }
+    binding = {key: binding_receipt.get(key) for key in sorted(PROVIDER_ATTEMPT_BINDING_KEYS)}
     state_policy = PROVIDER_ATTEMPT_STATES.get(state)
     if state_policy is None:
         raise ProviderConformanceError("PROVIDER_ATTEMPT_STATE_INVALID")
@@ -911,6 +894,7 @@ def save_ledger_locked(transform) -> None:
     transform(text) -> str: 在锁内对最新 ledger 文本做变换后原子落盘.
     锁文件 docs/plans/.3y-bet-ledger.lock (flock, 进程级互斥)."""
     import fcntl
+
     lock_path = LEDGER.parent / ".3y-bet-ledger.lock"
     with open(lock_path, "w") as lock_f:
         fcntl.flock(lock_f, fcntl.LOCK_EX)
@@ -1541,11 +1525,7 @@ def _resolve_ledger_base_ref(*, workspace: Path = WS) -> str | None:
             if isinstance(pull_request, dict) and isinstance(pull_request.get("base"), dict):
                 candidates.insert(0, pull_request["base"].get("sha"))
             for sha in candidates:
-                if (
-                    isinstance(sha, str)
-                    and re.fullmatch(r"[0-9a-f]{40}", sha)
-                    and sha != "0" * 40
-                ):
+                if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha) and sha != "0" * 40:
                     return sha
     diff = subprocess.run(
         ["git", "diff", "--quiet", "HEAD", "--", LEDGER_RELATIVE_PATH],
@@ -1675,7 +1655,9 @@ def _is_completion_evidence_grandfathered(bet: dict, *, workspace: Path) -> bool
 COMPLETION_EVIDENCE_GRANDFATHER_CUTOFF = "2026-08-30"
 
 
-def _is_completion_evidence_file_grandfathered(*, done_at: str | None, cutoff: str = COMPLETION_EVIDENCE_GRANDFATHER_CUTOFF) -> bool:
+def _is_completion_evidence_file_grandfathered(
+    *, done_at: str | None, cutoff: str = COMPLETION_EVIDENCE_GRANDFATHER_CUTOFF
+) -> bool:
     """Return True when the BET was flipped to done before the cutoff.
 
     Historical done BETs pre-date the immutable-evidence policy: their referenced
@@ -1721,10 +1703,7 @@ def _validate_evidence_reference(
     if key == "merged_reachable_commit":
         match = re.fullmatch(r"git://origin/main@([0-9a-f]{40})", ref)
         if match is None:
-            return [
-                f"COMPLETION_GIT_REF_INVALID: {prefix}.ref must be "
-                "git://origin/main@<40-lowercase-hex>"
-            ]
+            return [f"COMPLETION_GIT_REF_INVALID: {prefix}.ref must be git://origin/main@<40-lowercase-hex>"]
         commit = match.group(1)
         try:
             exists = subprocess.run(
@@ -1749,10 +1728,7 @@ def _validate_evidence_reference(
         # sha 不在 origin/main 祖先链是工作流的必然结果而非证据伪造。
         # 对象存在即认可; 祖先性降级为 warning。
         if reachable.returncode != 0:
-            print(
-                f"WARN  {prefix}.ref {commit[:12]} not ancestor of origin/main "
-                f"(squash-merge 语义, 接受)"
-            )
+            print(f"WARN  {prefix}.ref {commit[:12]} not ancestor of origin/main (squash-merge 语义, 接受)")
         return []
 
     relative: str | None = None
@@ -1834,10 +1810,7 @@ def validate_human_attestation(
     if not isinstance(receipt, dict):
         return ["COMPLETION_HUMAN_AUTH_RECEIPT_SHAPE: receipt must be a mapping"]
     if receipt.get("schema_version") != HUMAN_ATTESTATION_SCHEMA_VERSION:
-        return [
-            "COMPLETION_HUMAN_AUTH_SCHEMA: schema_version must equal "
-            f"{HUMAN_ATTESTATION_SCHEMA_VERSION}"
-        ]
+        return [f"COMPLETION_HUMAN_AUTH_SCHEMA: schema_version must equal {HUMAN_ATTESTATION_SCHEMA_VERSION}"]
 
     allowed_signers = Path(HUMAN_ATTESTATION_ALLOWED_SIGNERS).expanduser().resolve()
     if not allowed_signers.is_file():
@@ -1904,10 +1877,7 @@ def validate_completion_evidence(
     if not isinstance(matrix, dict):
         return "blocked", ["COMPLETION_EVIDENCE_SHAPE: matrix must be a mapping"]
     if matrix.get("schema_version") != COMPLETION_EVIDENCE_SCHEMA_VERSION:
-        errors.append(
-            "COMPLETION_EVIDENCE_SCHEMA: schema_version must equal "
-            f"{COMPLETION_EVIDENCE_SCHEMA_VERSION}"
-        )
+        errors.append(f"COMPLETION_EVIDENCE_SCHEMA: schema_version must equal {COMPLETION_EVIDENCE_SCHEMA_VERSION}")
 
     axes = matrix.get("axes")
     if not isinstance(axes, dict) or set(axes) != set(COMPLETION_AXIS_STATUSES):
@@ -1924,9 +1894,7 @@ def validate_completion_evidence(
             continue
         status = axis_record.get("status")
         if status not in allowed_statuses:
-            errors.append(
-                f"COMPLETION_AXIS_STATUS: {axis}.status must be one of {sorted(allowed_statuses)}"
-            )
+            errors.append(f"COMPLETION_AXIS_STATUS: {axis}.status must be one of {sorted(allowed_statuses)}")
             continue
         statuses[axis] = status
         evidence = axis_record.get("evidence")
@@ -1936,9 +1904,7 @@ def validate_completion_evidence(
         required = COMPLETION_DIRECT_EVIDENCE.get(axis, {}).get(status, frozenset())
         missing = sorted(key for key in required if key not in evidence)
         if missing:
-            errors.append(
-                f"COMPLETION_DIRECT_EVIDENCE_REQUIRED: {axis}.{status} missing={missing}"
-            )
+            errors.append(f"COMPLETION_DIRECT_EVIDENCE_REQUIRED: {axis}.{status} missing={missing}")
         if axis == "value" and status == "ACCEPTED" and not missing:
             # The four direct evidence keys are present; the value axis still
             # needs a credential-bound human attestation (signed verdict), not
@@ -1961,7 +1927,9 @@ def validate_completion_evidence(
                 if att_errors:
                     errors.extend(att_errors)
                 else:
-                    receipt_path = (workspace / attestation["ref"].removeprefix("receipt://").split("#", 1)[0]).resolve()
+                    receipt_path = (
+                        workspace / attestation["ref"].removeprefix("receipt://").split("#", 1)[0]
+                    ).resolve()
                     errors.extend(validate_human_attestation(receipt_path=receipt_path, workspace=workspace))
             for key in sorted(required - set(missing)):
                 errors.extend(
@@ -1990,8 +1958,7 @@ def validate_completion_evidence(
     value_status = statuses.get("value")
     if not value_indicator_policy and value_status != "NOT_PROVEN":
         errors.append(
-            "COMPLETION_VALUE_POLICY_VIOLATION: "
-            "value_indicator_policy=false requires value.status=NOT_PROVEN"
+            "COMPLETION_VALUE_POLICY_VIOLATION: value_indicator_policy=false requires value.status=NOT_PROVEN"
         )
 
     if set(statuses) != set(COMPLETION_AXIS_STATUSES):
@@ -2122,15 +2089,12 @@ def validate_accepted_specification(
                 elif frontmatter is not None:
                     if frontmatter.get("schema_version") != SPECIFICATION_SCHEMA_VERSION:
                         errors.append(
-                            "SPEC_FRONTMATTER_SCHEMA_INVALID: schema_version must equal "
-                            f"{SPECIFICATION_SCHEMA_VERSION}"
+                            f"SPEC_FRONTMATTER_SCHEMA_INVALID: schema_version must equal {SPECIFICATION_SCHEMA_VERSION}"
                         )
                     if frontmatter.get("status") != "accepted":
                         errors.append("SPEC_STATUS_NOT_ACCEPTED: canonical Spec status must equal accepted")
                     if frontmatter.get("spec_version") != spec_version:
-                        errors.append(
-                            "SPEC_FRONTMATTER_VERSION_MISMATCH: frontmatter spec_version must equal binding"
-                        )
+                        errors.append("SPEC_FRONTMATTER_VERSION_MISMATCH: frontmatter spec_version must equal binding")
                     if frontmatter.get("bet_id") != bet_id:
                         if bet.get("status") != "done":
                             errors.append("SPEC_FRONTMATTER_BET_MISMATCH: frontmatter bet_id must equal BET id")
@@ -2139,8 +2103,7 @@ def validate_accepted_specification(
                     actual_digest = f"sha256:{_file_sha256(candidate)}"
                     if actual_digest != content_digest:
                         errors.append(
-                            f"SPEC_DIGEST_MISMATCH: declared={content_digest[:23]}... "
-                            f"actual={actual_digest[:23]}..."
+                            f"SPEC_DIGEST_MISMATCH: declared={content_digest[:23]}... actual={actual_digest[:23]}..."
                         )
 
     if errors:
@@ -2622,6 +2585,11 @@ def perform_authenticated_worker_ack(
         "run",
         "--project",
         str((root / "projects" / "omo").resolve()),
+        # --frozen: 用 lock 原样装, 不回写。少了它, manifest 与 lock 不一致时
+        # 每次 worker mesh-ack 派发都会**重解析并改写仓库的 projects/omo/uv.lock**
+        # (2026-12-09 实证: dependabot 抬了下限之后, 该文件被反复改写) ——
+        # 运行期命令静默改写跟踪文件, 且让 lock 内容不可复现。
+        "--frozen",
         "python",
         "-m",
         "omo.cli",
@@ -2755,9 +2723,9 @@ def cmd_spec_init(data: dict, args) -> int:
     用法: bet-ledger.py spec-init <BET-ID> --spec <path> [--title <t>]
     消灭 SPEC_REF_INVALID / FRONTMATTER_* / DIGEST_MISMATCH 五连报错的手工试错。
     """
-    from pathlib import Path as _P
     import hashlib as _hashlib
     from datetime import datetime as _datetime
+    from pathlib import Path as _P
 
     bet = bet_by_id(data, args.bet_id)
     if not bet:
@@ -2778,7 +2746,7 @@ def cmd_spec_init(data: dict, args) -> int:
     text = spec_path.read_text(encoding="utf-8")
     if text.startswith("---"):
         end = text.find("\n---", 3)
-        head, body = text[:end], text[end + 4:]
+        head, body = text[:end], text[end + 4 :]
     else:
         head, body = "", text
 
@@ -2837,7 +2805,9 @@ def cmd_spec_init(data: dict, args) -> int:
         encoding="utf-8",
     )
     print(f"[spec-init] ✅ {args.bet_id} ← {spec_rel} (digest {digest[:20]}...)")
-    print("[spec-init] 下一步: agent-workflow.py start <workflow> --bet {} --profile governance-agent".format(args.bet_id))
+    print(
+        "[spec-init] 下一步: agent-workflow.py start <workflow> --bet {} --profile governance-agent".format(args.bet_id)
+    )
     return 0
 
 
@@ -2857,15 +2827,13 @@ def _delivery_claims_root() -> Path:
     import subprocess as _sp
 
     try:
-        out = (
-            _sp.run(
-                ["git", "rev-parse", "--git-common-dir"],
-                cwd=WS,
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.strip()
-        )
+        out = _sp.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=WS,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
         common = Path(out)
         if not common.is_absolute():
             common = WS / common
@@ -2900,7 +2868,8 @@ def cmd_claim_bet(data: dict, args) -> int:
     - 异 actor → fail closed (打印持有者; --force 显式接管)
     - 同 actor → 幂等 (刷新时间戳延长 TTL)
     """
-    from datetime import datetime as _dt, timezone as _tz
+    from datetime import datetime as _dt
+    from datetime import timezone as _tz
 
     _utc = _tz.utc  # 兼容: timezone.UTC 需 3.11+, utc 全版本可用
     bets = data.get("bets") or []
@@ -2977,7 +2946,8 @@ def cmd_claim_bet(data: dict, args) -> int:
 
 def cmd_claim_gc(data: dict, args) -> int:
     """T10-139: claim TTL 自清理 — expire 视为放弃; 只删文件不动 ledger status."""
-    from datetime import datetime as _dt, timezone as _tz
+    from datetime import datetime as _dt
+    from datetime import timezone as _tz
 
     _utc = _tz.utc
     ttl_days = args.ttl or CLAIM_TTL_DAYS
@@ -3077,13 +3047,9 @@ def cmd_lint(data: dict, args) -> int:
         completion_matrix = b.get("completion_evidence")
         # done 必须由完整完成证据支撑，防止直接 YAML/API 提交绕过 cmd_complete 的状态闸；
         # 但只对 transition 到 done 的 BET 生效，未变更的历史 done 保持基线 lint 行为
-        done_needs_evidence = b.get("status") == "done" and not _is_completion_evidence_grandfathered(
-            b, workspace=WS
-        )
+        done_needs_evidence = b.get("status") == "done" and not _is_completion_evidence_grandfathered(b, workspace=WS)
         transitioned_to_done = (
-            done_needs_evidence
-            and base_statuses is not None
-            and base_statuses.get(str(b.get("id") or "")) != "done"
+            done_needs_evidence and base_statuses is not None and base_statuses.get(str(b.get("id") or "")) != "done"
         )
         matrix_required = b.get("status") in COMPLETION_MATRIX_REQUIRED_STATUSES or done_needs_evidence
         value_indicator_policy, policy_error = resolve_value_indicator_policy(b)
@@ -3104,10 +3070,7 @@ def cmd_lint(data: dict, args) -> int:
             required_done_state = "outcome_accepted" if value_indicator_policy else "delivery_accepted"
             # validate_completion_evidence 有错时强制 blocked，只有要求状态才能完成
             if transitioned_to_done and state != required_done_state:
-                errs.append(
-                    f"{b['id']}.completion_evidence: "
-                    f"BET_DONE_REQUIRES_{required_done_state.upper()}"
-                )
+                errs.append(f"{b['id']}.completion_evidence: BET_DONE_REQUIRES_{required_done_state.upper()}")
         if transitioned_to_done and not b.get("done_at"):
             errs.append(f"{b['id']}.done_at: BET_DONE_AT_REQUIRED")
 
@@ -3137,10 +3100,14 @@ def cmd_lint(data: dict, args) -> int:
                         f"(status={b.get('status')} 但日期晚于今日 — 模板病, 须对齐真实交付日)"
                     )
                     continue
-            exists = subprocess.run(
-                ["git", "cat-file", "-e", f"origin/main:{p}"],
-                capture_output=True, check=False,
-            ).returncode == 0
+            exists = (
+                subprocess.run(
+                    ["git", "cat-file", "-e", f"origin/main:{p}"],
+                    capture_output=True,
+                    check=False,
+                ).returncode
+                == 0
+            )
             if not exists:
                 warnings.append(
                     f"{b['id']}.write_surface: PHANTOM_REPORT_PATH {p} "
@@ -3160,7 +3127,6 @@ def cmd_lint(data: dict, args) -> int:
     return 0
 
 
-
 def _portfolio_status(data: dict, args) -> int:
     """Read-only W0 portfolio status: derived milestones + W1-W6 absence."""
     import importlib.util
@@ -3176,12 +3142,14 @@ def _portfolio_status(data: dict, args) -> int:
     milestones = [m for m in (data.get("milestones") or []) if isinstance(m, dict)]
     w0 = [m for m in milestones if str(m.get("id") or "").startswith("MS-W0-")]
     other_waves = [
-        m for m in milestones
+        m
+        for m in milestones
         if str(m.get("id") or "").startswith(("MS-W1-", "MS-W2-", "MS-W3-", "MS-W4-", "MS-W5-", "MS-W6-"))
     ]
     campaigns = [c for c in (data.get("campaigns") or []) if isinstance(c, dict)]
     w1_w6_campaigns = [
-        c for c in campaigns
+        c
+        for c in campaigns
         if str(c.get("id") or "").startswith(("CMP-W1-", "CMP-W2-", "CMP-W3-", "CMP-W4-", "CMP-W5-", "CMP-W6-"))
     ]
 
@@ -3211,8 +3179,7 @@ def _portfolio_status(data: dict, args) -> int:
         print(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
     else:
         print(
-            f"w0_milestones_derived_met={payload['w0_milestones_derived_met']} "
-            f"w1_w6_absent={payload['w1_w6_absent']}"
+            f"w0_milestones_derived_met={payload['w0_milestones_derived_met']} w1_w6_absent={payload['w1_w6_absent']}"
         )
         for entry in derived:
             mark = "MET" if entry["ok"] else "UNMET"
@@ -3293,7 +3260,6 @@ def cmd_portfolio(data: dict, args) -> int:
                 print(f"ERROR {error}")
             return 1
         return 0
-
 
     if args.portfolio_cmd == "status":
         return _portfolio_status(data, args)
@@ -3424,7 +3390,7 @@ def cmd_complete(data: dict, args) -> int:
             block[: status_m.start()]
             + "  status: done\n"
             + f"  done_at: {datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%d')}"
-            + block[status_m.end():]
+            + block[status_m.end() :]
         )
         text = text[:idx] + block_new + text[block_end:]
         path.write_text(text, encoding="utf-8")
