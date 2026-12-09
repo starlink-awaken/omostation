@@ -34,7 +34,7 @@ def run_subcommand(cmd: list[str], timeout: int = 30) -> tuple[int, str]:
             text=True,
             timeout=timeout,
         )
-        out = (res.stdout.strip() or res.stderr.strip())
+        out = res.stdout.strip() or res.stderr.strip()
         return res.returncode, out
     except Exception as e:
         return -1, str(e)
@@ -54,54 +54,86 @@ def main() -> int:
     checks: list[dict[str, Any]] = []
 
     # 1. MOF SSOT 规则编译与漂移检测
-    code_drift, out_drift = run_subcommand(["uv", "run", "--project", "projects/ecos", "ecos-constraint", "drift", "--json"])
+    code_drift, out_drift = run_subcommand(
+        ["uv", "run", "--project", "projects/ecos", "--frozen", "ecos-constraint", "drift", "--json"]
+    )
     drift_ok = code_drift == 0
-    checks.append({
-        "name": "MOF SSOT Rules Drift Gate",
-        "category": "Governance Core",
-        "passed": drift_ok,
-        "detail": "SSOT constraints in sync" if drift_ok else out_drift[:120],
-    })
+    checks.append(
+        {
+            "name": "MOF SSOT Rules Drift Gate",
+            "category": "Governance Core",
+            "passed": drift_ok,
+            "detail": "SSOT constraints in sync" if drift_ok else out_drift[:120],
+        }
+    )
 
     # 2. Documents 双平面纯净度审计
-    code_docs, out_docs = run_subcommand(["uv", "run", "--project", "projects/ecos", "ecos-constraint", "documents", "audit", "--json"])
+    code_docs, out_docs = run_subcommand(
+        ["uv", "run", "--project", "projects/ecos", "--frozen", "ecos-constraint", "documents", "audit", "--json"]
+    )
     docs_ok = code_docs == 0
-    checks.append({
-        "name": "Documents Dual-Plane Cleanliness (ADR-0191)",
-        "category": "Plane Separation",
-        "passed": docs_ok,
-        "detail": "0 runtime/script violations in Documents" if docs_ok else out_docs[:120],
-    })
+    checks.append(
+        {
+            "name": "Documents Dual-Plane Cleanliness (ADR-0191)",
+            "category": "Plane Separation",
+            "passed": docs_ok,
+            "detail": "0 runtime/script violations in Documents" if docs_ok else out_docs[:120],
+        }
+    )
 
     # 3. 领域事实真源 Schema 与保鲜度校验
-    code_facts, out_facts = run_subcommand(["uv", "run", "--project", "projects/ecos", "ecos-constraint", "facts", "validate", "--json"])
+    code_facts, out_facts = run_subcommand(
+        ["uv", "run", "--project", "projects/ecos", "--frozen", "ecos-constraint", "facts", "validate", "--json"]
+    )
     facts_ok = code_facts == 0
-    checks.append({
-        "name": "Domain Truth Facts Schema & Freshness (ADR-0192)",
-        "category": "SSOT Facts",
-        "passed": facts_ok,
-        "detail": "Domain facts conform to schema & 14-day SLA" if facts_ok else out_facts[:120],
-    })
+    checks.append(
+        {
+            "name": "Domain Truth Facts Schema & Freshness (ADR-0192)",
+            "category": "SSOT Facts",
+            "passed": facts_ok,
+            "detail": "Domain facts conform to schema & 14-day SLA" if facts_ok else out_facts[:120],
+        }
+    )
 
     # 4. 多客户端 IDE 配置挂载一致性
-    code_clients, out_clients = run_subcommand(["uv", "run", "--project", "projects/ecos", "ecos-constraint", "documents", "sync-clients", "--mode", "check", "--json"])
+    code_clients, out_clients = run_subcommand(
+        [
+            "uv",
+            "run",
+            "--project",
+            "projects/ecos",
+            "--frozen",
+            "ecos-constraint",
+            "documents",
+            "sync-clients",
+            "--mode",
+            "check",
+            "--json",
+        ]
+    )
     clients_ok = code_clients == 0
-    checks.append({
-        "name": "Multi-Client Documents Configuration Sync",
-        "category": "IDE Ergonomics",
-        "passed": clients_ok,
-        "detail": "Claude/Zed/Codex/ZCode configs aligned" if clients_ok else out_clients[:120],
-    })
+    checks.append(
+        {
+            "name": "Multi-Client Documents Configuration Sync",
+            "category": "IDE Ergonomics",
+            "passed": clients_ok,
+            "detail": "Claude/Zed/Codex/ZCode configs aligned" if clients_ok else out_clients[:120],
+        }
+    )
 
     # 5. Local Compute Fabric 诊断 (omlxc doctor)
-    code_doctor, out_doctor = run_subcommand(["uv", "run", "--project", "projects/omlxc", "omlxc", "doctor", "--direct", "--json"])
+    code_doctor, out_doctor = run_subcommand(
+        ["uv", "run", "--project", "projects/omlxc", "--frozen", "omlxc", "doctor", "--direct", "--json"]
+    )
     doctor_ok = code_doctor == 0
-    checks.append({
-        "name": "omlxc Compute Fabric Health",
-        "category": "Compute Engine",
-        "passed": doctor_ok,
-        "detail": "Compute fabric database, models & sockets healthy" if doctor_ok else out_doctor[:120],
-    })
+    checks.append(
+        {
+            "name": "omlxc Compute Fabric Health",
+            "category": "Compute Engine",
+            "passed": doctor_ok,
+            "detail": "Compute fabric database, models & sockets healthy" if doctor_ok else out_doctor[:120],
+        }
+    )
 
     # 6. Agent Skills 规范校验
     skills_script = REPO_ROOT / "bin" / "ssot" / "check-agent-skills.py"
@@ -111,12 +143,14 @@ def main() -> int:
     else:
         skills_ok = True
         out_skills = "skills checker not found (skipped)"
-    checks.append({
-        "name": "Agent Skills YAML Frontmatter Gate",
-        "category": "Agent Assets",
-        "passed": skills_ok,
-        "detail": "All skills follow .agents/skills specification" if skills_ok else out_skills[:120],
-    })
+    checks.append(
+        {
+            "name": "Agent Skills YAML Frontmatter Gate",
+            "category": "Agent Assets",
+            "passed": skills_ok,
+            "detail": "All skills follow .agents/skills specification" if skills_ok else out_skills[:120],
+        }
+    )
 
     # 7. D4 escape digest (read-only clustering; never mutates allowlist)
     digest_script = REPO_ROOT / "bin" / "gac" / "escape-digest.py"
@@ -142,12 +176,14 @@ def main() -> int:
     else:
         digest_ok = True
         digest_detail = "escape-digest.py not found (skipped)"
-    checks.append({
-        "name": "D4 Escape Digest Dry-Run (ADR-0422)",
-        "category": "Swarm Escape",
-        "passed": digest_ok,
-        "detail": digest_detail,
-    })
+    checks.append(
+        {
+            "name": "D4 Escape Digest Dry-Run (ADR-0422)",
+            "category": "Swarm Escape",
+            "passed": digest_ok,
+            "detail": digest_detail,
+        }
+    )
 
     all_passed = all(c["passed"] for c in checks)
     passed_count = sum(1 for c in checks if c["passed"])
@@ -167,19 +203,21 @@ def main() -> int:
         icon = "✅ PASS" if c["passed"] else "⚠️ ATTENTION"
         report_lines.append(f"| {c['name']} | {c['category']} | {icon} | {c['detail']} |")
 
-    report_lines.extend([
-        "",
-        "## 🚀 处置与自愈指引",
-        "",
-        "1. **规则漂移**: 运行 `make mof-compile` 或 `ecos-constraint drift` 同步元模型。",
-        "2. **Documents 违规**: 运行 `ecos-constraint documents audit` 定位违规文件并清理。",
-        "3. **事实实体过期**: 运行 `ecos-constraint facts validate` 补齐事实字段并更新保鲜时间戳。",
-        "4. **客户端挂载断开**: 运行 `ecos-constraint documents sync-clients` 重新下发 IDE 挂载配置。",
-        "5. **算力网关异常**: 运行 `omlxc doctor --direct` 检查 launchd 与本地模型套接字。",
-        "",
-        "---",
-        "*Automated Governance Patrol Engine — ADR-0192*",
-    ])
+    report_lines.extend(
+        [
+            "",
+            "## 🚀 处置与自愈指引",
+            "",
+            "1. **规则漂移**: 运行 `make mof-compile` 或 `ecos-constraint drift` 同步元模型。",
+            "2. **Documents 违规**: 运行 `ecos-constraint documents audit` 定位违规文件并清理。",
+            "3. **事实实体过期**: 运行 `ecos-constraint facts validate` 补齐事实字段并更新保鲜时间戳。",
+            "4. **客户端挂载断开**: 运行 `ecos-constraint documents sync-clients` 重新下发 IDE 挂载配置。",
+            "5. **算力网关异常**: 运行 `omlxc doctor --direct` 检查 launchd 与本地模型套接字。",
+            "",
+            "---",
+            "*Automated Governance Patrol Engine — ADR-0192*",
+        ]
+    )
 
     report_md = "\n".join(report_lines)
 
@@ -196,13 +234,19 @@ def main() -> int:
         print(f"⚠️ 无法写入报告文件 {out_file}: {e}", file=sys.stderr)
 
     if args.json:
-        print(json.dumps({
-            "timestamp": now_iso,
-            "all_passed": all_passed,
-            "score": f"{passed_count}/{len(checks)}",
-            "report_file": str(out_file),
-            "checks": checks,
-        }, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {
+                    "timestamp": now_iso,
+                    "all_passed": all_passed,
+                    "score": f"{passed_count}/{len(checks)}",
+                    "report_file": str(out_file),
+                    "checks": checks,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
     else:
         print(report_md)
 

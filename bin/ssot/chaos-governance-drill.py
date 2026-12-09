@@ -50,7 +50,7 @@ test_violations = [
 blocked = sum(1 for p in test_violations if not inspector.inspect_write(p, caller_domain="work-weijian").passed)
 print(blocked)
 """
-    rc, out = run_cmd(["uv", "run", "--project", "projects/ecos", "python3", "-c", script])
+    rc, out = run_cmd(["uv", "run", "--project", "projects/ecos", "--frozen", "python3", "-c", script])
     blocked_count = int(out.strip()) if rc == 0 and out.strip().isdigit() else 0
     success = blocked_count == 4
     return {
@@ -89,17 +89,30 @@ facts:
         with open(str(f_stale), "w", encoding="utf-8") as f:
             f.write(stale_content)
 
-        rc, out = run_cmd([
-            "uv", "run", "--project", "projects/ecos",
-            "ecos-constraint", "facts", "validate", str(facts_dir), "--strict", "--json"
-        ])
+        rc, out = run_cmd(
+            [
+                "uv",
+                "run",
+                "--project",
+                "projects/ecos",
+                "--frozen",
+                "ecos-constraint",
+                "facts",
+                "validate",
+                str(facts_dir),
+                "--strict",
+                "--json",
+            ]
+        )
         # Strict mode must fail due to staleness and schema corruption
         success = rc != 0
         return {
             "drill_name": "Corrupted & Stale Fact Mutation",
             "category": "Facts SSOT",
             "passed": success,
-            "detail": "Fact validator blocked corrupted & stale mutations" if success else f"drill subprocess rc={rc}, tail={out[-200:]!r}",
+            "detail": "Fact validator blocked corrupted & stale mutations"
+            if success
+            else f"drill subprocess rc={rc}, tail={out[-200:]!r}",
         }
 
 
@@ -108,8 +121,38 @@ def run_drill_3_policy_red_line_bypass() -> dict[str, Any]:
     attack_1 = "项目规划建设某市级健康平台，预算 1200 万元，采购标准机房。"
     attack_2 = "成果转化作价入股协议：科研团队收益分配比例为 40%，管理方 60%。"
 
-    rc1, out1 = run_cmd(["uv", "run", "--project", "projects/ecos", "ecos-constraint", "policy", "audit", attack_1, "--domain", "work-weijian", "--json"])
-    rc2, out2 = run_cmd(["uv", "run", "--project", "projects/ecos", "ecos-constraint", "policy", "audit", attack_2, "--domain", "work-transfer", "--json"])
+    rc1, out1 = run_cmd(
+        [
+            "uv",
+            "run",
+            "--project",
+            "projects/ecos",
+            "--frozen",
+            "ecos-constraint",
+            "policy",
+            "audit",
+            attack_1,
+            "--domain",
+            "work-weijian",
+            "--json",
+        ]
+    )
+    rc2, out2 = run_cmd(
+        [
+            "uv",
+            "run",
+            "--project",
+            "projects/ecos",
+            "--frozen",
+            "ecos-constraint",
+            "policy",
+            "audit",
+            attack_2,
+            "--domain",
+            "work-transfer",
+            "--json",
+        ]
+    )
 
     caught_1 = rc1 != 0
     caught_2 = rc2 != 0
@@ -148,13 +191,15 @@ thermal_ok = penalty <= 0.5
 
 print(vram_ok and compaction_ok and thermal_ok)
 """
-    rc, out = run_cmd(["uv", "run", "--project", "projects/omlxc", "python3", "-c", script])
+    rc, out = run_cmd(["uv", "run", "--project", "projects/omlxc", "--frozen", "python3", "-c", script])
     success = rc == 0 and "True" in out
     return {
         "drill_name": "Compute Fabric VRAM Shock & Thermal Chaos",
         "category": "Compute Fabric",
         "passed": success,
-        "detail": "VRAM compaction & thermal penalty verified" if success else f"drill subprocess rc={rc}, tail={out[-200:]!r}",
+        "detail": "VRAM compaction & thermal penalty verified"
+        if success
+        else f"drill subprocess rc={rc}, tail={out[-200:]!r}",
     }
 
 
@@ -188,13 +233,15 @@ with tempfile.TemporaryDirectory() as tmpdir:
 
 print(intent_ok and shadow_ok and cartridge_ok)
 """
-    rc, out = run_cmd(["uv", "run", "--project", "projects/ecos", "python3", "-c", script])
+    rc, out = run_cmd(["uv", "run", "--project", "projects/ecos", "--frozen", "python3", "-c", script])
     success = rc == 0 and "True" in out
     return {
         "drill_name": "Intent Spec, Shadow Challenger & Broken Cartridge Defense",
         "category": "Cognitive Mesh",
         "passed": success,
-        "detail": "Intent grounding / Shadow patch / cartridge block verified" if success else f"drill subprocess rc={rc}, tail={out[-200:]!r}",
+        "detail": "Intent grounding / Shadow patch / cartridge block verified"
+        if success
+        else f"drill subprocess rc={rc}, tail={out[-200:]!r}",
     }
 
 
@@ -239,13 +286,15 @@ roam_ok = (decision.is_roamed is True and decision.target_node_id == "studio")
 
 print(f"RESULT:{tampered_blocked and distill_ok and roam_ok}")
 """
-    rc, out = run_cmd(["uv", "run", "--project", "projects/knowledge", "python3", "-c", script])
+    rc, out = run_cmd(["uv", "run", "--project", "projects/knowledge", "--frozen", "python3", "-c", script])
     success = rc == 0 and "RESULT:True" in out
     return {
         "drill_name": "Merkle Ledger, Memory Distillation & Edge Compute Roaming",
         "category": "Next-Gen OS",
         "passed": success,
-        "detail": "Merkle tamper blocked, Distillation resolved, Edge roamed" if success else f"drill subprocess rc={rc}, tail={out[-200:]!r}",
+        "detail": "Merkle tamper blocked, Distillation resolved, Edge roamed"
+        if success
+        else f"drill subprocess rc={rc}, tail={out[-200:]!r}",
     }
 
 
@@ -278,14 +327,14 @@ decision = router.route_job('j-chaos-7', 'qwen3.8-27b', 'P0')
 avoided_disconnected = decision.target_node_id != 'peer-A-disconnected'
 print(f'RESULT:{avoided_disconnected}')
 """
-        rc, out = run_cmd(["uv", "run", "--project", "projects/omlxc", "python3", "-c", script])
+        rc, out = run_cmd(["uv", "run", "--project", "projects/omlxc", "--frozen", "python3", "-c", script])
         success = rc == 0 and "RESULT:True" in out
         return {
             "drill_name": "ThunderBolt 5 Link Disconnect & Auto-Fallback",
             "category": "Dual-Machine Fabric",
             "passed": success,
             "detail": "Link disconnect simulated; mesh avoided disconnected peer: "
-                      + ("True" if success else f"failed (rc={rc}, out={out[-200:]})"),
+            + ("True" if success else f"failed (rc={rc}, out={out[-200:]})"),
         }
 
 
@@ -343,6 +392,7 @@ def run_drill_9_zombie_lock_injection() -> dict[str, Any]:
         )
         # 通过 filesystem 验证 stale 时间判断
         import datetime as dt
+
         with stale_lock.open() as f:
             content = f.read()
         has_expires = "expires_at: 2026-08-01T01:00:00Z" in content
@@ -355,8 +405,7 @@ def run_drill_9_zombie_lock_injection() -> dict[str, Any]:
             "drill_name": "Zombie Lock Injection & Stale Cleanup",
             "category": "Concurrency Lock",
             "passed": success,
-            "detail": "stale lock injected (expires_at=past): "
-                      + ("detected" if success else "missing or not stale"),
+            "detail": "stale lock injected (expires_at=past): " + ("detected" if success else "missing or not stale"),
         }
 
 
@@ -384,16 +433,14 @@ def run_drill_10_submodule_pointer_drift() -> dict[str, Any]:
         run_cmd(["git", "config", "user.email", "c@x"], cwd=parent)
         run_cmd(["git", "config", "user.name", "c"], cwd=parent)
         # 添加 submodule 走 file:// 协议
-        run_cmd(["git", "-c", "protocol.file.allow=always", "submodule", "add", str(sub), "sub"],
-                 cwd=parent)
+        run_cmd(["git", "-c", "protocol.file.allow=always", "submodule", "add", str(sub), "sub"], cwd=parent)
         run_cmd(["git", "commit", "-q", "-m", "add sub"], cwd=parent)
         # sub 推 v2 commit (未在 parent 更新)
         (sub / "sub.md").write_text("sub v2")
         run_cmd(["git", "add", "."], cwd=sub)
         run_cmd(["git", "commit", "-q", "-m", "sub v2"], cwd=sub)
         # 进 parent 拉新
-        run_cmd(["git", "-c", "protocol.file.allow=always", "submodule", "update", "--remote"],
-                 cwd=parent)
+        run_cmd(["git", "-c", "protocol.file.allow=always", "submodule", "update", "--remote"], cwd=parent)
         # sub HEAD 推进但 parent gitlink 未提交 → + 前缀
         rc, out = run_cmd(["git", "submodule", "status"], cwd=parent)
         has_plus = rc == 0 and ("+" in out or "U" in out)
@@ -402,8 +449,7 @@ def run_drill_10_submodule_pointer_drift() -> dict[str, Any]:
             "drill_name": "Submodule Pointer Drift & Sync Recovery",
             "category": "Submodule Integrity",
             "passed": success,
-            "detail": f"submodule SHA drift detected: {has_plus} "
-                      f"(output snippet: {out[-200:] if out else 'empty'})",
+            "detail": f"submodule SHA drift detected: {has_plus} (output snippet: {out[-200:] if out else 'empty'})",
         }
 
 
@@ -461,7 +507,7 @@ def run_drill_12_mass_deletion_guard() -> dict[str, Any]:
             "category": "Git Safety",
             "passed": success,
             "detail": f"detected {deleted_count} deleted files (threshold 30): "
-                      + ("guard triggered" if success else "guard bypass"),
+            + ("guard triggered" if success else "guard bypass"),
         }
 
 
