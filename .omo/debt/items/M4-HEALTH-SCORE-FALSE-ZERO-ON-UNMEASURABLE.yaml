@@ -34,6 +34,11 @@ history:
   note: Updated description (1539 -> 1696 chars; sha256:ce05ce8ca0fb89fdc85195392854310ee83948c1b29028cf2c82d468fcb8ee3e
     -> sha256:4ec33a855221b93f9c6fbad8b6a727c2977df20a37dd670cf1e45495aa485322).
   actor: governance-agent
+- at: '2026-12-09T21:52:25.093070+00:00'
+  action: update_description
+  note: Updated description (1696 -> 2546 chars; sha256:4ec33a855221b93f9c6fbad8b6a727c2977df20a37dd670cf1e45495aa485322
+    -> sha256:897002a068d921b6cbe3896f3e04e77b6f2e26e5a5436d722d7807ef5b90aa25).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -58,4 +63,14 @@ description: "【现象】`bin/mof/m4-health-score.py` 的三个分量在**测�
   \ = 没测），\n   还是写 `passed: null`？注意**读侧同形** —— `score_40_tests`（`:135-144`）在派生面缺席\n\
   \   或没有 bonus 字段时同样是 `bonus.get(\"regression_tests_40\", {})` → `p=0, t=40`\n  \
   \ ⇒ 只让写侧「不写」并不能让读数变诚实，**两侧必须一起改**，所以它并不比 ① 独立。\n\n【边界】本条只谈**读数诚实性**，不碰 ADR-0140\
-  \ 的分数公式与权重。\n"
+  \ 的分数公式与权重。\n\n\n## 2026-12-10 选项 ①(c) 已落地 —— 「假零」不再与真 0 同形\n\n`bin/mof/m4-health-score.py`\
+  \ 已按 ①(c) 实现（**算术、分量、权重、overall 全不变**）：\n\n- `score_mof_validate`（权重 60）在输出里没有「节点:」行时返回\
+  \ `(0, 1, 0.0, reason)`；\n  `score_adr_accepted_9` 在 INDEX 缺席、`score_40_tests` /\
+  \ `_live` 在派生面缺席 /\n  无 bonus / 正则不匹配时同样带 reason。\n- metric dict 加 `status` (`ok`|`unavailable`)\
+  \ + `reason`；顶层加\n  `overall_score_status` (`ok`|`degraded`) 与 `unmeasured` 映射；人读输出同步打印。\n\
+  - 顺带修 `--with-live-tests` 的**假读数落盘**：正则不匹配时不再把 `(0, 40)` 写进派生面。\n- **未标注** `five_check_strict`\
+  \ / `meta_mapping_8x4x4` —— 它们的 `rc != 0` 无法区分\n  「检查确实失败」与「工具没跑起来」, 不标（别把不确定的当成已判定）。\n\
+  \n**变异对照**: 把 `score_mof_validate` 改成返回假零 ⇒ 人读出现\n`⚠️ overall_score_status: degraded`\
+  \ + `mof_validate: ... reason`, JSON 里\n`status: \"unavailable\"`；复原后 `overall 96.55\
+  \ / status ok`（与改前一致）。\n\n**仍未做**: ①(a)（该权重移出分母）与 ①(b)（overall 报不可用）—— 都改分数口径,\n\
+  属 ADR-0140 面, 未动。\n"
