@@ -16,7 +16,7 @@ if [[ -f "$ROOT/bin/memory-os-env.sh" ]]; then
   source "$ROOT/bin/memory-os-env.sh" || true
 fi
 
-COCKPIT=(uv run --project projects/cockpit cockpit)
+COCKPIT=(uv run --project projects/cockpit --frozen cockpit)
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 SMOKE_ID="mos-smoke-${TS}"
 

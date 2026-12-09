@@ -47,6 +47,7 @@ SERVERS: dict[str, dict] = {
             "run",
             "--project",
             str(REPO / "projects/cockpit"),
+            "--frozen",
             "cockpit",
             "mcp",
             "--list-tools",
@@ -196,8 +197,7 @@ def build_report(drift: dict[str, dict]) -> str:
             recs.append(
                 {
                     "priority": "HIGH",
-                    "action": f"[{server}] 补齐实现或撤回已失效声明 "
-                    "(声明无实现 = 前端可见但后端不可用)",
+                    "action": f"[{server}] 补齐实现或撤回已失效声明 (声明无实现 = 前端可见但后端不可用)",
                     "items": decl_only,
                 }
             )
@@ -205,8 +205,7 @@ def build_report(drift: dict[str, dict]) -> str:
             recs.append(
                 {
                     "priority": "MEDIUM",
-                    "action": f"[{server}] 把实现登记进 MOF MCPTOOL 声明面 "
-                    "(实现无声明 = MOF 漏注册)",
+                    "action": f"[{server}] 把实现登记进 MOF MCPTOOL 声明面 (实现无声明 = MOF 漏注册)",
                     "items": impl_only,
                 }
             )
@@ -273,6 +272,7 @@ def main() -> int:
 
     if args.publish:
         from cron_pr_publish import publish_via_pr as _publish
+
         return _publish(
             workspace=REPO,
             run_cmd=[sys.executable, "bin/ssot/check-mcptool-impl-drift.py", "--report"],
@@ -312,6 +312,7 @@ def main() -> int:
             print()
         print(f"Total: {total} drifts")
     return 1 if any(d.get("decl_no_impl") or d.get("impl_no_decl") for d in drift.values()) else 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

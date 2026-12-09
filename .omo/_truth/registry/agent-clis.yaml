@@ -13,13 +13,13 @@ clis:
   entrypoint: bin/gac/governance-evolution.py
   description: Executable governance evolution roadmap, traceability, and golden path status runner
 - name: cockpit-agent-workflow
-  entrypoint: uv run --project projects/cockpit cockpit agent-workflow
+  entrypoint: uv run --project projects/cockpit --frozen cockpit agent-workflow
   description: Cockpit L3 entrypoint delegating to the agent-workflow runner
 - name: cockpit-agent
-  entrypoint: uv run --project projects/cockpit cockpit agent
+  entrypoint: uv run --project projects/cockpit --frozen cockpit agent
   description: Cockpit L3 agent governance control entrypoint delegating to the agent-workflow runner
 - name: cockpit-governance-evolution
-  entrypoint: uv run --project projects/cockpit cockpit governance evolution
+  entrypoint: uv run --project projects/cockpit --frozen cockpit governance evolution
   description: Cockpit L3 governance evolution entrypoint delegating to the governance-evolution runner
 - name: omo
   entrypoint: scripts/omo

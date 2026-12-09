@@ -139,8 +139,7 @@ def _bet_workflow_workspace(tmp_path_factory: pytest.TempPathFactory) -> Path:
         # (projects/omo 未 init / 干净检出) 时本文件 56 条会全部因 copytree 失败而红
         # —— 那是检出形态, 不是回归。fixture 里 skip ⇒ 用到它的用例整批跳过。
         pytest.skip(
-            f"omo 内核源码不在: {omo_src} —— 先 `git submodule update --init projects/omo`"
-            "（缺席属检出形态, 不是回归）"
+            f"omo 内核源码不在: {omo_src} —— 先 `git submodule update --init projects/omo`（缺席属检出形态, 不是回归）"
         )
     workspace = tmp_path_factory.mktemp("bet-workflow-workspace")
     shutil.copytree(omo_src, workspace / "projects/omo/src/omo")
@@ -202,8 +201,7 @@ def _require_omo_kernel() -> None:
     omo_src = ROOT / "projects/omo/src"
     if not omo_src.is_dir():
         pytest.skip(
-            f"omo 内核源码不在: {omo_src} —— 先 `git submodule update --init projects/omo`"
-            "（缺席属检出形态, 不是回归）"
+            f"omo 内核源码不在: {omo_src} —— 先 `git submodule update --init projects/omo`（缺席属检出形态, 不是回归）"
         )
 
 
@@ -237,6 +235,7 @@ def _run_root_workflow_strict(
             "run",
             "--project",
             str(ROOT / "projects/omo"),
+            "--frozen",
             "--with",
             "pyyaml",
             "python",
@@ -271,6 +270,7 @@ def _run_direct_omo_workflow(
             "run",
             "--project",
             str(ROOT / "projects/omo"),
+            "--frozen",
             "python",
             "-m",
             "omo.workflow.cli",
@@ -353,10 +353,7 @@ def _require_input(path: Path, what: str) -> None:
     ModuleNotFoundError, 调用方看到的是 returncode==1 的断言失败 —— 与真回归同形。
     """
     if not path.exists():
-        pytest.skip(
-            f"{what} 不在: {path} —— 先 `git submodule update --init` 对应子模块"
-            "（缺席属检出形态, 不是回归）"
-        )
+        pytest.skip(f"{what} 不在: {path} —— 先 `git submodule update --init` 对应子模块（缺席属检出形态, 不是回归）")
 
 
 def _run_layer_index(*args: str) -> subprocess.CompletedProcess[str]:
@@ -373,9 +370,7 @@ def _run_layer_index(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _run_doc_ssot(*args: str) -> subprocess.CompletedProcess[str]:
-    _require_input(
-        ROOT / "projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml", "ecos L0 约束源"
-    )
+    _require_input(ROOT / "projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml", "ecos L0 约束源")
     env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
     env.setdefault("AGCP_REQUIREMENT_ITERATION_GATE", "0")
     return subprocess.run(
@@ -695,9 +690,7 @@ def test_root_preflight_rejects_tampered_requirements_digest_before_clone_reads(
     "identity_mode",
     ["copied", "wrong-root", "wrong-agent", "wrong-branch", "wrong-live-branch"],
 )
-def test_root_preflight_rejects_mismatched_v2_clone_identity(
-    tmp_path: Path, identity_mode: str
-) -> None:
+def test_root_preflight_rejects_mismatched_v2_clone_identity(tmp_path: Path, identity_mode: str) -> None:
     module = _load_root_workflow_wrapper()
     delivery_identity = _write_mcp_preflight_workspace(tmp_path)
     identity_path = tmp_path / ".git/agent-clone-identity.json"
@@ -2913,10 +2906,7 @@ def test_closeout_verifies_observes_closes_and_compliance_passes(
     isolated_state = tmp_path / ".omo/state/agent-beliefs/index.yaml"
     isolated_state.parent.mkdir(parents=True, exist_ok=True)
     isolated_state.write_text(
-        "beliefs:\n"
-        "  - id: belief-0001\n"
-        "    topic: workflow:mini\n"
-        "    belief: seed isolated closeout\n",
+        "beliefs:\n  - id: belief-0001\n    topic: workflow:mini\n    belief: seed isolated closeout\n",
         encoding="utf-8",
     )
 
@@ -2949,9 +2939,7 @@ def test_closeout_verifies_observes_closes_and_compliance_passes(
     assert "agent_workflow_closeout" in ledger
     assert (tmp_path / ".agents/skills/workflow:mini/SKILL.md").is_file()
     assert (tmp_path / ".omo/_knowledge/workflow-mesh/events.jsonl").is_file()
-    production_effects_after = {
-        path: path.read_bytes() if path.is_file() else None for path in production_effect_paths
-    }
+    production_effects_after = {path: path.read_bytes() if path.is_file() else None for path in production_effect_paths}
     assert production_effects_after == production_effects_before
 
 
@@ -3161,14 +3149,13 @@ def test_status_command_exposes_agcp_control_plane_fields() -> None:
 
 def _load_workflow_core():
     import importlib.util
+
     _require_input(ROOT / "projects/omo/src/omo/workflow/core.py", "omo workflow core")
 
     # Package-less load (top-level name): core.py detects __package__ == "" and
     # binds delivery_anchor itself, exercising the same fallback production uses
     # (bin/plan/bet-ledger._external_workflow_core).
-    spec = importlib.util.spec_from_file_location(
-        "workflow_core_p0", ROOT / "projects/omo/src/omo/workflow/core.py"
-    )
+    spec = importlib.util.spec_from_file_location("workflow_core_p0", ROOT / "projects/omo/src/omo/workflow/core.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -3244,9 +3231,7 @@ def _b1_run_claims_authority(args: list[str], *, input_text: str | None = None, 
     )
 
 
-def test_b1_missing_broker_status_is_unactivated_shadow(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_b1_missing_broker_status_is_unactivated_shadow(tmp_path: Path, monkeypatch, capsys) -> None:
     workspace = tmp_path / "Workspace"
     workspace.mkdir()
     module = _load_root_workflow_wrapper()
@@ -3263,9 +3248,7 @@ def test_b1_missing_broker_status_is_unactivated_shadow(
     assert payload["result"]["effective_claim_authority"] == "v1"
 
 
-def test_b1_missing_broker_mutation_is_typed_unavailable(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_b1_missing_broker_mutation_is_typed_unavailable(tmp_path: Path, monkeypatch, capsys) -> None:
     workspace = tmp_path / "Workspace"
     workspace.mkdir()
     module = _load_root_workflow_wrapper()
@@ -3346,9 +3329,7 @@ def test_b1_exact_private_package_loader_resolves_relative_imports() -> None:
 
     assert broker.__name__ == f"{private_prefix}.workflow.claims_authority"
     assert Path(broker.__file__).resolve() == broker_path.resolve()
-    assert Path(schema.__file__).resolve() == (
-        ROOT / "projects/omo/src/omo/event_ledger/schema.py"
-    ).resolve()
+    assert Path(schema.__file__).resolve() == (ROOT / "projects/omo/src/omo/event_ledger/schema.py").resolve()
 
 
 def test_b1_public_or_stale_private_module_cannot_redirect_exact_loader(monkeypatch) -> None:
@@ -3366,9 +3347,7 @@ def test_b1_public_or_stale_private_module_cannot_redirect_exact_loader(monkeypa
 
     assert sys.modules["omo"] is public_omo
     assert loaded_schema is not attacker_schema
-    assert Path(loaded_schema.__file__).resolve() == (
-        ROOT / "projects/omo/src/omo/event_ledger/schema.py"
-    ).resolve()
+    assert Path(loaded_schema.__file__).resolve() == (ROOT / "projects/omo/src/omo/event_ledger/schema.py").resolve()
     assert Path(broker.__file__).resolve() == broker_path.resolve()
 
 
@@ -3384,10 +3363,7 @@ def test_b1_failed_private_loader_removes_partial_namespace(tmp_path: Path) -> N
     with pytest.raises(SyntaxError):
         module._claims_authority_load_broker(broker_path)
 
-    assert not any(
-        name == private_prefix or name.startswith(private_prefix + ".")
-        for name in sys.modules
-    )
+    assert not any(name == private_prefix or name.startswith(private_prefix + ".") for name in sys.modules)
 
 
 def test_b1_env_cannot_redirect_broker_to_attacker_store(tmp_path: Path, monkeypatch) -> None:
@@ -3523,9 +3499,7 @@ def _build_fake_linked_checkout(tmp_path: Path) -> tuple[Path, Path]:
     shutil.copy2(ROOT / "bin" / "change-lane-check.py", ws / "bin" / "change-lane-check.py")
     shutil.copytree(ROOT / "projects" / "omo" / "src", ws / "projects" / "omo" / "src", ignore=ignore)
     registry_dst = ws / ".omo" / "_truth" / "registry" / "agent-workflows"
-    shutil.copytree(
-        ROOT / ".omo" / "_truth" / "registry" / "agent-workflows", registry_dst, ignore=ignore
-    )
+    shutil.copytree(ROOT / ".omo" / "_truth" / "registry" / "agent-workflows", registry_dst, ignore=ignore)
     external_roots = ROOT / ".omo" / "_truth" / "registry" / "external-write-roots.yaml"
     if external_roots.is_file():
         shutil.copy2(external_roots, registry_dst.parent / external_roots.name)
@@ -3627,9 +3601,7 @@ def test_worktree_status_and_closeout_read_through_canonical_anchor(tmp_path: Pa
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git unavailable")
-def test_anchored_worktree_lock_lands_in_canonical_and_second_open_conflicts(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_anchored_worktree_lock_lands_in_canonical_and_second_open_conflicts(tmp_path: Path, monkeypatch) -> None:
     """Lock half of the anchor contract: the lock file lands in canonical, a
     second open of the same scope through the symlinked path conflicts, and the
     conflicting attempt changes nothing (read-side zero-change)."""
@@ -3649,9 +3621,7 @@ def test_anchored_worktree_lock_lands_in_canonical_and_second_open_conflicts(
     assert Path(os.readlink(delivery)) == canonical / _ANCHOR_DELIVERY_REL
     assert (canonical / _ANCHOR_DELIVERY_REL / "runs" / f"{_ANCHOR_RUN_ID}.yaml").is_file()
 
-    acquired = omo_locks.acquire_locks(
-        registry, [_ANCHOR_SCOPE], _ANCHOR_RUN_ID, actor="anchor-test", force=False
-    )
+    acquired = omo_locks.acquire_locks(registry, [_ANCHOR_SCOPE], _ANCHOR_RUN_ID, actor="anchor-test", force=False)
     canonical_lock = canonical / _ANCHOR_DELIVERY_REL / "locks" / f"{_ANCHOR_SCOPE}.lock.yaml"
     assert canonical_lock.is_file()
     ws_lock = ws / _ANCHOR_DELIVERY_REL / "locks" / f"{_ANCHOR_SCOPE}.lock.yaml"
@@ -3662,9 +3632,7 @@ def test_anchored_worktree_lock_lands_in_canonical_and_second_open_conflicts(
 
     before = _anchor_tree_hash(canonical / _ANCHOR_DELIVERY_REL)
     with pytest.raises(omo_core.WorkflowError, match="lock HELD"):
-        omo_locks.acquire_locks(
-            registry, [_ANCHOR_SCOPE], "other-run", actor="anchor-test", force=False
-        )
+        omo_locks.acquire_locks(registry, [_ANCHOR_SCOPE], "other-run", actor="anchor-test", force=False)
     assert _anchor_tree_hash(canonical / _ANCHOR_DELIVERY_REL) == before
 
     released = omo_locks.release_locks(registry, _ANCHOR_RUN_ID)

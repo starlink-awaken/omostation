@@ -6,7 +6,7 @@ cd "$ROOT_DIR"
 
 echo "[1/5] Syncing .omo state"
 # sync_omo_state.py 已随 scripts 子模块清理归档 (ADR-0394), 功能并入 omo CLI state sync
-uv run --project projects/omo python -m omo.cli state sync
+uv run --project projects/omo --frozen python -m omo.cli state sync
 
 echo "[2/5] Running governance lint gates"
 pushd projects/omo >/dev/null
@@ -25,8 +25,8 @@ popd >/dev/null
 
 echo "[3/5] Validating active and planned tasks"
 # uv run --project 加载 omo 完整依赖 (pydantic 等), 替代裸 PYTHONPATH+python3 (CI 缺依赖)
-uv run --project projects/omo python -m omo.omo_worker task validate --all-active
-uv run --project projects/omo python -m omo.omo_worker task validate --all-planned
+uv run --project projects/omo --frozen python -m omo.omo_worker task validate --all-active
+uv run --project projects/omo --frozen python -m omo.omo_worker task validate --all-planned
 
 echo "[4/5] Running governance regression tests"
 # omo/tests/unit/** 不在任何 CI 白名单里, 仓根字面量扫描必须显式点名,
