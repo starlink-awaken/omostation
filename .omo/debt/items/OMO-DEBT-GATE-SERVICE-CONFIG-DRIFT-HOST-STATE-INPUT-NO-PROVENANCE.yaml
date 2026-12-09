@@ -106,74 +106,57 @@ history:
     echo rc=$?` 取到的是 tail 的退出码。本轮两处都改用 subprocess/显式 test -e 复核，未据别名返回值下结论。''.'
 - at: '2026-11-25T20:20:00+00:00'
   action: mitigate
-  note: >-
-    **建议项「drift 输出补字段级 diff 与 plist 出处」已落地**（纯观测面，不动 registry / 部署面）：
-    `gen-service-configs.py` 新增 `_plist_field_diffs()`（plistlib 解析后比顶层键，任一侧解析失败给
-    `<unparseable>`）与 `_iso_mtime()`；`--check` 在 `drifts` 之外并列 `drift_details[]`
-    （label / fields / plist_path / plist_mtime），人读输出同步多打两行「字段差异」「被比文件 (mtime=…)」。
-    `drifts` 保持 list[str] 不变 —— `--reality-check` 的 `:549` 仍按原形状读它。
-    **两态实测**：① 真实台账 `--check --json` → `ok=true, drift_count=0, drift_details=[]`
-    （新字段不改变既有判定）；② 合成夹具（已装 plist 的 Minute 5→9）→ rc=1、
-    `fields=['Minute']`、`plist_path`/`plist_mtime` 齐备，人读输出两行可定位。
-    **判据**：`tests/test_gen_service_configs.py` 新增四条（只报变化键 / 相同为空 / 解析失败不给假字段名 /
-    `--check` 端到端带出处），24 passed。
-    **边界（未做，仍属 principal）**：消除 drift 的两条路（改 services.yaml 承认 PATH、或 `--write` +
-    launchd 重载）一条未动；「比较 registry→临时目录生成物」的仓库侧可复现判据、把本机一致性降为
-    advisory、以及「缺席即绿」（无 LaunchAgents 时整块跳过且 ok=True）都保持原状 ——
-    本条只让读数可行动，没有让它变诚实。
-  actor: 'governance-agent'
+  note: '**建议项「drift 输出补字段级 diff 与 plist 出处」已落地**（纯观测面，不动 registry / 部署面）： `gen-service-configs.py`
+    新增 `_plist_field_diffs()`（plistlib 解析后比顶层键，任一侧解析失败给 `<unparseable>`）与 `_iso_mtime()`；`--check`
+    在 `drifts` 之外并列 `drift_details[]` （label / fields / plist_path / plist_mtime），人读输出同步多打两行「字段差异」「被比文件
+    (mtime=…)」。 `drifts` 保持 list[str] 不变 —— `--reality-check` 的 `:549` 仍按原形状读它。 **两态实测**：①
+    真实台账 `--check --json` → `ok=true, drift_count=0, drift_details=[]` （新字段不改变既有判定）；②
+    合成夹具（已装 plist 的 Minute 5→9）→ rc=1、 `fields=[''Minute'']`、`plist_path`/`plist_mtime`
+    齐备，人读输出两行可定位。 **判据**：`tests/test_gen_service_configs.py` 新增四条（只报变化键 / 相同为空 / 解析失败不给假字段名
+    / `--check` 端到端带出处），24 passed。 **边界（未做，仍属 principal）**：消除 drift 的两条路（改 services.yaml
+    承认 PATH、或 `--write` + launchd 重载）一条未动；「比较 registry→临时目录生成物」的仓库侧可复现判据、把本机一致性降为
+    advisory、以及「缺席即绿」（无 LaunchAgents 时整块跳过且 ok=True）都保持原状 —— 本条只让读数可行动，没有让它变诚实。'
+  actor: governance-agent
 - at: '2026-11-26T04:05:00+00:00'
   action: mitigate
-  note: >-
-    **第 3 项裁定落地：保留 blocking，但「缺席即绿」改为诚实降级。**
-    ① `gen-service-configs.py --check` 在本机 `~/Library/LaunchAgents` 缺席时, JSON 报告新增
-    `measured: false`（仍 `ok:true/skipped:true`），不再让「没测成」冒充「通过」；
-    ② fallback 策略里该 check 命令补 `--json`, 门禁据此归入 `not_measured`；
-    ③ 新原因 `launchd_observer_unavailable` 登记进 `KNOWN_NOT_MEASURED_REASONS`,
-    出处同步写进 `tests/unit/gac/test_not_measured_reason_vocabulary.py`。
-    **未做**：把本机 plist 一致性降为 advisory（保留 blocking —— 实测 drift 是真问题）;
-    「比较 registry→临时目录生成物」的仓库侧判据与消除 drift 的两条路仍待 owner。
-  actor: 'governance-agent'
+  note: '**第 3 项裁定落地：保留 blocking，但「缺席即绿」改为诚实降级。** ① `gen-service-configs.py --check`
+    在本机 `~/Library/LaunchAgents` 缺席时, JSON 报告新增 `measured: false`（仍 `ok:true/skipped:true`），不再让「没测成」冒充「通过」；
+    ② fallback 策略里该 check 命令补 `--json`, 门禁据此归入 `not_measured`； ③ 新原因 `launchd_observer_unavailable`
+    登记进 `KNOWN_NOT_MEASURED_REASONS`, 出处同步写进 `tests/unit/gac/test_not_measured_reason_vocabulary.py`。
+    **未做**：把本机 plist 一致性降为 advisory（保留 blocking —— 实测 drift 是真问题）; 「比较 registry→临时目录生成物」的仓库侧判据与消除
+    drift 的两条路仍待 owner。'
+  actor: governance-agent
 - at: '2026-12-06T16:31:56+00:00'
   action: mitigate
-  note: >-
-    **命名归属已修正；「CI 可跑的仓库侧判据」复核确认已在位。**
-    ① #5904：`governance-semantic-gate` 的 blocking 子检查 id 由 `service-config-drift`
-    改为 `service-config-validate` —— 前者是 gac-local-gate 里 `--check`（本机 plist 比对）
-    的 id 且标了 `ci_skip`，同名不同物使 CI 红时报告指向一个 CI 从不执行的检查。
-    子检查定义表提为模块级 `check_definitions()`，并新增
-    `tests/unit/gac/test_semantic_gate_check_id_contract.py`（契约「同名 id 必须指向同一条
-    命令」+ 合成输入自证检测器非空转），已接进 governance-check.yml；变异（改回旧 id）⇒ 2 failed。
-    ② 仓库侧判据复核：`gen-service-configs.py --validate` 早已存在（`main()` 的 `args.validate`
-    分支：services.yaml 自洽 + interpreter 锚点禁 .tmp + gha schedule_ref 存在），且同时接在
-    gac-local-gate（`service-config-validate`）与 governance-semantic-gate —— 「CI 可跑、不依赖
-    本机 plist」这一项已满足。注意它验的是**注册表自洽**，与本条原文「比较 registry→临时目录
-    生成物」的字节比对不是同一口径；那个更强口径本条**未做**。
-    **未做（仍属 principal）**：把本机已装 plist 一致性降为 advisory；消除 drift 的两条路
-    （改 services.yaml 承认 PATH / `--write` + launchd 重载）一条未动。
-  actor: 'governance-agent'
+  note: '**命名归属已修正；「CI 可跑的仓库侧判据」复核确认已在位。** ① #5904：`governance-semantic-gate` 的 blocking
+    子检查 id 由 `service-config-drift` 改为 `service-config-validate` —— 前者是 gac-local-gate
+    里 `--check`（本机 plist 比对） 的 id 且标了 `ci_skip`，同名不同物使 CI 红时报告指向一个 CI 从不执行的检查。 子检查定义表提为模块级
+    `check_definitions()`，并新增 `tests/unit/gac/test_semantic_gate_check_id_contract.py`（契约「同名
+    id 必须指向同一条 命令」+ 合成输入自证检测器非空转），已接进 governance-check.yml；变异（改回旧 id）⇒ 2 failed。 ②
+    仓库侧判据复核：`gen-service-configs.py --validate` 早已存在（`main()` 的 `args.validate` 分支：services.yaml
+    自洽 + interpreter 锚点禁 .tmp + gha schedule_ref 存在），且同时接在 gac-local-gate（`service-config-validate`）与
+    governance-semantic-gate —— 「CI 可跑、不依赖 本机 plist」这一项已满足。注意它验的是**注册表自洽**，与本条原文「比较
+    registry→临时目录 生成物」的字节比对不是同一口径；那个更强口径本条**未做**。 **未做（仍属 principal）**：把本机已装 plist
+    一致性降为 advisory；消除 drift 的两条路 （改 services.yaml 承认 PATH / `--write` + launchd 重载）一条未动。'
+  actor: governance-agent
 - at: '2026-12-06T17:42:07+00:00'
   action: mitigate
-  note: >-
-    **同一门禁的终态形态已收口: 零比对自报「没测成」**（#5908, `e14d8e7e0`）。
-    本条要求「缺席即绿」不得冒充通过; 前一批只治了 `~/Library/LaunchAgents`
-    缺席那一半。实测发现另一半已走到终点: `--check` 的比对循环对
-    `generate:false` 直接跳过, 而 T393 下线潮后注册表里**启用 launchd 记录
-    全部是 `generate:false`**（origin/main 与 canonical 都是
-    `enabled_launchd=8 / generator_owned=0`）, 循环体执行 **0 次** ——
-    读数 `ok:true, drift_count:0`, 人读还打「✅ 0 drift (82 launchd services)」,
-    像「查过 82 个」。
-    改法: `compared` 计数进 JSON; `compared==0` 时自报
-    `measured:false / reason:no_generator_owned_launchd_services`（复用
-    `launchd_observer_unavailable` 的 not_measured 接缝）; 人读改打「⏭ 零比对
-    … 这不是通过」。**顺带**修同函数第二处双出口口径不一致: JSON 分支的 `ok`
-    此前只算 `not drifts`, `bad_services`（声明错误）被丢掉 ⇒ 人读 rc=1 而
-    JSON `ok:true` / rc=0, 门禁读 JSON 会放过; 现与人读同口径并带
-    `validation_errors`。
-    **边界**: 未动注册表 / 本机 plist / launchd; `service-config-drift` 仍是
-    `ci_skip`。该 gate 在生成器自有集为空的前提下**结构性无对象可比** ——
-    是否退休或替换属治理决策, 本条不代为决定。
-  actor: 'governance-agent'
+  note: '**同一门禁的终态形态已收口: 零比对自报「没测成」**（#5908, `e14d8e7e0`）。 本条要求「缺席即绿」不得冒充通过; 前一批只治了
+    `~/Library/LaunchAgents` 缺席那一半。实测发现另一半已走到终点: `--check` 的比对循环对 `generate:false`
+    直接跳过, 而 T393 下线潮后注册表里**启用 launchd 记录 全部是 `generate:false`**（origin/main 与 canonical
+    都是 `enabled_launchd=8 / generator_owned=0`）, 循环体执行 **0 次** —— 读数 `ok:true, drift_count:0`,
+    人读还打「✅ 0 drift (82 launchd services)」, 像「查过 82 个」。 改法: `compared` 计数进 JSON; `compared==0`
+    时自报 `measured:false / reason:no_generator_owned_launchd_services`（复用 `launchd_observer_unavailable`
+    的 not_measured 接缝）; 人读改打「⏭ 零比对 … 这不是通过」。**顺带**修同函数第二处双出口口径不一致: JSON 分支的 `ok` 此前只算
+    `not drifts`, `bad_services`（声明错误）被丢掉 ⇒ 人读 rc=1 而 JSON `ok:true` / rc=0, 门禁读 JSON
+    会放过; 现与人读同口径并带 `validation_errors`。 **边界**: 未动注册表 / 本机 plist / launchd; `service-config-drift`
+    仍是 `ci_skip`。该 gate 在生成器自有集为空的前提下**结构性无对象可比** —— 是否退休或替换属治理决策, 本条不代为决定。'
+  actor: governance-agent
+- at: '2026-12-09T21:30:50.543764+00:00'
+  action: update_description
+  note: Updated description (2780 -> 3579 chars; sha256:bf5b5f231028cfe6b2d7f18386f6f0c161fd5fdc846897c3613e8988e23b1d56
+    -> sha256:9b6c4da2e3a472e90d29f0959f673c864c7c963e4ed3423f8ebf40f4ff68754f).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -217,4 +200,38 @@ description: '【机制缺陷】gac-local-gate 的阻断项 service-config-drift
 
 
   【取证装置坑，顺带登记】本机 `rm` 是带交互确认的别名，首次删除返回 rc=0 而文件仍在（同形问题 AGENTS §7 已记）；`cmd | tail;
-  echo rc=$?` 取到的是 tail 的退出码。本轮两处都改用 subprocess/显式 test -e 复核，未据别名返回值下结论。'
+  echo rc=$?` 取到的是 tail 的退出码。本轮两处都改用 subprocess/显式 test -e 复核，未据别名返回值下结论。
+
+
+  ## 2026-12-10 复测 —— 「读数不含出处」那一半已修 (#5602), 宿主输入那一半仍在
+
+
+  **已修 (2026-11-26, 比本条 opens 晚一天)**: `98172127c` (#5602) 「service-config-drift
+
+  读数带字段级差异与被比文件出处」。现在 `--check` 的 JSON 有 `drift_details`
+
+  (`label` / `fields` / `plist_path` / `plist_mtime`), 人读输出同样打印
+
+  `字段差异 [...]` 与 `被比文件 <path> (mtime=...)` (:1248-1253)。本条正文里
+
+  「:1117 追加的是 `f"{svc[''label'']}: plist 与 services.yaml 不一致 (drift)"`」
+
+  与「只有 label, 没有差异字段、没有被比文件的 mtime 或摘要」**已过期**。
+
+
+  **同时确认「缺席即绿」也已修**: `launchd_observer_available` 为假时自报
+
+  `reason: launchd_observer_available`, 人读明写「零比对 … **这不是通过**」,
+
+  且该 reason 已进 `gac-local-gate.py` 的 `KNOWN_NOT_MEASURED_REASONS`。
+
+
+  **仍未修 (本条主对象)**: 判据的**输入**是本机 `~/Library/LaunchAgents` 的已装 plist
+
+  (不在任何检出/索引/registry 写面里) ⇒ 同一份代码、同一个提交, 读数随宿主状态漂移
+
+  (本条记的实例: 两次读数之间 plist mtime 变化 ⇒ PASS→FAIL)。#5602 让**读数更可用**,
+
+  没有让**输入更可复现**。
+
+  '
