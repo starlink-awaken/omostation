@@ -13,6 +13,7 @@ doc-ssot-contract 精神: README/CLAUDE.md 是导航层, 硬编码运行时事�
   python3 bin/gac/check-readme-hardcoded.py                # 检测报告
   python3 bin/gac/check-readme-hardcoded.py --update-health  # + 周报刷新
 """
+
 from __future__ import annotations
 
 import argparse
@@ -50,7 +51,10 @@ def check_file(path: Path) -> list[dict]:
         return hits
     m = re.search(r"last_updated:\s*(\d{4}-\d{2}-\d{2})", text)
     if m:
-        age = (dt.date.today() - dt.date.fromisoformat(m.group(1))).days
+        # UTC 口径: 本仓 frontmatter 的日期一律按 UTC 解释 (AGENTS.md §7 PITFALL-004)。
+        # 用本地 date.today() 会让同一天在 UTC+14 与 UTC-11 上差一天 —— 实测 2026-12-09
+        # 本机(UTC+8)已判陈旧、CI(UTC)同一天仍算 14 天以内 ⇒ 「本地红/CI 绿」且 CI 迟一天才红。
+        age = (dt.datetime.now(dt.timezone.utc).date() - dt.date.fromisoformat(m.group(1))).days
         if age > 14:
             hits.append({"kind": "stale-date", "detail": f"last_updated {m.group(1)} ({age}d 前)"})
     for i, line in enumerate(text.splitlines(), 1):
@@ -67,15 +71,18 @@ def check_file(path: Path) -> list[dict]:
 
 
 def update_health_report(issues: list[dict]) -> None:
-    today = dt.date.today().isoformat()
+    today = dt.datetime.now(dt.timezone.utc).date().isoformat()
     bets_total = bets_done = ""
     try:
         out = subprocess.run(
             [sys.executable, str(WS_ROOT / "bin/plan/bet-ledger.py"), "list", "--json"],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         if out.returncode == 0 and out.stdout.strip():
             import json
+
             data = json.loads(out.stdout)
             bets = data if isinstance(data, list) else data.get("bets", [])
             bets_total = str(len(bets))
@@ -139,7 +146,7 @@ def main() -> int:
 
     print(f"=== README 硬编码检测: {len(issues)} 项 ===")
     for it in issues:
-        print(f"  [{it['kind']}] {it.get('file','')}: {it['detail']}")
+        print(f"  [{it['kind']}] {it.get('file', '')}: {it['detail']}")
     if args.update_health:
         update_health_report(issues)
     return 0
