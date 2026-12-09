@@ -53,7 +53,7 @@ exec /opt/homebrew/bin/uv run python src/agora/daemon.py
 # 坏形态: uv <agora-dir> agora-mcp --sse (缺 run 动词, exit 2 死循环).
 # 正确形态: uv run --project <agora> agora-mcp --sse
 set -euo pipefail
-exec /opt/homebrew/bin/uv run --project /Users/xiamingxing/Workspace/projects/agora \\
+exec /opt/homebrew/bin/uv run --project /Users/xiamingxing/Workspace/projects/agora --frozen \\
   agora-mcp --sse
 """,
     "lib/bet-claim-gc.sh": """\
@@ -187,7 +187,12 @@ def test_every_wrapper_derives_repo_root_from_its_own_location() -> None:
 
 
 def test_wrapper_command_semantics_are_unchanged() -> None:
-    """C-3: 命令负载逐行等值 —— 改动只允许发生在"根从哪来"。"""
+    """C-3: 命令负载逐行等值 —— 改动只允许发生在"根从哪来"。
+
+    唯一例外: `agora-sse.sh` 的 `--frozen`（#5543 只覆盖了 resident wrapper,
+    它是遗漏; 与 `lib/resident-*.sh` 同口径）。基线已在该提交同步, 不是放宽断言
+    —— 其余两份仍逐行钉死。
+    """
     for rel, before in PRE_FIX_WRAPPERS.items():
         after = _tracked_wrappers()[rel]
         assert _command_lines(after) == _command_lines(before), (
