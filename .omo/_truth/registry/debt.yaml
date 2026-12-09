@@ -184,3 +184,4 @@ seed_items:
 - .omo/debt/items/GAC-CONSENSUS-INJECT-CHECK-NEVER-RUNS.yaml
 - .omo/debt/items/GATE-CI-ONLY-PLUS-CI-SKIP-NEVER-RUNS.yaml
 - .omo/debt/items/GENERATOR-SCRIPTS-IGNORE-HELP.yaml
+- .omo/debt/items/SUBREPO-DEPENDABOT-PIP-ECOSYSTEM-STALE-UV-LOCK.yaml
