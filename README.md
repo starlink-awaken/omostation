@@ -1,7 +1,7 @@
 ---
 type: ssot
 owner: governance-team
-last_updated: 2026-11-24
+last_updated: 2026-12-08
 last-reviewed: 2026-11-24
 lifecycle: entry
 status: active
