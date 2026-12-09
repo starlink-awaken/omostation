@@ -58,6 +58,7 @@ phases:
     - run
     - --project
     - projects/omo
+    - --frozen
     - omo
     - bridge
     - --format
@@ -70,6 +71,7 @@ phases:
     - run
     - --project
     - projects/omo
+    - --frozen
     - omo
     - bridge
     - --format

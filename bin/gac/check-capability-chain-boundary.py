@@ -37,6 +37,7 @@ SERVERS: dict[str, dict] = {
             "run",
             "--project",
             str(REPO / "projects/cockpit"),
+            "--frozen",
             "cockpit",
             "mcp",
             "--list-tools",
@@ -81,7 +82,7 @@ def _scan_ast_mcp_tools(source_dirs: list[str]) -> set[str]:
                         tools.add(node.name)
             # Regex fallback for mcp.tool()(func_name) pattern
             content = py_file.read_text(encoding="utf-8")
-            for m in re.finditer(r'mcp\.tool\(\)\((\w+)\)', content):
+            for m in re.finditer(r"mcp\.tool\(\)\((\w+)\)", content):
                 tools.add(m.group(1))
     return tools
 
@@ -89,9 +90,7 @@ def _scan_ast_mcp_tools(source_dirs: list[str]) -> set[str]:
 def _load_cli_tools(cmd: list[str]) -> set[str]:
     """Load tools from CLI output (cockpit --list-tools)."""
     try:
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, cwd=str(REPO), timeout=60
-        )
+        result = subprocess.run(cmd, capture_output=True, text=True, cwd=str(REPO), timeout=60)
     except (subprocess.TimeoutExpired, FileNotFoundError):
         return set()
     tools: set[str] = set()
@@ -151,9 +150,7 @@ def check_chain_boundaries() -> dict:
     # Check 1: Declaration ↔ Implementation drift per server
     server_drift: dict[str, dict] = {}
     for server, cfg in SERVERS.items():
-        server_decls = {
-            name for name, d in declarations.items() if d["server"] == server
-        }
+        server_decls = {name for name, d in declarations.items() if d["server"] == server}
         server_impls = implementations[server]
         decl_no_impl = sorted(server_decls - server_impls)
         impl_no_decl = sorted(server_impls - server_decls)
@@ -169,22 +166,26 @@ def check_chain_boundaries() -> dict:
     for tool_name, decl in declarations.items():
         for dep in decl["depends_on"]:
             if dep not in all_declared_names:
-                broken_deps.append({
-                    "tool": tool_name,
-                    "missing_dep": dep,
-                    "type": "depends_on",
-                })
+                broken_deps.append(
+                    {
+                        "tool": tool_name,
+                        "missing_dep": dep,
+                        "type": "depends_on",
+                    }
+                )
 
     # Check 3: Provides chain integrity (provides references must exist)
     broken_provides: list[dict] = []
     for tool_name, decl in declarations.items():
         for prov in decl["provides"]:
             if prov not in all_declared_names:
-                broken_provides.append({
-                    "tool": tool_name,
-                    "missing_ref": prov,
-                    "type": "provides",
-                })
+                broken_provides.append(
+                    {
+                        "tool": tool_name,
+                        "missing_ref": prov,
+                        "type": "provides",
+                    }
+                )
 
     # Check 4: Orphan declarations (declared but not implemented anywhere)
     orphan_decls = sorted(all_declared_names - all_implemented)
@@ -256,10 +257,7 @@ def main() -> int:
         or result["broken_provides"]
         or result["orphan_declarations"]
         or result["orphan_implementations"]
-        or any(
-            d["decl_no_impl"] or d["impl_no_decl"]
-            for d in result["server_drift"].values()
-        )
+        or any(d["decl_no_impl"] or d["impl_no_decl"] for d in result["server_drift"].values())
     )
     return 1 if has_issues else 0
 

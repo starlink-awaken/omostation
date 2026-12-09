@@ -632,6 +632,7 @@ diff_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - pytest
   - projects/cockpit/src/cockpit/tests/test_agent_workflow_command.py
   - -q
@@ -647,6 +648,7 @@ diff_checks:
   - run
   - --project
   - projects/agora
+  - --frozen
   - pytest
   - projects/agora/tests/unit/test_bos_registry.py
   - -q
@@ -695,8 +697,6 @@ diff_checks:
   - projects/ecos/src/ecos/ssot/mof/**
   - projects/ecos/src/ecos/ssot/tools/mof-*.py
   required: true
-# [幻影待决 2026-12-08] state-stale-consume.py 已归档到 bin/_archive/（最后改动 #1209 / #1630）；
-# 本条目保留为历史登记，不再有执行体。收编见 TRUTH-REGISTRY-DEAD-REFS-NO-GATE。
 - command:
   - uv
   - run
@@ -1015,6 +1015,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - agent-workflow
   - list
@@ -1026,6 +1027,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - agent
   - bootstrap
@@ -1038,6 +1040,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - agent
   - status
@@ -1050,6 +1053,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - agent-workflow
   - agents
@@ -1061,6 +1065,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - compass
   - --help
@@ -1072,6 +1077,7 @@ doctor_checks:
   - run
   - --project
   - projects/omo
+  - --frozen
   - python
   - -m
   - omo._vendored.c2g.cli
@@ -1085,6 +1091,7 @@ doctor_checks:
   - run
   - --project
   - projects/omo
+  - --frozen
   - omo
   - bridge
   - --help
@@ -1185,7 +1192,7 @@ external_patterns:
     status: optional_adapter
   bmad:
     authority: input_adapter
-    bridge: uv run --project projects/omo omo bridge --format bmad <source-file>
+    bridge: uv run --project projects/omo --frozen omo bridge --format bmad <source-file>
     command: bmad
     health_command:
     - bmad
@@ -1209,7 +1216,7 @@ external_patterns:
     status: optional_adapter
   openspec:
     authority: input_adapter
-    bridge: uv run --project projects/omo omo bridge --format openspec <source-file>
+    bridge: uv run --project projects/omo --frozen omo bridge --format openspec <source-file>
     command: openspec
     health_command:
     - openspec
@@ -1235,13 +1242,14 @@ external_patterns:
 internal_integrations:
   c2g:
     authority: strategy_ingress
-    cockpit_entry: uv run --project projects/cockpit cockpit compass bet <pitch.md>
+    cockpit_entry: uv run --project projects/cockpit --frozen cockpit compass bet <pitch.md>
     gate_binding: c2g-bet-help
     health_command:
     - uv
     - run
     - --project
     - projects/omo
+    - --frozen
     - python
     - -m
     - omo._vendored.c2g.cli
@@ -1249,19 +1257,20 @@ internal_integrations:
     - --help
     health_required: true
     owner: strategy-team
-    pitch_bet: uv run --project projects/omo python -m omo._vendored.c2g.cli bet <pitch.md>
+    pitch_bet: uv run --project projects/omo --frozen python -m omo._vendored.c2g.cli bet <pitch.md>
     ssot_rule: Strategy and external specs enter governed work through C2G/OMO planned task materialization.
     status: integrated
   cockpit:
-    agent: uv run --project projects/cockpit cockpit agent
+    agent: uv run --project projects/cockpit --frozen cockpit agent
     authority: entrypoint
-    compass: uv run --project projects/cockpit cockpit compass --help
+    compass: uv run --project projects/cockpit --frozen cockpit compass --help
     gate_binding: cockpit-agent-workflow-list
     health_command:
     - uv
     - run
     - --project
     - projects/cockpit
+    - --frozen
     - cockpit
     - agent-workflow
     - list
@@ -1269,7 +1278,7 @@ internal_integrations:
     owner: cockpit-team
     ssot_rule: Cockpit is the L3 human entrypoint and delegates governance behavior to registered lower-layer tools.
     status: integrated
-    workflow: uv run --project projects/cockpit cockpit agent-workflow --help
+    workflow: uv run --project projects/cockpit --frozen cockpit agent-workflow --help
   gac:
     authority: governance_gate
     gate: make gac-local-gate
@@ -1299,13 +1308,14 @@ internal_integrations:
     status: integrated
   omo:
     authority: state_broker
-    bridge_compat: uv run --project projects/omo omo bridge --format <format> <source-file>
+    bridge_compat: uv run --project projects/omo --frozen omo bridge --format <format> <source-file>
     gate_binding: omo-bridge-help
     health_command:
     - uv
     - run
     - --project
     - projects/omo
+    - --frozen
     - omo
     - bridge
     - --help
@@ -1316,7 +1326,7 @@ internal_integrations:
     status: integrated
   resident:
     authority: state_broker
-    cli: uv run --project projects/omo python -m omo.cli resident
+    cli: uv run --project projects/omo --frozen python -m omo.cli resident
     gate_binding: resident-status
     health_command:
     - python3
@@ -1330,7 +1340,7 @@ projection:
   lifecycle: read_only_generated_compatibility
   schema: agent-workflow-compat-projection/v1
   source: .omo/_truth/registry/agent-workflows
-  source_digest: sha256:a7d01abe9fbf98c1bc8a39b78286cea53195d8bbd6f8a0d8807e32b11fd09505
+  source_digest: sha256:eabd77955c179610d86cea499527309b673e0b5442f555a9340f5d39af0a5a6a
   writer: bin/agent-workflow.py projection-sync
 requirement_iteration_policy:
   adr: ADR-0203
@@ -1718,6 +1728,7 @@ workflows:
       - run
       - --project
       - projects/omo
+      - --frozen
       - omo
       - bridge
       - --format
@@ -1730,6 +1741,7 @@ workflows:
       - run
       - --project
       - projects/cockpit
+      - --frozen
       - cockpit
       - compass
       - bet
@@ -2264,6 +2276,7 @@ workflows:
       - run
       - --project
       - projects/omo
+      - --frozen
       - omo
       - bridge
       - --format
@@ -2276,6 +2289,7 @@ workflows:
       - run
       - --project
       - projects/omo
+      - --frozen
       - omo
       - bridge
       - --format
@@ -3164,6 +3178,7 @@ workflows:
     - projects/omo/src/omo/resident/roles.py
     - projects/ecos/src/ecos/ssot/mof/m1/agent/AGENT-RESIDENT-ROLES.yaml
     - projects/agora/etc/bos-services.yaml
+    - projects/agora/etc/bos-services.yaml
     write: []
   title: Resident runtime observe
 - agents:
@@ -3485,6 +3500,7 @@ workflows:
       - run
       - --project
       - projects/omo
+      - --frozen
       - omo
       - state
       - sync
@@ -3507,6 +3523,7 @@ workflows:
       - run
       - --project
       - projects/omo
+      - --frozen
       - omo
       - state
       - sync

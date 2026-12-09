@@ -266,7 +266,7 @@ def generate_cockpit_section(commands: list) -> str:
 |------|------|
 """
     for c in commands:
-        section += f"| `{c}` | `uv run --project projects/cockpit cockpit {c} --help` |\n"
+        section += f"| `{c}` | `uv run --project projects/cockpit --frozen cockpit {c} --help` |\n"
     section += f"\n**合计**: {len(commands)} 个顶层命令\n"
     section += (
         "\n关键通道：`bos` · `bos list --all` · `channels` · `kems` · `agent-onboard` · `mcp` · `agent-workflow`\n"
