@@ -127,6 +127,7 @@ def _sync_tasks(auto_fix: bool) -> dict:
         "run",
         "--project",
         str(OMO_PROJECT_DIR),
+        "--frozen",
         "python",
         "-m",
         "omo.cli",
