@@ -25,7 +25,7 @@ internal_integrations:
     owner: omo-team
     ssot_rule: OMO owns governed state mutation; direct .omo writes are exceptional
       and must be called out.
-    bridge_compat: uv run --project projects/omo omo bridge --format <format> <source-file>
+    bridge_compat: uv run --project projects/omo --frozen omo bridge --format <format> <source-file>
     state_broker: projects/omo
     gate_binding: omo-bridge-help
     health_command:
@@ -33,6 +33,7 @@ internal_integrations:
     - run
     - --project
     - projects/omo
+    - --frozen
     - omo
     - bridge
     - --help
@@ -43,14 +44,15 @@ internal_integrations:
     owner: strategy-team
     ssot_rule: Strategy and external specs enter governed work through C2G/OMO planned
       task materialization.
-    pitch_bet: uv run --project projects/omo python -m omo._vendored.c2g.cli bet <pitch.md>  # ADR-0412 内包
-    cockpit_entry: uv run --project projects/cockpit cockpit compass bet <pitch.md>
+    pitch_bet: uv run --project projects/omo --frozen python -m omo._vendored.c2g.cli bet <pitch.md>  # ADR-0412 内包
+    cockpit_entry: uv run --project projects/cockpit --frozen cockpit compass bet <pitch.md>
     gate_binding: c2g-bet-help
     health_command:
     - uv
     - run
     - --project
     - projects/omo
+    - --frozen
     - python
     - -m
     - omo._vendored.c2g.cli
@@ -63,15 +65,16 @@ internal_integrations:
     owner: cockpit-team
     ssot_rule: Cockpit is the L3 human entrypoint and delegates governance behavior
       to registered lower-layer tools.
-    compass: uv run --project projects/cockpit cockpit compass --help
-    agent: uv run --project projects/cockpit cockpit agent
-    workflow: uv run --project projects/cockpit cockpit agent-workflow --help
+    compass: uv run --project projects/cockpit --frozen cockpit compass --help
+    agent: uv run --project projects/cockpit --frozen cockpit agent
+    workflow: uv run --project projects/cockpit --frozen cockpit agent-workflow --help
     gate_binding: cockpit-agent-workflow-list
     health_command:
     - uv
     - run
     - --project
     - projects/cockpit
+    - --frozen
     - cockpit
     - agent-workflow
     - list
@@ -100,7 +103,7 @@ internal_integrations:
     ssot_rule: 'resident 常驻 agent 运行时 (ADR-0396, WP-A~I): 角色 SSOT = projects/omo/src/omo/resident/roles.py,
       路由 SSOT = resident-routes.yaml (schema resident-routes/v1), 运行时事实经 omo resident
       status 读取; 不绕过 BOS 直连内部数据面 (CR-RESIDENT-BOS-01).'
-    cli: uv run --project projects/omo python -m omo.cli resident
+    cli: uv run --project projects/omo --frozen python -m omo.cli resident
     gate_binding: resident-status
     health_command:
     - python3
@@ -463,6 +466,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - agent-workflow
   - list
@@ -474,6 +478,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - agent
   - bootstrap
@@ -486,6 +491,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - agent
   - status
@@ -498,6 +504,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - agent-workflow
   - agents
@@ -509,6 +516,7 @@ doctor_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - cockpit
   - compass
   - --help
@@ -520,6 +528,7 @@ doctor_checks:
   - run
   - --project
   - projects/omo
+  - --frozen
   - python
   - -m
   - omo._vendored.c2g.cli
@@ -533,6 +542,7 @@ doctor_checks:
   - run
   - --project
   - projects/omo
+  - --frozen
   - omo
   - bridge
   - --help
@@ -871,6 +881,7 @@ diff_checks:
   - run
   - --project
   - projects/cockpit
+  - --frozen
   - pytest
   - projects/cockpit/src/cockpit/tests/test_agent_workflow_command.py
   - -q
@@ -885,6 +896,7 @@ diff_checks:
   - run
   - --project
   - projects/agora
+  - --frozen
   - pytest
   - projects/agora/tests/unit/test_bos_registry.py
   - -q
