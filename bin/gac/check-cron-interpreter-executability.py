@@ -214,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.enforce_after != ENFORCE_AFTER:
         globals()["ENFORCE_AFTER"] = args.enforce_after
     jobs = _load_jobs(registry)
-    now = datetime.date.fromisoformat(args.now) if args.now else datetime.datetime.now().date()
+    now = datetime.date.fromisoformat(args.now) if args.now else datetime.datetime.now(datetime.timezone.utc).date()
     result = evaluate(
         jobs,
         candidates=args.candidates,

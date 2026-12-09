@@ -107,6 +107,17 @@ def test_staleness_reading_is_timezone_independent(module, tmp_path: Path, monke
     f = tmp_path / "readme-tz.md"
     f.write_text(f"---\nlast_updated: {day.isoformat()}\n---\n", encoding="utf-8")
 
+    # 两个时区的「今天」只在一天的一部分时间里不同 (日期差随当前时刻在 0/1 间变)。
+    # 不先探测, 本用例会退化成「按运行时刻决定结果」的假绿 (AGENTS.md §7③ 的形状)。
+    utc_day = dt.datetime.now(dt.timezone.utc).date()
+    local_days = {}
+    for tz in ("Pacific/Kiritimati", "Pacific/Midway"):
+        monkeypatch.setenv("TZ", tz)
+        time.tzset()
+        local_days[tz] = dt.date.today()
+    if len(set(local_days.values()) | {utc_day}) < 2:
+        pytest.skip(f"此刻各时区日期相同, 时区缝测不出东西: {local_days} vs UTC {utc_day}")
+
     readings = []
     for tz in ("Pacific/Kiritimati", "Pacific/Midway"):
         monkeypatch.setenv("TZ", tz)

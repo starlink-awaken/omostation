@@ -186,7 +186,7 @@ def evaluate(
                 }
             )
 
-    escalated = (now or datetime.datetime.now().date()) >= datetime.date.fromisoformat(ENFORCE_AFTER)
+    escalated = (now or datetime.datetime.now(UTC).date()) >= datetime.date.fromisoformat(ENFORCE_AFTER)
     verdict = "OK"
     if blocking or order_violations or skew:
         verdict = "FAIL" if ((blocking or order_violations) and (escalated or strict)) else "WARN"
