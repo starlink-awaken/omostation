@@ -37,6 +37,11 @@ history:
   note: Updated description (1331 -> 2339 chars; sha256:0c1dabb0306b255a0bea0ba57260b14e151206a09d0367fd7ee5d95e13601806
     -> sha256:8ec076fa42c3c9fe6c55150d2202ef3b0e123fce17347b53d7069681cf68b3c4).
   actor: governance-agent
+- at: '2026-12-09T15:32:12.993360+00:00'
+  action: update_description
+  note: Updated description (2339 -> 3141 chars; sha256:8ec076fa42c3c9fe6c55150d2202ef3b0e123fce17347b53d7069681cf68b3c4
+    -> sha256:9634691a2c504068fefdef07094ca506ad29e70bcf6e75d4571b37a4ef813a93).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -55,4 +60,25 @@ description: "【现象】同一个事实，两个读数差 1：\n- `.agents/ski
   \ 少列一个 skill，读者按它找会漏。\n但它与本轮修的 `arch-health-meter` 场景维/感知维同族 —— **读者扫的面比真值窄**。\n\
   \n【待裁（不代决）】① 把 `scan_skills()` 改成 `rglob(\"SKILL.md\")`（并取相对路径当名字），\n让容器形态被计入；②\
   \ 或明说 `auto-crystallized/` 是**分类容器**、skill 就该在顶层，\n把这个 skill 挪到 `.agents/skills/sema-terminology-replace/`（动的是\
-  \ skill 布局，影响面更大）；\n③ 维持现状仅登记。\n\n\n【2026-12-08 复核：选项 ① 不是「改 rglob」那么便宜，先补三条实测】\n\n1. `.agents/skills/**` 是**gitignore 的本地同步面**（`.agents/skills/.gitignore` 内容是 `*`；根 `.gitignore` 的 `!.agents/skills/` 只撤销目录本身）⇒ 各检出各不相同：**canonical `~/Workspace` 有 58 个符号链接 skill 目录**（指向 `~/.config/magpie/library/skills/...`），而 worktree 里 0 个。\n2. `Path.rglob('SKILL.md')` **默认不跟进目录符号链接** —— 实测 canonical：one-level `iterdir()` = **142**、`rglob` = **137**（**反而少 5 个**）；worktree：44 vs 45（多 1 个）。⇒ 同一条改法在两棵树上的读数**方向相反**。\n3. `os.walk(followlinks=True)` 会深入符号链接（canonical 实测 **212** 个），把 magpie 库里的嵌套 SKILL.md 也拖进来，超出本条范围。\n\n**真值面是「被跟踪的那 45 个」**：`git ls-files .agents/skills | grep -c SKILL.md` = **45**，与 `.agents/skills/INDEX.md` 的「共 45 个 skills」一致，且**含** `auto-crystallized/sema-terminology-replace`。而 committed `docs/INDEX-TOOLS.md` 列的是**本机符号链接**那份（含 Browser/bailian-* 等未跟踪项）⇒ 该文档的 skill 段口径本身就是**机器本地的**，且**不在任何 CI 校验里**（`.github/workflows/` 与 `Makefile` 零引用）。\n\n**结论**：动手前先得裁决「文档该列**跟踪集**还是**本机可用集**」—— 前者确定性、可 CI 校验，后者永远随机器漂移。没裁决就改生成器，会同时制造「换台机器就漂」和「符号链接漏扫」两个新坑。\n"
+  \ skill 布局，影响面更大）；\n③ 维持现状仅登记。\n\n\n【2026-12-08 复核：选项 ① 不是「改 rglob」那么便宜，先补三条实测】\n\
+  \n1. `.agents/skills/**` 是**gitignore 的本地同步面**（`.agents/skills/.gitignore` 内容是 `*`；根\
+  \ `.gitignore` 的 `!.agents/skills/` 只撤销目录本身）⇒ 各检出各不相同：**canonical `~/Workspace`\
+  \ 有 58 个符号链接 skill 目录**（指向 `~/.config/magpie/library/skills/...`），而 worktree 里 0\
+  \ 个。\n2. `Path.rglob('SKILL.md')` **默认不跟进目录符号链接** —— 实测 canonical：one-level `iterdir()`\
+  \ = **142**、`rglob` = **137**（**反而少 5 个**）；worktree：44 vs 45（多 1 个）。⇒ 同一条改法在两棵树上的读数**方向相反**。\n\
+  3. `os.walk(followlinks=True)` 会深入符号链接（canonical 实测 **212** 个），把 magpie 库里的嵌套 SKILL.md\
+  \ 也拖进来，超出本条范围。\n\n**真值面是「被跟踪的那 45 个」**：`git ls-files .agents/skills | grep -c SKILL.md`\
+  \ = **45**，与 `.agents/skills/INDEX.md` 的「共 45 个 skills」一致，且**含** `auto-crystallized/sema-terminology-replace`。而\
+  \ committed `docs/INDEX-TOOLS.md` 列的是**本机符号链接**那份（含 Browser/bailian-* 等未跟踪项）⇒ 该文档的\
+  \ skill 段口径本身就是**机器本地的**，且**不在任何 CI 校验里**（`.github/workflows/` 与 `Makefile` 零引用）。\n\
+  \n**结论**：动手前先得裁决「文档该列**跟踪集**还是**本机可用集**」—— 前者确定性、可 CI 校验，后者永远随机器漂移。没裁决就改生成器，会同时制造「换台机器就漂」和「符号链接漏扫」两个新坑。\n\
+  \n\n## 2026-12-09 部分修复 —— 嵌套那一半已做, 「跟踪集 vs 本机可用集」仍待裁\n\n**已修（嵌套不可见）**: `scan_skills()`\
+  \ 现在对**没有 SKILL.md 的顶层目录再下一层**,\n`auto-crystallized/sema-terminology-replace` 不再结构性不可见。实测\n\
+  `scan_skills()` = **45**（改前 44）, 与 `.agents/skills/INDEX.md` 的「共 45 个 skills」\n\
+  一致; 生成器端到端可跑（cockpit_cmds=106 skills=45）。\n对拍: `git ls-files .agents/skills | grep\
+  \ -c SKILL.md` = **45**。\n\n**改法刻意收窄**: 仍用顶层 `iterdir()`, 只补一层容器递归 —— **不用** `rglob`\
+  \ /\n`os.walk(followlinks=True)`, 理由就是本条上面实测的「两种改法在 canonical 与\nworktree 上读数方向相反」(142/137\
+  \ vs 44/45) 与「跟进符号链接会把 magpie 库的嵌套\nSKILL.md 拖进来」。\n\n**仍未做（且本批不代决）**: `docs/INDEX-TOOLS.md`\
+  \ 的 skill 段**没有重生成** ——\n它列的是本机符号链接那份（113 行, 含 Browser/bailian-* 等未跟踪项）, 而真值面是\n\
+  被跟踪的 45 个。要不要把文档口径改成跟踪集（可 CI 校验、确定性）, 是本条结论里\n那个**待裁决项**, 未裁。\n⇒ 现状是「生成器已对齐真值面,\
+  \ 文档仍停在机器本地口径」, 两者差 68 行 ——\n这不是本批引入的 (改前生成器 44 / 文档 113, 差 69)。\n"
