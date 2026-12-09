@@ -28,7 +28,7 @@ def main() -> int:
     payload = {
         "trigger": args.trigger,
         "surfaces": args.surface,
-        "recommended_sync": "uv run --project projects/omo omo state sync",
+        "recommended_sync": "uv run --project projects/omo --frozen omo state sync",
     }
     command = [
         "uv",
