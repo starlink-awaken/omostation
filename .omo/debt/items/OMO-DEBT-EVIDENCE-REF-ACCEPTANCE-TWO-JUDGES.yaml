@@ -1008,6 +1008,11 @@ history:
   note: Updated description (7088 -> 7694 chars; sha256:1dffb297d370a890edffd1ebf4494b53c5a10edc5d329e4a251dcf13fee3f327
     -> sha256:b62af0eb7d15ba2ea4be3e029c4f8ddd1b30cf6681dee45825e073b2413769f7).
   actor: governance-agent
+- at: '2026-12-09T22:18:04.371164+00:00'
+  action: update_description
+  note: Updated description (7694 -> 8326 chars; sha256:b62af0eb7d15ba2ea4be3e029c4f8ddd1b30cf6681dee45825e073b2413769f7
+    -> sha256:68ed1ef670089a194b615ddf0ee9359f928bfc4b6f31ff0d863f2998e0afb9fd).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -1101,7 +1106,14 @@ description: "`evidence_refs` 的「有效证据」语义没有单一定义：�
   \ `close_reason`、\n没有 `evidence_refs` / `resolution_evidence` / `closed_evidence`」**\
   \ ⇒ 该字段集差异\n当前不产生读数差（0 实例）。\n\n判据：`close_reason` 由 broker 注入（`projects/omo/tests/test_omo_debt_closure_fields.py`\n\
   记 kernel 会丢弃它），不是 kernel 字段；两条判定对它是否等价，取决于台账里是否出现\n「仅靠 `close_reason` 撑证据」的终态条目。若将来出现，`verify\
-  \ --mode task` 会先红。\n"
+  \ --mode task` 会先红。\n\n\n## 2026-12-10 复测 —— 两套判定都已收窄, 本条前提基本消解\n\n**终态面 (假阳性那一半)**:\
+  \ `python3 bin/ssot/verify.py --mode task` 实测\n**130/130 completed-verified, rc=0**（本条原记\
+  \ 75/76 / rc=1 / 1 条 RED FLAG;\n总体也从 76 涨到 130）。RED FLAG 不再出现。\n\n**非终态面 (mitigation_refs\
+  \ 当硬条件那一半)**: 代码里那条硬条件**已移除** ——\n`projects/omo/src/omo/omo_debt_metrics.py:109-116`\
+  \ 明确写着「`mitigation_refs` 的必填性\n没有任何权威出处 … 『为空即 stale』不再成立」, 注释直接引本条债 (§2 / §7③)。\n\
+  现在 `evidence_refs` 为空才 stale; `mitigation_refs` 仍作为证据参与存在性/新鲜度检查。\n\n**读数**: `bet-spec-body-drift`\
+  \ 同族工具当前 499 条绑定里 body_drift 7 / mechanical_only 476 /\nunverifiable 16 —— 与本条无关,\
+  \ 仅记口径以免混淆。\n\n**仍未做**: 两套判定**收敛为单一定义**（原 待裁 ①）—— 两处仍各写各的, 只是当下结论一致。\n"
 decision_needed: '待裁（四选一，均属判据口径变更，留 principal）：
 
 
