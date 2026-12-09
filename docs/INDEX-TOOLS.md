@@ -28,112 +28,112 @@ last-reviewed: 2026-11-09
 
 | 命令 | 调用 |
 |------|------|
-| `import` | `uv run --project projects/cockpit cockpit import --help` |
-| `status` | `uv run --project projects/cockpit cockpit status --help` |
-| `org-relation` | `uv run --project projects/cockpit cockpit org-relation --help` |
-| `readiness` | `uv run --project projects/cockpit cockpit readiness --help` |
-| `omo` | `uv run --project projects/cockpit cockpit omo --help` |
-| `resident` | `uv run --project projects/cockpit cockpit resident --help` |
-| `bcos` | `uv run --project projects/cockpit cockpit bcos --help` |
-| `debt` | `uv run --project projects/cockpit cockpit debt --help` |
-| `runtime` | `uv run --project projects/cockpit cockpit runtime --help` |
-| `demo` | `uv run --project projects/cockpit cockpit demo --help` |
-| `gac` | `uv run --project projects/cockpit cockpit gac --help` |
-| `daily` | `uv run --project projects/cockpit cockpit daily --help` |
-| `data` | `uv run --project projects/cockpit cockpit data --help` |
-| `contracts` | `uv run --project projects/cockpit cockpit contracts --help` |
-| `dashboard` | `uv run --project projects/cockpit cockpit dashboard --help` |
-| `help` | `uv run --project projects/cockpit cockpit help --help` |
-| `quickstart` | `uv run --project projects/cockpit cockpit quickstart --help` |
-| `init` | `uv run --project projects/cockpit cockpit init --help` |
-| `profile` | `uv run --project projects/cockpit cockpit profile --help` |
-| `product-health` | `uv run --project projects/cockpit cockpit product-health --help` |
-| `audit` | `uv run --project projects/cockpit cockpit audit --help` |
-| `mcp` | `uv run --project projects/cockpit cockpit mcp --help` |
-| `gongwen` | `uv run --project projects/cockpit cockpit gongwen --help` |
-| `finance` | `uv run --project projects/cockpit cockpit finance --help` |
-| `governance` | `uv run --project projects/cockpit cockpit governance --help` |
-| `context` | `uv run --project projects/cockpit cockpit context --help` |
-| `cards` | `uv run --project projects/cockpit cockpit cards --help` |
-| `vault` | `uv run --project projects/cockpit cockpit vault --help` |
-| `domains` | `uv run --project projects/cockpit cockpit domains --help` |
-| `domain-status` | `uv run --project projects/cockpit cockpit domain-status --help` |
-| `facts-audit` | `uv run --project projects/cockpit cockpit facts-audit --help` |
-| `facts-validation` | `uv run --project projects/cockpit cockpit facts-validation --help` |
-| `model-freshness` | `uv run --project projects/cockpit cockpit model-freshness --help` |
-| `sanyi-status` | `uv run --project projects/cockpit cockpit sanyi-status --help` |
-| `controller-shadow` | `uv run --project projects/cockpit cockpit controller-shadow --help` |
-| `skill` | `uv run --project projects/cockpit cockpit skill --help` |
-| `health` | `uv run --project projects/cockpit cockpit health --help` |
-| `brief` | `uv run --project projects/cockpit cockpit brief --help` |
-| `search` | `uv run --project projects/cockpit cockpit search --help` |
-| `discover` | `uv run --project projects/cockpit cockpit discover --help` |
-| `capabilities` | `uv run --project projects/cockpit cockpit capabilities --help` |
-| `events` | `uv run --project projects/cockpit cockpit events --help` |
-| `version` | `uv run --project projects/cockpit cockpit version --help` |
-| `tui` | `uv run --project projects/cockpit cockpit tui --help` |
-| `bos-capability` | `uv run --project projects/cockpit cockpit bos-capability --help` |
-| `bos-inbox` | `uv run --project projects/cockpit cockpit bos-inbox --help` |
-| `events-watch` | `uv run --project projects/cockpit cockpit events-watch --help` |
-| `quickstart-check` | `uv run --project projects/cockpit cockpit quickstart-check --help` |
-| `mof` | `uv run --project projects/cockpit cockpit mof --help` |
-| `agora` | `uv run --project projects/cockpit cockpit agora --help` |
-| `brain` | `uv run --project projects/cockpit cockpit brain --help` |
-| `gbrain` | `uv run --project projects/cockpit cockpit gbrain --help` |
-| `kairon` | `uv run --project projects/cockpit cockpit kairon --help` |
-| `bus` | `uv run --project projects/cockpit cockpit bus --help` |
-| `observe` | `uv run --project projects/cockpit cockpit observe --help` |
-| `family-hub` | `uv run --project projects/cockpit cockpit family-hub --help` |
-| `mesh` | `uv run --project projects/cockpit cockpit mesh --help` |
-| `spine` | `uv run --project projects/cockpit cockpit spine --help` |
-| `dlp-guard` | `uv run --project projects/cockpit cockpit dlp-guard --help` |
-| `render` | `uv run --project projects/cockpit cockpit render --help` |
-| `im-triage` | `uv run --project projects/cockpit cockpit im-triage --help` |
-| `bos` | `uv run --project projects/cockpit cockpit bos --help` |
-| `channels` | `uv run --project projects/cockpit cockpit channels --help` |
-| `swarm` | `uv run --project projects/cockpit cockpit swarm --help` |
-| `scenario` | `uv run --project projects/cockpit cockpit scenario --help` |
-| `workflow` | `uv run --project projects/cockpit cockpit workflow --help` |
-| `agent-workflow` | `uv run --project projects/cockpit cockpit agent-workflow --help` |
-| `agent` | `uv run --project projects/cockpit cockpit agent --help` |
-| `agent-onboard` | `uv run --project projects/cockpit cockpit agent-onboard --help` |
-| `agent-runtime` | `uv run --project projects/cockpit cockpit agent-runtime --help` |
-| `iterate` | `uv run --project projects/cockpit cockpit iterate --help` |
-| `compass` | `uv run --project projects/cockpit cockpit compass --help` |
-| `wave2` | `uv run --project projects/cockpit cockpit wave2 --help` |
-| `bdsk` | `uv run --project projects/cockpit cockpit bdsk --help` |
-| `calendar` | `uv run --project projects/cockpit cockpit calendar --help` |
-| `voice-memo` | `uv run --project projects/cockpit cockpit voice-memo --help` |
-| `strategy` | `uv run --project projects/cockpit cockpit strategy --help` |
-| `journey` | `uv run --project projects/cockpit cockpit journey --help` |
-| `panorama` | `uv run --project projects/cockpit cockpit panorama --help` |
-| `project` | `uv run --project projects/cockpit cockpit project --help` |
-| `monitor` | `uv run --project projects/cockpit cockpit monitor --help` |
-| `code` | `uv run --project projects/cockpit cockpit code --help` |
-| `compute` | `uv run --project projects/cockpit cockpit compute --help` |
-| `ask` | `uv run --project projects/cockpit cockpit ask --help` |
-| `proxy-env` | `uv run --project projects/cockpit cockpit proxy-env --help` |
-| `rag` | `uv run --project projects/cockpit cockpit rag --help` |
-| `see` | `uv run --project projects/cockpit cockpit see --help` |
-| `speak` | `uv run --project projects/cockpit cockpit speak --help` |
-| `knowledge` | `uv run --project projects/cockpit cockpit knowledge --help` |
-| `memory` | `uv run --project projects/cockpit cockpit memory --help` |
-| `kems` | `uv run --project projects/cockpit cockpit kems --help` |
-| `c2g` | `uv run --project projects/cockpit cockpit c2g --help` |
-| `intent` | `uv run --project projects/cockpit cockpit intent --help` |
-| `decide` | `uv run --project projects/cockpit cockpit decide --help` |
-| `challenge` | `uv run --project projects/cockpit cockpit challenge --help` |
-| `cartridge` | `uv run --project projects/cockpit cockpit cartridge --help` |
-| `cell` | `uv run --project projects/cockpit cockpit cell --help` |
-| `fabric` | `uv run --project projects/cockpit cockpit fabric --help` |
-| `policy` | `uv run --project projects/cockpit cockpit policy --help` |
-| `ops` | `uv run --project projects/cockpit cockpit ops --help` |
-| `system` | `uv run --project projects/cockpit cockpit system --help` |
-| `scene` | `uv run --project projects/cockpit cockpit scene --help` |
-| `user` | `uv run --project projects/cockpit cockpit user --help` |
-| `telemetry` | `uv run --project projects/cockpit cockpit telemetry --help` |
-| `completion` | `uv run --project projects/cockpit cockpit completion --help` |
-| `docs` | `uv run --project projects/cockpit cockpit docs --help` |
+| `import` | `uv run --project projects/cockpit --frozen cockpit import --help` |
+| `status` | `uv run --project projects/cockpit --frozen cockpit status --help` |
+| `org-relation` | `uv run --project projects/cockpit --frozen cockpit org-relation --help` |
+| `readiness` | `uv run --project projects/cockpit --frozen cockpit readiness --help` |
+| `omo` | `uv run --project projects/cockpit --frozen cockpit omo --help` |
+| `resident` | `uv run --project projects/cockpit --frozen cockpit resident --help` |
+| `bcos` | `uv run --project projects/cockpit --frozen cockpit bcos --help` |
+| `debt` | `uv run --project projects/cockpit --frozen cockpit debt --help` |
+| `runtime` | `uv run --project projects/cockpit --frozen cockpit runtime --help` |
+| `demo` | `uv run --project projects/cockpit --frozen cockpit demo --help` |
+| `gac` | `uv run --project projects/cockpit --frozen cockpit gac --help` |
+| `daily` | `uv run --project projects/cockpit --frozen cockpit daily --help` |
+| `data` | `uv run --project projects/cockpit --frozen cockpit data --help` |
+| `contracts` | `uv run --project projects/cockpit --frozen cockpit contracts --help` |
+| `dashboard` | `uv run --project projects/cockpit --frozen cockpit dashboard --help` |
+| `help` | `uv run --project projects/cockpit --frozen cockpit help --help` |
+| `quickstart` | `uv run --project projects/cockpit --frozen cockpit quickstart --help` |
+| `init` | `uv run --project projects/cockpit --frozen cockpit init --help` |
+| `profile` | `uv run --project projects/cockpit --frozen cockpit profile --help` |
+| `product-health` | `uv run --project projects/cockpit --frozen cockpit product-health --help` |
+| `audit` | `uv run --project projects/cockpit --frozen cockpit audit --help` |
+| `mcp` | `uv run --project projects/cockpit --frozen cockpit mcp --help` |
+| `gongwen` | `uv run --project projects/cockpit --frozen cockpit gongwen --help` |
+| `finance` | `uv run --project projects/cockpit --frozen cockpit finance --help` |
+| `governance` | `uv run --project projects/cockpit --frozen cockpit governance --help` |
+| `context` | `uv run --project projects/cockpit --frozen cockpit context --help` |
+| `cards` | `uv run --project projects/cockpit --frozen cockpit cards --help` |
+| `vault` | `uv run --project projects/cockpit --frozen cockpit vault --help` |
+| `domains` | `uv run --project projects/cockpit --frozen cockpit domains --help` |
+| `domain-status` | `uv run --project projects/cockpit --frozen cockpit domain-status --help` |
+| `facts-audit` | `uv run --project projects/cockpit --frozen cockpit facts-audit --help` |
+| `facts-validation` | `uv run --project projects/cockpit --frozen cockpit facts-validation --help` |
+| `model-freshness` | `uv run --project projects/cockpit --frozen cockpit model-freshness --help` |
+| `sanyi-status` | `uv run --project projects/cockpit --frozen cockpit sanyi-status --help` |
+| `controller-shadow` | `uv run --project projects/cockpit --frozen cockpit controller-shadow --help` |
+| `skill` | `uv run --project projects/cockpit --frozen cockpit skill --help` |
+| `health` | `uv run --project projects/cockpit --frozen cockpit health --help` |
+| `brief` | `uv run --project projects/cockpit --frozen cockpit brief --help` |
+| `search` | `uv run --project projects/cockpit --frozen cockpit search --help` |
+| `discover` | `uv run --project projects/cockpit --frozen cockpit discover --help` |
+| `capabilities` | `uv run --project projects/cockpit --frozen cockpit capabilities --help` |
+| `events` | `uv run --project projects/cockpit --frozen cockpit events --help` |
+| `version` | `uv run --project projects/cockpit --frozen cockpit version --help` |
+| `tui` | `uv run --project projects/cockpit --frozen cockpit tui --help` |
+| `bos-capability` | `uv run --project projects/cockpit --frozen cockpit bos-capability --help` |
+| `bos-inbox` | `uv run --project projects/cockpit --frozen cockpit bos-inbox --help` |
+| `events-watch` | `uv run --project projects/cockpit --frozen cockpit events-watch --help` |
+| `quickstart-check` | `uv run --project projects/cockpit --frozen cockpit quickstart-check --help` |
+| `mof` | `uv run --project projects/cockpit --frozen cockpit mof --help` |
+| `agora` | `uv run --project projects/cockpit --frozen cockpit agora --help` |
+| `brain` | `uv run --project projects/cockpit --frozen cockpit brain --help` |
+| `gbrain` | `uv run --project projects/cockpit --frozen cockpit gbrain --help` |
+| `kairon` | `uv run --project projects/cockpit --frozen cockpit kairon --help` |
+| `bus` | `uv run --project projects/cockpit --frozen cockpit bus --help` |
+| `observe` | `uv run --project projects/cockpit --frozen cockpit observe --help` |
+| `family-hub` | `uv run --project projects/cockpit --frozen cockpit family-hub --help` |
+| `mesh` | `uv run --project projects/cockpit --frozen cockpit mesh --help` |
+| `spine` | `uv run --project projects/cockpit --frozen cockpit spine --help` |
+| `dlp-guard` | `uv run --project projects/cockpit --frozen cockpit dlp-guard --help` |
+| `render` | `uv run --project projects/cockpit --frozen cockpit render --help` |
+| `im-triage` | `uv run --project projects/cockpit --frozen cockpit im-triage --help` |
+| `bos` | `uv run --project projects/cockpit --frozen cockpit bos --help` |
+| `channels` | `uv run --project projects/cockpit --frozen cockpit channels --help` |
+| `swarm` | `uv run --project projects/cockpit --frozen cockpit swarm --help` |
+| `scenario` | `uv run --project projects/cockpit --frozen cockpit scenario --help` |
+| `workflow` | `uv run --project projects/cockpit --frozen cockpit workflow --help` |
+| `agent-workflow` | `uv run --project projects/cockpit --frozen cockpit agent-workflow --help` |
+| `agent` | `uv run --project projects/cockpit --frozen cockpit agent --help` |
+| `agent-onboard` | `uv run --project projects/cockpit --frozen cockpit agent-onboard --help` |
+| `agent-runtime` | `uv run --project projects/cockpit --frozen cockpit agent-runtime --help` |
+| `iterate` | `uv run --project projects/cockpit --frozen cockpit iterate --help` |
+| `compass` | `uv run --project projects/cockpit --frozen cockpit compass --help` |
+| `wave2` | `uv run --project projects/cockpit --frozen cockpit wave2 --help` |
+| `bdsk` | `uv run --project projects/cockpit --frozen cockpit bdsk --help` |
+| `calendar` | `uv run --project projects/cockpit --frozen cockpit calendar --help` |
+| `voice-memo` | `uv run --project projects/cockpit --frozen cockpit voice-memo --help` |
+| `strategy` | `uv run --project projects/cockpit --frozen cockpit strategy --help` |
+| `journey` | `uv run --project projects/cockpit --frozen cockpit journey --help` |
+| `panorama` | `uv run --project projects/cockpit --frozen cockpit panorama --help` |
+| `project` | `uv run --project projects/cockpit --frozen cockpit project --help` |
+| `monitor` | `uv run --project projects/cockpit --frozen cockpit monitor --help` |
+| `code` | `uv run --project projects/cockpit --frozen cockpit code --help` |
+| `compute` | `uv run --project projects/cockpit --frozen cockpit compute --help` |
+| `ask` | `uv run --project projects/cockpit --frozen cockpit ask --help` |
+| `proxy-env` | `uv run --project projects/cockpit --frozen cockpit proxy-env --help` |
+| `rag` | `uv run --project projects/cockpit --frozen cockpit rag --help` |
+| `see` | `uv run --project projects/cockpit --frozen cockpit see --help` |
+| `speak` | `uv run --project projects/cockpit --frozen cockpit speak --help` |
+| `knowledge` | `uv run --project projects/cockpit --frozen cockpit knowledge --help` |
+| `memory` | `uv run --project projects/cockpit --frozen cockpit memory --help` |
+| `kems` | `uv run --project projects/cockpit --frozen cockpit kems --help` |
+| `c2g` | `uv run --project projects/cockpit --frozen cockpit c2g --help` |
+| `intent` | `uv run --project projects/cockpit --frozen cockpit intent --help` |
+| `decide` | `uv run --project projects/cockpit --frozen cockpit decide --help` |
+| `challenge` | `uv run --project projects/cockpit --frozen cockpit challenge --help` |
+| `cartridge` | `uv run --project projects/cockpit --frozen cockpit cartridge --help` |
+| `cell` | `uv run --project projects/cockpit --frozen cockpit cell --help` |
+| `fabric` | `uv run --project projects/cockpit --frozen cockpit fabric --help` |
+| `policy` | `uv run --project projects/cockpit --frozen cockpit policy --help` |
+| `ops` | `uv run --project projects/cockpit --frozen cockpit ops --help` |
+| `system` | `uv run --project projects/cockpit --frozen cockpit system --help` |
+| `scene` | `uv run --project projects/cockpit --frozen cockpit scene --help` |
+| `user` | `uv run --project projects/cockpit --frozen cockpit user --help` |
+| `telemetry` | `uv run --project projects/cockpit --frozen cockpit telemetry --help` |
+| `completion` | `uv run --project projects/cockpit --frozen cockpit completion --help` |
+| `docs` | `uv run --project projects/cockpit --frozen cockpit docs --help` |
 
 **合计**: 106 个顶层命令
 
