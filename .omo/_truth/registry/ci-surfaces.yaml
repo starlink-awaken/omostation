@@ -73,6 +73,26 @@ surfaces:
     表达 advisory, 改 runner 语义会把那 8 条静默变成不阻断）, 故本条用既有的 `args`
     机制传 `--advisory`（只报告不阻断）, 而不是新建 job 或改 runner。
     处置属 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER 的 owner 裁决范围。
+- id: bin-gac-check-uv-lock-drift-py
+  tool: bin/gac/check-uv-lock-drift.py
+  workflow: governance-check.yml
+  gate: false
+  args:
+  - --advisory
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    uv.lock 与 pyproject.toml 的下限漂移检测（逐条比根包 requires-dist 的 specifier）。
+    背景——`uv run --project <x>` 在两者不一致时会重解析并**回写 uv.lock**（#6024），
+    而 dependabot 用 pip 生态时**根本不刷 uv.lock**（Astral 官方——要刷必须用 uv 生态，
+    见债 SUBREPO-DEPENDABOT-PIP-ECOSYSTEM-STALE-UV-LOCK），于是漂移一直留着。
+    判据别信 `uv lock --check`——实测 lock 记着旧下限时它仍 exit 0（假绿）。
+    先做 advisory（只报告不阻断）——实测 14 个 uv 工程里 8 条漂移（omo 4 / runtime 4），
+    而 `uv lock` 是**全量重解析**（runtime 实测 765 行 diff 且顺带升传递依赖），
+    拿它当清理等于升级，属升级决策而非本条范围。
 - id: bin-gac-contract-gatekeeper-copies-py
   tool: bin/gac/contract-gatekeeper-copies.py
   workflow: governance-check.yml

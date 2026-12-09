@@ -1,0 +1,23 @@
+schema: script-registry/v1
+id: bin/gac/check-uv-lock-drift.py
+name: Check Uv Lock Drift
+category: governance
+owner: governance-team
+description: "check-uv-lock-drift.py — uv.lock 与 pyproject.toml 的下限漂移检测。"
+inputs:
+  - name: --json
+    type: flag
+  - name: --advisory
+    type: flag
+  - name: --root
+    type: path
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers:
+  - manual
+  - per_pr
+related: []
+maturity: draft
+last_reviewed: "2026-12-08"
