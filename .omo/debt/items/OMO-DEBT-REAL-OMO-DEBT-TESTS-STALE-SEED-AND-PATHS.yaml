@@ -1,0 +1,58 @@
+id: OMO-DEBT-REAL-OMO-DEBT-TESTS-STALE-SEED-AND-PATHS
+title: '--run-real-omo 下 debt 测试 20 红: 复制主仓债务面却引用已不存在的 seed 条目 + registry 路径陈旧'
+dimension: governance
+subdimension: tooling
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- projects/omo
+evidence_refs: []
+mitigation_refs: []
+opened_at: '2026-12-09T12:34:35.249503+00:00'
+last_reviewed_at: '2026-12-09'
+next_review_at: '2026-12-23'
+gate_level: none
+history:
+- at: '2026-12-09T12:34:35.249503+00:00'
+  action: register
+  note: Registered debt item OMO-DEBT-REAL-OMO-DEBT-TESTS-STALE-SEED-AND-PATHS.
+  actor: governance-agent
+- at: '2026-12-09T12:35:38.205332+00:00'
+  action: update_description
+  note: Updated description (0 -> 2121 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:866ca300068ff1f563b5903da4b8447122b69152818ec5a0d3331171d8eaa86b).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "`--run-real-omo` 口径下 9 个 debt 测试文件 **20 failed / 38 passed** (正确项目环境\n\
+  `uv run --frozen --project .`)。失败面**混合**, 不是单一根因:\n\n\n【读数与装置】\n\n- 默认口径: **13 passed\
+  \ / 45 skipped** —— conftest `_EXPLICIT_MODULES` 把这批模块\n  标为「requires real .omo\
+  \ workspace state」, 默认全 skip。\n- `--run-real-omo` 在 `.github/workflows/`、`projects/omo/.github/workflows/`、\n\
+  \  两个 `Makefile`、`projects/omo/pyproject.toml` **全无启用面** ⇒ CI 与默认本地\n  口径下都不真跑,\
+  \ 不可见。\n- ⚠ 装置陷阱: 用 `uv run --no-project` 跑, `sys.executable` 是临时 venv 的 python,\n\
+  \  `python -m omo.omo_debt` 报 `No module named omo.omo_debt`, 读数虚高到 **46 failed**\n\
+  \  (与债 OMO-DEBT-PACKET-COMMAND-DEAD-SCRIPT 立案时的 46 同形)。\n\n\n【根因一: seed 条目已不存在】\n\
+  \n- 实跑 `omo debt schedule --id D2_CI_E2E` ⇒ `❌ 未知 debt_id: D2_CI_E2E\n  (不在 .omo/debt/items)`,\
+  \ **rc=1**。\n- `D2_CI_E2E.yaml` / `SB_DECOMPOSITION.yaml` / `SB_UNTESTED_PKGS.yaml`\
+  \ 全仓\n  `find` **0 命中** (既不在这批测试复制的债务面里, 也不在 omo 子仓自有债务面里)。\n- 测试的准备动作是 `shutil.copytree(parents[2]\
+  \ / \".omo\" / \"debt\", tmp/\".omo\"/\"debt\")`\n  —— `parents[2]` = `<workspace>/projects`,\
+  \ 即**主仓债务面** (176 条); 而 omo 子仓\n  自有债务面在 `projects/omo/.omo/debt` (251 条)。**跨仓耦合**:\
+  \ 子仓测试依赖主仓的\n  数据面, 主仓债务清理 (`9ae7fc85c` 「92 closed 归档 + registry v2 压缩」) 后必红。\n\n\
+  \n【根因二: registry 路径陈旧】\n\n- `tests/test_omo_debt_cli.py:219/252` 读写 `<omo-dir>/registry.yaml`;\n\
+  - CLI 实际写 `<omo-dir>/_truth/registry/debt.yaml`\n  (`src/omo/omo_debt_registry.py:63`,\
+  \ 注释自称「P42 SSOT 同步纪元」)。\n- ⇒ `test_debt_register_creates_new_item` 的\n  `assert\
+  \ '.omo/debt/items/NEW_GATE.yaml' in registry[\"seed_items\"]` 读到空表。\n\n\n【根因三:\
+  \ CLI 子进程 Traceback】\n\n- 部分用例的 `result.stderr` 直接是 Traceback (如 `test_debt_dispatch_fails_on_\n\
+  \  duplicate_timestamp_run`), 尚未单独定位。\n\n\n【计数纪律 (避免夸大)】\n\n`grep -c \"D2_CI_E2E\\\
+  |SB_DECOMPOSITION\\|SB_UNTESTED_PKGS\" tests/*.py` 合计 92,\n但**其中多数是内联合成数据** (如 `test_omo_debt_approval.py`\
+  \ 在测试函数里现造\npacket dict), 不是 seed 依赖。真实「依赖真债务面」的只有 20 个红用例本身 ——\n按用例数计, 不按引用数计。\n\
+  \n\n【待裁 (不代决)】\n\n① 把这批用例改为 `tests/fixtures/minimal_omo.generate()` 自造 fixture\n\
+  \   (该 fixture 已提供 `DEBT-TEST-001..003` 合成条目 + `_truth/registry/debt.yaml`)\n  \
+  \ —— 彻底解耦真债务面, 推荐;\n② 逐个改指现存 seed —— 需逐条核对属性 (severity/gate_level/history 形状),\n\
+  \   且仍耦合主仓数据面, 风险高;\n③ 只把 registry 路径那 2 处修对, 其余维持 —— 边际收益小, 不解决根因。"
