@@ -1,14 +1,15 @@
-id: "GATE-SURFACE-POLICY-VS-DEFAULT-DIVERGENCE"
-title: "gac-local-gate 的门禁面随 projects/ecos 是否初始化而变：strict 87 vs 84，差集 19 条（CI 独有 12 / 默认独有 7），而退回是静默的"
-dimension: "governance"
-subdimension: "consistency"
-domain: "infrastructure"
-scope: "workspace"
-severity: "medium"
+id: GATE-SURFACE-POLICY-VS-DEFAULT-DIVERGENCE
+title: gac-local-gate 的门禁面随 projects/ecos 是否初始化而变：strict 87 vs 84，差集 19 条（CI 独有 12
+  / 默认独有 7），而退回是静默的
+dimension: governance
+subdimension: consistency
+domain: infrastructure
+scope: workspace
+severity: medium
 weight: 0.2
-entropy_class: "medium"
-lifecycle_state: "identified"
-owner: "governance-team"
+entropy_class: medium
+lifecycle_state: identified
+owner: governance-team
 affected_roots:
 - bin/gac/gac-local-gate.py
 - projects/ecos/src/ecos/ssot/mof/m1/governance/sgf-policy.yaml
@@ -16,135 +17,100 @@ evidence_refs:
 - bin/gac/gac-local-gate.py
 - projects/ecos/src/ecos/ssot/mof/m1/governance/sgf-policy.yaml
 mitigation_refs: []
-opened_at: "2026-11-13"
-last_reviewed_at: "2026-11-13"
-next_review_at: "2026-12-13"
+opened_at: '2026-11-13'
+last_reviewed_at: '2026-11-13'
+next_review_at: '2026-12-13'
 gate_level: none
-x1_policy_ref: ""
-x3_tier: "Tool"
-description: >-
-  `bin/gac/gac-local-gate.py` 的门禁列表**有两个来源**：
-  `SGF_POLICY_YAML`（指向 **`projects/ecos` 子模块**内的
-  `src/ecos/ssot/mof/m1/governance/sgf-policy.yaml`）存在时用它，不存在时
-  **一声不响**退回硬编码的 `DEFAULT_POLICY`（实测 stderr **0 字节**）。
-
-  两者不是同一套门禁。**读数随 policy 版本变**，所以下面的数字一律标注所依据的
-  policy 提交 —— 本条采用 **CI 实际用的钉版** `68af3541`（`origin/main` 的 gitlink）：
-
-  | 来源 | gate 条数 | `gate_checks(strict=True)` |
-  |---|---|---|
-  | `sgf-policy.yaml` @ `68af3541`（CI `submodules: recursive`） | 78 | **88** |
-  | `DEFAULT_POLICY`（子模块未初始化：worktree / 新克隆） | 73 | **83** |
-
-  **差集 17 条**（`comm` 对两份 `gate_checks` 全量集合）：
-
-  - **CI 独有（11）** —— 本地不初始化子模块就永远不会跑：
-    `bet-retro-due-check`、`check-llm-gateway-only`、`ci-surfaces-check`、
-    `m4-mcp-tool-integrity`、`p74-silent-workflows`、`resident-bos-check`、
-    `resident-mof-sync-check`、`resident-status-check`、`scene-v3-guardrail`、
-    `script-registry-validate`、`zones-check`
-  - **默认独有（6）** —— 不出现在 CI 的 `gac-local-gate` 里：
-    `bdsk-shadow-sandbox`、`debt-integrity-check`、`error-knowledge-check`、
-    `submodule-ancestry-gate`、`sweep-index-check`、`test-coverage-check`。
-    其中 **`debt-integrity-check` 另由 `.github/workflows/debt-audit.yml`（每周）
-    单独跑**，所以它并非「CI 完全不跑」；**其余 5 条**在
-    `.github/workflows/`、`Makefile`、`.omo/cron/registry.yaml` 里都 grep 不到
-    调用点（`bin/` 内也只出现在 `gac-local-gate.py` 的 gate 定义里）——
-    即它们**只在「子模块没初始化」的机器上被 gac-local-gate 跑到**。
-
-  **注意 `doc-governance` 不在任何一侧的差集里**：它不在 `DEFAULT_POLICY` 的
-  gates 列表里，但 `gac-local-gate.py` 会**强制追加**（连同
-  `root-directory-governance` / `bin-scripts-convergence-audit` /
-  `omo-runtime-final-tree` / `current-state-coherence`），理由是「子模块更新不能
-  静默移除根自有门禁」。所以「不在 policy 的 gates 里」≠「CI 不跑」。
-
-  **为什么危险**：同一台机器上 `make gac-local-gate` 的结果取决于子模块状态，
-  而**两边都不报错**。本机 canonical 工作区常年不初始化子模块 ⇒ 长期跑的是
-  83 条那套，其中 5 条（见上）**在 CI 的任何路径里都不会跑**；反过来 CI 里有
-  11 条本地永远见不到。这与「判据不被任何 CI 路径跑 = 不存在」是同一枚硬币的
-  反面：**判据被跑，但跑的是另一套**。
-decision_needed: >-
-  已做的（#5325）：把静默退回改成**显式告警**（stderr 300 字节，点名缺失路径与
-  「这不是 CI 门禁面」）。门禁面可以降级，不能无声降级。
-  **仍需裁定**：
-  (a) 是否让 CI 在 policy 缺失时 **fail-closed**（现在 CI 永远拿得到 policy，
-  所以这条只影响本地/新克隆 —— 但 fail-closed 会让没子模块的检出直接跑不动）；
-  (b) 是否把 `DEFAULT_POLICY` 与 `sgf-policy.yaml` **对齐**（17 条差集里，
-  默认独有的 6 条像是 policy 化时的历史残留，CI 独有的 11 条像是后加的）；
-  (c) 还是**承认两套并存**，但要求任何门禁结论必须声明自己跑的是哪一套。
-  **本条不代决**；在裁定前，至少「无声」这一半已由 #5325 消掉。
+x1_policy_ref: ''
+x3_tier: Tool
+description: "`bin/gac/gac-local-gate.py` 的门禁列表**有两个来源**： `SGF_POLICY_YAML`（指向 **`projects/ecos`\
+  \ 子模块**内的 `src/ecos/ssot/mof/m1/governance/sgf-policy.yaml`）存在时用它，不存在时 **一声不响**退回硬编码的\
+  \ `DEFAULT_POLICY`（实测 stderr **0 字节**）。\n两者不是同一套门禁。**读数随 policy 版本变**，所以下面的数字一律标注所依据的\
+  \ policy 提交 —— 本条采用 **CI 实际用的钉版** `68af3541`（`origin/main` 的 gitlink）：\n| 来源 | gate\
+  \ 条数 | `gate_checks(strict=True)` | |---|---|---| | `sgf-policy.yaml` @ `68af3541`（CI\
+  \ `submodules: recursive`） | 78 | **88** | | `DEFAULT_POLICY`（子模块未初始化：worktree /\
+  \ 新克隆） | 73 | **83** |\n**差集 17 条**（`comm` 对两份 `gate_checks` 全量集合）：\n- **CI 独有（11）**\
+  \ —— 本地不初始化子模块就永远不会跑：\n  `bet-retro-due-check`、`check-llm-gateway-only`、`ci-surfaces-check`、\n\
+  \  `m4-mcp-tool-integrity`、`p74-silent-workflows`、`resident-bos-check`、\n  `resident-mof-sync-check`、`resident-status-check`、`scene-v3-guardrail`、\n\
+  \  `script-registry-validate`、`zones-check`\n- **默认独有（6）** —— 不出现在 CI 的 `gac-local-gate`\
+  \ 里：\n  `bdsk-shadow-sandbox`、`debt-integrity-check`、`error-knowledge-check`、\n\
+  \  `submodule-ancestry-gate`、`sweep-index-check`、`test-coverage-check`。\n  其中 **`debt-integrity-check`\
+  \ 另由 `.github/workflows/debt-audit.yml`（每周）\n  单独跑**，所以它并非「CI 完全不跑」；**其余 5 条**在\n\
+  \  `.github/workflows/`、`Makefile`、`.omo/cron/registry.yaml` 里都 grep 不到\n  调用点（`bin/`\
+  \ 内也只出现在 `gac-local-gate.py` 的 gate 定义里）——\n  即它们**只在「子模块没初始化」的机器上被 gac-local-gate\
+  \ 跑到**。\n\n**注意 `doc-governance` 不在任何一侧的差集里**：它不在 `DEFAULT_POLICY` 的 gates 列表里，但\
+  \ `gac-local-gate.py` 会**强制追加**（连同 `root-directory-governance` / `bin-scripts-convergence-audit`\
+  \ / `omo-runtime-final-tree` / `current-state-coherence`），理由是「子模块更新不能 静默移除根自有门禁」。所以「不在\
+  \ policy 的 gates 里」≠「CI 不跑」。\n**为什么危险**：同一台机器上 `make gac-local-gate` 的结果取决于子模块状态，\
+  \ 而**两边都不报错**。本机 canonical 工作区常年不初始化子模块 ⇒ 长期跑的是 83 条那套，其中 5 条（见上）**在 CI 的任何路径里都不会跑**；反过来\
+  \ CI 里有 11 条本地永远见不到。这与「判据不被任何 CI 路径跑 = 不存在」是同一枚硬币的 反面：**判据被跑，但跑的是另一套**。\n\n## 2026-12-10\
+  \ 复测 —— 两条前提都已不成立, 本条建议关闭\n\n**① 「一声不响退回」已修 (且就是同一天)**: `load_sgf_policy()` 现在会往\
+  \ stderr 打\n~300 字节的 `[WARN] SGF policy not found at … — falling back to the hardcoded\n\
+  DEFAULT_POLICY. The active gate set is NOT the CI gate surface …`。代码注释自记\n「2026-11-13:\
+  \ … 改为显式告警: 门禁面可以降级, 不能无声降级」—— 与本条 opened_at\n同一天, 条目正文没跟上。\n\n**② 「两套门禁面差 17/19\
+  \ 条」已消失**: 实测（`gate_checks(strict=True)` 全量集合）\n\n| 来源 | strict 全量 |\n|---|---|\n\
+  | `sgf-policy.yaml`（CI 面） | **100** |\n| `DEFAULT_POLICY`（子模块未 init） | **100** |\n\
+  | 差集 | **0** |\n\n（本条原写 88 / 83, 标题写 87 / 84 —— 两个数都不对, 且现在两边相等。）\n底层 policy 条目数仍不同（sgf-policy\
+  \ gates 78 条 vs DEFAULT_POLICY gates 74 条,\n后者是 list 形状), 但 `normalize_gate_commands`\
+  \ + 强制追加的那些根自有门禁\n（`doc-governance` / `root-directory-governance` / `bin-scripts-convergence-audit`\
+  \ /\n`omo-runtime-final-tree` / `current-state-coherence`）之后, **实际跑的门禁集合一致**。\n\n\
+  **结论**: `decision_needed` 的 (a) 已由 #5325 落地; (b)(c) 被现实回答 —— 两面已经\n对齐, 不需要再裁「对齐\
+  \ / 并存」。**建议 close**（本 agent 不自行关债, 等确认）。\n"
+decision_needed: '已做的（#5325）：把静默退回改成**显式告警**（stderr 300 字节，点名缺失路径与 「这不是 CI 门禁面」）。门禁面可以降级，不能无声降级。
+  **仍需裁定**： (a) 是否让 CI 在 policy 缺失时 **fail-closed**（现在 CI 永远拿得到 policy， 所以这条只影响本地/新克隆
+  —— 但 fail-closed 会让没子模块的检出直接跑不动）； (b) 是否把 `DEFAULT_POLICY` 与 `sgf-policy.yaml` **对齐**（17
+  条差集里， 默认独有的 6 条像是 policy 化时的历史残留，CI 独有的 11 条像是后加的）； (c) 还是**承认两套并存**，但要求任何门禁结论必须声明自己跑的是哪一套。
+  **本条不代决**；在裁定前，至少「无声」这一半已由 #5325 消掉。'
 history:
-- at: "2026-11-13T01:30:00+00:00"
+- at: '2026-11-13T01:30:00+00:00'
   action: identify
-  note: >-
-    **发现经过**：审计 `ci-surfaces.yaml` 里 `gate: true` 的工具是否真被调用 ——
-    发现 4 个候选（`check-silent-workflows` / `check-llm-gateway-only` /
-    `cross-domain-trend` / `predictive-governance`）在 workflow/Makefile/cron 里
-    找不到，但其中 `check-llm-gateway-only` 明明出现在 CI 日志里。顺着
-    `GATES_LIST` → `POLICY` → `load_sgf_policy()` 查，才看到 `SGF_POLICY_YAML`
-    指向子模块，而 canonical 工作区**根本没有这个文件**。
-    **判据**：一个「门禁清单」如果有**两个来源**（注册表 + 硬编码 fallback），
-    那么任何门禁结论都必须先回答「我跑的是哪一套」—— 而这里两边都没说。
-    **纪律**：审计「声明为门禁的工具是否被调用」时，**别只 grep
-    workflow/Makefile/cron** —— 门禁清单本身可能是注册表的，gac-local-gate 就是
-    从 `sgf-policy.yaml`（子模块内）读的；grep 不到 ≠ 没接线，也可能是**接在
-    另一棵树上**。
-  actor: "governance-agent"
-- at: "2026-11-13T02:10:00+00:00"
+  note: '**发现经过**：审计 `ci-surfaces.yaml` 里 `gate: true` 的工具是否真被调用 —— 发现 4 个候选（`check-silent-workflows`
+    / `check-llm-gateway-only` / `cross-domain-trend` / `predictive-governance`）在
+    workflow/Makefile/cron 里 找不到，但其中 `check-llm-gateway-only` 明明出现在 CI 日志里。顺着 `GATES_LIST`
+    → `POLICY` → `load_sgf_policy()` 查，才看到 `SGF_POLICY_YAML` 指向子模块，而 canonical 工作区**根本没有这个文件**。
+    **判据**：一个「门禁清单」如果有**两个来源**（注册表 + 硬编码 fallback）， 那么任何门禁结论都必须先回答「我跑的是哪一套」—— 而这里两边都没说。
+    **纪律**：审计「声明为门禁的工具是否被调用」时，**别只 grep workflow/Makefile/cron** —— 门禁清单本身可能是注册表的，gac-local-gate
+    就是 从 `sgf-policy.yaml`（子模块内）读的；grep 不到 ≠ 没接线，也可能是**接在 另一棵树上**。'
+  actor: governance-agent
+- at: '2026-11-13T02:10:00+00:00'
   action: review
-  note: >-
-    **自我更正：本条原先的读数与差集都是错的，三处**。
-    ① 原写「gate 条数 77 / 74、`gate_checks` 87 / 84、差集 19」——那是从
-    **canonical 工作区的 policy 副本**（`5746b8973`）算的，而 CI 用的是
-    `origin/main` 钉的 `68af3541`。**判据与被检对象不同源**，读数自然不是 CI 的。
-    改用钉版复算：**78 / 73，`gate_checks` 88 / 83，差集 17**。
-    ② 原把 `doc-governance` 列进「默认独有」——**错**：它不在 `DEFAULT_POLICY`
-    的 gates 列表里，但 `gac-local-gate.py` 会**强制追加**根自有门禁
-    （`root-directory-governance` / `bin-scripts-convergence-audit` /
-    `omo-runtime-final-tree` / `current-state-coherence` / `doc-governance`），
-    理由是「子模块更新不能静默移除根自有门禁」。所以**「不在 policy 的 gates 里」
-    ≠「CI 不跑」** —— 我从「两份 id 列表做差」推出行为，而行为里还有一段
-    追加逻辑。**方法错误**：比较对象应该是 `gate_checks()` 的实际输出，不是
-    配置列表的差。
-    ③ 因此原列的 `execution-chain` / `sfop-slots` 实际在两侧都跑（被
-    `gate_checks` 的过滤旗标滤掉或本就在另一侧），已从差集移除。
-    **判据**：任何「两套配置不一致」的结论，**必须先声明所依据的那一版**
-    （commit/文件 sha），并且**比较运行时的实际集合**而不是配置文本 ——
-    配置列表到运行时行为之间可能有追加、过滤、旗标三层加工。
-    **纪律**：把「列表差集」当「行为差集」是本条自己犯的那类错的典型 ——
-    与 §7「判据与被检对象不同源」同族。
-  actor: "governance-agent"
-- at: "2026-11-13T02:40:00+00:00"
+  note: '**自我更正：本条原先的读数与差集都是错的，三处**。 ① 原写「gate 条数 77 / 74、`gate_checks` 87 / 84、差集
+    19」——那是从 **canonical 工作区的 policy 副本**（`5746b8973`）算的，而 CI 用的是 `origin/main` 钉的
+    `68af3541`。**判据与被检对象不同源**，读数自然不是 CI 的。 改用钉版复算：**78 / 73，`gate_checks` 88 / 83，差集
+    17**。 ② 原把 `doc-governance` 列进「默认独有」——**错**：它不在 `DEFAULT_POLICY` 的 gates 列表里，但
+    `gac-local-gate.py` 会**强制追加**根自有门禁 （`root-directory-governance` / `bin-scripts-convergence-audit`
+    / `omo-runtime-final-tree` / `current-state-coherence` / `doc-governance`）， 理由是「子模块更新不能静默移除根自有门禁」。所以**「不在
+    policy 的 gates 里」 ≠「CI 不跑」** —— 我从「两份 id 列表做差」推出行为，而行为里还有一段 追加逻辑。**方法错误**：比较对象应该是
+    `gate_checks()` 的实际输出，不是 配置列表的差。 ③ 因此原列的 `execution-chain` / `sfop-slots` 实际在两侧都跑（被
+    `gate_checks` 的过滤旗标滤掉或本就在另一侧），已从差集移除。 **判据**：任何「两套配置不一致」的结论，**必须先声明所依据的那一版** （commit/文件
+    sha），并且**比较运行时的实际集合**而不是配置文本 —— 配置列表到运行时行为之间可能有追加、过滤、旗标三层加工。 **纪律**：把「列表差集」当「行为差集」是本条自己犯的那类错的典型
+    —— 与 §7「判据与被检对象不同源」同族。'
+  actor: governance-agent
+- at: '2026-11-13T02:40:00+00:00'
   action: review
-  note: >-
-    **第三次更正：「默认独有 6 条在 CI 里不跑」也说过头了**。逐条查调用点：
-    `debt-integrity-check` 由 `.github/workflows/debt-audit.yml`（每周）单独跑，
-    所以它不是「CI 完全不跑」；**其余 5 条**（`bdsk-shadow-sandbox` /
-    `error-knowledge-check` / `submodule-ancestry-gate` / `sweep-index-check` /
-    `test-coverage-check`）在 `.github/workflows/`、`Makefile`、
-    `.omo/cron/registry.yaml` 里都 grep 不到，`bin/` 内也只出现在
-    `gac-local-gate.py` 的 gate 定义里 —— 即**只在子模块没初始化的机器上被跑到**。
-    措辞已改为「不出现在 CI 的 gac-local-gate 里」+ 单独点名那一个例外。
-    **判据**：说「某判据在 CI 里不跑」之前，**要查全部 CI 路径**（workflow 不止
-    gac-gate 一个，还有 debt-audit / architecture / phase-gate 等）——
-    只查 gac-gate 就下结论，是把「不在这个 gate 里」读成「不在 CI 里」。
-    **补一条负面结论**：全 `bin/` 扫了一遍同族形态（「注册表配置 + 静默 fallback
-    到硬编码默认」），**只有 `gac-local-gate.py` 一例**；其余 `DEFAULT_*` 都是
-    CLI 默认值或**有声**回落（如 `dim-weight.py` 会返回「样本不足, 使用默认权重」）。
-    所以这不是系统性问题，是单点。
-  actor: "governance-agent"
-- at: "2026-11-26T02:15:00+00:00"
+  note: '**第三次更正：「默认独有 6 条在 CI 里不跑」也说过头了**。逐条查调用点： `debt-integrity-check` 由 `.github/workflows/debt-audit.yml`（每周）单独跑，
+    所以它不是「CI 完全不跑」；**其余 5 条**（`bdsk-shadow-sandbox` / `error-knowledge-check` / `submodule-ancestry-gate`
+    / `sweep-index-check` / `test-coverage-check`）在 `.github/workflows/`、`Makefile`、
+    `.omo/cron/registry.yaml` 里都 grep 不到，`bin/` 内也只出现在 `gac-local-gate.py` 的 gate
+    定义里 —— 即**只在子模块没初始化的机器上被跑到**。 措辞已改为「不出现在 CI 的 gac-local-gate 里」+ 单独点名那一个例外。 **判据**：说「某判据在
+    CI 里不跑」之前，**要查全部 CI 路径**（workflow 不止 gac-gate 一个，还有 debt-audit / architecture
+    / phase-gate 等）—— 只查 gac-gate 就下结论，是把「不在这个 gate 里」读成「不在 CI 里」。 **补一条负面结论**：全 `bin/`
+    扫了一遍同族形态（「注册表配置 + 静默 fallback 到硬编码默认」），**只有 `gac-local-gate.py` 一例**；其余 `DEFAULT_*`
+    都是 CLI 默认值或**有声**回落（如 `dim-weight.py` 会返回「样本不足, 使用默认权重」）。 所以这不是系统性问题，是单点。'
+  actor: governance-agent
+- at: '2026-11-26T02:15:00+00:00'
   action: correct
-  note: >-
-    **旧读数已陈旧，订正为实测**：正文与 `load_sgf_policy()` docstring（`:27-30`）记的是
-    「policy 77 / default 72, strict 87 vs 84, 差集 19」。2026-11-26 在齐备树
-    （origin/main `325cf0a41`，5 个子模块 init）调 `gate_coverage_report()` 实得
-    **`source=sgf_policy, effective=96, default_total=74`**；`GATES_LIST` 的 96 是
-    sgf-policy 的 78 条加上主仓条件追加（`write-owner-audit` / `doc-governance` /
-    `current-state-coherence` / `task-verify` / `test-host-hygiene` / `x2-rule-lint` /
-    `check-conflict-markers` 等），差集方向与结论不变（partial 少 28、齐备少 6）。
-    **顺带查出一处重复**：DEFAULT_POLICY 里 `state-freshness-check` 有两条（命令不同），
-    条目数 75 而 id 集合 74 —— 已另立 `GATE-DEFAULT-DUPLICATE-STATE-FRESHNESS`。
-    **纪律**：这类「两套策略规模」的数字同样会漂移，且漂移后单看一边看不出问题 ——
-    本次是因为「报告说 74、手数 75」对不上才追出来的。
-  actor: "governance-agent"
+  note: '**旧读数已陈旧，订正为实测**：正文与 `load_sgf_policy()` docstring（`:27-30`）记的是 「policy 77
+    / default 72, strict 87 vs 84, 差集 19」。2026-11-26 在齐备树 （origin/main `325cf0a41`，5
+    个子模块 init）调 `gate_coverage_report()` 实得 **`source=sgf_policy, effective=96, default_total=74`**；`GATES_LIST`
+    的 96 是 sgf-policy 的 78 条加上主仓条件追加（`write-owner-audit` / `doc-governance` / `current-state-coherence`
+    / `task-verify` / `test-host-hygiene` / `x2-rule-lint` / `check-conflict-markers`
+    等），差集方向与结论不变（partial 少 28、齐备少 6）。 **顺带查出一处重复**：DEFAULT_POLICY 里 `state-freshness-check`
+    有两条（命令不同）， 条目数 75 而 id 集合 74 —— 已另立 `GATE-DEFAULT-DUPLICATE-STATE-FRESHNESS`。
+    **纪律**：这类「两套策略规模」的数字同样会漂移，且漂移后单看一边看不出问题 —— 本次是因为「报告说 74、手数 75」对不上才追出来的。'
+  actor: governance-agent
+- at: '2026-12-09T21:28:31.464434+00:00'
+  action: update_description
+  note: Updated description (1806 -> 2767 chars; sha256:9aee322fd86ccc0cb5a00775e98f24183359b474d901892daf9f2736808e813f
+    -> sha256:3ba21a3f20c9d8c2abd95f14782fbde70b69c876e33ce4fb72e7ef5491dfad78).
+  actor: governance-agent
