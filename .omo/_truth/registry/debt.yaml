@@ -186,3 +186,4 @@ seed_items:
 - .omo/debt/items/GENERATOR-SCRIPTS-IGNORE-HELP.yaml
 - .omo/debt/items/SUBREPO-DEPENDABOT-PIP-ECOSYSTEM-STALE-UV-LOCK.yaml
 - .omo/debt/items/OMO-DEBT-DOCS-TEST-ASSERTS-ARCHIVED-DOC.yaml
+- .omo/debt/items/OMO-DEBT-REAL-OMO-DEBT-TESTS-STALE-SEED-AND-PATHS.yaml
