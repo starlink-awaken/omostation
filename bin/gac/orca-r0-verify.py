@@ -109,6 +109,17 @@ def _workers(payload: Any) -> list[dict[str, Any]]:
     return [w for w in rows if isinstance(w, dict)]
 
 
+def _worker_state(row: dict[str, Any]) -> Any:
+    """worker 状态字段 —— 两种形状都认。
+
+    现行 Orca API 返回扁平的 `state`（`worker-list` 行与 `worker-show` 的 result
+    都是）；本仓 2026-09-11 设计 spec 记的是 `workerState`。只认其中一个就会在
+    产品改形状时让门禁**静默永远红**（2026-12-09 实测: 100/100 行被判 unknown,
+    A6 因此必红）。两个都认, 任何一侧再改会重新暴露而不是被吞掉。
+    """
+    return row.get("workerState") or row.get("state")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true")
@@ -146,14 +157,14 @@ def main(argv: list[str] | None = None) -> int:
     reconciled = [
         w
         for w in workers
-        if w.get("workerState") in DONE_WORKER and w.get("terminalState") in OK_TERMINAL
+        if _worker_state(w) in DONE_WORKER and w.get("terminalState") in OK_TERMINAL
     ]
     mismatch = [
         w
         for w in workers
-        if w.get("workerState") in DONE_WORKER and w.get("terminalState") in LIVE_TERMINAL
+        if _worker_state(w) in DONE_WORKER and w.get("terminalState") in LIVE_TERMINAL
     ]
-    unsupervised = [w for w in workers if w.get("workerState") == "unsupervised"]
+    unsupervised = [w for w in workers if _worker_state(w) == "unsupervised"]
 
     settlement = {
         "total": len(workers),
@@ -164,18 +175,19 @@ def main(argv: list[str] | None = None) -> int:
         "by_terminal_state": {},
     }
     for w in workers:
-        ws = str(w.get("workerState") or "unknown")
+        ws = str(_worker_state(w) or "unknown")
         ts = str(w.get("terminalState") or "unknown")
         settlement["by_worker_state"][ws] = settlement["by_worker_state"].get(ws, 0) + 1
         settlement["by_terminal_state"][ts] = settlement["by_terminal_state"].get(ts, 0) + 1
 
-    # Prefer a clean accepted triple: succeeded + completed + released/reclaimable
+    # Prefer a clean accepted triple: succeeded + released/reclaimable.
+    # `dispatchStatus` 不在 worker-list 行里（现行形状没有该字段），dispatch 的
+    # completed 判定由后面的 worker-show 探针做（见 tx2），此处不再要求。
     sample = next(
         (
             w
             for w in workers
-            if w.get("workerState") == "succeeded"
-            and w.get("dispatchStatus") == "completed"
+            if _worker_state(w) == "succeeded"
             and w.get("terminalState") in OK_TERMINAL
             and isinstance(w.get("dispatchId"), str)
         ),
@@ -208,27 +220,34 @@ def main(argv: list[str] | None = None) -> int:
         result = (show_payload or {}).get("result") if isinstance(show_payload, dict) else {}
         if not isinstance(result, dict):
             result = {}
+        # 现行 worker-show 的 result 是**扁平**的（dispatchId/runId/taskId/state/
+        # stage/terminalState 直接挂 result）；旧形状把它们埋在 result.dispatch /
+        # result.worker / result.terminal 里。两种都认, 理由同 _worker_state。
         dispatch = result.get("dispatch") if isinstance(result.get("dispatch"), dict) else {}
         worker = result.get("worker") if isinstance(result.get("worker"), dict) else {}
-        terminal_state = sample.get("terminalState")
+        dispatch_id = dispatch.get("id") or result.get("dispatchId") or sample.get("dispatchId")
+        run_id = dispatch.get("runId") or result.get("runId") or sample.get("runId")
+        task_id = dispatch.get("taskId") or dispatch.get("task_id") or result.get("taskId") or sample.get("taskId")
+        dispatch_status = dispatch.get("status") or sample.get("dispatchStatus")
+        terminal_state = result.get("terminalState") or sample.get("terminalState")
         if isinstance(result.get("terminal"), dict) and result["terminal"].get("state"):
             terminal_state = result["terminal"].get("state")
 
         tx1 = {
             "id": "dispatch_identity",
-            "ok": bool(dispatch.get("id") and (dispatch.get("runId") or sample.get("runId")) and (dispatch.get("taskId") or dispatch.get("task_id") or sample.get("taskId"))),
+            "ok": bool(dispatch_id and run_id and task_id),
             "detail": {
-                "dispatchId": dispatch.get("id") or sample.get("dispatchId"),
-                "runId": dispatch.get("runId") or sample.get("runId"),
-                "taskId": dispatch.get("taskId") or dispatch.get("task_id") or sample.get("taskId"),
-                "dispatchStatus": dispatch.get("status") or sample.get("dispatchStatus"),
+                "dispatchId": dispatch_id,
+                "runId": run_id,
+                "taskId": task_id,
+                "dispatchStatus": dispatch_status,
             },
         }
-        worker_state = worker.get("state") or sample.get("workerState")
-        stage = worker.get("stage")
+        worker_state = _worker_state(worker) or _worker_state(result) or _worker_state(sample)
+        stage = worker.get("stage") or result.get("stage")
         tx2 = {
             "id": "worker_done_accepted",
-            "ok": worker_state == "succeeded" and (stage == "settled" or (dispatch.get("status") == "completed") or sample.get("dispatchStatus") == "completed"),
+            "ok": worker_state == "succeeded" and (stage == "settled" or dispatch_status == "completed"),
             "detail": {"workerState": worker_state, "stage": stage},
         }
         tx3 = {
