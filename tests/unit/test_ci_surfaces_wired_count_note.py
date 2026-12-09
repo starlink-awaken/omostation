@@ -90,6 +90,30 @@ def _summary_line() -> str:
     return ""
 
 
+def test_unwired_split_separates_declared_none_from_real_gaps() -> None:
+    """`unwired` 必须拆成「声明无 CI 平面」与「声明了但没接」两类。
+
+    缺陷形状 (债 CI-SURFACES-FALSE-WIRING-BLIND-SPOTS 盲点三): 单一 `unwired`
+    计数把两类混在一起, 而总结行旁边印着「✅ CI 平面干净」——
+    2026-12-10 实测 14 条**全部**是 `workflow: (none)`, 读数却与
+    「14 个工具漏接线」同形。
+
+    牙齿: 两个计数由**独立复算**得出 (不读被测代码的那个数), 所以把分类器改成
+    「恒 0」或「两类互换」都会当场红。
+    """
+    report = MODULE.check_ci_surfaces()
+    rows = report["unwired_tools"]
+    recomputed_none = sum(
+        1 for row in rows if not row["declared_workflow"] or row["declared_workflow"] == "(none)"
+    )
+    assert report["declared_none_count"] == recomputed_none, (report["declared_none_count"], recomputed_none)
+    assert report["declared_missing_count"] == len(rows) - recomputed_none
+    assert report["declared_none_count"] + report["declared_missing_count"] == report["unwired_count"]
+    # 总结行必须同时带两个计数, 否则拆分不可见
+    summary = _summary_line()
+    assert "声明无 CI 平面=" in summary and "声明了但没接=" in summary, summary
+
+
 def test_unwired_cron_entries_are_annotated() -> None:
     """cron 在跑的作业若落进未接线名单, 必须带 `[cron 登记在跑]` 标注。
 

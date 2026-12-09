@@ -399,6 +399,31 @@ def check_ci_surfaces() -> dict:
             "改为 push: {branches: [main]} + pull_request (ADR-0379 E-4)"
         )
 
+    unwired_rows = sorted(
+        [
+            {
+                "tool": tool,
+                "declared_workflow": str((registered_tools[tool] or {}).get("workflow") or ""),
+                # 本判据只扫 workflows + sgf-policy + gac-local-gate, **不扫 cron 面**;
+                # 不标注的话, cron 在跑的作业会被读成「从不运行」(2026-11-23 实测:
+                # log-rotate 由 cron `log-rotate-daily` 每天跑, 却出现在未接线名单里)。
+                "cron_registered": tool in cron_tools,
+            }
+            for tool in registered_tools
+            if tool not in (set(wiring) | local_gate_tools)
+        ],
+        key=lambda row: row["tool"],
+    )
+    # 「未接线」曾是单一计数, 把两类混在一起: 一类**声明了** workflow 却没人跑
+    # (真缺口), 一类**声明了 `workflow: (none)`** —— 按定义就没有 CI 平面, 不是缺口。
+    # 2026-12-10 实测 14 条全是后者, 而总结行旁边还印着「✅ CI 平面干净」——
+    # 读数与「14 个工具没接线」同形 (债 CI-SURFACES-FALSE-WIRING-BLIND-SPOTS 盲点三)。
+    declared_none_count = sum(
+        1
+        for row in unwired_rows
+        if not row["declared_workflow"] or row["declared_workflow"] == "(none)"
+    )
+
     return {
         "ok": not errors,
         "errors": errors,
@@ -408,6 +433,8 @@ def check_ci_surfaces() -> dict:
         "surfaces": len(surfaces),
         "registered_tools": len(registered_tools),
         "orphan_registered": len(orphan_registered),
+        "declared_none_count": declared_none_count,
+        "declared_missing_count": len(unwired_rows) - declared_none_count,
         # 「已接线的登记面」= (workflow/sgf-policy 接的 ∪ gac-local-gate 执行的) ∩ 已登记。
         # 旧口径是 len(wiring)（含未登记工具、漏本地门禁工具）⇒ 同一份注册表读出 147，
         # 而 registered∩wired 只有 134、并上本地门禁是 138 —— 一个数字三种含义。
@@ -416,24 +443,8 @@ def check_ci_surfaces() -> dict:
         # 而「0 error / 0 warning」的总结会让 14 条未接线看起来像仪器没接上。
         # 每条带上它自己声明的 workflow —— 多数正是「声明了 workflow 但该 workflow
         # 不跑 ci-check-runner」这种声明与执行面不符 (2026-11-23 实测 14 条)。
-        "unwired_count": len(
-            [tool for tool in registered_tools if tool not in (set(wiring) | local_gate_tools)]
-        ),
-        "unwired_tools": sorted(
-            [
-                {
-                    "tool": tool,
-                    "declared_workflow": str((registered_tools[tool] or {}).get("workflow") or ""),
-                    # 本判据只扫 workflows + sgf-policy + gac-local-gate, **不扫 cron 面**;
-                    # 不标注的话, cron 在跑的作业会被读成「从不运行」(2026-11-23 实测:
-                    # log-rotate 由 cron `log-rotate-daily` 每天跑, 却出现在未接线名单里)。
-                    "cron_registered": tool in cron_tools,
-                }
-                for tool in registered_tools
-                if tool not in (set(wiring) | local_gate_tools)
-            ],
-            key=lambda row: row["tool"],
-        ),
+        "unwired_count": len(unwired_rows),
+        "unwired_tools": unwired_rows,
     }
 
 
@@ -555,15 +566,18 @@ def main() -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 1 if report["errors"] else 0
     print("=== CI 平面可观测性 (check-ci-surfaces.py, ADR-0379) ===")
+    none_count = report["declared_none_count"]
     print(
         f"SSOT: ci-surfaces.yaml | surfaces={report['surfaces']} wired={report['wired_tools']}/{report['surfaces']} "
-        f"unwired={report['unwired_count']} orphan_registered={report['orphan_registered']}"
+        f"unwired={report['unwired_count']} (声明无 CI 平面={none_count}, 声明了但没接={report['declared_missing_count']}) "
+        f"orphan_registered={report['orphan_registered']}"
     )
     for row in report["unwired_tools"]:
         cron = "  [cron 登记在跑]" if row["cron_registered"] else ""
-        print(
-            f"  UNWIRED  {row['tool']}  (声明 workflow: {row['declared_workflow'] or '—'}){cron}"
-        )
+        declared = row["declared_workflow"] or "—"
+        # 声明 (none) 的条目按定义没有 CI 平面, 标成 UNWIRED 会读成「漏接线」。
+        label = "NO-CI-PLANE" if declared == "(none)" else "UNWIRED"
+        print(f"  {label}  {row['tool']}  (声明 workflow: {declared}){cron}")
     if not _sgf_policy_present():
         # 缺生可见: wired_tools 来自 workflow 文本 + sgf-policy; 后者在子模块未
         # init 的检出里缺席 ⇒ 计数静默偏低 (实测 154 面里 wired 146 => 95)。
