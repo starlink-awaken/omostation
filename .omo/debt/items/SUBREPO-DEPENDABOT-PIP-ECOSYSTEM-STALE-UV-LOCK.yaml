@@ -26,6 +26,10 @@ history:
   action: update_description
   note: Updated description (0 -> 1625 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:19dd4d78978b9758782bd0cc89c093b0bbf2b6b8149d60a262bcd1db75efc6a5).
+- at: '2026-12-09T04:11:51.284336+00:00'
+  action: update_description
+  note: Updated description (1625 -> 1978 chars; sha256:19dd4d78978b9758782bd0cc89c093b0bbf2b6b8149d60a262bcd1db75efc6a5
+    -> sha256:a506adcdb5d1b8c69934288891ff76077d262c3f73d8430c1909317cbca2df2e).
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -46,22 +50,29 @@ description: '【单位口径】2026-12-09 实测: 逐个解析 12 个带 uv.loc
   - `omo` 4 条: fastmcp >=4.2.6/>=4.2.2、httpx >=0.29.0/>=0.28.1、openai >=3.60.0/>=3.55.1、pyyaml
   >=6.0.4/>=6.0.3（#268 抬了下限, lock 没跟上）
 
-  - `runtime` 4 条: croniter >=7.0.0/>=6.2.4、fastapi >=0.165.0/>=0.162.0、fastmcp >=4.2.2/>=4.1.4,
-  另 1 条
+  - `runtime` 4 条: croniter >=7.0.0/>=6.2.4、fastapi >=0.165.0/>=0.162.0、fastmcp >=4.2.2/>=4.1.4、pydantic
+  >=2.14.4/>=2.14.2
 
   - 其余 10 个干净 —— 因为它们近期没被 dependabot bump 过, **不是因为它们不受影响**。
 
 
   【后果】`uv run --project <x>` 在 manifest 与 lock 不一致时会**重解析并回写 lockfile**。#6024 已给两条「已被实证会回写」的路径加
-  `--frozen`; 但 35 处 `uv run --project` 命令字面量里仍有 32 处没冻结, 只要被调用就会再改一次 lock —— 运行期命令静默改写跟踪文件,
-  且 lock 内容不可复现。
+  `--frozen`（测试探活 / bet-ledger 的 worker 派发）, #6026 把 bin/gac 剩下的 5 处也冻结了; 但 35 处 `uv
+  run --project` 命令字面量里仍有 27 处没冻结, 只要被调用就会再改一次 lock —— 运行期命令静默改写跟踪文件, 且 lock 内容不可复现。
+
+
+  ## 2026-12-09 续: 已补探测器, 且「刷新 lock」不等于清理
+
+
+  - **探测器已落地**: `bin/gac/check-uv-lock-drift.py`（#6027, advisory, 经 ci-check-runner
+  跑）。同一判据的实测读数: 14 个 uv 工程、漂移 8 条、0 误报。判据别信 `uv lock --check` —— 实测 lock 记着旧下限（httpx>=0.28.1
+  vs manifest >=0.29.0）时它**仍 exit 0**（假绿）。
+
+  - **`uv lock` 不是「同步 specifier」, 是「全量重解析」**: 在 runtime 上试跑一次 ⇒ **765 行 diff**, 且顺带升传递依赖（uncalled-for
+  0.4.0→0.6.4、yarl …）。所以拿它当清理等于**升级**, 属升级决策而非本条范围 —— 这也是探测器先做 advisory 的原因。
 
 
   【待裁（不代决）】① 把 6 个子仓的 dependabot 换成 `uv` 生态 —— 但 omo 的 dependabot.yml 注释记着它们选 `pip`
   是因为 `[tool.uv.sources]` 的 path 源在 dependabot 隔离容器里取不到（会 `path_dependencies_not_reachable`）,
   换 `uv` 是否同样受影响**未验证**; ② 保留 `pip` + 在 dependabot PR 上加一步 `uv lock` 刷新（或加一个定期刷新 lock
-  的 workflow）; ③ 维持现状, 靠 `uv run` 自愈（但那是「运行期改写跟踪文件」, 与本仓纪律相抵）。**本条不代决。**
-
-
-  【判据】判断「lock 是否与 manifest 一致」不要信 `uv lock --check` —— 实测它在 lock 记着旧下限（httpx>=0.28.1
-  vs manifest >=0.29.0）时**仍 exit 0**（假绿）; 要逐条比 `requires-dist` 的 specifier。'
+  的 workflow）; ③ 维持现状, 靠 `uv run` 自愈（但那是「运行期改写跟踪文件」, 与本仓纪律相抵）。**本条不代决。**'
