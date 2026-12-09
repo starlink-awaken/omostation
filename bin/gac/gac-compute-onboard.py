@@ -74,6 +74,7 @@ def onboard_cc_switch(*, quick: bool = False) -> dict:
         "run",
         "--project",
         str(AF_PROJECT),
+        "--frozen",
         "python",
         "-c",
         "from llm_gateway.credentials import import_from_cc_switch; print(import_from_cc_switch())",
