@@ -47,7 +47,11 @@ def _omo_env_buildable() -> bool:
     if _OMO_BUILDABLE is None:
         try:
             probe = subprocess.run(
-                ["uv", "run", "--project", str(_OMO_PROJECT), "python", "-c", "import omo.cli"],
+                # --frozen: 用 lock 原样装, 不回写。少了它, manifest 与 lock 不一致时
+                # `uv run` 会**重解析并改写子模块的 uv.lock** —— 2026-12-09 实证:
+                # dependabot 抬了下限之后, 每跑一次这个文件都会改 projects/omo/uv.lock,
+                # 测试污染跟踪文件且让「谁改的」无法归因。
+                ["uv", "run", "--project", str(_OMO_PROJECT), "--frozen", "python", "-c", "import omo.cli"],
                 cwd=_WORKSPACE_ROOT,
                 capture_output=True,
                 text=True,
@@ -88,6 +92,44 @@ def _admitted_binding(monkeypatch: pytest.MonkeyPatch):
             "instruction_digest": "sha256:" + "b" * 64,
         },
     )
+
+
+def test_omo_env_probe_does_not_rewrite_uv_lock() -> None:
+    """探活不得改写子模块的 `uv.lock`。
+
+    `uv run --project projects/omo`（无 `--frozen`）在 manifest 与 lock 不一致时会
+    **重解析并回写** lockfile —— 2026-12-09 实证：dependabot 抬了下限之后，每跑一次
+    这个文件都会改 `projects/omo/uv.lock`（sha 变化），测试污染跟踪文件，且让
+    「是谁改的」无法归因。修法：探活带 `--frozen`（用 lock 原样装，不回写）。
+    """
+    lock = _OMO_PROJECT / "uv.lock"
+    if not lock.is_file():
+        pytest.skip("omo 子模块未检出")
+    before = lock.read_bytes()
+    _omo_env_buildable()
+    assert lock.read_bytes() == before, "探活改写了 projects/omo/uv.lock —— 缺 --frozen?"
+
+
+def test_mesh_ack_dispatch_command_is_frozen() -> None:
+    """bet-ledger 构造的 mesh-ack 派发命令必须带 `--frozen`。
+
+    那是**运行期**命令: 少了 `--frozen`, manifest 与 lock 不一致时每次 worker 派发
+    都会重解析并回写仓库的 `projects/omo/uv.lock` (2026-12-09 实证)。
+    用 AST 定位命令字面量, 避免「按行号/窗口匹配」那种会漂的断言。
+    """
+    import ast
+
+    path = SCRIPT.parents[2] / "bin" / "plan" / "bet-ledger.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    found = False
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.List):
+            continue
+        vals = [e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+        if "mesh-ack" in vals and "omo.cli" in vals:
+            assert "--frozen" in vals, "mesh-ack 派发命令缺 --frozen ⇒ 运行期会回写 uv.lock"
+            found = True
+    assert found, "没找到 mesh-ack 派发命令的构造点 —— 断言本身失效了"
 
 
 def clone_root(tmp_path: Path) -> Path:
