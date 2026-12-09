@@ -22,7 +22,7 @@ cd "$ROOT"
 QUICK=0
 [[ "${1:-}" == "--quick" ]] && QUICK=1
 
-COCKPIT=(uv run --project projects/cockpit cockpit)
+COCKPIT=(uv run --project projects/cockpit --frozen cockpit)
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_DIR="$ROOT/runtime/probes"
 OUT_FILE="$OUT_DIR/cli-availability.jsonl"

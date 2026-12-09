@@ -1548,7 +1548,7 @@ jobs:
           PY
           )"
           signal_status=0
-          uv run --project projects/omo python -m omo.cli event emit \
+          uv run --project projects/omo --frozen python -m omo.cli event emit \
             --type governance_verify_failed \
             --source ci/governance-check.yml \
             --payload "$payload" \
