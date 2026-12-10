@@ -1,0 +1,73 @@
+id: HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH
+title: 机制 22c 之后两个 hook 因文件名不是 git hook 名而静默不可达 —— prepare-commit-msg-commit-assist
+  与 pre-edit-architecture.sh 实际都不跑
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.1
+entropy_class: medium
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .githooks
+- .omo
+evidence_refs:
+- .githooks/prepare-commit-msg-commit-assist
+- .githooks/pre-edit-architecture.sh
+- .omo/_knowledge/decisions/0163-p76-phase9a-commit-assist-hook.md
+- .omo/standards/p76-principles.md
+mitigation_refs: []
+opened_at: '2026-12-10T14:15:33.565383+00:00'
+last_reviewed_at: '2026-12-10'
+next_review_at: '2026-12-24'
+gate_level: none
+history:
+- at: '2026-12-10T14:15:33.565383+00:00'
+  action: register
+  note: Registered debt item HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH.
+  actor: governance-agent
+- at: '2026-12-10T14:15:57.558644+00:00'
+  action: update_description
+  note: Updated description (0 -> 1993 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:35db4c54ef95eb462fa9cb34b5d2c4669c72590b891849d0cb4ff7a93bda63b1).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`.githooks/` 下两个文件**文件名不是 git 的 hook 名**，而本仓 `core.hooksPath=.githooks`（canonical
+  与 worktree 实测都是）⇒ git 只找 `.githooks/<official-name>`，这两个永远不被执行：
+
+
+  - `prepare-commit-msg-commit-assist` —— git 的 hook 名是 `prepare-commit-msg`。ADR-0163
+  §1.2/§1.3 明写它应在 `git commit`（无 -m/-F）时触发，并要求 `Makefile::install-hooks` 复制它到 `.git/hooks/`
+  且输出「✅ 已装 LLM advisory hook」；实测 `Makefile::install-hooks`（:1089-1091）只有一行 `bash bin/gac/hook-installer.sh`，既无该步骤也无该行输出
+  —— **ADR 声明的集成步骤不存在**。`.omo/standards/p76-principles.md:360` 仍写着「实施: prepare-commit-msg-commit-assist
+  自动 trigger on git commit」。
+
+  - `pre-edit-architecture.sh` —— 不是 git hook 名（git 无 `pre-edit` 钩子）。`.githooks/README.md:75`
+  声称「编辑架构相关文件前自动检查」，其文件头写「由 .githooks/pre-commit 调用」，但 `grep -rn pre-edit-architecture
+  .githooks/` 在 pre-commit 与其他 hook 里**零命中** ⇒ 无人调用。
+
+
+  【为什么 22c 之后才坏】22c（2026-09-05）引入 `.githooks/` + `core.hooksPath` 之前，钩子靠复制进 `.git/hooks/`
+  生效；canonical `.git/hooks/prepare-commit-msg` 至今仍在（3033 字节，与 `.githooks/prepare-commit-msg-commit-assist`
+  **逐字节相同**，mtime 2026-09-06）—— 那正是 22c 之前装的。22c 把生效面改指 `.githooks/` 后，这个名字不匹配的副本被**绕过**，且没有任何东西报错。
+
+
+  【为什么没被现有门禁抓到】`bin/gac/hook-health-check.py` 的判据是「canonical 文件是否已安装到 `.git/hooks/<同名>`
+  且 hash 一致」，**不判「git 会不会真的跑它」**：`prepare_commit_msg_commit_assist` 因此显示 `✅ installed`（实际不可达），而它的孤儿判定里还硬编码了
+  `name not in ("prepare-commit-msg",)` 豁免 —— 正好把这份陈旧副本藏起来。`pre_edit_architecture.sh`
+  虽显示 `❌`，原因是 **hash 不匹配**（canonical `ad62aeec…` vs installed `f4db2cb0…`），不是不可达。
+
+
+  【判据】① 判一个 hook「在不在跑」要看**名字能否被 git 解析**（`core.hooksPath` 指向的目录里是否存在 `<official-name>`），不是看「文件存不存在」「复制了没」；②
+  声称的触发面（ADR 段落 / 标准文档 / README / 文件头注释）与真实触发面是两处，删改机制时必须同步（同「命令/委派声明的目标不存在」条）；③ 硬编码豁免名单（`("prepare-commit-msg",)`）是**真相消失的地方**
+  —— 豁免要写明它豁免的是什么事实。
+
+
+  【待裁（不代决）】① `prepare-commit-msg-commit-assist` 改名 `.githooks/prepare-commit-msg`
+  让它真跑（会改变每次 `git commit` 的行为：追加 hint 行；`--no-llm` 启发式、无 LLM 开销；属行为变更）；② 或按事实修订 ADR-0163
+  §1.3 与 `p76-principles.md:360` 的声明，把该 hook 标为未接线；③ `pre-edit-architecture.sh` 同样二选一：给它一个真实调用点（如由
+  pre-commit 按暂存路径触发）或标注为未接线。'
