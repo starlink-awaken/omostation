@@ -267,6 +267,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -1188,14 +1189,22 @@ def wrapped_main(argv: list[str] | None = None) -> int:
 
         # Optimization 4: Edge-First Triage via AetherForge
         objective = _flag(argv, "--objective")
-        if objective:
+        # 守卫是承重的: `cwd` 是 projects/omlxc, 而该子模块的依赖树含 torch>=2.5 +
+        # sentence-transformers + flagembedding (数 GB)。CI 递归检出后 `uv run omlxc`
+        # 会**就地 sync 这棵树** —— 实测把 tests/test_agent_workflow.py 的 start 用例
+        # 拖到 pytest 的 300s 上限 (栈停在 subprocess.communicate), 整条 interface-check
+        # 红。本机常是该子模块的空目录, 于是 `uv run omlxc` 直接失败降级, 本地复现不出。
+        # 判据取「本机是否装了 omlxc 引擎」: 没装就没有可分诊的引擎, 跳过; 装了才尝试,
+        # 并给有界 timeout 兜底 (超时走下面的 except 降级, 成功路径不变)。
+        if objective and shutil.which("omlxc"):
             print("\n[Edge-First] 🧠 正在通过本地 AetherForge (omlxc) 评估意图复杂度与预热上下文...", file=sys.stderr)
             try:
                 triage_res = subprocess.run(
                     ["uv", "run", "omlxc", "fabric", "triage", objective],
                     cwd=str(WORKSPACE / "projects" / "omlxc"),
                     capture_output=True,
-                    text=True
+                    text=True,
+                    timeout=120,
                 )
                 if triage_res.returncode == 0:
                     print(triage_res.stdout, file=sys.stderr)
