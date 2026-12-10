@@ -138,10 +138,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true")
+    # 显式根: 缺省 ITEMS_DIR (由 __file__ 解析)。此前没有这个入口, main() 里
+    # gate_level 那条只能硬编码 `Path(".omo/debt/items")` —— **相对 cwd** 解析,
+    # 于是同一条检查的扫描面取决于从哪跑 (在 projects/omo 下跑会扫到**子仓自己
+    # 的债面**: 53 条 auto-r1-*.yaml 全 l1; 在仓根跑才是根债面)。e2e 用例也无法
+    # 把根指到临时目录, 只能靠 cwd 相对解析的副作用 —— 那正是 bug 本身。
+    ap.add_argument("--items-dir", default=None,
+                    help="债条目目录 (默认 <repo>/.omo/debt/items)")
     args = ap.parse_args(argv)
 
-    r = scan()
-    gate_findings = scan_gate_level_enum(Path(".omo/debt/items"))
+    base = Path(args.items_dir) if args.items_dir else ITEMS_DIR
+    r = scan(base)
+    gate_findings = scan_gate_level_enum(base)
     violations = len(r["dual_fields"]) + len(r["no_closed_at"]) + len(gate_findings)
     if args.json:
         print(json.dumps({**r, "gate_level_enum": gate_findings,

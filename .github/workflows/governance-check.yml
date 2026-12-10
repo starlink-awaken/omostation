@@ -487,6 +487,15 @@ jobs:
           # 变异对照两轮: 两条引用都改回失效 ⇒ 1 failed; 只回退含 `+` 的那条 ⇒ 1 failed
           # (后者暴露过判据自身的一个洞 —— 路径字符类漏了 `+`, 整条匹配不上 ⇒ 永久失明;
           # 已放宽字符类, 并在姊妹判据 test_registry_relative_refs 上同步修掉)。
+          # 2026-12-11 追加 tests/test_debt_closure_discipline.py: 它此前**未接线且红**,
+          # 而红的原因正是工具自身的缺陷 —— `check-debt-closure-discipline.py` 的 main()
+          # 把 gate_level 检查的扫描根写成硬编码 `Path(".omo/debt/items")`(**相对 cwd**),
+          # 与 scan() 用的绝对 ITEMS_DIR 不一致: 在 `projects/omo` 下跑会扫到**子仓自己
+          # 的债面** (53 条 auto-r1-*.yaml, 全 l1), 在仓根跑才是根债面 (181 条)。
+          # 用例 monkeypatch ITEMS_DIR 却被绕过 ⇒ 恒红; 而 CI 那一步在仓根跑 ⇒ 结构性
+          # 看不见。已把 main() 改成 `scan_gate_level_enum(ITEMS_DIR)`, 工具在任何 cwd 下
+          # 读数一致 (181 项 / none 158 + watchlist 13 + gate 2), 用例 13 passed。
+          # 变异对照: 改回硬编码相对路径 ⇒ 当场 1 failed, 复原 sha256 一致。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -699,6 +708,7 @@ jobs:
             ../../tests/test_cross_repo_consistency_orphan.py \
             ../../tests/test_cross_repo_consistency_pending.py \
             ../../tests/test_current_state_coherence.py \
+            ../../tests/test_debt_closure_discipline.py \
             ../../tests/test_debt_dashboard_mirror_sync.py \
             ../../tests/test_delegation_alias_check.py \
             ../../tests/test_delegation_preflight.py \
