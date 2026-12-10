@@ -13,9 +13,11 @@ governance share. A run is classified governance when ANY of:
     `governance-evolution`, `submodule-pointer-close`,
     `external-adapter-sync`, `state-sync`, `mof-state-bridge-audit`
 
-Other runs default to `flex`. A run carries the new `track` key
-explicitly in events.jsonl (G1.2 wiring) — the implementation
-respects that override when present.
+Other runs default to `flex`. 事件若带 `track` 键则它优先（`_classify` 的第一条
+分支, 由 `tests/test_governance_ratio.py::TestClassifyTrackOverride` 钉住）；但
+**当前没有生产者写它** —— 实测 events.jsonl 3842 条事件 `track` 全部缺席
+（生产者的 payload 见 `projects/omo/src/omo/workflow/lifecycle_ledger.py`），
+所以那条分支今天恒不触发。要让它真生效, 得先在生产者侧接线。
 
 Output:
   - 30-day ratio (0.0 .. 1.0)
