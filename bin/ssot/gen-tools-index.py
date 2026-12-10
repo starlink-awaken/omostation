@@ -156,7 +156,7 @@ def generate_gac_tools():
 | gac-mof-validate.py | MOF 视角 GaC 校验 | `python3 bin/gac/gac-mof-validate.py` |
 | gac-gc.py | 规则垃圾回收 | `python3 bin/gac/gac-gc.py` |
 | gac-daemon.py | 后台 drift 监控 | `python3 bin/gac/gac-daemon.py` |
-| gac-dashboard.py | GaC 仪表盘数据 | `python3 bin/gac/gac-dashboard.py` |
+| governance-dashboard.py | GaC 仪表盘数据 | `python3 bin/gac/governance-dashboard.py` |
 | gac-hook-pre-edit.py | 编辑前 hook | `python3 bin/gac/gac-hook-pre-edit.py` |
 | gac-ingest-legacy.py | ~~legacy 规则摄入~~ 已归档 (`bin/_archive/migrations/`) | —（债 `GAC-INGEST-LEGACY-REFS-NOT-FOLLOWED`） |
 
@@ -170,16 +170,13 @@ def generate_adr_tools():
 |:-----|:-----|:---------|
 | adr-coverage.py | ADR 编号连续性 + INDEX 一致 | `python3 bin/adr/adr-coverage.py` |
 | adr-drift-check.py | P89 R2 drift 检测 (流水线第 1 步) | `python3 bin/adr/adr-drift-check.py` |
-| adr-drift-classify.py | P90 R1 drift 归类 (第 2 步) | `python3 bin/adr/adr-drift-classify.py` |
-| adr-drift-auto-fix.py | P93 R1 自动修复建议 (第 3 步) | `python3 bin/adr/adr-drift-auto-fix.py` |
 | adr-drift-apply.py | P94 R1 touch SUBDIR_MISSING (应用) | `python3 bin/adr/adr-drift-apply.py` |
-| adr-trend-insight.py | drift 趋势洞察 | `python3 bin/adr/adr-trend-insight.py` |
 
 """
 
 
 def generate_ssot_tools():
-    return """### 3. SSOT 守护 (bin/ssot/)
+    return """### 3. SSOT 守护
 
 | 工具 | 功能 | 调用方式 |
 |:-----|:-----|:---------|
@@ -189,11 +186,11 @@ def generate_ssot_tools():
 | check-boundary.py | 项目边界校验 | `python3 bin/ssot/check-boundary.py` |
 | check-cross-refs.py | 交叉引用一致性 | `python3 bin/ssot/check-cross-refs.py` (tracked; `--scope workspace` 做全量审计) |
 | doc-governance-check.py | 文档治理检查（ownership/lifecycle/freshness/discoverability；支持 warning signature baseline） | `python3 bin/ssot/doc-governance-check.py --no-new-warnings` |
-| doc-governance-migrate.py | 文档元数据迁移与 review-state 批次升级 | `python3 bin/ssot/doc-governance-migrate.py --scope tracked` |
-| check_health_ssot.py | health SSOT 一致 | `python3 bin/ssot/check_health_ssot.py` |
+| ~~doc-governance-migrate.py~~ | 文档元数据迁移（已归档 `bin/_archive/migrations/`） | — |
+| check_health_ssot.py | health SSOT 一致 | `python3 bin/check_health_ssot.py` |
 | doc-ssot-lint.py | 文档 SSOT 门禁 (CI) | `python3 bin/ssot/doc-ssot-lint.py` |
-| gen-project-registry.py | registry 派生 | `python3 bin/ssot/gen-project-registry.py` |
-| project-layer-index.py | layer digest | `python3 bin/ssot/project-layer-index.py` |
+| gen-project-registry.py | registry 派生 | `python3 bin/mof/gen-project-registry.py` |
+| project-layer-index.py | layer digest | `python3 bin/mof/project-layer-index.py` |
 | gen-projects-index.py | 项目索引生成 | `python3 bin/ssot/gen-projects-index.py` |
 | gen-tools-index.py | 工具索引生成 | `python3 bin/ssot/gen-tools-index.py` |
 | gen-knowledge-index.py | 知识索引生成 | `python3 bin/ssot/gen-knowledge-index.py` |
