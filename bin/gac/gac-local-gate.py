@@ -411,12 +411,24 @@ DEFAULT_POLICY = {
 # 动态读取并组装策略
 # 门禁命令的**旗标归一化**：唯一消费点，两种来源（submodule 策略 / DEFAULT_POLICY）都生效。
 REQUIRED_COMMAND_FLAGS: dict[str, tuple[str, ...]] = {
-    # 这些 check 靠 `--json` 输出 `measured:false` 才能被 `_declared_not_measured` 归类
+    # 这些 check 靠 `--json` 输出 `measured:false` 才能被 `_declared_not_measured` 归类。
+    # 名单不是手写的: 由「自报 measured 的 check」全量枚举导出 —— 凡在 GATES_LIST 里、
+    # 脚本会吐 `measured` 而 effective command 不带 `--json` 的, 都必须在这里补上,
+    # 否则 submodule 策略会整体绕过 DEFAULT_POLICY 的旗标 (2026-12-10 复盘)。
     "check-evidence-freshness": ("--json",),
     "check-governance-ratio": ("--json",),
     "dependency-baseline-drift": ("--json",),
     "check-severity-registry": ("--json",),
     "check-work-landed": ("--json",),
+    # 下面 7 条是 2026-12-10 补的: 它们都会吐 `measured`, 但两个策略面都没带 `--json`
+    # (current-state-coherence 只在 DEFAULT_POLICY 里有, 于是 sgf 加载时自报被读丢)。
+    "auto-fix-loop": ("--json",),
+    "capability-ownership": ("--json",),
+    "check-evidence-honest-closure": ("--json",),
+    "current-state-coherence": ("--json",),
+    "debt-staleness": ("--json",),
+    "service-config-drift": ("--json",),
+    "service-config-validate": ("--json",),
 }
 
 
@@ -775,6 +787,12 @@ for _bid in DEFAULT_BACKFILL_IDS:
         )
         if _backfilled is not None:
             GATES_LIST.append(_backfilled)
+
+# 归一化再跑一遍**最终** GATES_LIST: 上面的 root-owned append 与 backfill 都不经过
+# `normalize_gate_commands` (它只作用于 POLICY["gates"]), 于是 REQUIRED_COMMAND_FLAGS
+# 对它们无效 —— 2026-12-10 实证 `debt-staleness` 因此仍无 `--json`, 其 `measured:false`
+# 自报被门禁读丢。放在这里, 字典才是**所有** gate 的旗标来源。
+normalize_gate_commands({"gates": GATES_LIST})
 
 CHECKS = tuple((g["id"], g["command"]) for g in GATES_LIST)
 CI_ONLY_CHECKS = {g["id"] for g in GATES_LIST if g.get("ci_only")}
