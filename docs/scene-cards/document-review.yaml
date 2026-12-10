@@ -15,7 +15,9 @@ approval_state: confirmed
 lifecycle_gate:
   target: assisted
   blocking_bet: BET-Y1Q4-T7-01
-  protocol: docs/operations/document-review-outcome-tracking.md
+  # 原 protocol docs/operations/document-review-outcome-tracking.md 已归档到
+  # .omo/_archive/operations-2026H1/ (2026-12-11 实测); 指针改指归档位以保持可解析。
+  protocol: ../../.omo/_archive/operations-2026H1/document-review-outcome-tracking.md
   thresholds:
     min_samples: 30
     min_calibration: 0.6

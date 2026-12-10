@@ -5,7 +5,7 @@ task_type: goal-support
 priority: P3
 owner: agent
 source: KOS-Q-GROWTH goal
-source_ref: docs/KOS-QUARTERLY-GROWTH.md
+source_ref: docs/business/KOS-QUARTERLY-GROWTH.md
 goal_ref: KOS-Q-GROWTH
 window: Q3-2026
 track: KOS-TRACK
@@ -22,13 +22,13 @@ review_ref: null
 knowledge_refs: []
 handoff_refs: []
 source_docs:
-- docs/KOS-QUARTERLY-GROWTH.md
+- docs/business/KOS-QUARTERLY-GROWTH.md
 - kos/kos-index.sqlite
 risk_level: L3
 allowed_operation_level: L3
 human_approval_required: false
 entry_gate:
-- "KOS-Q-GROWTH goal 已登记 (docs/KOS-QUARTERLY-GROWTH.md)"
+- "KOS-Q-GROWTH goal 已登记 (docs/business/KOS-QUARTERLY-GROWTH.md)"
 evidence_required:
 - "measured_documents ≥ 当前季度 floor"
 evidence_ref: .omo/_knowledge/audits/2026-07-24-batch1-kos-remeasure.md
