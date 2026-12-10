@@ -158,7 +158,7 @@ last-reviewed: 2026-11-09
 
 ### 外部 Agent 推荐包
 
-见 [`docs/operations/external-agent-attach-card.md`](operations/external-agent-attach-card.md)：
+见 [`external-agent-attach-card.md`](../.omo/_archive/operations-2026H1/external-agent-attach-card.md)（已归档）：
 `external-agent-attach` · `agent-onboarding` · `bos-service-discovery` · `project-governance` · `a2a-coordination`。
 
 
