@@ -1718,6 +1718,13 @@ REQUIRED_SUBMODULES: dict[str, tuple[str, ...]] = {
     "m4-mcp-tool-integrity": ("projects/ecos",),
     "p74-silent-workflows": ("projects/omo",),
     "sfop-slots": ("projects/ecos", "projects/omo"),
+    # 下面 2 条是 2026-12-10 用**实证**补的(非 AST): 在只 init 了 ecos 的 worktree 里跑
+    # `--strict`, 这两个 gate 真的 FAIL —— `check-resident-mof-sync.py` 报
+    # `roles.py not found: <ws>/projects/omo/...`、`check-resident-bos.py` 报
+    # `bos-services.yaml 缺 8`。它们的子模块路径只写在 docstring 里, 上面那条 AST
+    # 判据(有意剔除 docstring)看不见 —— 判据的盲区由这次实测补上。
+    "resident-mof-sync-check": ("projects/omo", "projects/ecos"),
+    "resident-bos-check": ("projects/agora",),
 }
 
 
