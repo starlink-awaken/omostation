@@ -496,20 +496,37 @@ jobs:
           # 看不见。已把 main() 改成 `scan_gate_level_enum(ITEMS_DIR)`, 工具在任何 cwd 下
           # 读数一致 (181 项 / none 158 + watchlist 13 + gate 2), 用例 13 passed。
           # 变异对照: 改回硬编码相对路径 ⇒ 当场 1 failed, 复原 sha256 一致。
-          # 2026-12-11 追加 10 件「未接线且无任何剔除记录」的顶层用例:
-          # test_adr4443_v2_observability / test_design_asset_adapter /
+          # 2026-12-11 接线 4 件「未接线且无任何剔除记录」的顶层用例:
           # test_external_resource_catalog / test_external_resource_pack /
-          # test_internal_scene_trial / test_main_workspace_commit_guard /
-          # test_north_star_meter_v2 / test_pipeline_supervisor /
-          # test_render_formats / test_workspace_wip_guard。
+          # test_pipeline_supervisor / test_render_formats。
           # 口径 = tests/AGENTS.md 的「不在清单 且 未被剔除记录点名」: 实测 51 个
           # tests/**/*.py 未被白名单点名, 其中 24 个在 workflow 文本里**完全不出现**
-          # (另 27 个是已记录的剔除项)。这 10 个逐条实测: 独立跑 rc=0, 且
-          # HOME=<空目录> + env -u OMOSTATION_* 下同样全绿 (合计 ~14s),
-          # 属纯覆盖缺口。同批被空 HOME 否掉的 5 个 (test_capability_sync /
-          # test_zhixing_panel_sync / test_zhixing_ecosystem_hud /
-          # test_git_publication_effect_owner / test_makefile_uv_resolution)
-          # 保持不接 —— 它们在本机绿、干净 HOME 下红, 是宿主态。
+          # (另 27 个是已记录的剔除项)。
+          #
+          # 同批**试接后被全量复跑否掉**的 6 件 (独立跑与 10 件合跑都绿, 进了
+          # 4000+ 用例的块就红 ⇒ 顺序/污染依赖, 需逐条定性后再决定接线或修测试):
+          #   test_adr4443_v2_observability (1 红: test_v9_push_range_overrides_staged)
+          #   test_design_asset_adapter (4 红)
+          #   test_internal_scene_trial (4 红: preflight blocked
+          #     ['activation_evidence_verification','sample_evidence_verification'])
+          #   test_main_workspace_commit_guard (1 红: 双向前进 = 真分叉)
+          #   test_north_star_meter_v2 (1 红)
+          #   test_workspace_wip_guard (1 红: assert 1 == 0)
+          # 实测口径 (run 48642892898): 12 failed / 4035 passed。
+          #
+          # 同批被空 HOME 否掉、保持不接的 5 个 (本机绿、干净 HOME 下红 ⇒ 宿主态):
+          # test_capability_sync / test_zhixing_panel_sync / test_zhixing_ecosystem_hud /
+          # test_git_publication_effect_owner / test_makefile_uv_resolution。
+          #
+          # 【剔除记录过期订正 2026-12-11】下面 3 条旧剔除记录的理由在当前 CI 环境下
+          # 已不成立, 故本批一并接线 (均有本次 CI 全量复跑绿为证):
+          #   :365 「10 件撞 30s 上限 (rc=124)」里的 test_external_resource_catalog
+          #         —— 2026-12-11 本机实测 0.93s, CI 全量块内通过;
+          #   :369 「已剔除: test_render_formats (需 rich)」—— CI 依赖面下通过;
+          #   :425 「剔除: test_pipeline_supervisor (需 omo src)」—— **自相矛盾地陈旧**:
+          #         同文件 :431 早就写明「本块在 `cd projects/omo` 下跑, omo 可导入」。
+          # 判据仍是「不在清单 且 未被剔除记录点名」, 但**记录本身会过期** ——
+          # 复测推翻旧理由时要显式点名被订正的那条, 不能默默接线。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -518,14 +535,9 @@ jobs:
             tests/test_omo_direct_io_gate.py \
             tests/test_omo_task_policy.py \
             tests/test_opc_p5_p7_runtime.py \
-            ../../tests/test_adr4443_v2_observability.py \
             ../../tests/test_agent_workflow.py \
-            ../../tests/test_design_asset_adapter.py \
             ../../tests/test_external_resource_catalog.py \
             ../../tests/test_external_resource_pack.py \
-            ../../tests/test_internal_scene_trial.py \
-            ../../tests/test_main_workspace_commit_guard.py \
-            ../../tests/test_north_star_meter_v2.py \
             ../../tests/test_pipeline_supervisor.py \
             ../../tests/test_render_formats.py \
             ../../tests/test_rule_wiring_coverage.py \
@@ -540,7 +552,6 @@ jobs:
             ../../tests/test_cron_registry_contract.py \
             ../../tests/test_ssot_guardian.py \
             ../../tests/test_service_registry_reality.py \
-            ../../tests/test_workspace_wip_guard.py \
             ../../tests/test_yaml_bypass_invariant.py \
             ../../tests/unit/test_bin_syspath_resolution.py \
             ../../tests/unit/test_submodule_drift_content.py \
