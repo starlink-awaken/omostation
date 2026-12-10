@@ -7,8 +7,9 @@
 1. unregistered-check (error) — workflows / sgf-policy 中执行的 check 类工具
    未在 SSOT 登记 (新增检查未登记 = CI 面 drift).
 2. gate-parity (error) — sgf-policy gate 命令引用的工具未在 SSOT 登记.
-3. orphan-script (warn) — scripts/check-*.py 存在但未接线到任何 workflow/gate,
-   且未在 SSOT 显式登记 status: orphan.
+3. orphan-script (warn) — bin/**/check-*.py 存在但未接线到任何 workflow/gate,
+   且未在 SSOT 显式登记 status: orphan. (扫描面 2026-12-10 从 scripts/ 改成 bin/**:
+   scripts/ 早在 #1839 就整体迁走, 旧面一个 check-*.py 都没有 ⇒ 该 warn 空转)
 4. overlap (warn) — 同一 tool 在 2+ 个 workflow 执行且未在 also_in 声明 (重复计算嫌疑).
 5. double-trigger (error) — workflow 用 `on: [push, pull_request]` 无 main 分支限制,
    PR 分支每个 push 跑两遍 (E-4 根因).

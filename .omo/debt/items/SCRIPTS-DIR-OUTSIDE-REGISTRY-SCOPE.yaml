@@ -1,0 +1,62 @@
+id: SCRIPTS-DIR-OUTSIDE-REGISTRY-SCOPE
+title: 根 scripts/ 下 7 个脚本不在任何登记面口径里（script-registry 明确 bin/-only，ci-surfaces/cron
+  也不含），其中至少 1 个有真实调用点
+dimension: governance
+subdimension: coverage
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- scripts
+evidence_refs:
+- scripts/tools/storage-resilience-check.py
+- docs/superpowers/specs/2026-10-27-storage-resilience-t3-playbook.md
+- bin/ssot/script-registry.py
+mitigation_refs: []
+opened_at: '2026-12-10T16:56:59.420488+00:00'
+last_reviewed_at: '2026-12-10'
+next_review_at: '2026-12-24'
+gate_level: none
+history:
+- at: '2026-12-10T16:56:59.420488+00:00'
+  action: register
+  note: Registered debt item SCRIPTS-DIR-OUTSIDE-REGISTRY-SCOPE.
+  actor: governance-agent
+- at: '2026-12-10T16:57:29.617709+00:00'
+  action: update_description
+  note: Updated description (0 -> 1299 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:78717e1148e2298d38b4b6a390b790e0e9ad3e65e2ebcec2d09581eec33285e6).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】根 `scripts/` 下 7 个脚本（`opc_p6_drift_detector.py` / `opc_p6_self_evolve.py`
+  / `wait-and-bump-cockpit.sh` / `tools/{launchd-workspace-reality-check,spine-daily-ingest,storage-auto-tiering,storage-resilience-check}.py`）**不在任何登记面的口径里**：
+
+
+  - `bin/ssot/script-registry.py` 的 `BIN_DIR` 与 `git ls-tree ... "bin"` 明确只扫 `bin/`（750
+  条登记全部在 `bin/`）；
+
+  - `.omo/_truth/registry/ci-surfaces.yaml` 无 `scripts/` 条目；
+
+  - `.omo/cron/registry.yaml` 里这 7 个名字各 0 命中。
+
+
+  其中至少 `scripts/tools/storage-resilience-check.py` 有**真实调用点**：`docs/superpowers/specs/2026-10-27-storage-resilience-t3-playbook.md`
+  写「守护进程运行 `python3 scripts/tools/storage-resilience-check.py`」。
+
+
+  【判据】① 一个目录只要在册（tracked）且含**活脚本**，就该有登记面；判定「活」要看**调用点**（playbook / cron / Makefile
+  / 其他脚本），不是看「文件存在」—— 本例 `storage-auto-tiering` 的 3 处外部引用其实只是一份报告标题，而 `storage-resilience-check`
+  的引用是命令行，两者同形不同性。② 「检查的扫描面要等于被管面」（AGENTS.md §7）：`script-registry` 自称「script registry」却只覆盖
+  `bin/`，读者会据此认为 `scripts/` 无脚本。③ 与 `TRUTH-REGISTRY-DEAD-REFS-NO-GATE` 里「#1839 把 check
+  工具迁到 `bin/` 后 orphan-script 判据空转」是同一个根：**目录搬迁后，登记面与判据的口径都没跟着改**。
+
+
+  【待裁（不代决）】① 把 `script-registry` 的扫描面扩到 `scripts/` 并补登这 7 条（要逐条写 inputs/outputs/dependencies，成本不小；且要先定
+  `scripts/` 是否仍是受支持的脚本位置）；② 或把这 7 个迁到 `bin/`（与 #1839 的口径一致），让现有登记面自然覆盖；③ 或显式声明 `scripts/`
+  为「不受登记面管辖的运维脚本目录」，写进 `script-registry` 的 docstring 与本债。'
