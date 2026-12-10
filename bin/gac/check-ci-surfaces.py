@@ -120,6 +120,13 @@ def _cron_registered_tools() -> set[str]:
         for path in re.findall(r"[\w./$-]+\.(?:py|sh)\b", cmd):
             names.add(path)
             names.add(Path(path).name)
+        # `steps` 是 cron 作业的**声明执行面**(工具路径列表) —— 只读 `command` 会
+        # 漏掉它们, 于是这些工具被当成「无人调用」(2026-12-10 实证:
+        # check-scheduler-heartbeats 经 omostation-periodic-batch 的 step 在跑)。
+        for step in job.get("steps") or []:
+            if isinstance(step, str) and step.endswith((".py", ".sh")):
+                names.add(step)
+                names.add(Path(step).name)
     return names
 
 
@@ -358,13 +365,24 @@ def check_ci_surfaces() -> dict:
     warnings.extend(check_workflow_trigger_drift(registry, WORKFLOWS_DIR))
 
     # 3. orphan-script: 磁盘上 check-*.py 未接线且未登记为 orphan
-    for script in sorted((WORKSPACE / "scripts").glob("check-*.py")):
-        rel = f"scripts/{script.name}"
-        if rel in registered_tools:
+    # 2026-12-10 修: 扫描面原是 `scripts/check-*.py`, 而 `scripts/` 早在 #1839
+    # 就整体迁到 `bin/` —— 那个目录下一个 check-*.py 都没有, 于是这条 warn
+    # 自迁移起**从未命中**(空转)。改成 `bin/**`(排除 _archive); 同时把
+    # `_cron_registered_tools()` 算作已接线 —— cron steps 也是执行面, 而该
+    # helper 此前只喂给别人, 没喂给这条判据。
+    cron_names = _cron_registered_tools()
+    for script in sorted(WORKSPACE.glob("bin/**/check-*.py")):
+        if "_archive" in script.parts:
             continue
-        if rel in orphan_registered:
+        rel = script.relative_to(WORKSPACE).as_posix()
+        if rel in registered_tools or rel in orphan_registered or rel in wiring:
             continue
-        if rel in wiring:
+        if rel in cron_names or script.name in cron_names:
+            continue
+        # gac-local-gate 的 root-owned append 段不经过 workflow, 所以不在 `wiring` 里,
+        # 但它确实执行 —— 用现成的 `_local_gate_tools()` 认它 (否则 check-bin-quota-diff /
+        # check-pitfall-gat006 这些真在跑的要被误报)。
+        if rel in local_gate_tools:
             continue
         warnings.append(f"orphan-script: {rel} 未接线到任何 workflow/gate 且未在 ci-surfaces.yaml 登记 (接线或删除)")
 

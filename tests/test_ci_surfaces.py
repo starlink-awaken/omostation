@@ -181,11 +181,29 @@ def test_gate_parity_detected(cs, tmp_path) -> None:
 
 
 def test_orphan_script_warns(cs, tmp_path) -> None:
-    """磁盘上 check-*.py 未接线且未登记为 orphan → orphan-script warn."""
+    """磁盘上 check-*.py 未接线且未登记为 orphan → orphan-script warn。
+
+    2026-12-10: 扫描面从 `scripts/` 改成 `bin/**` —— `scripts/` 自 #1839 把 check 工具
+    迁到 `bin/` 后一个 check-*.py 都没有, 旧夹具把文件放在那里, 等于把「空转」钉成
+    了行为 (该 warn 自 #1041 引入起从未命中)。
+    """
     _write(tmp_path / "ci-surfaces.yaml", "version: 1\nsurfaces: []\n")
-    _write(tmp_path / "scripts" / "check-orphan-test.py", "print('ok')\n")
+    _write(tmp_path / "bin" / "gac" / "check-orphan-test.py", "print('ok')\n")
     report = cs.check_ci_surfaces()
     assert any("orphan-script" in w for w in report["warnings"]), report["warnings"]
+
+
+def test_declared_orphan_checker_does_not_warn(cs, tmp_path) -> None:
+    """反例: 同一路径已登记 `status: orphan` ⇒ 不再告警 —— 否则判据只是「什么都报」。"""
+    _write(
+        tmp_path / "ci-surfaces.yaml",
+        "version: 1\nsurfaces:\n"
+        "- id: bin-gac-check-orphan-test-py\n  tool: bin/gac/check-orphan-test.py\n"
+        "  workflow: (none)\n  gate: false\n  triggers: [manual]\n  status: orphan\n",
+    )
+    _write(tmp_path / "bin" / "gac" / "check-orphan-test.py", "print('ok')\n")
+    report = cs.check_ci_surfaces()
+    assert not any("orphan-script" in w for w in report["warnings"]), report["warnings"]
 
 
 def test_double_trigger_detected(cs, tmp_path) -> None:
