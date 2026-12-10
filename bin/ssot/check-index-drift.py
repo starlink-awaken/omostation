@@ -6,6 +6,7 @@ Owner: governance-team
 Trigger: CI gate / manual verification
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -14,6 +15,24 @@ import yaml
 SCRIPT_DIR = Path(__file__).parent
 WORKSPACE_ROOT = SCRIPT_DIR.parent.parent
 PROJECT_REGISTRY = WORKSPACE_ROOT / "docs" / "project-registry.yaml"
+
+# INDEX-TOOLS.md 的工具表是 gen-tools-index.py 里**硬编码**的 (scan_bin_directory
+# 只用来看 cockpit 命令与 skills, GaC/ADR/SSOT/MOF 四段是字面量), 所以生成器漂移
+# 检查看不见它 —— 脚本改名、搬家、归档或删除后忘了同步, doc 里就留下一行「照抄
+# 即 FileNotFoundError」的命令。2026-12-10 实测 8 条: adr-drift-classify /
+# adr-drift-auto-fix / adr-trend-insight (已删)、doc-governance-migrate (已归档)、
+# gac-dashboard (改名 governance-dashboard)、check_health_ssot (搬到 bin/)、
+# gen-project-registry / project-layer-index (搬到 bin/mof/)。
+#
+# 只判 `bin/**` —— `projects/**` 字面量随子模块 init 状态缺席, 判它会把「子模块
+# 没 checkout」读成「路径不存在」(本仓已登记的「规则接线覆盖检查对子模块检出状态
+# 敏感」同族)。已归档的条目按约定不写调用命令 (调用方式列是 `—`), 故无需豁免名单。
+TOOL_PATH_RE = re.compile(r"\b(bin/[A-Za-z0-9_./-]+\.(?:py|sh))\b")
+
+
+def dead_tool_paths(content: str, root: Path) -> list[str]:
+    """INDEX-TOOLS.md 里引用了、但磁盘上不存在的 `bin/**` 脚本路径 (去重排序)。"""
+    return sorted({p for p in TOOL_PATH_RE.findall(content) if not (root / p).exists()})
 
 
 def check_projects_index():
@@ -76,6 +95,15 @@ def check_tools_index():
 
     if missing:
         print(f"✗ Missing tools in index: {missing}")
+        return False
+
+    dead = dead_tool_paths(content, WORKSPACE_ROOT)
+    if dead:
+        print(f"✗ INDEX-TOOLS.md 里 {len(dead)} 条工具路径在磁盘上不存在:")
+        for p in dead:
+            print(f"    - {p}")
+        print("  改 bin/ssot/gen-tools-index.py 的硬编码表并同步本文件; "
+              "已归档的条目不要把命令写回调用方式列。")
         return False
 
     print("✓ Tools index OK")
