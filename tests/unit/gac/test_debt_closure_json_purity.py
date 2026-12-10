@@ -49,12 +49,20 @@ def test_distribution_line_goes_to_stderr(tmp_path, capsys):
 
 
 def test_json_mode_stdout_is_machine_parseable(tmp_path):
-    """端到端复现注册症状：把 --json 的 stdout 直接喂给 json 解析器."""
-    items = tmp_path / ".omo" / "debt" / "items"
+    """端到端复现注册症状：把 --json 的 stdout 直接喂给 json 解析器.
+
+    根用 `--items-dir` 显式指定: 本工具原先没有这个入口, main() 里 gate_level
+    那条只能硬编码 `Path(".omo/debt/items")` —— **相对 cwd** 解析, 于是这条
+    e2e 只能靠「cwd 里造一个 .omo/debt/items」的副作用才扫得到, 而那正是
+    缺陷本身 (同一条检查的扫描面取决于从哪跑)。2026-12-11 加 flag 后改为显式。
+    """
+    items = tmp_path / "items"
     items.mkdir(parents=True)
     _item(items, "a.yaml", id="A", gate_level="P1")
-    proc = subprocess.run([sys.executable, str(TOOL), "--json"],
-                          cwd=tmp_path, capture_output=True, text=True)
+    proc = subprocess.run(
+        [sys.executable, str(TOOL), "--json", "--items-dir", str(items)],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
     report = json.loads(proc.stdout)
     assert report["gate_level_enum"], "值域违约要进 JSON 报告"
     assert "gate_level 分布" in proc.stderr
