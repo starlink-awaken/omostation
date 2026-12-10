@@ -22,6 +22,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SCENES_DIR = REPO / "docs" / "scene-cards"
 JOURNEY_RUNNER = REPO / "bin" / "ssot" / "journey-runner.py"
+# 模块的**默认**状态路径。模块内读写都走 `_state_file(root)` (由 `--root` 指定, 缺省 REPO),
+# 所以这个常量不参与模块自身的 IO —— 它是给
+# `tests/scene_v2/test_scene_card_registry_connector.py` 当**探针**用的: 那条用例断言
+# `connector.STATE_FILE != state_path`, 以此证明 `create_journey(scene, root)` 写的是
+# **指定根**而不是模块默认。删它会让那条用例 `AttributeError` (2026-12-11 实证)。
 STATE_FILE = REPO / ".omo" / "state" / "scene-journey-map.json"
 
 

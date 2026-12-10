@@ -29,31 +29,37 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from repo_root import state_root as runtime_state_root  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-STATE_FILE = REPO / ".omo" / "state" / "self-evolution-loop.json"
 
 
-def _system_yaml() -> Path:
-    """system.yaml 的写目标 (ADR-0456 D1 / BET-Y2Q4-T10-220)。
+def _state_path(name: str) -> Path:
+    """`.omo/state/<name>` 的读写目标 (ADR-0456 D1)。
 
     解析放在调用时：模块常量会在 import 后冻住 env，声明 profile 的运行就会改写
     检出里那份跟踪快照。未声明 profile 时 state_root() == code_root()，
     路径与检出根的历史拼法逐字节相同。
     """
-    return runtime_state_root() / ".omo" / "state" / "system.yaml"
+    return runtime_state_root() / ".omo" / "state" / name
+
+
+def _system_yaml() -> Path:
+    """system.yaml 的写目标 (ADR-0456 D1 / BET-Y2Q4-T10-220)。"""
+    return _state_path("system.yaml")
 
 
 def _load_state() -> dict:
-    if STATE_FILE.exists():
+    state_file = _state_path("self-evolution-loop.json")
+    if state_file.exists():
         try:
-            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+            return json.loads(state_file.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             pass
     return {"cycles": [], "version": "1.0"}
 
 
 def _save_state(data: dict) -> None:
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    state_file = _state_path("self-evolution-loop.json")
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+    state_file.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def run_cycle() -> dict:
