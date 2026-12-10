@@ -400,6 +400,17 @@ jobs:
           #   先接 19 件, 全量 398 件复跑暴露 2 件顺序/污染红, 已剔除:
           #     test_ecos_dynamic_workflow (mocked 用例在全量下断言失败) /
           #     test_delivery_journey_e2e (全量下 collection error)。
+          #   另: test_full_pipeline **未接线且写仓内运行态面** —— 它用 subprocess
+          #   以 cwd=仓根 跑 signal_router / probe-heartbeat-monitor / unified-orchestrator
+          #   (--run-all)，后者驱动的写者会落 `.omo/state/{evolution-proposals,
+          #   self-evolution-loop,value-executions,scene-journey-map}.json`
+          #   (tests/conftest.py 的会话级零污染守卫实测点名这 4 个文件)。
+          #   2026-12-11 已修其中 3 个写者 (改走调用时刻 state_root(); 判据见
+          #   tests/unit/test_resident_write_plane_split.py), 但
+          #   ① unified-orchestrator 无 --root 可传, scene-journey-connector 的
+          #   `--root` 缺省仍是仓根 ⇒ 只加 OMOSTATION_STATE_ROOT 只能盖住 3/4;
+          #   ② 它是 smoke 型 subprocess 测试, 接线等于让 CI 跑一遍全链真脚本。
+          #   故维持不接 —— 先给测试做隔离 (run_cmd 传 --root / 环境), 再评估接线。
           # 2026-12-06 追加 tests/scene_v2/test_bos_dispatch.py: 它经 journey-engine 的
           #   subprocess 调 omo CLI 写 agent-beliefs (运行态面)。污染修法两处 ——
           #   ① omo MOSBeliefManager 默认根改 state_root() (子仓 #272, 本 PR bump gitlink);
