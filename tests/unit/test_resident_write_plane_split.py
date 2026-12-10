@@ -1752,16 +1752,16 @@ RELATIVE_REGISTER: dict[tuple[str, str], str] = {
         "写治理 SSOT registry（`bump_budget`）—— 随 CWD 意味着在 worktree 里跑就改那份检出"
     ),
     ("bin/ssot/fm_schema_migrate.py", ".omo/_knowledge"): "`main` 里拿它当 `rglob('*.md')` 的遍历根，迁移后回写 frontmatter",
-    ("bin/gac/check-debt-closure-discipline.py", ".omo/debt/items"): (
-        "读 `.omo/debt/items` 面（`scan_gate_level_enum(Path(\".omo/debt/items\"))`，形参在 callee 里被当遍历根）。"
-        "尺 B 不登记这一条，因为它的 `ALL_MARKERS` 不含 `.omo/debt` —— 见 `test_two_rulers_agree_on_the_relative_face` "
-        "的标记边界差量"
-    ),
 }
 
 # 两把尺在 bin 面的**声明差额**：尺 B 只登记 `ALL_MARKERS` 命中的根，`.omo/debt` 不在其中，
-# 所以这一条只有尺 A 看得见。它是标记边界的产物，不是判据分歧 —— 多出第二处即说明两把尺真的分叉了。
-RULER_B_MARKER_BLIND = frozenset({("bin/gac/check-debt-closure-discipline.py", ".omo/debt/items")})
+# 所以凡是用**字面量**写 `.omo/debt/items` 的站点只有尺 A 看得见 —— 那是标记边界的产物，
+# 不是判据分歧。
+#
+# 2026-12-11 清零：唯一那条（`bin/gac/check-debt-closure-discipline.py`）已把
+# `scan_gate_level_enum(Path(".omo/debt/items"))` 改成传 `ITEMS_DIR`，字面量消失 ⇒ 差额消失。
+# 清单**只减不增**：再出现第二条即说明有人新写了字面量，或两把尺真的分叉了。
+RULER_B_MARKER_BLIND: frozenset = frozenset()
 
 _REL_B_CHAIN = (
     "from pathlib import Path\n"
