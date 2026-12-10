@@ -453,6 +453,14 @@ jobs:
           # 即纯覆盖缺口, 不是判定项)。两者都 hermetic (只读仓内 INDEX/workflows,
           # 心跳 reader 全注入不真 SSH), CI 口径实测 10 passed / 0.18s,
           # 且 HOME=<空目录> + env -u OMOSTATION_* 下同样 10 passed。
+          # 2026-12-10 追加 tests/unit/test_b4b_ruler_path_discriminator.py 与
+          # tests/unit/test_gen_service_canonical_warning.py: 这两件曾在 :1365 的
+          # 「评估后剔除」记录里被写成「CI 必红」, 但 #5912 已把它们修好 (前者用
+          # install_root() 自己的 env 缝造临时安装位, 后者把 skip 守卫与断言写窄),
+          # 记录却从未同步 —— 声明与实际不一致, 于是两件一直只在 shadow 批
+          # (continue-on-error) 里非阻断地跑。本次按 CI 口径复测: 7 passed /
+          # 1 skipped / 1.27s, 且 HOME=<空目录> + env -u OMOSTATION_* 下同样
+          # 7 passed ⇒ 提升为阻断白名单, 并订正 :1365 的剔除记录。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -809,6 +817,7 @@ jobs:
             ../../tests/unit/ssot/test_proposal_to_adr_status.py \
             ../../tests/unit/test_arch_health_meter_no_false_zero.py \
             ../../tests/unit/test_b2_port_43195_registered.py \
+            ../../tests/unit/test_b4b_ruler_path_discriminator.py \
             ../../tests/unit/test_b4b_spine_seam_reachability.py \
             ../../tests/unit/test_bos_uri_verify_manual_skip.py \
             ../../tests/unit/test_brief_state_root_resolution.py \
@@ -821,6 +830,7 @@ jobs:
             ../../tests/unit/test_fix_orphan_locks.py \
             ../../tests/unit/test_gac_worktree_advice_paths.py \
             ../../tests/unit/test_gac_worktree_subcommand_dispatch.py \
+            ../../tests/unit/test_gen_service_canonical_warning.py \
             ../../tests/unit/test_gen_service_e4_host_axis.py \
             ../../tests/unit/test_hardcode_scan_precision.py \
             ../../tests/unit/test_l0_lazy_proxy_code_only.py \
@@ -1363,12 +1373,15 @@ jobs:
       #    扫面口径: tests/unit 289 件逐一对拍 .github/workflows/*.yml 的 pytest 调用点
       #    (ci-python-coverage 只 `cd projects/<pkg> && pytest`, 不含根 tests/unit)。
       #    其余未接的真测试文件都有据可查, 维持不接:
-      #      · test_b4b_ruler_path_discriminator / test_gen_service_canonical_warning /
-      #        test_panorama_runtime_scheduler / test_reference_cell_direct_local_schedule
-      #        —— :392 的 2026-12-06 评估已逐条记为「CI 必红」;
+      #      · test_panorama_runtime_scheduler / test_reference_cell_direct_local_schedule
+      #        —— :392 的 2026-12-06 评估记为「CI 必红」, 且属**既定红**: 被
+      #        test_tests_unit_host_anchors 点名禁止「修好」(见下方 shadow 批的 2026-12-07 定性);
       #      · test_cron_interpreter_executability —— 本轮试过接线, CI 实测 2 failed
       #        (test_real_registry_is_assessable 读真实 cron 登记面, runner 上为 0;
       #        test_missing_dependency_is_reported_per_call_site 同因 host 状态), 已撤回;
+      #      · 【已订正 2026-12-10】test_b4b_ruler_path_discriminator /
+      #        test_gen_service_canonical_warning 原列此处为「CI 必红」, 但 #5912 已修好
+      #        且本文件上方已接入阻断白名单 —— 该剔除记录陈旧, 见上方接线注释。
       #      · test_scheduler_compile_launchd_plane 读 ~/Library/LaunchAgents、
       #        test_live_server_time_semantics 起真实 socket 且约 19s —— host 面/耗时与
       #        ubuntu runner 不同, 评估记录 (:392) 未覆盖 ⇒ 不擅接。
