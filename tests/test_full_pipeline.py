@@ -11,14 +11,29 @@
 
 from __future__ import annotations
 
+import atexit
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PASSED = 0
 FAILED = 0
+
+# 本文件用 subprocess 以 cwd=仓根 跑真脚本 (signal_router / probe-heartbeat-monitor /
+# unified-orchestrator --run-all), 被驱动的深链写者会落 `.omo/state/*.json`。
+# 不隔离就是**测试写仓库** —— tests/conftest.py 的会话级零污染守卫实测点名过 4 个文件
+# (evolution-proposals / self-evolution-loop / value-executions / scene-journey-map)。
+# 这 4 个里 3 个已改走调用时刻 `state_root()` (见 tests/unit/test_resident_write_plane_split.py),
+# 所以把 state 根指向临时目录即可让它们写出仓库; 剩 1 个 (scene-journey-connector 的
+# `--root` 缺省仍是仓根) 需要 `--root`, 见文件末尾注释。
+_STATE_ROOT = Path(tempfile.mkdtemp(prefix="full-pipeline-state-"))
+atexit.register(shutil.rmtree, _STATE_ROOT, True)
+_SUBPROCESS_ENV = {**os.environ, "OMOSTATION_STATE_ROOT": str(_STATE_ROOT)}
 
 
 def check(name: str, condition: bool, detail: str = "") -> None:
@@ -35,7 +50,9 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 
 
 def run_cmd(cmd: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, text=True, cwd=str(REPO))
+    return subprocess.run(
+        cmd, capture_output=True, text=True, cwd=str(REPO), env=_SUBPROCESS_ENV
+    )
 
 
 def test_signal_router() -> None:
