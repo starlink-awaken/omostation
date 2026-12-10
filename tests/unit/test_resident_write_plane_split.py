@@ -74,7 +74,18 @@ pytestmark = pytest.mark.skipif(
 
 # ── 解析器 (被测面) ───────────────────────────────────────────────────────
 
-RESOLVERS = frozenset({"write_path", "state_root", "event_ledger_path", "state_file_read"})
+# `runtime_state_root` 是 `state_root` 的**约定别名**（`from repo_root import state_root
+# as runtime_state_root`，仓内 10+ 处：generate-brief / evidence-smoke / gac-local-gate /
+# check-evidence-freshness / anomaly-detector / metrics-store / alert-router /
+# task-inventory / self-evolution-loop / auto-evolution-engine …）。
+# 2026-12-11 补: 此前 RESOLVERS 只有 `state_root`，于是**别名调用点**在写侧扫描里
+# 一律落到 CALLER（`klass = "STATE" if anchor in RESOLVERS`），把「已经解析到 state 根」
+# 误记成「调用方给的根」——同 §7「`repo_root.__all__` 不含别名 ⇒ 按 `state_root` 匹配
+# 当场漏 4 处」的同族缺陷。补后这些站点回到 STATE（正确分类），门禁集合随之缩减。
+RESOLVERS = frozenset({
+    "write_path", "state_root", "runtime_state_root",
+    "event_ledger_path", "state_file_read",
+})
 _STATE_MARKERS = ("state_root", "runtime_state_root", "state_file_read", "projection_read", "event_ledger_path")
 # 检出锚点标记 —— 与 CALLER_EVIDENCE 的 `checkout: True` 判据**同一份**。
 # 2026-11-02: `_classify` 原先只认 `__file__`/`parents[` 两个字面量, 于是
@@ -1278,6 +1289,21 @@ REVIEWED_STATE_READERS = {
     "bin/ssot/system-health-check.py": {
         "rows": 1,
         "why": "2026-10-29 读侧收敛: _daemon_watermarks() 取代两级派生常量 (旧形状对检测器不可见)",
+    },
+    # 2026-12-11: 这三处是 load-then-save (先读旧 state 再写回), 所以既是写者也是读者。
+    # 它们改用调用时刻 `runtime_state_root()` 解析后, 写侧分类从 CALLER 回到 STATE
+    # (RESOLVERS 补了 `runtime_state_root` 别名), 读侧因此进入本表。
+    "bin/gac/self-evolution-loop.py": {
+        "rows": 1,
+        "why": "ADR-0456 D1: _state_path() 调用时刻解析, load-then-save",
+    },
+    "bin/gac/auto-evolution-engine.py": {
+        "rows": 1,
+        "why": "ADR-0456 D1: _state_path() 调用时刻解析, load-then-save",
+    },
+    "bin/gac/value-tracker.py": {
+        "rows": 1,
+        "why": "ADR-0456 D1: _state_path() 调用时刻解析, load-then-save",
     },
 }
 
