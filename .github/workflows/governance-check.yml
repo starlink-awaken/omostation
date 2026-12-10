@@ -1456,6 +1456,17 @@ jobs:
         # bin/gac/state-stale-consume.py) 若被修好会红, 防豁免清单陈旧。
         # 实测 10 pass; 去掉 lib/ ⇒ 当场 1 条红。
         run: python3 -m pytest tests/unit/gac/test_gac_local_gate_entrypoint_coverage.py -q
+      - name: gate json-flag coverage gate
+        # 钉「会自报 measured 的 gate 必须带 --json」：否则 `_declared_not_measured`
+        # 读不到, `measured:false` 被当成通过。2026-12-10 自证缺陷：current-state-coherence
+        # 只在 DEFAULT_POLICY 带 --json, sgf 加载时 (CI 与任何含 projects/ecos 的检出)
+        # 自报整体被读丢, partial 检出反而正常。含合成违规自证。实测 3 pass。
+        run: python3 -m pytest tests/unit/gac/test_gate_json_flag_coverage.py -q
+      - name: index-tools dead-path gate
+        # 钉 INDEX-TOOLS.md 里所有 `bin/**` 路径必须存在 —— GaC/ADR/SSOT 三段工具表是
+        # gen-tools-index.py 的硬编码字面量, 生成器漂移检查看不见它。2026-12-10 自证缺陷:
+        # 9 条死路径 (已删/已归档/改名/搬家) 在文档里躺了数月无人拦。含合成违规自证。实测 5 pass。
+        run: python3 -m pytest tests/unit/test_check_index_drift_tool_paths.py -q
       - name: Root judge batch (shadow tier)
         # 根仓判据的**执行面**: 一次目录级 pytest 调用覆盖 tests/unit 下全部判据。
         # 逐文件白名单只覆盖 119/275 个判据 (BET-Y2Q4-T10-381 实测, 口径 = 「某个
