@@ -74,19 +74,31 @@ commit 前运行 (blocking 失败即 exit 1)，委托 `hook-runner.sh --hook pre
 
 ### pre-edit-architecture — 架构感知预编辑钩子 (Phase 8)
 
+> ⚠️ **当前不可达**：文件名 `pre-edit-architecture.sh` 不是 git 的 hook 名（git 无 `pre-edit`
+> 钩子），本仓 `core.hooksPath=.githooks` ⇒ git 找不到它；文件头写的「由 `.githooks/pre-commit`
+> 调用」也**零命中**（`grep -rn pre-edit-architecture .githooks/` 在各 hook 里无引用）。
+> 下面是设计意图，不是现行行为。见债 `HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`。
+
 编辑架构相关文件前自动检查合规性:
 - 场景卡生命周期 (5 级门控 + promotion_evidence)
 - Journey 规范 (状态机 + initial_state)
 - 架构标准一致性 (调用 architecture-check.py)
 - Harness 策略合规 (调用 harness-compliance-check.py)
 
-**触发条件**: 编辑 `docs/scene-cards/`, `docs/journey-specs/`, `.omo/standards/`, `bin/harness` 时
+**设计触发条件**: 编辑 `docs/scene-cards/`, `docs/journey-specs/`, `.omo/standards/`, `bin/harness` 时
 
 **逃生口**: `SKIP_PRE_EDIT_ARCH=1 git commit ...`
 
 ### prepare-commit-msg-commit-assist — LLM advisory (P76 Phase 9A)
 
-`git commit` (无 -m, 无 -F) 触发:
+> ⚠️ **当前不可达**：git 的 hook 名是 `prepare-commit-msg`，本文件名多了 `-commit-assist`
+> 后缀，且本仓 `core.hooksPath=.githooks` ⇒ git 找不到它。ADR-0163 §1.3 要求的
+> 「`Makefile::install-hooks` 复制到 `.git/hooks/`」这一步**在 Makefile 里并不存在**
+> （`.git/hooks/prepare-commit-msg` 里那份同内容副本是 22c 之前装的，已被 hooksPath 绕过）。
+> `.omo/standards/p76-principles.md` 的「自动 trigger on git commit」声明据此尚未成立。
+> 见债 `HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`。
+
+设计意图（`git commit` 无 -m、无 -F 时触发）:
 - 调 `bin/commit-assist.py --no-llm` (heuristic tier, 立即返回)
 - 写侧车 `.commit-suggestion` (gitignored)
 - 在 commit msg 末尾追加 hint (developer 可手动 `git commit -F .commit-suggestion`)
@@ -106,8 +118,14 @@ make install-hooks
 
 等价于 `bash bin/gac/hook-installer.sh`：
 - 校验 canonical 与安装元数据一致
-- 向 `$(git rev-parse --git-common-dir)/hooks` 写 `.version` + `.content-hash`（worktree 下指向共享主仓 `.git`，元数据单点）
-- (兼容) 额外生成 `pre-edit-architecture` 旧名副本
+- 把 `.githooks/` 下每个 hook 文件（排除 `*.md` / `VERSION` / dotfile）**同名**复制到 `$(git rev-parse --git-common-dir)/hooks`
+- 写 `.version` + `.content-hash`（worktree 下指向共享主仓 `.git`，元数据单点）
+
+⚠️ 本仓 `core.hooksPath=.githooks` ⇒ **生效面是 `.githooks/` 本身**，`.git/hooks/` 里的副本不参与执行。
+所以文件名必须是 git 的 hook 名才会被跑到；`.githooks/` 下的
+`prepare-commit-msg-commit-assist`（ADR-0163 声称每次 `git commit` 触发）与
+`pre-edit-architecture.sh`（本文档上文声称「编辑即触发」）都不是合法 hook 名，
+**当前均不可达** —— 见债 `HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`。
 
 改 `.githooks/` 后须在本机重跑 `make install-hooks` (已安装元数据不会自动更新)。
 
