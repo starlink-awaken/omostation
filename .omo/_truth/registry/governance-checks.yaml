@@ -668,6 +668,8 @@ gac:
     created_at: '2026-07-02'
     adr: ADR-0121
     enforcement: advisory
+    # [幻影待决 2026-12-10] 该 standards 文档 git 历史零提交(从未存在); 规则本身
+    # lifecycle: declared(待实现), 与 check-age-* 同类。实现规则时补建该标准文档。
     source_ref: .omo/standards/ssot-path-norm.md
     owner: ecos-team
     expected: SSOT references in markdown must point to valid files
