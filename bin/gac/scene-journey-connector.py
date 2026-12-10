@@ -22,7 +22,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SCENES_DIR = REPO / "docs" / "scene-cards"
 JOURNEY_RUNNER = REPO / "bin" / "ssot" / "journey-runner.py"
-STATE_FILE = REPO / ".omo" / "state" / "scene-journey-map.json"
+# 原来这里还有一个模块级 `STATE_FILE = REPO / ".omo/state/scene-journey-map.json"`,
+# 已删 —— 它**从未被使用** (读写都走下面的 `_state_file(root)`), 只是一个在 import 时
+# 冻结、会误导读者的路径常量 (2026-12-11)。
 
 
 def _state_file(root: Path) -> Path:
