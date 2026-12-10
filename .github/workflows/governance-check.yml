@@ -469,6 +469,17 @@ jobs:
           # 「未接线」也不报「干净」, 而汇总行「CI 平面干净」读起来仍然权威。
           # 三条用例: 双向差集 (并断言扫到 >50 件防空转) / 合成违规自证 / 已登记不误报。
           # 实测 3 pass; 变异对照: 删掉任一条补登记 ⇒ 当场 1 failed, 复原 sha256 一致。
+          # 2026-12-11 追加 tests/unit/gac/test_in_force_docs_refs.py: 钉「在册文档里
+          # 根相对的 docs/<path> 引用必须可解析」—— 管 .omo/tasks/{active,blocked}/**、
+          # .omo/_truth/goals/**、docs/scene-cards/** 四面 (实测 1+3+4+70 件)。
+          # 补的正是 test_registry_relative_refs 结构上看不见的那一类: 那条只认 ../N,
+          # 而本轮修的三处都是**根相对**的 docs/ 引用 —— goals/current.yaml 与
+          # tasks/active/kos-q-growth-rolling.yaml (4 处) 指着已归位到 docs/business/
+          # 的 KOS-QUARTERLY-GROWTH.md, 一条活跃目标连同它挂的活跃任务同时指旧路径。
+          # 不含 registry: 那里两条「值里带死路径」的条目是按
+          # TRUTH-REGISTRY-DEAD-REFS-NO-GATE 的补注解惯例保留的。
+          # 三条用例: 四面扫描 (合计 >50 件防空转) / 合成违规自证 / 可解析不误报。
+          # 实测 3 pass; 变异对照: 把 KOS 路径改回旧值 ⇒ 当场 1 failed, 复原 sha256 一致。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -631,6 +642,7 @@ jobs:
             ../../tests/unit/gac/test_tests_conftest_watch_policy.py \
             ../../tests/unit/gac/test_ci_surface_trigger_coverage.py \
             ../../tests/unit/gac/test_ci_surfaces_registry_complete.py \
+            ../../tests/unit/gac/test_in_force_docs_refs.py \
             ../../tests/unit/gac/test_check_uv_lock_drift.py \
             ../../tests/unit/gac/test_ci_check_runner_advisory.py \
             ../../tests/test_adr0443_convergence_skeleton.py \
