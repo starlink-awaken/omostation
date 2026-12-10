@@ -1417,6 +1417,10 @@ KNOWN_NOT_MEASURED_REASONS = frozenset(
         # agent-workflow 的 runs 目录缺席 ⇒ 无从比对落地情况（check-work-landed 自报;
         # 干净检出/CI 恒定缺席, 不是仓库缺陷）
         "no_runs_dir",
+        # 参考面 sgf-policy.yaml 在未检出的 projects/ecos 里 ⇒ 零比对基准
+        # （check-severity-registry 自报；旧实现拿空基准 {} 当全红, 见债
+        # GATE-CLEAN-CHECKOUT-NOISE）
+        "reference_absent",
     }
 )
 
