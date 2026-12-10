@@ -24,7 +24,7 @@ last-reviewed: 2026-11-09
 ## 0. Cockpit CLI 顶层命令 (L3 入口)
 
 > 从 `projects/cockpit/src/cockpit/_subcommands.py` 解析 (T6-10 起注册由 cli.py 拆出; cli.py 仅回退)。人类/Agent 统一入口。
-> 接入说明：`docs/operations/external-agent-attach-card.md`
+> 接入说明：`.omo/_archive/operations-2026H1/external-agent-attach-card.md`（已归档）
 
 | 命令 | 调用 |
 |------|------|
