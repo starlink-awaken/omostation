@@ -1,0 +1,54 @@
+id: CHECK-ORPHAN-FILES-UNUSABLE-COST
+title: check-orphan-files.py 在本仓规模下跑不完（>13min 未结束）—— N 个候选 × 每文件 2 次 git grep，且批量化也不够
+dimension: governance
+subdimension: reliability
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/gac/check-orphan-files.py
+- tests/unit/test_orphan_files.py
+mitigation_refs: []
+opened_at: '2026-12-10T15:20:33.504227+00:00'
+last_reviewed_at: '2026-12-10'
+next_review_at: '2026-12-24'
+gate_level: none
+history:
+- at: '2026-12-10T15:20:33.504227+00:00'
+  action: register
+  note: Registered debt item CHECK-ORPHAN-FILES-UNUSABLE-COST.
+  actor: governance-agent
+- at: '2026-12-10T15:20:57.557700+00:00'
+  action: update_description
+  note: Updated description (0 -> 983 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:49bb59b81e3a7e8dce74458863b133969cf938e237fa316baddb763db7a8c562).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`python3 bin/gac/check-orphan-files.py`（默认扫 `.omo` + `bin`）**跑不完**：2026-12-10
+  实测 780s 被 timeout 杀死，无输出。
+
+
+  【根因（已实测，不是猜的）】`run_checks` 对**每个候选文件**跑 **2 次 `git grep -l <pattern>`**（文件名 + stem）。实测本仓
+  `scan_files` 得 **8231** 个候选、去重后 **14267** 个模式 ⇒ 约 1.6 万次子进程。
+
+
+  【试过的改法与它的失败（避免后人重走）】把 per-file 逐次 grep 换成一次 `git grep -F -o -f <全部模式>`（`-o` 只打印命中段，于是能还原「哪个文件命中哪个模式」）。结果**仍然跑不完**：单这一次
+  grep 在 280s 时只产出 5794 行、`user` 8m58s（CPU 密集、多线程），600s 仍未结束。原因是 git 自带 grep 引擎在多模式（上万条）下本身就贵，与「调用次数」无关。已回退该改动。
+
+
+  【判据】① 判一个工具「慢」之前先量**它的算法复杂度与输入规模**（本例 N=8231、M=14267），「换个性价比更高的调用方式」未必够；② 批量化只在**调用次数**是瓶颈时有效
+  —— 本例瓶颈是单次多模式匹配，批量化后反而少了一个数量级的调用却仍然不动，说明诊断要先分清「次数瓶颈」与「单次成本瓶颈」；③ 工具「没有 CI 平面 + 恒
+  exit 0」不等于无害：它不可用就等于**这道卫生检查不存在**（同「能测的工具没有调用点 = 这道核对不存在」）。
+
+
+  【待裁（不代决）】① 换引擎：用 Aho-Corasick 实现（`grep -F -f` 的 GNU 实现或 `pyahocorasick`）配 `git ls-files`
+  管道，理论上一次线性扫描即可；代价是引入平台依赖（macOS 的 BSD grep 与 GNU 行为不同）或第三方包。② 缩面：只扫「可能被引用」的目录（如 `bin/`
+  + `.omo/_truth/`），放弃全 `.omo` 覆盖 —— 那是**收窄判据**，要 owner 点头。③ 降级为按需手跑并显式接受它的耗时。④ 维持现状。'
