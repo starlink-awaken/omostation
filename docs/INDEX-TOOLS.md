@@ -158,7 +158,7 @@ last-reviewed: 2026-11-09
 | gac-daemon.py | 后台 drift 监控 | `python3 bin/gac/gac-daemon.py` |
 | gac-dashboard.py | GaC 仪表盘数据 | `python3 bin/gac/gac-dashboard.py` |
 | gac-hook-pre-edit.py | 编辑前 hook | `python3 bin/gac/gac-hook-pre-edit.py` |
-| gac-ingest-legacy.py | legacy 规则摄入 | `python3 bin/gac/gac-ingest-legacy.py` |
+| gac-ingest-legacy.py | ~~legacy 规则摄入~~ 已归档 (`bin/_archive/migrations/`) | —（债 `GAC-INGEST-LEGACY-REFS-NOT-FOLLOWED`） |
 
 ### 2. ADR 治理 (bin/adr/)
 
