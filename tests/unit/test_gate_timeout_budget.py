@@ -16,6 +16,10 @@
 
 本测试断言的是**结构不变量**而非计时: 外层预算 >= 内层单子检查上限。计时断言在
 并发机器上必然抖动, 那正是本缺陷的成因, 不能用作回归护栏。
+
+第二条同族不变量 (2026-12-10 补): `test-collection` 的外层预算必须 **大于**
+`check-test-collection.py --timeout` 的内层上限 —— 外层先杀会让内层挂死兜底
+永不生效, 且失败只剩一句 TIMEOUT (拿不到脚本的分类报告)。
 """
 
 from __future__ import annotations
@@ -94,6 +98,37 @@ def test_live_policy_omission_does_not_silently_drop_to_15s():
 def test_resolved_timeout_is_the_one_that_counts():
     """_CHECK_TIMEOUTS 是真正生效的值, 防止前两处对了但解析逻辑取错。"""
     assert gate._CHECK_TIMEOUTS["governance-semantic-gate"] == 180
+
+
+INNER_COLLECT_DEFAULT = 600  # check-test-collection.py 的 --timeout 默认值
+
+
+def test_inner_collect_budget_is_still_600():
+    """把内层收集上限写死在测试里, 使内层一旦改动就必须同步来这里。"""
+    src = (WORKSPACE / "bin" / "gac" / "check-test-collection.py").read_text()
+    m = re.search(r'"--timeout",\s*type=int,\s*default=(\d+)', src)
+    assert m, "未找到 --timeout 默认值 —— 内层结构变了, 请重新评估本不变量"
+    assert int(m.group(1)) == INNER_COLLECT_DEFAULT, (
+        f"内层收集上限已从 {INNER_COLLECT_DEFAULT} 变为 {m.group(1)}, 外层预算需一并重新评估"
+    )
+
+
+def test_outer_budget_covers_inner_collect_backstop():
+    """同一条不变量的第二个门: 外层预算必须 **大于** 内层收集上限。
+
+    外层先超时是更坏的形态 —— 内层挂死兜底永远不生效, 且失败只剩一句
+    `TIMEOUT after <外层>s`: 拿不到脚本自己的分类报告 (仓内腐化 / 环境性跳过),
+    也分不出「收集慢」与「收集挂死」。
+
+    实测 (2026-12-10): 正常 63s, 抖动到 >300s, 于是 `main` 48503903471 与
+    本分支三次运行都被 300s 外层打成 TIMEOUT (日志均 `TIMEOUT after 300s`,
+    无 stdout)。取严格大于而非 >=: 相等时内层仍然永远不生效。
+    """
+    effective = gate._CHECK_TIMEOUTS["test-collection"]
+    assert effective > INNER_COLLECT_DEFAULT, (
+        f"外层预算 {effective}s <= 内层收集上限 {INNER_COLLECT_DEFAULT}s —— "
+        "内层挂死兜底结构性不可达, 慢收集会被外层杀掉且只留一句 TIMEOUT"
+    )
 
 
 def test_agent_workflow_doctor_regression_not_reintroduced():

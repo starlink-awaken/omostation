@@ -738,11 +738,22 @@ if not any(gate.get("id") == "task-field-governance" for gate in GATES_LIST):
 # 本守卫只验"每个测试文件可 import", 不执行测试 (故不受存量逻辑失败影响);
 # 环境性缺失 (子模块未 init / 第三方包) 归 env 不 FAIL, 见脚本内分类器。
 if not any(gate.get("id") == "test-collection" for gate in GATES_LIST):
+    # 外层预算必须 **大于** `check-test-collection.py --timeout` 的内层上限
+    # (600s), 否则内层挂死兜底永远没有机会生效 —— 外层先杀掉整个进程, 只留下
+    # 一句 "TIMEOUT after 300s", 既读不出是「收集慢」还是「收集挂死」, 也拿不到
+    # 脚本自己的分类报告 (仓内腐化 / 环境性跳过)。同 `test_gate_timeout_budget.py`
+    # 已钉住的 `governance-semantic-gate` 不变量 (外层 >= 内层), 那条只覆盖了
+    # 一个 gate, 漏了本条。
+    #
+    # 实测 (2026-12-10): 同一条 gate 的耗时在 63s 与 >300s 之间抖动, 先后把
+    # `main` 48503903471 (08:23:42→08:29:05) 与本分支 48514612295 /
+    # 48517003769 打成 TIMEOUT (三次日志均为 `TIMEOUT after 300s`, 无 stdout)。
+    # 60s 的正常耗时对 300s 预算只有 5 倍余量, 而 runner 侧 CPU 争用足以吃掉它。
     GATES_LIST.append(
         {
             "id": "test-collection",
             "command": ["bin/gac/check-test-collection.py"],
-            "timeout": 300,
+            "timeout": 900,
             "note": "主仓测试集可收集性 (防孤儿测试腐烂); 仓内腐化 FAIL, 环境性跳过报告",
         }
     )
