@@ -18,8 +18,28 @@ from datetime import UTC, datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-VALUE_LOG = REPO / ".omo" / "state" / "value-executions.json"
-NORTH_STAR_INPUT = REPO / ".omo" / "state" / "north-star-input.json"
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_root import state_root as runtime_state_root  # noqa: E402
+
+
+def _state_path(name: str) -> Path:
+    """`.omo/state/<name>` 的读写目标 (ADR-0456 D1)。
+
+    解析放在调用时：模块常量在 import 后即冻结, 声明 profile 的运行会改写检出里
+    那份跟踪快照；e2e 测试 (tests/test_full_pipeline.py) 直接跑本脚本, 冻结的常量
+    会让它写**仓库**的运行态面而不是 tmp (2026-12-11 修)。
+    未声明 profile 时 state_root() == code_root()。
+    """
+    return runtime_state_root() / ".omo" / "state" / name
+
+
+def _value_log() -> Path:
+    return _state_path("value-executions.json")
+
+
+def _north_star_input() -> Path:
+    return _state_path("north-star-input.json")
 
 
 def _load_json(path: Path) -> list | dict:
@@ -38,7 +58,7 @@ def _save_json(path: Path, data) -> None:
 
 def record_value(minutes: float, task_id: str = "", description: str = "") -> dict:
     """Record execution value."""
-    log = _load_json(VALUE_LOG)
+    log = _load_json(_value_log())
     if isinstance(log, dict):
         log = log.get("executions", [])
 
@@ -50,14 +70,14 @@ def record_value(minutes: float, task_id: str = "", description: str = "") -> di
         "axis": "A",  # Time savings axis
     }
     log.append(entry)
-    _save_json(VALUE_LOG, log)
+    _save_json(_value_log(), log)
 
     return {"ok": True, "recorded": entry, "total_entries": len(log)}
 
 
 def generate_report() -> dict:
     """Generate value report."""
-    log = _load_json(VALUE_LOG)
+    log = _load_json(_value_log())
     if isinstance(log, dict):
         log = log.get("executions", [])
 
@@ -95,7 +115,7 @@ def update_north_star() -> dict:
         },
     }
 
-    _save_json(NORTH_STAR_INPUT, north_star_data)
+    _save_json(_north_star_input(), north_star_data)
     return {"ok": True, "north_star": north_star_data}
 
 
