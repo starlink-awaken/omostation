@@ -129,6 +129,19 @@ def test_allowance_is_explicit_and_narrow() -> None:
     assert "fake-undeclared" not in ALLOWED_UNDECLARED
 
 
+def test_empirically_found_consumers_are_declared() -> None:
+    """AST 判据的盲区: 子模块路径只写在 docstring 的 gate 由**实证**补 (2026-12-10)。
+
+    在只 init 了 `projects/ecos` 的 worktree 跑 `gac-local-gate --strict`, 这两个
+    gate 真的 FAIL（`roles.py not found: <ws>/projects/omo/...`、`bos-services.yaml
+    缺 8`）—— 而它们的 `projects/<sub>` 路径只在 docstring 里, 上面的 AST 判据
+    （有意剔除 docstring）看不见。名单钉在这里, 删掉声明会红。
+    """
+    m = _mod()
+    for gid in ("resident-mof-sync-check", "resident-bos-check"):
+        assert gid in m.REQUIRED_SUBMODULES, gid
+
+
 def test_dependencies_unchecked_semantics() -> None:
     """声明的依赖未检出 ⇒ 自报 dependencies_unchecked; 未声明 ⇒ 不拦。"""
     m = _mod()
