@@ -436,14 +436,16 @@ jobs:
           # (2026-12-09 实测 100/100 unknown)。三件: 现行形状必须绿 / 旧形状仍绿 /
           # 两种都不认必须红。走真实 subprocess + 假 orca(按 argv 分发), 不读宿主态。
           # 变异对照: 换回改造前脚本 ⇒ 第 1 件当场红((ok=False, unknown=2), 第 2/3 件不变。
-          # 2026-12-10 追加 tests/unit/gac/test_registry_relative_refs.py: 钉「在册 registry
-          # (.omo/_truth/registry/**) 的相对路径引用必须可解析」—— 补的正是 E2 在 CI 上的
-          # 结构性失明面: 该判据随 #6072 入库, 而白名单不含该文件 ⇒ 两处真实失效指针
-          # (runtime-projections.yaml 的 related: 解析到不存在的 .omo/_truth/decisions/;
-          # x3-delivery-soft-gate.yaml 的 related: 指向全仓已删的计划文档) 本地红、CI 永不见。
-          # 判据只扫非注释行 (失效指针按本仓惯例降为注释正为保留记录而不命中), 四条用例:
-          # 全量扫描 (>20 件防空转) / 合成违规自证 / 可解析不误报 / 注释豁免正反面。
-          # 实测 4 pass; 不读宿主态 (只读仓内 registry 目录 + tmp_path)。
+          # 2026-12-10 追加 tests/unit/gac/test_registry_relative_refs.py: 钉「在册结构化文档
+          # (.omo/_truth/registry/** + docs/scene-cards/**) 的相对路径引用必须可解析」——
+          # 补的正是 E2 在 CI 上的结构性失明面: 该判据随 #6072 入库, 而白名单不含该文件
+          # ⇒ 三处真实失效指针本地红、CI 永不见 (runtime-projections.yaml 的 related: 解析到
+          # 不存在的 .omo/_truth/decisions/; x3-delivery-soft-gate.yaml 的 related: 指向全仓
+          # 已删的计划文档; agora-bos-gateway scene card 的 ../ARCHITECTURE.md 解析到不存在的
+          # docs/ARCHITECTURE.md)。判据只扫非注释行 (失效指针按本仓惯例降为注释正为保留记录
+          # 而不命中), 五条用例: 两面全量扫描 (各 >20 件防空转) / 合成违规自证 / 可解析不误报
+          # / 扩展名前缀不被截断 (.json 不得吃掉 .jsonl —— 判据自身的误报面, 实测曾误报 6 处)
+          # / 注释豁免正反面。实测 5 pass; 不读宿主态 (只读仓内目录 + tmp_path)。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
