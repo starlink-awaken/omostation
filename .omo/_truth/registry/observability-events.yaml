@@ -7,7 +7,7 @@ last-reviewed: 2026-08-08
 
 # 统一事件面注册表 (Unified Event Surface Registry)
 
-# 设计: docs/observability-unified-architecture.md
+# 设计: docs/architecture/observability-unified-architecture.md (2026-12-11 归位订正)
 # 物理落点: .omo/_delivery/observability/events.jsonl (AppendOnlyLog, fcntl 锁)
 # 时序索引: metrics-store.jsonl 追加行
 # 可订阅投影: Agora EventBus (bos://observability/events/*)

@@ -302,7 +302,7 @@ goals:
   - documents_min: 5000
     quarter: 2027Q1
   remeasure_audit: .omo/_knowledge/audits/2026-07-24-batch1-kos-remeasure.md
-  source_ref: docs/KOS-QUARTERLY-GROWTH.md
+  source_ref: docs/business/KOS-QUARTERLY-GROWTH.md
   status: active
   tasks: []
   title: KOS 季度扩量（跃迁期长交期前置）
