@@ -141,7 +141,12 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     r = scan()
-    gate_findings = scan_gate_level_enum(Path(".omo/debt/items"))
+    # 必须与 scan() 用同一个根: 原先这里硬编码 `Path(".omo/debt/items")` 是**相对
+    # cwd** 解析的, 于是同一条 gate_level 检查的扫描面取决于从哪跑 —— 在
+    # `projects/omo` 下跑会扫到**子仓自己的债面** (53 条 auto-r1-*.yaml, 全 l1),
+    # 在仓根跑才是根债面。`tests/test_debt_closure_discipline.py` 因此红 (它
+    # monkeypatch ITEMS_DIR, 而这里绕过该缝), 而 CI 那一步在仓根跑 ⇒ 结构性看不见。
+    gate_findings = scan_gate_level_enum(ITEMS_DIR)
     violations = len(r["dual_fields"]) + len(r["no_closed_at"]) + len(gate_findings)
     if args.json:
         print(json.dumps({**r, "gate_level_enum": gate_findings,
