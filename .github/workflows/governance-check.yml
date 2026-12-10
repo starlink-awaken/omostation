@@ -470,16 +470,23 @@ jobs:
           # 三条用例: 双向差集 (并断言扫到 >50 件防空转) / 合成违规自证 / 已登记不误报。
           # 实测 3 pass; 变异对照: 删掉任一条补登记 ⇒ 当场 1 failed, 复原 sha256 一致。
           # 2026-12-11 追加 tests/unit/gac/test_in_force_docs_refs.py: 钉「在册文档里
-          # 根相对的 docs/<path> 引用必须可解析」—— 管 .omo/tasks/{active,blocked}/**、
-          # .omo/_truth/goals/**、docs/scene-cards/** 四面 (实测 1+3+4+70 件)。
-          # 补的正是 test_registry_relative_refs 结构上看不见的那一类: 那条只认 ../N,
-          # 而本轮修的三处都是**根相对**的 docs/ 引用 —— goals/current.yaml 与
+          # **根相对**的 docs/<path> 与 .omo/<path> 引用必须可解析」—— 管
+          # .omo/tasks/{active,blocked}/**、.omo/_truth/goals/**(排除 history)、
+          # docs/scene-cards/** 四面 (实测 1+2+1+70 件), 按债
+          # TRUTH-REGISTRY-DEAD-REFS-NO-GATE 的运行态面清单豁免 (state/_delivery/
+          # _control/_log/_derived/evidence/debt 各面/_knowledge/workflow-mesh)。
+          # 补的正是 test_registry_relative_refs 结构上看不见的那一类: 那条只认 ../N。
+          # 本轮修的真缺陷: goals/current.yaml (phase 29/status active 的当前相位记录)
+          # 顶层 source_plan_refs 两条全失效 (phase27-swarm-network.md 从未存在;
+          # 5+3+1-full-audit 归位到 management/workflows/ 没跟), 以及
           # tasks/active/kos-q-growth-rolling.yaml (4 处) 指着已归位到 docs/business/
-          # 的 KOS-QUARTERLY-GROWTH.md, 一条活跃目标连同它挂的活跃任务同时指旧路径。
-          # 不含 registry: 那里两条「值里带死路径」的条目是按
-          # TRUTH-REGISTRY-DEAD-REFS-NO-GATE 的补注解惯例保留的。
-          # 三条用例: 四面扫描 (合计 >50 件防空转) / 合成违规自证 / 可解析不误报。
-          # 实测 3 pass; 变异对照: 把 KOS 路径改回旧值 ⇒ 当场 1 failed, 复原 sha256 一致。
+          # 的 KOS 文档 —— 一条活跃目标连同它挂的活跃任务同时指旧路径。
+          # 不含 registry: 那里两条「值里带死路径」的条目按补注解惯例保留。
+          # 四条用例: 四面扫描 (合计 >50 件防空转) / 合成违规自证 (docs 与 .omo 各一)
+          # / 可解析不误报 / 运行态面豁免。实测 4 pass。
+          # 变异对照两轮: 两条引用都改回失效 ⇒ 1 failed; 只回退含 `+` 的那条 ⇒ 1 failed
+          # (后者暴露过判据自身的一个洞 —— 路径字符类漏了 `+`, 整条匹配不上 ⇒ 永久失明;
+          # 已放宽字符类, 并在姊妹判据 test_registry_relative_refs 上同步修掉)。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
