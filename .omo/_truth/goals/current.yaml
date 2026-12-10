@@ -407,8 +407,9 @@ phase: 29
 phase_note: Integer is a projection of .omo/state/system.yaml current_phase, not a
   strategy epoch. Progress is BET-Y1QxTx via bin/plan/bet-ledger.py status.
 source_plan_refs:
-- .omo/plans/phase27-swarm-network.md
-- .omo/_knowledge/management/5+3+1-full-audit-2026-06-06.md
+# [死引用 2026-12-11] 原列表项 .omo/plans/phase27-swarm-network.md 全仓不存在
+# （git 历史零提交，从未存在）；.plans/ 现有 strat-p81-* 三份。降为注释保留记录。
+- .omo/_knowledge/management/workflows/5+3+1-full-audit-2026-06-06.md
 start_date: '2026-06-04'
 status: active
 theme: Phase 49 — 认知基底 + 场景面净化 (意图模型注入 + 四元组物理化)
