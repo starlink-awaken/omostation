@@ -496,6 +496,20 @@ jobs:
           # 看不见。已把 main() 改成 `scan_gate_level_enum(ITEMS_DIR)`, 工具在任何 cwd 下
           # 读数一致 (181 项 / none 158 + watchlist 13 + gate 2), 用例 13 passed。
           # 变异对照: 改回硬编码相对路径 ⇒ 当场 1 failed, 复原 sha256 一致。
+          # 2026-12-11 追加 10 件「未接线且无任何剔除记录」的顶层用例:
+          # test_adr4443_v2_observability / test_design_asset_adapter /
+          # test_external_resource_catalog / test_external_resource_pack /
+          # test_internal_scene_trial / test_main_workspace_commit_guard /
+          # test_north_star_meter_v2 / test_pipeline_supervisor /
+          # test_render_formats / test_workspace_wip_guard。
+          # 口径 = tests/AGENTS.md 的「不在清单 且 未被剔除记录点名」: 实测 51 个
+          # tests/**/*.py 未被白名单点名, 其中 24 个在 workflow 文本里**完全不出现**
+          # (另 27 个是已记录的剔除项)。这 10 个逐条实测: 独立跑 rc=0, 且
+          # HOME=<空目录> + env -u OMOSTATION_* 下同样全绿 (合计 ~14s),
+          # 属纯覆盖缺口。同批被空 HOME 否掉的 5 个 (test_capability_sync /
+          # test_zhixing_panel_sync / test_zhixing_ecosystem_hud /
+          # test_git_publication_effect_owner / test_makefile_uv_resolution)
+          # 保持不接 —— 它们在本机绿、干净 HOME 下红, 是宿主态。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -504,7 +518,16 @@ jobs:
             tests/test_omo_direct_io_gate.py \
             tests/test_omo_task_policy.py \
             tests/test_opc_p5_p7_runtime.py \
+            ../../tests/test_adr4443_v2_observability.py \
             ../../tests/test_agent_workflow.py \
+            ../../tests/test_design_asset_adapter.py \
+            ../../tests/test_external_resource_catalog.py \
+            ../../tests/test_external_resource_pack.py \
+            ../../tests/test_internal_scene_trial.py \
+            ../../tests/test_main_workspace_commit_guard.py \
+            ../../tests/test_north_star_meter_v2.py \
+            ../../tests/test_pipeline_supervisor.py \
+            ../../tests/test_render_formats.py \
             ../../tests/test_rule_wiring_coverage.py \
             ../../tests/test_l0_wiring_exemptions.py \
             ../../tests/test_l0_wiring_enforcement.py \
@@ -517,6 +540,7 @@ jobs:
             ../../tests/test_cron_registry_contract.py \
             ../../tests/test_ssot_guardian.py \
             ../../tests/test_service_registry_reality.py \
+            ../../tests/test_workspace_wip_guard.py \
             ../../tests/test_yaml_bypass_invariant.py \
             ../../tests/unit/test_bin_syspath_resolution.py \
             ../../tests/unit/test_submodule_drift_content.py \
