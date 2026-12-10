@@ -461,6 +461,14 @@ jobs:
           # (continue-on-error) 里非阻断地跑。本次按 CI 口径复测: 7 passed /
           # 1 skipped / 1.27s, 且 HOME=<空目录> + env -u OMOSTATION_* 下同样
           # 7 passed ⇒ 提升为阻断白名单, 并订正 :1365 的剔除记录。
+          # 2026-12-10 追加 tests/unit/gac/test_ci_surfaces_registry_complete.py:
+          # 钉「ci-surfaces.yaml 的登记面 == 在册 check-* 工具集」—— 实测 bin/**/check-*.py
+          # 共 110 个 (排除 bin/_archive), 补登记前只有 102 个在册, 缺的 8 个都已接线
+          # (7 个走 gac-local-gate, 1 个走 cron-nightly 批 steps)。check-ci-surfaces 的
+          # NO-CI-PLANE/UNWIRED 只对已登记工具做判断 ⇒ 登记面窄于真值时那些工具既不报
+          # 「未接线」也不报「干净」, 而汇总行「CI 平面干净」读起来仍然权威。
+          # 三条用例: 双向差集 (并断言扫到 >50 件防空转) / 合成违规自证 / 已登记不误报。
+          # 实测 3 pass; 变异对照: 删掉任一条补登记 ⇒ 当场 1 failed, 复原 sha256 一致。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -622,6 +630,7 @@ jobs:
             ../../tests/unit/gac/test_worktree_hygiene_audit.py \
             ../../tests/unit/gac/test_tests_conftest_watch_policy.py \
             ../../tests/unit/gac/test_ci_surface_trigger_coverage.py \
+            ../../tests/unit/gac/test_ci_surfaces_registry_complete.py \
             ../../tests/unit/gac/test_check_uv_lock_drift.py \
             ../../tests/unit/gac/test_ci_check_runner_advisory.py \
             ../../tests/test_adr0443_convergence_skeleton.py \
