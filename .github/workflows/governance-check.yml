@@ -1467,6 +1467,12 @@ jobs:
         # gen-tools-index.py 的硬编码字面量, 生成器漂移检查看不见它。2026-12-10 自证缺陷:
         # 9 条死路径 (已删/已归档/改名/搬家) 在文档里躺了数月无人拦。含合成违规自证。实测 5 pass。
         run: python3 -m pytest tests/unit/test_check_index_drift_tool_paths.py -q
+      - name: required-submodules coverage gate
+        # 钉「入口脚本 live 代码里读 projects/<sub> 的 gate 必须声明 REQUIRED_SUBMODULES」
+        # —— 否则 partial 检出下静默降级 (实证 check-sfop-slots 只 warnings.append
+        # "skip slot scan" 就跳过主任务, 门禁照常绿)。AST 剔除 docstring, 含合成违规自证。
+        # 实测 4 pass。
+        run: python3 -m pytest tests/unit/gac/test_required_submodules_coverage.py -q
       - name: Root judge batch (shadow tier)
         # 根仓判据的**执行面**: 一次目录级 pytest 调用覆盖 tests/unit 下全部判据。
         # 逐文件白名单只覆盖 119/275 个判据 (BET-Y2Q4-T10-381 实测, 口径 = 「某个

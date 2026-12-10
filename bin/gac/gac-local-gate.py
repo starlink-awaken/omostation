@@ -1704,6 +1704,20 @@ REQUIRED_SUBMODULES: dict[str, tuple[str, ...]] = {
     "m4-bootstrap-reflex": ("projects/ecos",),
     "governance-evolution": ("projects/agora", "projects/cockpit"),
     "check-cockpit-ui-dist": ("projects/cockpit-ui",),
+    # 2026-12-10 补 10 条: 由 AST 枚举导出 —— 入口脚本的**非 docstring** 字符串常量里
+    # 出现 `projects/<sub>` 路径 ⇒ 该子模块是它的输入, 缺席时必须归 not_measured
+    # (否则 partial 检出下静默降级: 例 sfop-slots 直接 `warnings.append("skip slot scan")`
+    # 就把主任务跳过了)。CI 递归检出全部子模块 ⇒ 本表在 CI 永不触发, 不改 CI 语义。
+    "auto-fix-loop": ("projects/cockpit",),
+    "bet-retro-due-check": ("projects/ecos", "projects/omo"),
+    "check-governance-ratio": ("projects/ecos", "projects/metaos", "projects/omo"),
+    "check-llm-gateway-only": ("projects/aetherforge", "projects/cockpit", "projects/omlxc"),
+    "check-toolbox-ssot": ("projects/agora", "projects/ecos", "projects/knowledge/kairon"),
+    "derived-only-fast-track": ("projects/cockpit",),
+    "gac-compute-onboard-check": ("projects/aetherforge",),
+    "m4-mcp-tool-integrity": ("projects/ecos",),
+    "p74-silent-workflows": ("projects/omo",),
+    "sfop-slots": ("projects/ecos", "projects/omo"),
 }
 
 
