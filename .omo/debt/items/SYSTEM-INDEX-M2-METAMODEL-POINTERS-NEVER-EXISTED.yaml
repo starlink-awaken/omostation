@@ -1,0 +1,54 @@
+id: SYSTEM-INDEX-M2-METAMODEL-POINTERS-NEVER-EXISTED
+title: SYSTEM-INDEX 与 bcos-system-v1 都声称 mof/m2 元模型 digital_agent.yaml / bcos_system.yaml，两文件从未在
+  ecos 存在
+dimension: governance
+subdimension: reference
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- docs
+evidence_refs:
+- docs/SYSTEM-INDEX.md
+- docs/architecture/bcos-system-v1.md
+mitigation_refs: []
+opened_at: '2026-12-10T03:04:49.829625+00:00'
+last_reviewed_at: '2026-12-10'
+next_review_at: '2026-12-24'
+gate_level: none
+history:
+- at: '2026-12-10T03:04:49.829625+00:00'
+  action: register
+  note: Registered debt item SYSTEM-INDEX-M2-METAMODEL-POINTERS-NEVER-EXISTED.
+  actor: governance-agent
+- at: '2026-12-10T03:05:24.900116+00:00'
+  action: update_description
+  note: Updated description (0 -> 812 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:477843a4170bd160925168fa7a6eb4e04879dfea30d57ce3b3e9154ca8054080).
+  actor: governance-agent
+- at: '2026-12-10T03:05:25.006552+00:00'
+  action: update_refs
+  note: Updated refs (evidence=2, mitigation=0).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`docs/SYSTEM-INDEX.md:308` 写「MOF 元模型 | projects/ecos/src/ecos/ssot/mof/m2/digital_agent.yaml（DigitalAgent,
+  tier=resident）」、`:319` 写「mof/m2/bcos_system.yaml（BCOSystem）」；`docs/architecture/bcos-system-v1.md:70`
+  同样写「m2/bcos_system.yaml (BCOSystem extends System) + m1 实例」。
+
+
+  【实测】两个 m2 文件**从未在 ecos 存在**：`git -C projects/ecos log --oneline -1 origin/main --
+  <path>` 为空，`--diff-filter=A` 也为空；`git -C projects/ecos grep -l "DigitalAgent" origin/main
+  -- src/ecos/ssot/mof/*` 只命中 m1 的 `m1/agent/AGENT-RESIDENT-ROLES.yaml` 与 `m1/governance/GAC-RULE-CR-RESIDENT-MOF-SYNC-01.yaml`；m2
+  目录下 75 个 yaml 里没有任何文件含 BCOS/DigitalAgent 概念（`grep -rli` 零命中）。
+
+
+  【判据】文档里的「入口」指针要能解析 —— 与 INDEX-TOOLS 死路径同类（见「命令/委派声明的目标不存在」条）。
+
+
+  【待裁（不代决）】① 这两行是**设计意图未落地**（该建 m2 文件）还是**指针写错**（该指向 m1 或别处）—— 需要 MOF 侧确认；② 在裁定前是否先把两处指针改成不带路径的纯文字描述，避免读者按图索骥扑空。'
