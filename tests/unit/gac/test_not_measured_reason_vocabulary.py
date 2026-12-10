@@ -59,6 +59,19 @@ def test_each_reason_traces_to_a_real_source(mod):
             "gen-service-configs --check（注册表层没有 generate:true 的启用 launchd 服务 "
             "⇒ 零比对；T393 下线潮后的常态，不是通过）"
         ),
+        "no_ledger": (
+            "check-governance-ratio 自报（治理台账缺席 ⇒ 无从算占比；不报会 0/0 "
+            "印成恒 PASS 空绿 —— 债 OMO-DEBT-GOVERNANCE-RATIO-WAIVER-PLANE-MISMATCH）"
+        ),
+        "no_runs_dir": (
+            "check-work-landed 自报（agent-workflow runs 目录缺席 ⇒ 无从比对落地；"
+            "干净检出/CI 恒定缺席，不是仓库缺陷）"
+        ),
+        "reference_absent": (
+            "check-severity-registry 自报（参考面 sgf-policy.yaml 在未检出的 "
+            "projects/ecos 里 ⇒ 零比对基准；旧实现拿空基准 {} 当全红 —— 债 "
+            "GATE-CLEAN-CHECKOUT-NOISE）"
+        ),
     }
     assert set(mod.KNOWN_NOT_MEASURED_REASONS) == set(sources), (
         "词汇表与出处清单不一致 —— 改这里时必须同步"

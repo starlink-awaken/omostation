@@ -1410,6 +1410,17 @@ KNOWN_NOT_MEASURED_REASONS = frozenset(
         # 注册表层没有 generate:true 的启用 launchd 服务 ⇒ 零比对（T393 下线潮后
         # 8 条启用 launchd 记录全部由 ~/local/bin/schedulers 维护）。零比对不是通过。
         "no_generator_owned_launchd_services",
+        # 治理台账缺席 ⇒ 无从算占比（check-governance-ratio 自报）。不报的话 0/0
+        # 会印成「恒 PASS 空绿」—— 与 OMO-DEBT-GOVERNANCE-RATIO-WAIVER-PLANE-MISMATCH
+        # 记录的「waiver 两面永不同时成立」是同一处。
+        "no_ledger",
+        # agent-workflow 的 runs 目录缺席 ⇒ 无从比对落地情况（check-work-landed 自报;
+        # 干净检出/CI 恒定缺席, 不是仓库缺陷）
+        "no_runs_dir",
+        # 参考面 sgf-policy.yaml 在未检出的 projects/ecos 里 ⇒ 零比对基准
+        # （check-severity-registry 自报；旧实现拿空基准 {} 当全红, 见债
+        # GATE-CLEAN-CHECKOUT-NOISE）
+        "reference_absent",
     }
 )
 
