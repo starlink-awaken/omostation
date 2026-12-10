@@ -1698,6 +1698,69 @@ surfaces:
   note: >-
     2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
     bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+# 2026-12-10 补登记 8 条「已接线但未登记」：实测 bin/**/check-*.py 共 110 个（排除 bin/_archive），
+# 其中 102 个在本 SSOT 有条目，这 8 个没有 —— 于是 check-ci-surfaces 的 NO-CI-PLANE/UNWIRED
+# 报告对它们结构性失明（登记面比真值窄，"CI 平面干净"的结论面也跟着窄）。逐条核实过执行面：
+# 前 7 个由 gac-local-gate.py 的 GATES_LIST 执行（gac-gate.yml 以 --strict 调它），
+# 末 1 个由 .omo/cron 的 cron-nightly 批 steps 执行（reality: installed）。
+- id: bin-gac-check-bin-quota-diff-py
+  tool: bin/gac/check-bin-quota-diff.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行（带 --base origin/main），此前未登记进本 SSOT。
+- id: bin-gac-check-conflict-markers-py
+  tool: bin/gac/check-conflict-markers.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行（--all），此前未登记进本 SSOT。
+- id: bin-gac-check-pitfall-gat006-py
+  tool: bin/gac/check-pitfall-gat006.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-gac-check-swarm-collision-py
+  tool: bin/gac/check-swarm-collision.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-gac-check-task-field-governance-py
+  tool: bin/gac/check-task-field-governance.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-gac-check-test-collection-py
+  tool: bin/gac/check-test-collection.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-gac-check-test-host-hygiene-py
+  tool: bin/gac/check-test-host-hygiene.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-ssot-check-mcptool-impl-drift-py
+  tool: bin/ssot/check-mcptool-impl-drift.py
+  workflow: (none)
+  gate: false
+  triggers: [manual, scheduled]
+  status: active
+  note: >-
+    2026-12-10 补登记 —— 经 .omo/cron 的 cron-nightly 批 steps 执行（reality: installed）；
+    另有同名日更作业 mcptool-drift-report-daily 已 status: retired。
 workflow_triggers:
 - workflow: hook-regression.yml
   # 2026-11-02 补登记（此前未登记 ⇒ check-ci-surfaces.py 报 trigger-drift）。
