@@ -35,8 +35,12 @@ SCANNED_DIRS = (
 # `governance-history.jsonl` 会被截成 `...json`（`l` 留在匹配外），
 # 于是「文件存在」被读成「指针失效」—— 判据自己制造误报。见
 # `test_extension_prefix_is_not_truncated`。
+# 字符类含 `+` 等是承重的: 少写 `+` 时 `5+3+1-full-audit-…md` 这类常见文件名
+# **整条匹配不上**, 判据对它们永久失明 (2026-12-11 在姊妹判据上实测复现:
+# 改回失效路径仍绿)。当前在册面恰好没有含 `+` 的 ../ 引用, 属防复发。
 REL_REF_RE = re.compile(
-    r"(?:\.\./){1,4}[A-Za-z0-9_./-]+\.(?:md|yaml|yml|json|py|sh|toml|txt)(?![A-Za-z0-9_-])"
+    r"(?:\.\./){1,4}[A-Za-z0-9_./+@#~,-]+\.(?:md|yaml|yml|json|py|sh|toml|txt)"
+    r"(?![A-Za-z0-9_+-])"
 )
 
 
