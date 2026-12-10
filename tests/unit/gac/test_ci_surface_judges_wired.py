@@ -1,9 +1,10 @@
 """CI 接线自证判据 —— 「元规则那一组」是否真的在 CI 里被跑 (BET-Y2Q4-T10-379).
 
-背景：根仓 `tests/unit/**` **不构成 CI 面**。`ci-python-coverage.yml` 只覆盖
-`projects/{omo,model-driven,l4-kernel,aetherforge,bus-foundation}`，根仓测试面全部靠
-`.github/workflows/governance-check.yml` 里的**逐文件显式白名单**接入。于是
-「判据存在于仓库」与「判据在 CI 上被跑」是两件事，后者需要逐条点名。
+背景：根仓 `tests/unit/**` **不会自动进 CI**（`ci-python-coverage.yml` 只覆盖
+`projects/{omo,model-driven,l4-kernel,aetherforge,bus-foundation}`）。根仓测试面靠
+`.github/workflows/governance-check.yml` 里的**逐文件显式白名单**（2026-12-10 实测
+288 条 `tests/unit/`）与目录级批量步接入。于是「判据存在于仓库」与「判据在 CI 上被跑」
+是两件事，后者需要逐条点名。
 
 本文件把「接线」本身变成可执行契约：下面 13 个路径（12 个守元规则的判据 +
 本文件自身）每一个都必须出现在 workflow 的一行 `python3 -m pytest <path>` 上。
