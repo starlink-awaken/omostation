@@ -446,6 +446,13 @@ jobs:
           # 而不命中), 五条用例: 两面全量扫描 (各 >20 件防空转) / 合成违规自证 / 可解析不误报
           # / 扩展名前缀不被截断 (.json 不得吃掉 .jsonl —— 判据自身的误报面, 实测曾误报 6 处)
           # / 注释豁免正反面。实测 5 pass; 不读宿主态 (只读仓内目录 + tmp_path)。
+          # 2026-12-10 追加 tests/unit/gac/test_agent_workflows_index_sync.py 与
+          # tests/unit/gac/test_scheduler_heartbeats.py: 这两件是 `tests/unit/gac/**`
+          # 里**仅剩**的未接线件 (实测 624 个 tests/**/*.py 中 565 个已被白名单或单步
+          # 点名, 未点名的 59 个里 gac 只剩这两个, 且都不在「评估后剔除」记录里 ——
+          # 即纯覆盖缺口, 不是判定项)。两者都 hermetic (只读仓内 INDEX/workflows,
+          # 心跳 reader 全注入不真 SSH), CI 口径实测 10 passed / 0.18s,
+          # 且 HOME=<空目录> + env -u OMOSTATION_* 下同样 10 passed。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -520,6 +527,7 @@ jobs:
             ../../tests/bin/test_ssot_check_evidence_uncaught_oserror.py \
             ../../tests/unit/gac/test_adaptive_gate.py \
             ../../tests/unit/gac/test_agent_workflow_missing_submodule_diagnostic.py \
+            ../../tests/unit/gac/test_agent_workflows_index_sync.py \
             ../../tests/unit/gac/test_alert_router.py \
             ../../tests/unit/gac/test_anomaly_detector.py \
             ../../tests/unit/gac/test_architecture_drift_registry_scope.py \
@@ -593,6 +601,7 @@ jobs:
             ../../tests/unit/gac/test_risk_profile.py \
             ../../tests/unit/gac/test_ruflo_rf0_verify.py \
             ../../tests/unit/gac/test_rule_vitality_retention.py \
+            ../../tests/unit/gac/test_scheduler_heartbeats.py \
             ../../tests/unit/gac/test_semantic_gate_check_id_contract.py \
             ../../tests/unit/gac/test_split_commits_by_lane.py \
             ../../tests/unit/gac/test_ssot_digital_brain.py \
