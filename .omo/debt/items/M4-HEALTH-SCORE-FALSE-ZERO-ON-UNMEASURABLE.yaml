@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -38,6 +38,11 @@ history:
   action: update_description
   note: Updated description (1696 -> 2546 chars; sha256:4ec33a855221b93f9c6fbad8b6a727c2977df20a37dd670cf1e45495aa485322
     -> sha256:897002a068d921b6cbe3896f3e04e77b6f2e26e5a5436d722d7807ef5b90aa25).
+  actor: governance-agent
+- at: '2026-12-11T13:59:28.191612+00:00'
+  action: close
+  note: 选项①(c) 已落地并复验：实测输出 overall_score_status=degraded 且列出未测分量与理由；--with-live-tests
+    不再写假读数
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -74,3 +79,7 @@ description: "【现象】`bin/mof/m4-health-score.py` 的三个分量在**测�
   \ + `mof_validate: ... reason`, JSON 里\n`status: \"unavailable\"`；复原后 `overall 96.55\
   \ / status ok`（与改前一致）。\n\n**仍未做**: ①(a)（该权重移出分母）与 ①(b)（overall 报不可用）—— 都改分数口径,\n\
   属 ADR-0140 面, 未动。\n"
+closed_at: '2026-12-11T13:59:28.191433+00:00'
+close_reason: 选项①(c) 已落地并复验：实测输出 overall_score_status=degraded 且列出未测分量与理由；--with-live-tests
+  不再写假读数
+resolution_evidence: bin/mof/m4-health-score.py
