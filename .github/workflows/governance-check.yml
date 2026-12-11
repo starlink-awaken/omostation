@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/governance-check.yml"
       - ".pre-commit-config.yaml"
+      - ".githooks/**"
       - ".omo/**"
       - "docs/OPC-*.md"
       - "docs/**"
@@ -27,6 +28,7 @@ on:
     paths:
       - ".github/workflows/governance-check.yml"
       - ".pre-commit-config.yaml"
+      - ".githooks/**"
       - ".omo/**"
       - "docs/OPC-*.md"
       - "docs/**"
