@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """
-script-registry.py — bin/ script registry management tool.
+script-registry.py — 仓内脚本登记表管理（覆盖 `bin/` 与 `scripts/` 两个平面）。
 
 Usage:
   uv run python3 bin/ssot/script-registry.py register <path>     # Interactive registration
   uv run python3 bin/ssot/script-registry.py validate           # Validate all registrations
   uv run python3 bin/ssot/script-registry.py query --category governance
   uv run python3 bin/ssot/script-registry.py generate-index > docs/generated/script-registry.md
+
+覆盖范围（2026-12-11 扩面）：此前只扫 `bin/`，于是 `scripts/` 下 6 个**活脚本**
+（有 playbook / cron / BET 验收记录 / mutation-surfaces 入口）不在任何登记面里 ——
+读者会据此认为 `scripts/` 没有脚本。债 SCRIPTS-DIR-OUTSIDE-REGISTRY-SCOPE。
 """
 
 import argparse
@@ -214,7 +218,7 @@ def validate() -> None:
     # agent 的进行中未提交脚本算进来, 冻结所有人的 push — 应只问责已提交面)
     import subprocess
     ls = subprocess.run(
-        ["git", "ls-tree", "-r", "HEAD", "--name-only", "--", "bin"],
+        ["git", "ls-tree", "-r", "HEAD", "--name-only", "--", "bin", "scripts"],
         cwd=REPO_ROOT, capture_output=True, text=True, check=False,
     )
     for line in ls.stdout.splitlines():
@@ -222,8 +226,7 @@ def validate() -> None:
         if not line.endswith((".py", ".sh")):
             continue
         parts = Path(line).parts
-        if len(parts) > 1 and parts[1] == "_registry":
-            continue
+        # `bin/_registry/**` 是登记表自身，不是被登记对象；`scripts/tools/` 是真实脚本面。
         if len(parts) > 1 and parts[1].startswith("_"):
             continue
         actual_scripts.add(line)
