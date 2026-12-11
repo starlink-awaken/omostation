@@ -418,6 +418,15 @@ jobs:
           #         test_zhixing_source_health_mirror (60 passed / 1 failed —— 冻结的 asset
           #         字节摘要失真: refresh.py.asset 期望 91a54cfb… 实测 960e7da9…) /
           #         test_panorama_compact_facets (2 passed / 1 failed / 17s)
+          #   2026-12-11 同法清点 `tests/` **全平面**（不止顶层）：621 件里已接线 580，
+          #    未接线 41 件中 39 件已被剔除记录点名 ⇒ 真候选只剩 2 件, 实测均 no-op:
+          #      test_runtime_e2e —— **不是 pytest 用例**, 是 `if __name__ == "__main__"` 脚本,
+          #        唯一执行者是 `tests/integration/run-all.sh`, 而该脚本**不在任何 CI
+          #        workflow 里**（`.github/workflows/README.md` 那行已过期, 见同期订正）
+          #      workflow_mesh/test_runtime_and_swarm_projection —— `importorskip
+          #        ("swarm_engine.graph_workflow")`; 本检出 `projects/aetherforge` 下
+          #        并无该包 ⇒ 跳过（CI 递归检出子模块后是否成立未验, 留待接线时复测）
+          #    收尾: `tests/` 全平面候选池归零。
           # 2026-12-06 追加 tests/unit 48 件（同判据；计时 56 件里 52 件 <5s + rc=0，剔除 4 件
           #   CI 必红: test_b4b_ruler_path_discriminator / test_gen_service_canonical_warning
           #   (install_root() / canonical_root() 在 runner 必失败) /
