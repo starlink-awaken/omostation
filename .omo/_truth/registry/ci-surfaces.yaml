@@ -1529,13 +1529,23 @@ surfaces:
     bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
 - id: bin-gac-check-orphan-files-py
   tool: bin/gac/check-orphan-files.py
-  workflow: (none)
+  workflow: governance-check.yml
   gate: false
-  triggers: [manual]
-  status: orphan
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
   note: >-
-    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
-    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+    仓卫生：`.omo/` 与 `bin/` 下未被任何**已跟踪**文件引用的文件（warning，恒 exit 0）。
+    2026-12-10 由复活的 orphan-script 判据清点时本条转 orphan（无 CI 平面）；**2026-12-11
+    复活** —— 工具重写为 Aho-Corasick 单遍扫描（债 CHECK-ORPHAN-FILES-UNUSABLE-COST：
+    旧实现逐候选两次 `git grep -l`，本仓 8,235 候选 / 14,267 模式 ⇒ 约 1.6 万次子进程
+    ⇒ 780s 跑不完；现 `real 5.86s`，与旧实现在 `.omo/_truth/registry`(122 文件) 与
+    `.omo/debt`(221 文件) 上逐条一致），并接线由 `governance-check.yml:111` 的
+    `ci-check-runner` 执行（实测 `✅`）。判据牙齿
+    `tests/unit/test_orphan_files.py::TestRunChecksCostModel::test_no_per_file_git_grep`
+    （换回旧实现 ⇒ 4 failed）。升阻断属 owner 裁决 —— 当前 1,802 条 orphan 读数需先分诊。
 - id: bin-gac-check-pr-lifecycle-py
   tool: bin/gac/check-pr-lifecycle.py
   workflow: (none)
