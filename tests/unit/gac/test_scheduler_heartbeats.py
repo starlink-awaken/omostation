@@ -104,3 +104,34 @@ def test_boundary_exactly_3x_is_stale() -> None:
     states = {i["name"]: i["state"] for i in r["items"]}
     assert states["cron-fast"] == "fresh"
     assert states["cron-hourly"] == "stale"
+
+
+# --- 退出码语义: stale 阻塞, missing 只报告 (2026-12-12 接线时定) ---
+
+def _fake_report(*, fresh=0, stale=0, missing=0, undet=0):
+    total = fresh + stale + missing + undet
+    return {
+        "check": "check-scheduler-heartbeats.py", "now": _NOW.isoformat(),
+        "stale_factor": hb.STALE_FACTOR, "total": total, "fresh": fresh,
+        "stale_count": stale, "missing_count": missing, "undetermined_count": undet,
+        "items": [],
+    }
+
+
+def test_strict_blocks_on_stale(monkeypatch, capsys):
+    """stale = 桩部署过而批死了 ⇒ --strict 必须 exit 1。"""
+    monkeypatch.setattr(hb, "evaluate", lambda: _fake_report(stale=1, fresh=3))
+    assert hb.main(["--strict"]) == 1
+
+
+def test_strict_passes_when_only_missing(monkeypatch, capsys):
+    """missing 不阻塞: CI / 新检出天然 missing, 让它阻塞本判据就永远接不进共享门禁。"""
+    monkeypatch.setattr(hb, "evaluate", lambda: _fake_report(missing=4))
+    assert hb.main(["--strict"]) == 0
+
+
+def test_non_strict_reports_without_failing(monkeypatch, capsys):
+    """非 strict 只报告不判失败 (advisory 用法)。"""
+    monkeypatch.setattr(hb, "evaluate", lambda: _fake_report(stale=2, fresh=2))
+    assert hb.main([]) == 0
+    assert "stale=2" in capsys.readouterr().out
