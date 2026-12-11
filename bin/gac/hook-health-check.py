@@ -92,12 +92,16 @@ def main() -> int:
         }
 
     # 查找孤儿 hook (在 target 但不在 canonical)
+    # 2026-12-11: 删掉硬编码豁免 `("prepare-commit-msg",)` —— 它豁免的是「`.git/hooks/`
+    # 里那份 22c 之前手工装的旧副本」这个**具体事实**, 却以「所有叫 prepare-commit-msg
+    # 的文件都不算孤儿」的形态写着, 于是 canonical 改名后它转而把一份死副本藏起来。
+    # 豁免要写明它豁免的是什么事实, 不能是名字的永久白名单。
     orphaned = []
     if os.path.isdir(target_dir):
         for name in os.listdir(target_dir):
             if name.startswith(".") or name.endswith(".sample"):
                 continue
-            if name not in canonical_files and name not in ("prepare-commit-msg",):
+            if name not in canonical_files:
                 orphaned.append(name)
 
     missing = [f for f in canonical_files if not os.path.exists(os.path.join(target_dir, f))]
