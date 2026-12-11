@@ -27,10 +27,20 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-SHADOW_STATE = ROOT / ".omo" / "state" / "knowledge-shadow.json"
-ROUTED_SIGNALS = ROOT / ".omo" / "state" / "routed-signals.json"
-PROPOSALS_FILE = ROOT / ".omo" / "state" / "evolution-proposals.json"
-ROLLOUTS_FILE = ROOT / ".omo" / "state" / "evolution-rollouts.json"
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_root import state_root as runtime_state_root  # noqa: E402
+
+
+def _state_path(name: str) -> Path:
+    """`.omo/state/<name>` 的读写目标 (ADR-0456 D1)。
+
+    解析放在调用时：模块常量在 import 后即冻结, 声明 profile 的运行会改写检出里
+    那份跟踪快照；经 unified-orchestrator 被 e2e 测试驱动时也会写**仓库**运行态面
+    (2026-12-11 修, 与 bin/gac/{auto-evolution-engine,self-evolution-loop,
+    value-tracker}.py 同一形态)。未声明 profile 时 state_root() == code_root()。
+    """
+    return runtime_state_root() / ".omo" / "state" / name
 
 # 提案阈值 (W1 验证)
 SHADOW_SAMPLES_UPGRADE = 30
@@ -64,7 +74,7 @@ class EvolutionEngine:
     """BCOS 进化引擎 v1."""
 
     def __init__(self) -> None:
-        PROPOSALS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        _state_path("evolution-proposals.json").parent.mkdir(parents=True, exist_ok=True)
 
     # ── 阶段 1: observe ────────────────────────────────────────
 
@@ -74,8 +84,8 @@ class EvolutionEngine:
             "observed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "scenes": {},
         }
-        if SHADOW_STATE.exists():
-            state = json.loads(SHADOW_STATE.read_text())
+        if _state_path("knowledge-shadow.json").exists():
+            state = json.loads(_state_path("knowledge-shadow.json").read_text())
             samples = state.get("samples", [])
             by_scene: dict[str, list] = {}
             for s in samples:
@@ -91,8 +101,8 @@ class EvolutionEngine:
                     "accepted": accepted,
                     "calibration": round(accepted / max(total, 1), 4),
                 }
-        if ROUTED_SIGNALS.exists():
-            routed = json.loads(ROUTED_SIGNALS.read_text())
+        if _state_path("routed-signals.json").exists():
+            routed = json.loads(_state_path("routed-signals.json").read_text())
             for r in routed:
                 scene = r.get("source_scene", "unknown")
                 obs = observation["scenes"].setdefault(scene, {"samples": 0, "routed": 0})
@@ -190,21 +200,21 @@ class EvolutionEngine:
     # ── 存储 ────────────────────────────────────────────────────
 
     def _load_proposals(self) -> list[Proposal]:
-        if PROPOSALS_FILE.exists():
-            data = json.loads(PROPOSALS_FILE.read_text())
+        if _state_path("evolution-proposals.json").exists():
+            data = json.loads(_state_path("evolution-proposals.json").read_text())
             return [Proposal(**p) for p in data]
         return []
 
     def _save_proposals(self, proposals: list[Proposal]) -> None:
-        PROPOSALS_FILE.write_text(json.dumps([p.to_dict() for p in proposals], indent=2, ensure_ascii=False))
+        _state_path("evolution-proposals.json").write_text(json.dumps([p.to_dict() for p in proposals], indent=2, ensure_ascii=False))
 
     def _load_rollouts(self) -> list[dict]:
-        if ROLLOUTS_FILE.exists():
-            return json.loads(ROLLOUTS_FILE.read_text())
+        if _state_path("evolution-rollouts.json").exists():
+            return json.loads(_state_path("evolution-rollouts.json").read_text())
         return []
 
     def _save_rollouts(self, rollouts: list[dict]) -> None:
-        ROLLOUTS_FILE.write_text(json.dumps(rollouts, indent=2, ensure_ascii=False))
+        _state_path("evolution-rollouts.json").write_text(json.dumps(rollouts, indent=2, ensure_ascii=False))
 
     # ── 主循环 ────────────────────────────────────────────────────
 
