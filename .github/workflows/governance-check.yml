@@ -585,6 +585,7 @@ jobs:
             ../../tests/test_l0_wiring_exemptions.py \
             ../../tests/test_l0_wiring_enforcement.py \
             ../../tests/test_adr_coverage_exit_contract.py \
+            ../../tests/test_clone_lifecycle.py \
             ../../tests/test_gac_gate_workflow.py \
             ../../tests/test_gac_gate_workflow_purity.py \
             ../../tests/test_doc_ssot_lint_json.py \

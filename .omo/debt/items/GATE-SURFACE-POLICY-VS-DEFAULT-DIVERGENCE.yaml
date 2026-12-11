@@ -8,7 +8,7 @@ scope: workspace
 severity: medium
 weight: 0.2
 entropy_class: medium
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - bin/gac/gac-local-gate.py
@@ -114,3 +114,13 @@ history:
   note: Updated description (1806 -> 2767 chars; sha256:9aee322fd86ccc0cb5a00775e98f24183359b474d901892daf9f2736808e813f
     -> sha256:3ba21a3f20c9d8c2abd95f14782fbde70b69c876e33ce4fb72e7ef5491dfad78).
   actor: governance-agent
+- at: '2026-12-11T07:16:55.611079+00:00'
+  action: close
+  note: 两个前提均已独立复验：① load_sgf_policy() 缺席时显式告警仍在（gac-local-gate.py:48-52）；② gate_checks(strict=True)
+    全量集合 sgf-policy=100 / DEFAULT_POLICY=100，差集 0（把 SGF_POLICY_YAML 指向不存在的路径复算）
+  actor: governance-agent
+closed_at: '2026-12-11T07:16:55.610880+00:00'
+close_reason: 两个前提均已独立复验：① load_sgf_policy() 缺席时显式告警仍在（gac-local-gate.py:48-52）；②
+  gate_checks(strict=True) 全量集合 sgf-policy=100 / DEFAULT_POLICY=100，差集 0（把 SGF_POLICY_YAML
+  指向不存在的路径复算）
+resolution_evidence: bin/gac/gac-local-gate.py:27-52,435,455; 复算读数 100/100 diff 0
