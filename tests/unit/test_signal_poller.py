@@ -152,7 +152,10 @@ def test_netease_real_container_path_registered():
 
     import yaml
 
-    reg = Path(".omo/_truth/registry/signal-sources.yaml")
+    # 2026-12-11: 原为 cwd 相对路径 —— 本文件在 shadow 批里以 cwd=projects/omo 运行,
+    # 那里没有 `.omo/_truth/registry/signal-sources.yaml` ⇒ FileNotFoundError。
+    # 与本文件其余用例一致, 从仓根解析。
+    reg = ROOT / ".omo" / "_truth" / "registry" / "signal-sources.yaml"
     docs = [d for d in yaml.safe_load_all(reg.read_text(encoding="utf-8")) if d]
     src = next(s for s in docs[0]["sources"] if s["id"] == "netease_mailmaster_inbox")
     assert "com.netease.macmail" in src["path"], f"netease 路径回退: {src['path']}"
