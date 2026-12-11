@@ -765,6 +765,7 @@ jobs:
             ../../tests/unit/gac/test_tests_conftest_watch_policy.py \
             ../../tests/unit/gac/test_ci_surface_trigger_coverage.py \
             ../../tests/unit/gac/test_githooks_names_are_git_hooks.py \
+            ../../tests/unit/gac/test_workflows_readme_accuracy.py \
             ../../tests/unit/gac/test_ci_surfaces_registry_complete.py \
             ../../tests/unit/gac/test_in_force_docs_refs.py \
             ../../tests/unit/gac/test_check_uv_lock_drift.py \

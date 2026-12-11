@@ -11,8 +11,8 @@
 |----------|---------|------|
 | `omostation-governance.yml` | PR | OMO governance audit (score >= 95, 0 missing deliverables) |
 | `governance-check.yml` | push + schedule (6h) | Full governance check (GaC + SSOT + link + layer digest) |
-| `gac-gate.yml` | push | GaC validation gate (rule structure + drift) |
-| `evidence-smoke-gate.yml` | push | BOS declaration vs execution gap audit |
+| `gac-gate.yml` | push + PR | GaC validation gate (rule structure + drift) |
+| `evidence-smoke-gate.yml` | push + PR | BOS declaration vs execution gap audit |
 | `submodule-freshness-gatekeeper.yml` | push + schedule (daily) | Submodule pointer freshness (push: warn on drift; schedule/dispatch: fail closed) |
 
 ## Enforcement (Policy CI)
@@ -42,15 +42,21 @@
 > 零命中）。该能力自 2026-06-06 起只有悬空引用，被一个恒绿空 job 掩盖至今。
 > `bin/ssot/check-interfaces.py` 是该能力的首次真正实现，注册在
 > `ci-surfaces.yaml` 的 `governance-check.yml` 下。
-| `meta-model-check.yml` | push | MOF meta-model check |
+| `meta-model-check.yml` | push + PR | MOF meta-model check |
 
+> 2026-12-11 清理过期行：`ruff-check.yml`（ADR-0388 `1f4f1877a` 退役）、
+> `pytest.yml`（ADR-0386 `d3ad2c772` 并入 governance-check 的逐文件白名单）、
+> `workspace.yml`（#4495 `2e2f77029` 删除，与 gac-gate 重复）、
+> `gbrain-ci.yml` / `runtime-ci.yml`（ADR-0388 退役；这两仓的 CI 在各仓自己的
+> workflow 里，本仓不再有同名文件）。同批把 `gac-gate` / `evidence-smoke-gate` /
+> `meta-model-check` 的 Trigger 补上 PR，并订正 `cockpit-ui-ci`（它真实存在且
+> path-filter 在 `projects/cockpit-ui/**`，不是 manual-only no-op）。
+>
 ## Code Quality
 
 | Workflow | Trigger | Role |
 |----------|---------|------|
 | `ci-lint.yml` | schedule (weekly) | Workflow + shell lint |
-| `ruff-check.yml` | push + PR | Python ruff check |
-| `pytest.yml` | push + PR | Root pytest |
 | `integration.yml` | push + PR | omo 子模块集成测试（cwd=`projects/omo`，`uv run pytest tests/integration/ …`；**不跑** `tests/integration/run-all.sh`） |
 | `ci-python-coverage.yml` | push + PR | Python coverage |
 | `quality.yml` | push + PR | Quality checks |
@@ -66,9 +72,7 @@
 | `metaos-ci.yml` | push + PR | `projects/metaos/**` | metaos (L2) |
 | `family-hub-ci.yml` | push + PR | `projects/family-hub/**` | family-hub (X) |
 | `observability-ci.yml` | push + PR | `projects/observability/**` | observability (X) |
-| `gbrain-ci.yml` | manual only | — | no-op (CI lives in gbrain repo) |
-| `runtime-ci.yml` | manual only | — | no-op (CI lives in runtime repo) |
-| `cockpit-ui-ci.yml` | manual only | — | no-op (CI lives in cockpit-ui repo) |
+| `cockpit-ui-ci.yml` | push + PR | `projects/cockpit-ui/**` | Cockpit UI build (bun install/lint/build) |
 
 ## Scheduled
 
@@ -87,7 +91,6 @@
 | Workflow | Trigger | Role |
 |----------|---------|------|
 | `publish-pypi.yml` | push (tags) | Publish Python packages to PyPI |
-| `workspace.yml` | push + PR | Workspace CI |
 
 ## Other Workflows（未在上表展开）
 
