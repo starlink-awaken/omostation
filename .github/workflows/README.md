@@ -51,7 +51,7 @@
 | `ci-lint.yml` | schedule (weekly) | Workflow + shell lint |
 | `ruff-check.yml` | push + PR | Python ruff check |
 | `pytest.yml` | push + PR | Root pytest |
-| `integration.yml` | push + PR | Integration tests (`run-all.sh`) |
+| `integration.yml` | push + PR | omo 子模块集成测试（cwd=`projects/omo`，`uv run pytest tests/integration/ …`；**不跑** `tests/integration/run-all.sh`） |
 | `ci-python-coverage.yml` | push + PR | Python coverage |
 | `quality.yml` | push + PR | Quality checks |
 
