@@ -36,9 +36,13 @@ TESTS_ROOT = ROOT / "tests" / "unit"
 TARGET_WORKFLOW = "governance-check.yml"
 SELF = "tests/unit/gac/test_root_judges_ci_visible.py"
 
-# `python3 -m pytest` / `python -m pytest`；目标必须与调用同行（跨行的写法另行处理，
-# 本仓跨行写法只用于 tests/*.py，不覆盖根仓判据面）。
-PYTEST_RE = re.compile(r"\bpython3?\s+-m\s+pytest\b([^\n]*)")
+# pytest 命令词; 带前后缀断言是为了不把 `--with pytest-timeout` 里的 `pytest`
+# 误认成调用（`pytest-timeout` 的 `pytest` 后随 `-`, 被 `(?![\w-])` 排除）。
+PYTEST_CMD_RE = re.compile(r"(?<![\w.-])pytest(?![\w-])")
+# `uv pip install ... pytest ...` 是依赖声明, 不是 pytest 调用。
+_PYTEST_INSTALL_RE = re.compile(r"\b(?:uv\s+)?pip3?\s+install\b")
+# `- name: ... pytest ...` 是步骤标题, 不是调用。
+_PYTEST_NAME_RE = re.compile(r"^\s*(?:-\s+)?name:\s")
 # 注释行（整行注释）不构成执行面。
 COMMENT_RE = re.compile(r"^\s*#")
 # `on:` 块下的 paths 条目行。
@@ -65,7 +69,13 @@ def _target_covers(target: str, file_rel: str) -> bool:
     * glob 命中（`tests/unit/**/test_*.py` 这类）；
     * 目录目标：目标是该文件的祖先目录，或其任一祖先目录命中该 glob
       （pytest 传目录会递归收集其下全部 `test_*.py`）。
+
+    目标先做仓根归一化：逐文件白名单写在 `cd projects/omo` 的步骤里，条目是
+    `../../tests/...`，而 `file_rel` 是仓根相对 —— 不归一化这 446 条白名单
+    对判据不可见，「每个判据都被跑」实际只靠 shadow 目录步撑着。
     """
+    if target.startswith("../../"):
+        target = target[3:]
     if target == file_rel:
         return True
     if _glob_matches(target, file_rel):
@@ -78,23 +88,73 @@ def _target_covers(target: str, file_rel: str) -> bool:
     return any(_glob_matches(target, "/".join(parts[:i])) for i in range(1, len(parts)))
 
 
+def _pytest_arg_blocks(text: str) -> list[str]:
+    """每个 pytest 调用的参数字符串（含 `\\` 跨行续接），按出现顺序。
+
+    必须认两种写法: `python3 -m pytest <t> -q` 与本仓逐文件白名单用的
+    `uv run --with pytest-timeout pytest \\` + 跨行 `  <t> \\ ...` —— 只认前者会
+    漏掉最大的执行面（2026-12-11 实测 governance-check.yml 的 583 条具体文件目标
+    里绝大多数走后者, 而它们此前对「每个判据都被跑」这条判据不可见）。
+    """
+    blocks: list[str] = []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not COMMENT_RE.match(line) and not _PYTEST_INSTALL_RE.search(line) and not _PYTEST_NAME_RE.match(line):
+            match = PYTEST_CMD_RE.search(line)
+            # `--with pytest` 是依赖声明不是调用; 调用前的 `--with` 参数要排除。
+            if match and "#" not in line[: match.start()] and not line[: match.start()].rstrip().endswith("--with"):
+                buf = line[match.end() :].rstrip()
+                if buf.endswith("\\"):
+                    buf = buf[:-1]
+                cur = line
+                while cur.rstrip().endswith("\\") and i + 1 < len(lines):
+                    i += 1
+                    cur = lines[i]
+                    buf += " " + cur.strip().rstrip("\\")
+                blocks.append(buf.strip())
+        i += 1
+    return blocks
+
+
 def _pytest_targets(text: str) -> list[str]:
-    """取出 workflow 文本里所有可执行 pytest 调用的目标路径。"""
+    """取出 workflow 文本里所有可执行 pytest 调用的首个目标路径。"""
     targets: list[str] = []
-    for line in text.splitlines():
-        if COMMENT_RE.match(line):
-            continue
-        for match in PYTEST_RE.finditer(line):
-            prefix = line[: match.start()]
-            if "#" in prefix:  # 调用出现在行尾注释里 ⇒ 不是执行面
+    for block in _pytest_arg_blocks(text):
+        for token in block.split():
+            if token.startswith("-"):
                 continue
-            tail = match.group(1)
-            for token in tail.split():
-                if token.startswith("-"):
-                    continue
-                targets.append(token.strip("\"'"))
-                break
+            targets.append(token.strip("\"'"))
+            break
     return targets
+
+
+PYTEST_FILE_RE = re.compile(r"^(?:\.\./\.\./)?(?:tests|bin|projects|docs)/[A-Za-z0-9_./-]+\.py$")
+
+
+def _pytest_file_targets(text: str) -> list[str]:
+    """pytest 调用指向的**具体文件**（仓根相对 POSIX，去重排序）。"""
+    targets: set[str] = set()
+    for block in _pytest_arg_blocks(text):
+        for token in block.split():
+            token = token.strip("\"'")
+            if PYTEST_FILE_RE.match(token):
+                targets.add(token[6:] if token.startswith("../../") else token)
+    return sorted(targets)
+
+
+def _uncovered_targets(targets: list[str], paths: dict[str, set[str]]) -> list[str]:
+    """未被 `on.push.paths` / `on.pull_request.paths` 任何一条 glob 覆盖的目标文件。"""
+    return [
+        t
+        for t in targets
+        if not any(
+            _glob_matches(p, t)
+            for event in ("push", "pull_request")
+            for p in paths.get(event, ())
+        )
+    ]
 
 
 def _collect_workflow_targets() -> list[tuple[str, str]]:
@@ -219,6 +279,40 @@ def test_governance_workflow_triggers_on_root_judge_changes() -> None:
             "只改根仓判据的 PR 不会触发这个 workflow，执行面形同虚设: "
             f"现有条目={sorted(entries)}"
         )
+
+
+def test_every_pytest_target_file_is_trigger_covered() -> None:
+    """白名单里点名的每个判据文件, 必须被本 workflow 的触发路径覆盖。
+
+    与 test_governance_workflow_triggers_on_root_judge_changes 互补: 那条只钉
+    `tests/unit/**` 这一点, 而逐文件白名单里还有大量顶层 `tests/test_*.py` 与
+    `tests/` 子目录判据 (2026-12-11 实测 583 条具体文件目标)。触发面若只写
+    `tests/unit/**`, 改这些判据的 PR 根本不触发本 job —— 白名单接得再全也是空转。
+    """
+    workflow = WORKFLOW_DIR / TARGET_WORKFLOW
+    targets = _pytest_file_targets(workflow.read_text(encoding="utf-8"))
+    assert len(targets) > 100, (
+        f"只解析出 {len(targets)} 条 pytest 文件目标 —— 提取器可能空转, 本断言会退化成绿"
+    )
+    uncovered = _uncovered_targets(targets, _trigger_paths(workflow))
+    assert uncovered == [], (
+        f"{len(uncovered)}/{len(targets)} 个白名单判据文件不在 on.paths 里 —— "
+        "改它们的 PR 不触发本 job: " + ", ".join(uncovered[:20])
+    )
+
+
+def test_trigger_coverage_detector_is_not_a_no_op() -> None:
+    """合成违规自证: 把 `tests/**` 从触发面里拿掉, 检测器必须点名上百条目标。"""
+    workflow = WORKFLOW_DIR / TARGET_WORKFLOW
+    targets = _pytest_file_targets(workflow.read_text(encoding="utf-8"))
+    real = _trigger_paths(workflow)
+    assert _uncovered_targets(targets, real) == [], "基线本身就该是覆盖的"
+    stripped = {e: {p for p in ps if p != "tests/**"} for e, ps in real.items()}
+    exposed = _uncovered_targets(targets, stripped)
+    assert len(exposed) > 100, (
+        f"拿掉 tests/** 后只暴露 {len(exposed)} 条 —— 检测器对合成违规无感, "
+        "上面那条断言可能是空转"
+    )
 
 
 def test_governance_workflow_on_block_has_no_duplicate_event_keys() -> None:
