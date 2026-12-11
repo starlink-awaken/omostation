@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -29,6 +29,16 @@ history:
   note: Updated description (0 -> 983 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:49bb59b81e3a7e8dce74458863b133969cf938e237fa316baddb763db7a8c562).
   actor: governance-agent
+- at: '2026-12-11T05:36:44.510944+00:00'
+  action: update_description
+  note: Updated description (983 -> 1378 chars; sha256:49bb59b81e3a7e8dce74458863b133969cf938e237fa316baddb763db7a8c562
+    -> sha256:b1f76d64e1200de132c33b1fc7c9493757cc8aa6c653501903d9bd87cbe6abc4).
+  actor: governance-agent
+- at: '2026-12-11T05:36:54.095714+00:00'
+  action: close
+  note: Aho-Corasick 单遍扫描重写：780s+ → 4.4s；与旧实现逐条对拍一致；已接进 ci-surfaces 由 governance-check
+    执行（advisory）
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -36,19 +46,40 @@ description: '【现象】`python3 bin/gac/check-orphan-files.py`（默认扫 `.
   实测 780s 被 timeout 杀死，无输出。
 
 
-  【根因（已实测，不是猜的）】`run_checks` 对**每个候选文件**跑 **2 次 `git grep -l <pattern>`**（文件名 + stem）。实测本仓
-  `scan_files` 得 **8231** 个候选、去重后 **14267** 个模式 ⇒ 约 1.6 万次子进程。
+  【根因（已实测）】`run_checks` 对**每个候选文件**跑 **2 次 `git grep -l <pattern>`**（文件名 + stem）。本仓
+  `scan_files` 得 8,235 个候选、去重后 14,267 个模式 ⇒ 约 1.6 万次子进程。
 
 
-  【试过的改法与它的失败（避免后人重走）】把 per-file 逐次 grep 换成一次 `git grep -F -o -f <全部模式>`（`-o` 只打印命中段，于是能还原「哪个文件命中哪个模式」）。结果**仍然跑不完**：单这一次
-  grep 在 280s 时只产出 5794 行、`user` 8m58s（CPU 密集、多线程），600s 仍未结束。原因是 git 自带 grep 引擎在多模式（上万条）下本身就贵，与「调用次数」无关。已回退该改动。
+  【处置（2026-12-11 落地）】改用 **Aho-Corasick 单遍扫描**：建一次自动机 O(Σ|pattern|)，再对 `git ls-files`
+  的已跟踪文件内容扫一遍 O(|text| + 命中数)。
 
 
-  【判据】① 判一个工具「慢」之前先量**它的算法复杂度与输入规模**（本例 N=8231、M=14267），「换个性价比更高的调用方式」未必够；② 批量化只在**调用次数**是瓶颈时有效
-  —— 本例瓶颈是单次多模式匹配，批量化后反而少了一个数量级的调用却仍然不动，说明诊断要先分清「次数瓶颈」与「单次成本瓶颈」；③ 工具「没有 CI 平面 + 恒
-  exit 0」不等于无害：它不可用就等于**这道卫生检查不存在**（同「能测的工具没有调用点 = 这道核对不存在」）。
+  - 实测 **780s+ → 4.4s**（`real 4.36s`）。
+
+  - **语义等价已逐条对拍**：`.omo/_truth/registry`（122 文件，0 orphan）与 `.omo/debt`（221 文件，4 orphan）两个面上，新旧实现的
+  orphan 集合**完全相同**。旧实现这两个面分别耗时 27s / 54s。
+
+  - 匹配语义从 `git grep` 的 BRE 正则**收成字面量子串**（后者是前者的意图，「有没有被引用」；正则形态是 `git grep` 的副作用 ——
+  `.` 会匹配任意字符）。
+
+  - 引用检索面保持 `git ls-files`（已跟踪文件），与 `git grep` 同口径：未跟踪文件不算引用（新增用例钉住）。
 
 
-  【待裁（不代决）】① 换引擎：用 Aho-Corasick 实现（`grep -F -f` 的 GNU 实现或 `pyahocorasick`）配 `git ls-files`
-  管道，理论上一次线性扫描即可；代价是引入平台依赖（macOS 的 BSD grep 与 GNU 行为不同）或第三方包。② 缩面：只扫「可能被引用」的目录（如 `bin/`
-  + `.omo/_truth/`），放弃全 `.omo` 覆盖 —— 那是**收窄判据**，要 owner 点头。③ 降级为按需手跑并显式接受它的耗时。④ 维持现状。'
+  【接线】注册进 `ci-surfaces.yaml`（`bin-gac-check-orphan-files-py`，`workflow: governance-check.yml`，`gate:
+  false`，恒 exit 0 故不阻断），由 `governance-check.yml:111` 的 `ci-check-runner.py --workflow
+  governance-check.yml` 执行。实测 runner 输出 `✅ bin/gac/check-orphan-files.py`（surfaces
+  200→201、wired 158→159）。债里「工具不可用 = 这道卫生检查不存在」的判据③就此闭环。
+
+
+  【判据留存】① 判一个工具「慢」之前先量**它的算法复杂度与输入规模**（本例 N=8,235、M=14,267）—— 「换个性价比更高的调用方式」未必够（批量成一次
+  `git grep -F -f` 仍然跑不完，因为瓶颈是单次多模式匹配）；② 批量化只在**调用次数**是瓶颈时有效，诊断要先分清「次数瓶颈」与「单次成本瓶颈」；③
+  工具「没有 CI 平面 + 恒 exit 0」不等于无害：它不可用就等于这道卫生检查不存在 —— 现在它可用了，已接线。
+
+
+  【遗留（不代决）】当前全仓读数 **1,802 条 orphan**（`total 8,235 / referenced 6,433`），样本集中在 `.omo/_archive/**`。升阻断或缩面（只扫「可能被引用」的目录）属
+  owner 裁决，本条不代决。'
+closed_at: '2026-12-11T05:36:54.095530+00:00'
+close_reason: Aho-Corasick 单遍扫描重写：780s+ → 4.4s；与旧实现逐条对拍一致；已接进 ci-surfaces 由 governance-check
+  执行（advisory）
+resolution_evidence: bin/gac/check-orphan-files.py, tests/unit/test_orphan_files.py,
+  .omo/_truth/registry/ci-surfaces.yaml
