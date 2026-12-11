@@ -98,7 +98,20 @@ description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (6
   \ —— P0 网关可用性/决策延迟探针；`todo-sync`）自 12-10 起**一次都没跑**。\n- **同批**：`zhixing-refresh-pipeline.log`\
   \ 最后一条是 2026-12-10 16:51（驾驶舱数据刷新也停在那天）；`code-main` 镜像落后官方 main 346（见 `PANORAMA-DEBT-POPULATION-SOURCE-STALE`，本次已\
   \ ff 到 behind=0）。\n- **未做（机器动作，待授权）**：① kill 53663/53685 让锁释放（下一个 tick 即恢复）；② 给\
-  \ `acquire_lock` 加「锁龄上限」回收 —— 但要同时决定回收后**是否 kill 持有者**，否则会双跑。"
+  \ `acquire_lock` 加「锁龄上限」回收 —— 但要同时决定回收后**是否 kill 持有者**，否则会双跑。\n\n【2026-12-12 再查：`cron-*.sh`\
+  \ 这一批根本没有调度器】\n\n清掉卡死的 `cron-fast`（pid 53663/53685，卡了 1 天 17 小时）之后继续追「谁在跑这些批」，结论是**没有**：\n\
+  \n- `crontab -l` 只有 3 条 clash 条目，无任何 scheduler 条目；\n- `~/Library/LaunchAgents/*.plist`\
+  \ 共 29 份，ProgramArguments 无一指向 `cron-*.sh`；\n- `~/.local/bin/schedulers/` 内部**没有任何脚本引用\
+  \ `cron-fast.sh` / `cron-hourly.sh`**（只命中它们自己）；\n- `omostation-resident-tick.sh`（launchd，120s\
+  \ 一拍，日志当前）只跑 resident 五角色，不派发 cron 批；\n- 三个 active scheduler 类 launchd（`local-maintenance`\
+  \ / `localbrain-scheduled-jobs` / `local-ai-runtime-guard`）各自是**自包含批**，不派发 `cron-*.sh`。\n\
+  \n⇒ T393（2026-12-04 下线潮）把 plist 迁进 `~/Library/LaunchAgents/disabled/`、把脚本迁到 `~/.local/bin/schedulers/`\
+  \ 当「统一调度面」，但**新调度面没有任何 dispatcher**：`cron-fast` 心跳停在 12-10 11:20、`cron-hourly` 停在\
+  \ 12-10 16:17、`omostation-periodic-batch.log` 停在 12-10 16:10、`zhixing-refresh-pipeline.log`\
+  \ 停在 12-10 16:51 —— 全部停在同一天，此后再没起来。（本次已清掉卡死进程释放锁，但**没有 dispatcher，清锁不会让批自己恢复**。）\n\
+  \n【未做（需授权）】给 `cron-*.sh` 装回调度器。注意 `install-cron-plane.py --status` 报「61 缺失」，而本条早写过：**直接\
+  \ `--install` 有双跑风险** —— 同一批 job 可能在权威机 mini-home-01 上也在跑（其 `mini-cron-5m` / `mini-cron-hourly`\
+  \ 心跳是 fresh 的）。要装也得先定「哪台机器是这批的权威」。"
 decision_needed: '① **仍未做**: 把「cron 平面的权威机」写进仓内声明面。机制已存在, 不需要新造: registry 条目有 `hosts`
   字段 (现成先例 `work-agent-respire-mbp-watchdog`: `hosts: [''mini'', ''Mac-mini'']`),
   由 `bin/lib/cron_normalize.py::host_scoped_jobs` 消费 —— 未声明 `hosts` = 全部机器, 声明了 =
@@ -203,4 +216,9 @@ history:
   action: update_description
   note: Updated description (3582 -> 4450 chars; sha256:c0c17f2717cde889c19457b332de33ebfea26587b2be4cbbe91336339bbb1cca
     -> sha256:8bce612e00539337863f6702f418901b4921984d3c6a87c77cc0ac20a0bf2a6a).
+  actor: governance-agent
+- at: '2026-12-11T20:50:35.369669+00:00'
+  action: update_description
+  note: Updated description (4450 -> 5562 chars; sha256:8bce612e00539337863f6702f418901b4921984d3c6a87c77cc0ac20a0bf2a6a
+    -> sha256:9ceb74c210ae06e7c4ab521605bbb1f853a6e1e1ab712b4b578aa0fa21ad325b).
   actor: governance-agent
