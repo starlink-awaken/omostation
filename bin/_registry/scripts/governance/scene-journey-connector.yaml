@@ -3,7 +3,7 @@ id: bin/gac/scene-journey-connector.py
 name: Scene Journey Connector
 category: governance
 owner: governance-team
-description: "Scene to Journey connector with explicit repository-root isolation"
+description: "Scene to Journey connector: 场景卡读检出根 (--root), 映射状态写 state 根 (ADR-0456)"
 inputs: []
 outputs:
   - type: exit_code
@@ -12,4 +12,4 @@ dependencies: []
 triggers: []
 related: []
 maturity: active
-last_reviewed: "2026-09-17"
+last_reviewed: "2026-12-11"
