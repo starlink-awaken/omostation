@@ -9,8 +9,12 @@ set -e
 
 ROOT="$(git rev-parse --show-toplevel)"
 
-if [ -f "$ROOT/bin/state-stale-emit.py" ]; then
-  python3 "$ROOT/bin/state-stale-emit.py" \
+# 2026-12-11: 路径从 `bin/state-stale-emit.py` 改成 `bin/gac/state-stale-emit.py` ——
+# 前者是 c7deb5102 搬迁前的旧位置, 已不在盘上; 外面的 `-f` 守卫把「文件不存在」
+# 静默吞掉, 于是本 hook 声称的 emit state_stale 实际**从未执行**。
+# (同类的 `post-merge` 一直用的是正确路径。)
+if [ -f "$ROOT/bin/gac/state-stale-emit.py" ]; then
+  python3 "$ROOT/bin/gac/state-stale-emit.py" \
     --source "git-post-commit" \
     --trigger "post-commit" \
     --surface ".omo/state" \
