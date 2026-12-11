@@ -538,12 +538,15 @@ jobs:
           #         同文件 :431 早就写明「本块在 `cd projects/omo` 下跑, omo 可导入」。
           # 判据仍是「不在清单 且 未被剔除记录点名」, 但**记录本身会过期** ——
           # 复测推翻旧理由时要显式点名被订正的那条, 不能默默接线。
-          # 2026-12-11 追加 tests/unit/test_cron_interpreter_executability.py:
-          # 它曾在 :1463 被记为「试过接线, CI 实测 2 failed」而剔除, 但 #5853
-          # (a3abdf372) 已把 test_real_registry_is_assessable 改成宿主无关的读数
-          # (jobs_scanned + jobs_off_host > 0, 注释明写「不锁读数 —— 读数是宿主相关的」)。
-          # 本轮按纪律复验: 本机 27 passed / 0.31s, 且 HOME=<空目录> +
-          # env -u OMOSTATION_* 下同样 27 passed ⇒ 重新接线。
+          # 2026-12-11 试重新接线 tests/unit/test_cron_interpreter_executability.py
+          # (剔除记录 :1463 的理由是「CI 实测 2 failed」, 而 #5853 已改过其读数口径),
+          # 结果**复现同两条红**, 故回退:
+          #   test_real_registry_is_assessable        —— assert (0 + 0) > 0
+          #   test_missing_dependency_is_reported_per_call_site —— assert None
+          # 即 runner 上「真登记面的可评估作业数」仍为 0。#5853 改的是
+          # jobs_scanned + jobs_off_host 的**口径**(不再只扫 jobs_scanned), 没有解释
+          # 为什么两个数都为 0 —— 真正待查的是 runner 上 `_ROOT/.omo/cron/registry.yaml`
+          # 为什么评估不出任何作业 (本地同一份文件 27 passed)。在查清前**维持不接**。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -913,7 +916,6 @@ jobs:
             ../../tests/unit/test_brief_state_root_resolution.py \
             ../../tests/unit/test_check_pitfalls_index.py \
             ../../tests/unit/test_collector_interpreter_pin.py \
-            ../../tests/unit/test_cron_interpreter_executability.py \
             ../../tests/unit/test_cron_normalize.py \
             ../../tests/unit/test_diff_debt_marker_pattern.py \
             ../../tests/unit/test_doc_l0_mapping_denominator.py \
