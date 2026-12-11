@@ -1,14 +1,15 @@
-id: "CR-X1-AGENT-AUDIT-STUB-CLAIMED-AS-IMPL"
-title: "CR-X1-AGENT-AUDIT 的 source_ref 与描述把恒 rc=0 的占位桩声称为「实现」（假门）—— 该规则的真实宿主是 ecos 的 x1-audit-chain 检查器"
-dimension: "governance"
-subdimension: "consistency"
-domain: "infrastructure"
-scope: "workspace"
-severity: "medium"
+id: CR-X1-AGENT-AUDIT-STUB-CLAIMED-AS-IMPL
+title: CR-X1-AGENT-AUDIT 的 source_ref 与描述把恒 rc=0 的占位桩声称为「实现」（假门）—— 该规则的真实宿主是 ecos
+  的 x1-audit-chain 检查器
+dimension: governance
+subdimension: consistency
+domain: infrastructure
+scope: workspace
+severity: medium
 weight: 0.2
-entropy_class: "medium"
-lifecycle_state: "identified"
-owner: "governance-team"
+entropy_class: medium
+lifecycle_state: closed
+owner: governance-team
 affected_roots:
 - .omo/_truth/registry/governance-checks.yaml
 - bin/gac/check-external-agent-audit.py
@@ -19,126 +20,87 @@ evidence_refs:
 - tests/test_rule_wiring_coverage.py
 - bin/gac/check-rule-wiring-coverage.py
 mitigation_refs: []
-opened_at: "2026-11-16"
-last_reviewed_at: "2026-11-16"
-next_review_at: "2026-12-16"
+opened_at: '2026-11-16'
+last_reviewed_at: '2026-11-16'
+next_review_at: '2026-12-16'
 gate_level: none
-x1_policy_ref: ""
-x3_tier: "Tool"
-description: >-
-  `.omo/_truth/registry/governance-checks.yaml:344` 的规则 `CR-X1-AGENT-AUDIT`
-  （`lifecycle: active`，`check_type: audit_chain`），其**紧邻的下一条**
-  （`:1770` 起，name「外部 agent 接入审计」）的描述里写着：
+x1_policy_ref: ''
+x3_tier: Tool
+description: "`.omo/_truth/registry/governance-checks.yaml:344` 的规则 `CR-X1-AGENT-AUDIT`\
+  \ （`lifecycle: active`，`check_type: audit_chain`），其**紧邻的下一条** （`:1770` 起，name「外部\
+  \ agent 接入审计」）的描述里写着：\n> 扩展 CR-X1-AGENT-AUDIT 覆盖外部 agent 场景. 实现: `bin/gac/check-external-agent-audit.py`\
+  \ > (gac-gate CI, advisory)\n而那个文件是一个**恒 green 的桩**（全文 19 行）：\n``` def main() ->\
+  \ int:\n    print(\"[external-agent-audit] SKIP: advisory check (no external agents\
+  \ registered)\")\n    print(\"[external-agent-audit] TODO: 接入外部 agent 后移入 blocking\"\
+  )\n    return 0\n```\n两个独立的问题：\n**① 假门**：无论仓库状态如何都 `rc=0`，且自己印着 `TODO`。把它写成某条规则的\
+  \ 「实现」，等于让那条规则的「已接线」由一段永不失败的 print 支撑 —— 正是本仓 反复出事的「声明绿/执行红」形状。\n**② 原名「id 不一致 ⇒\
+  \ 测试恒红」—— 该判断已被实测否证（2026-11-16 复核）**： 桩的 docstring 写的是 `CR-X1-EXTERNAL-AGENT-AUDIT`，那**正是**\
+  \ `governance-checks.yaml` 另一条规则自己的 id（`:1771`），两者自洽。而 `CR-X1-AGENT-AUDIT` 之所以曾被报未接线，\
+  \ 是因为 `bin/gac/registry-alias-map.yaml:108` **早已**存在 `canonical: CR-X1-AGENT-AUDIT\
+  \ / aliases: [x1-audit-chain, x1_audit_chain]` 这组映射， 接线判定走的是**子模块语料里的 `x1-audit-chain`**，不是根仓那个桩。\n\
+  实测三处读数（同一份 origin/main 内容）：\n| 检出 | 语料含 `projects/ecos` | `candidates_unwired.governance-checks`\
+  \ | |---|---|---| | canonical（子模块齐） | 是 | `[]` | | ws-cr-x1（子模块未 init） | 否 | `['x1-audit-chain',\
+  \ 'CR-X1-AGENT-AUDIT']` | | CI `governance-verify` | 是（`submodules: recursive`，`:359`）\
+  \ | `[]` |\n而 `tests/test_rule_wiring_coverage.py` 的「候选集必须为空」那条**自带 skip 守卫** （`#5393`\
+  \ 与本条同批加入）：探针 `projects/ecos/src/ecos/l0/governance/checkers.py` 缺席即 `pytest.skip`。所以在子模块未检出的树上它**skip\
+  \ 而非红**，在 CI 里**绿**。 **结论：不存在「恒红」。** 本条真正的缺陷只有 ① 假门。\n**纪律（本轮固化）**：把「某条测试恒红」写进债条目前，必须在**判据实际运行的那棵树**\
+  \ 上跑一遍 —— 本次「恒红」产自一棵**子模块未检出**的 worktree，而判据的运行前提 （`submodules: recursive`）在 CI\
+  \ 里是满足的。**检出形态能伪造「恒红」**， 与它能伪造「恒绿」是同一枚硬币的两面。"
+decision_needed: '**只剩一问，且属 owner 政策裁定**：这个占位桩的**真实判准何时定** —— 「哪些面算外部 agent 接入」，尤其
+  `bin/ssot/a2a-adapter.py` 直写 `.omo/state/a2a-messages.jsonl` 这类绕过 ingress 的路径是否必须走
+  ingress， 没有裁定就不能把桩补成真检查（照写会当场红）。
 
-  > 扩展 CR-X1-AGENT-AUDIT 覆盖外部 agent 场景. 实现: `bin/gac/check-external-agent-audit.py`
-  > (gac-gate CI, advisory)
-
-  而那个文件是一个**恒 green 的桩**（全文 19 行）：
-
-  ```
-  def main() -> int:
-      print("[external-agent-audit] SKIP: advisory check (no external agents registered)")
-      print("[external-agent-audit] TODO: 接入外部 agent 后移入 blocking")
-      return 0
-  ```
-
-  两个独立的问题：
-
-  **① 假门**：无论仓库状态如何都 `rc=0`，且自己印着 `TODO`。把它写成某条规则的
-  「实现」，等于让那条规则的「已接线」由一段永不失败的 print 支撑 —— 正是本仓
-  反复出事的「声明绿/执行红」形状。
-
-  **② 原名「id 不一致 ⇒ 测试恒红」—— 该判断已被实测否证（2026-11-16 复核）**：
-  桩的 docstring 写的是 `CR-X1-EXTERNAL-AGENT-AUDIT`，那**正是** `governance-checks.yaml`
-  另一条规则自己的 id（`:1771`），两者自洽。而 `CR-X1-AGENT-AUDIT` 之所以曾被报未接线，
-  是因为 `bin/gac/registry-alias-map.yaml:108` **早已**存在
-  `canonical: CR-X1-AGENT-AUDIT / aliases: [x1-audit-chain, x1_audit_chain]` 这组映射，
-  接线判定走的是**子模块语料里的 `x1-audit-chain`**，不是根仓那个桩。
-
-  实测三处读数（同一份 origin/main 内容）：
-
-  | 检出 | 语料含 `projects/ecos` | `candidates_unwired.governance-checks` |
-  |---|---|---|
-  | canonical（子模块齐） | 是 | `[]` |
-  | ws-cr-x1（子模块未 init） | 否 | `['x1-audit-chain', 'CR-X1-AGENT-AUDIT']` |
-  | CI `governance-verify` | 是（`submodules: recursive`，`:359`） | `[]` |
-
-  而 `tests/test_rule_wiring_coverage.py` 的「候选集必须为空」那条**自带 skip 守卫**
-  （`#5393` 与本条同批加入）：探针 `projects/ecos/src/ecos/l0/governance/checkers.py`
-  缺席即 `pytest.skip`。所以在子模块未检出的树上它**skip 而非红**，在 CI 里**绿**。
-  **结论：不存在「恒红」。** 本条真正的缺陷只有 ① 假门。
-
-  **纪律（本轮固化）**：把「某条测试恒红」写进债条目前，必须在**判据实际运行的那棵树**
-  上跑一遍 —— 本次「恒红」产自一棵**子模块未检出**的 worktree，而判据的运行前提
-  （`submodules: recursive`）在 CI 里是满足的。**检出形态能伪造「恒红」**，
-  与它能伪造「恒绿」是同一枚硬币的两面。
-decision_needed: >-
-  **只剩一问，且属 owner 政策裁定**：这个占位桩的**真实判准何时定** ——
-  「哪些面算外部 agent 接入」，尤其 `bin/ssot/a2a-adapter.py` 直写
-  `.omo/state/a2a-messages.jsonl` 这类绕过 ingress 的路径是否必须走 ingress，
-  没有裁定就不能把桩补成真检查（照写会当场红）。
-
-  原 (1)「桩要不要留」**已于 2026-11-16 落地**（留桩 + 摘掉「实现」声称，见 history
-  mitigate），不再重开；原 (2)「id 对齐」**前提已否证、从未需要动作**（桩的
-  `CHECK_ID` 就是它自己那条规则的 id，见 history correct），撤销。
-  **本条不代决。**
+  原 (1)「桩要不要留」**已于 2026-11-16 落地**（留桩 + 摘掉「实现」声称，见 history mitigate），不再重开；原 (2)「id
+  对齐」**前提已否证、从未需要动作**（桩的 `CHECK_ID` 就是它自己那条规则的 id，见 history correct），撤销。 **本条不代决。**'
 history:
-- at: "2026-11-16T06:05:00+00:00"
+- at: '2026-11-16T06:05:00+00:00'
   action: identify
-  note: >-
-    **发现经过**：清顶层测试红时, `test_rule_wiring_coverage` 报「候选漂移:
-    got=['CR-X1-AGENT-AUDIT','x1-audit-chain']」。**先按检出形态处理了一半** ——
-    确认 `x1-audit-chain` 的真实现在 projects/ecos, 本树未检出 ⇒ 加守卫即可。
-    但 `CR-X1-AGENT-AUDIT` 追下去发现**不是检出形态**: 顺着规则描述里那句
-    「实现: bin/gac/check-external-agent-audit.py」去看, 那个文件恒 rc=0 且自带 TODO,
-    桩里的 id 还与规则 id 不同。**判据**: 一条规则的「实现」若是一个**永不失败的桩**,
-    那「已接线」就是假的 —— 与本仓 §7「有实现、有测试、却没人调用」同族。
-    **纪律**: 清红时**先分「检出形态」与「真缺陷」**, 但**别在第一批就把所有红
-    都归给检出形态** —— 本条就是混在检出形态堆里的真缺陷。
-  actor: "governance-agent"
-- at: "2026-11-16T09:30:00+00:00"
+  note: '**发现经过**：清顶层测试红时, `test_rule_wiring_coverage` 报「候选漂移: got=[''CR-X1-AGENT-AUDIT'',''x1-audit-chain'']」。**先按检出形态处理了一半**
+    —— 确认 `x1-audit-chain` 的真实现在 projects/ecos, 本树未检出 ⇒ 加守卫即可。 但 `CR-X1-AGENT-AUDIT`
+    追下去发现**不是检出形态**: 顺着规则描述里那句 「实现: bin/gac/check-external-agent-audit.py」去看, 那个文件恒
+    rc=0 且自带 TODO, 桩里的 id 还与规则 id 不同。**判据**: 一条规则的「实现」若是一个**永不失败的桩**, 那「已接线」就是假的 ——
+    与本仓 §7「有实现、有测试、却没人调用」同族。 **纪律**: 清红时**先分「检出形态」与「真缺陷」**, 但**别在第一批就把所有红 都归给检出形态**
+    —— 本条就是混在检出形态堆里的真缺陷。'
+  actor: governance-agent
+- at: '2026-11-16T09:30:00+00:00'
   action: mitigate
-  note: >-
-    选 (1) 的「留桩 + 摘掉实现声称」一支，并顺手校正 ② 的错误前提（见 description ②）。
-    落地三处：
-    ① `bin/gac/check-external-agent-audit.py` 重写为**诚实占位桩** —— 保留 id
-       `CR-X1-EXTERNAL-AGENT-AUDIT` 与 `rc=0`（CI 里是 `continue-on-error` 的 advisory 步,
-       退出码不承重）, 但 stdout 改印机器可读自报
-       `{"check": ..., "status": "not_implemented", "enforced": false, "reason": ...}`,
-       使「恒 0」不再能被下游读成「检查通过」。
-    ② `governance-checks.yaml` 的 `CR-X1-AGENT-AUDIT.source_ref` 由
-       `bin/gac/check-external-agent-audit.py` 改为**真实宿主**
-       `projects/ecos/src/ecos/l0/governance/checkers.py`（与 `registry-alias-map.yaml:108`
-        的 alias 组一致）。`gac-drift.py` 的 source_ref 校验只作用于
-        `source_type == indexed`（本条是 native）, `gac-bootstrap.py` 层4 对
-        `projects/` 引用在未检出时记 `device_unavailable` 而非判红 ⇒ 两处都不受影响。
-    ③ `CR-X1-EXTERNAL-AGENT-AUDIT.description` 删去「实现: …」, 改为
-       「执行体: … 占位桩, 未实现」; `bin/_registry/scripts/governance/check-external-agent-audit.yaml`
-       的 description 同步。
-    **未做（有意）**: 不把桩补成真检查 —— 真检查的前提是「哪些面算外部 agent 接入」
-    的判准, 而实测 `bin/ssot/a2a-adapter.py` 直写 `.omo/state/a2a-messages.jsonl`、
-    全仓 attach 面零 `ingress` 引用, 即「必须走 ingress」这条若照写会**当场红**。
-    那是 owner 的政策裁定, 不是 agent 该替选的 (本条 decision_needed 已写「本条不代决」)。
-    **验证**: `python3 bin/gac/check-external-agent-audit.py` ⇒ rc=0 且 JSON 自报
-    `status=not_implemented`; `python3 bin/gac/check-rule-wiring-coverage.py --json`
-    在子模块齐全的树上 `candidates_unwired.governance-checks == []`（与改前一致，
-    本次改动不触碰接线判定路径）。
-  actor: "governance-agent"
-- at: "2026-11-25T18:46:39+00:00"
+  note: "选 (1) 的「留桩 + 摘掉实现声称」一支，并顺手校正 ② 的错误前提（见 description ②）。 落地三处： ① `bin/gac/check-external-agent-audit.py`\
+    \ 重写为**诚实占位桩** —— 保留 id\n   `CR-X1-EXTERNAL-AGENT-AUDIT` 与 `rc=0`（CI 里是 `continue-on-error`\
+    \ 的 advisory 步,\n   退出码不承重）, 但 stdout 改印机器可读自报\n   `{\"check\": ..., \"status\"\
+    : \"not_implemented\", \"enforced\": false, \"reason\": ...}`,\n   使「恒 0」不再能被下游读成「检查通过」。\n\
+    ② `governance-checks.yaml` 的 `CR-X1-AGENT-AUDIT.source_ref` 由\n   `bin/gac/check-external-agent-audit.py`\
+    \ 改为**真实宿主**\n   `projects/ecos/src/ecos/l0/governance/checkers.py`（与 `registry-alias-map.yaml:108`\n\
+    \    的 alias 组一致）。`gac-drift.py` 的 source_ref 校验只作用于\n    `source_type == indexed`（本条是\
+    \ native）, `gac-bootstrap.py` 层4 对\n    `projects/` 引用在未检出时记 `device_unavailable`\
+    \ 而非判红 ⇒ 两处都不受影响。\n③ `CR-X1-EXTERNAL-AGENT-AUDIT.description` 删去「实现: …」, 改为\n\
+    \   「执行体: … 占位桩, 未实现」; `bin/_registry/scripts/governance/check-external-agent-audit.yaml`\n\
+    \   的 description 同步。\n**未做（有意）**: 不把桩补成真检查 —— 真检查的前提是「哪些面算外部 agent 接入」 的判准, 而实测\
+    \ `bin/ssot/a2a-adapter.py` 直写 `.omo/state/a2a-messages.jsonl`、 全仓 attach 面零 `ingress`\
+    \ 引用, 即「必须走 ingress」这条若照写会**当场红**。 那是 owner 的政策裁定, 不是 agent 该替选的 (本条 decision_needed\
+    \ 已写「本条不代决」)。 **验证**: `python3 bin/gac/check-external-agent-audit.py` ⇒ rc=0 且\
+    \ JSON 自报 `status=not_implemented`; `python3 bin/gac/check-rule-wiring-coverage.py\
+    \ --json` 在子模块齐全的树上 `candidates_unwired.governance-checks == []`（与改前一致， 本次改动不触碰接线判定路径）。"
+  actor: governance-agent
+- at: '2026-11-25T18:46:39+00:00'
   action: correct
-  note: >-
-    **收口订正（复核 origin/main `5e42b573c`）**：
-    ① **已落地** —— `governance-checks.yaml:1772` 的 `CR-X1-EXTERNAL-AGENT-AUDIT.description`
-    明写「执行体: … 占位桩, 未实现」；`bin/gac/check-external-agent-audit.py` 自报
-    `{"status": "not_implemented", "enforced": false}`；`CR-X1-AGENT-AUDIT.source_ref`
-    已改指真实宿主 `projects/ecos/src/ecos/l0/governance/checkers.py`。
-    ② **前提否证，且从未需要动作** —— 桩的 `CHECK_ID = CR-X1-EXTERNAL-AGENT-AUDIT`
-    正是**它自己那条规则**（`:1760` `id: CR-X1-EXTERNAL-AGENT-AUDIT`）的 id，两者逐字相同。
-    原「桩 id 与规则 id 不一致」把**两条不同的规则**当成了同一条，故 alias 与改名都撤销。
-    **剩余**只有「真实判准何时定」这一 owner 政策问题（本条不代决）。
-    **判据**：同一份 origin/main 上 `grep -n CHECK_ID bin/gac/check-external-agent-audit.py`
-    与 `governance-checks.yaml` 里的 `id:` 同时命中 `CR-X1-EXTERNAL-AGENT-AUDIT`，且
-    `CR-X1-AGENT-AUDIT` 是另一条（`:345`，name「agent 操作审计链」）。
-    **纪律**：一条债条目在 mitigate 之后若长期停在 `identified` 且仍列着已被否证的问题，
-    下一轮 agent 会照着 dead question 再跑一遍 —— 登记面的**陈旧问题**与陈旧指针同罪。
-  actor: "governance-agent"
+  note: '**收口订正（复核 origin/main `5e42b573c`）**： ① **已落地** —— `governance-checks.yaml:1772`
+    的 `CR-X1-EXTERNAL-AGENT-AUDIT.description` 明写「执行体: … 占位桩, 未实现」；`bin/gac/check-external-agent-audit.py`
+    自报 `{"status": "not_implemented", "enforced": false}`；`CR-X1-AGENT-AUDIT.source_ref`
+    已改指真实宿主 `projects/ecos/src/ecos/l0/governance/checkers.py`。 ② **前提否证，且从未需要动作**
+    —— 桩的 `CHECK_ID = CR-X1-EXTERNAL-AGENT-AUDIT` 正是**它自己那条规则**（`:1760` `id: CR-X1-EXTERNAL-AGENT-AUDIT`）的
+    id，两者逐字相同。 原「桩 id 与规则 id 不一致」把**两条不同的规则**当成了同一条，故 alias 与改名都撤销。 **剩余**只有「真实判准何时定」这一
+    owner 政策问题（本条不代决）。 **判据**：同一份 origin/main 上 `grep -n CHECK_ID bin/gac/check-external-agent-audit.py`
+    与 `governance-checks.yaml` 里的 `id:` 同时命中 `CR-X1-EXTERNAL-AGENT-AUDIT`，且 `CR-X1-AGENT-AUDIT`
+    是另一条（`:345`，name「agent 操作审计链」）。 **纪律**：一条债条目在 mitigate 之后若长期停在 `identified` 且仍列着已被否证的问题，
+    下一轮 agent 会照着 dead question 再跑一遍 —— 登记面的**陈旧问题**与陈旧指针同罪。'
+  actor: governance-agent
+- at: '2026-12-11T16:42:15.173346+00:00'
+  action: close
+  note: '已修: check-external-agent-audit.py 改诚实占位桩 (status=not_implemented, enforced=false),
+    governance-checks.yaml 的 source_ref 改指真实宿主 projects/ecos/src/ecos/l0/governance/checkers.py,
+    脚本注册表 description 同步 (2026-12-12 在 origin/main 逐项复核)'
+  actor: governance-agent
+closed_at: '2026-12-11T16:42:15.173173+00:00'
+close_reason: '已修: check-external-agent-audit.py 改诚实占位桩 (status=not_implemented, enforced=false),
+  governance-checks.yaml 的 source_ref 改指真实宿主 projects/ecos/src/ecos/l0/governance/checkers.py,
+  脚本注册表 description 同步 (2026-12-12 在 origin/main 逐项复核)'
