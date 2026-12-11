@@ -1687,17 +1687,37 @@ jobs:
         #     c. 已修 4 条 (同 PR 第三笔): test_b4b_ruler_path_discriminator ——
         #        用 install_root() 自己的 env 缝 (OMOSTATION_INSTALL_ROOT + MARKER) 造
         #        临时安装位, 不改「未落位就抛」那条立场。
-        #     d. **既定红 4 条 —— 被门禁刻意钉住, 不是待修** (2026-12-07 定性):
+        #     d. **既定红 —— 被门禁刻意钉住, 不是待修** (2026-12-07 定性; 2026-12-11 更新):
         #      · test_panorama_runtime_scheduler 1 + test_reference_cell_direct_local_schedule 1
         #        —— `test_tests_unit_host_anchors.py::test_home_composition_is_confined_to_declared_sites`
         #        点名禁止「用撤销这 3 处来『修好』敌意 HOME 读数」, 要求该文件 `str(HOME` 恰好
         #        3 处且保留 `HOME = Path.home()`。笔者提过改成后缀判据的 #5913, 被 CI 的
         #        `tests/unit host-literal confinement gate` 当场拦下后撤回。
-        #      · test_cron_interpreter_executability 2 —— 本地空 HOME 下全绿, 只在 runner 上红
-        #        (复现不了, 需 runner 环境才能定性)。
-        #   这 4 条要变动必须先改对应门禁 (主体决定) —— 绕开门禁的「修好」已被点名禁止。
+        #      · ~~test_cron_interpreter_executability 2~~ —— **已定位并修复 (#6092)**。
+        #        原文写「复现不了, 需 runner 环境才能定性」, 实际两处根因都在本地复现修掉:
+        #        ① 该文件在 runner 上读到 `jobs_scanned=jobs_off_host=0` —— 真登记面里
+        #           `omostation-periodic-batch` 的调用点全在 `~/.local/bin/schedulers/*.sh`,
+        #           runner 上没有那个文件 ⇒ 旧代码 `if not sites: continue` 把「判不出」
+        #           折叠成「没有调用点」; 修法 = 新增 `jobs_batch_unreadable` 桶。
+        #        ② 同文件 `test_missing_dependency_is_reported_per_call_site` 绕过本文件
+        #           `_evaluate` 写明的纪律（「本机装了 cron 平面」必须自己声明）⇒ CI 上
+        #           `on_plane=False` ⇒ `install_reason` 恒 None。修法 = 显式注入 plane。
+        #        修复后该文件已接进逐文件白名单（见上）, shadow 批复跑不再出现它。
         #   旁证: 全仓 70 个跟踪文件含作者主目录字面量 (多为文档/归档/registry 描述),
         #   宿主字面量在本仓属被接受的设计。
+        #
+        # 2026-12-11 本步本地复跑（`HOME=<空目录>` + `env -u OMOSTATION_*`, 5m37s,
+        #   cwd=仓根 —— 本步所在 job 的真实 cwd）:
+        #   **3 failed / 3498 passed / 75 skipped**
+        #     · 2 条 = 上面那 2 条既定红 (home confinement)
+        #     · 1 条 = test_signal_poller::test_netease_real_container_path_registered。
+        #       ⚠️ 首跑我误用了 cwd=projects/omo（那是 **interface-check** 的 cwd）才红;
+        #       本步真实 cwd 是仓根, 原实现**能过**。但它是**潜伏的 cwd 依赖** ——
+        #       读的是相对路径 `.omo/_truth/registry/signal-sources.yaml`, 只因为本步
+        #       恰好在仓根跑才对; 已改成从 `ROOT` 解析（同 tests/AGENTS.md 警告的
+        #       「用例内相对仓内路径按 `projects/omo` 解析即错位」）。变异对照:
+        #       改回相对路径 + cwd=projects/omo ⇒ 1 failed; 仓根 cwd 下 7 passed。
+        #   ⇒ 「11 条已稳定」那份名单是 #6092 之前测的, 已过期; 升阻断步前需在 runner 上重取。
         continue-on-error: true
         run: python3 -m pytest tests/unit -q --timeout=600
       - name: Run full governance verification
