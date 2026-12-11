@@ -193,3 +193,4 @@ seed_items:
 - .omo/debt/items/SCRIPTS-DIR-OUTSIDE-REGISTRY-SCOPE.yaml
 - .omo/debt/items/CRON-REGISTRY-ZERO-ON-RUNNER.yaml
 - .omo/debt/items/DEBT-LIFECYCLE-STATE-DUAL-VOCABULARY.yaml
+- .omo/debt/items/DEBT-TASKS-INDEX-LISTS-UNTRACKED-PLANE.yaml
