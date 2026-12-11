@@ -1,0 +1,69 @@
+id: DOC-INDEX-EPHEMERAL-FRESHNESS-FIELD-MISMATCH
+title: doc-index 的 ephemeral 过期判定只读 last_updated —— 529 份无该字段的 ephemeral 文档被静默跳过（缺输入
+  ⇒ PASS）
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/ssot/generate-docs-index.py
+mitigation_refs: []
+opened_at: '2026-12-11T18:56:04.166228+00:00'
+last_reviewed_at: '2026-12-11'
+next_review_at: '2026-12-25'
+gate_level: none
+history:
+- at: '2026-12-11T18:56:04.166228+00:00'
+  action: register
+  note: Registered debt item DOC-INDEX-EPHEMERAL-FRESHNESS-FIELD-MISMATCH.
+  actor: governance-agent
+- at: '2026-12-11T18:56:53.504403+00:00'
+  action: update_description
+  note: Updated description (0 -> 1316 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:03951951b788827d5853ffa2d21d6874e14817dfca5aec37a190c3339c548fce).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`bin/ssot/generate-docs-index.py::check_compliance` 的 ephemeral
+  过期判定（:246-254）只读 `f["last_updated"]`，且整段包在 `if f["last_updated"]:` 里 —— **两个字段都没有的文档被整条跳过**，读数与「没问题」同形。
+
+
+  【实测（2026-12-12, ws-doc-index-soft-signal, 子模块在位, 扫描 6047 个 md）】
+
+  - `type: ephemeral` 且 `status != archived` 的文档里 **529 份没有 `last_updated`** ⇒ 过期判定的实际覆盖只有
+  1263 − 529 = **734 份**；
+
+  - 这 529 份绝大多数落在**已归档目录**（`.omo/_knowledge/design/plans/archive/**`、`docs/reports/archive/**`）——
+  字段缺失**意外地**近似了「归档豁免」，所以现行读数没出事；
+
+  - 同函数 SSOT 分支用的是 `has_date = f["last_updated"] or f.get("last-reviewed")`（:232）⇒
+  **同函数内两套字段口径**。
+
+
+  【为什么没顺手加 `last-reviewed` 兜底（实测否证）】
+
+  加上兜底后 `[EPHEMERAL-EXPIRED]` 从 8 涨到 **49**：新增 41 条**全部**落在 `.omo/_knowledge/design/plans/archive/**`
+  等已归档目录（它们确实没写 `status: archived`，只靠目录位置表达归档）。要让兜底成立就得再加一条「路径在 archive/ 下则豁免」—— 而**按路径匹配的例外正是本仓点名的陷阱**（AGENTS.md
+  §7「例外/白名单按路径匹配时，同一文件的另一份副本会绕开例外」，同族实证 `LAYER-CHECK-SCANS-STRAY-NESTED-CLONES`）。所以兜底不是无成本的一致性修复。
+
+
+  【同族】`DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT` 讲的是同一条判据的**扫描面**随子模块 init
+  漂移（未修）；本条是**字段口径**面。
+
+
+  【判据】同族：「缺输入 ⇒ PASS 的空绿」、「判据字段与被检对象不同源」。识别式：判据读的字段名与文档实际用来表达该事实的字段名是否同源；缺字段时报「未测」还是静默通过。
+
+
+  【待裁（不代决）】① 归一文档字段（给 529 份补 `last_updated`）—— 数据面大；② 判据改用 `last_updated or last-reviewed`
+  **并**显式定义「已归档」判据（只认 `status`、不认路径），同时把「未判」计数印成软信号；③ 维持现状仅登记。
+
+
+  【边界】本条不主张改判据语义；`EPHEMERAL_LIFESPAN_DAYS=90` 的阈值本身也未审。'
