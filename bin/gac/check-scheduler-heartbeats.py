@@ -22,7 +22,10 @@
 
 用法:
     python3 bin/gac/check-scheduler-heartbeats.py [--json] [--strict]
-退出码: 0 = 全 fresh; 1 = --strict 且存在 stale/missing。
+退出码: 0 = 无 stale; 1 = --strict 且存在 stale。
+    `missing` **不阻塞**: 「这台机器没部署该桩」是合法态 —— CI 与任何新检出天然
+    missing, 把它算失败会让本判据永远接不进共享门禁 (gac-gate 在 CI 与主机同一条
+    命令)。`stale` 才是「桩部署过而批死了」, 阻塞。
 """
 
 from __future__ import annotations
@@ -138,7 +141,11 @@ def evaluate(now: datetime | None = None,
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--strict", action="store_true", help="存在 stale/missing → exit 1")
+    ap.add_argument(
+        "--strict",
+        action="store_true",
+        help="存在 stale → exit 1 (missing 只报告: 该机器未部署此桩是合法态)",
+    )
     args = ap.parse_args(argv)
 
     r = evaluate()
@@ -154,7 +161,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {mark} {i['name']:<18} {i['host']:<12} {age:<14} last={i['last']} [{i['state']}]")
         if r["undetermined_count"]:
             print("  含义: undetermined = 读不到 (SSH 断/解析失败), 不臆断批死, 但需人工看一眼")
-    return 1 if (args.strict and (r["stale_count"] or r["missing_count"])) else 0
+    # stale = 桩部署过而批死了 ⇒ 阻塞; missing = 这台机器没部署该桩 ⇒ 只报告。
+    return 1 if (args.strict and r["stale_count"]) else 0
 
 
 if __name__ == "__main__":
