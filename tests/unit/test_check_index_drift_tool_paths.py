@@ -108,3 +108,68 @@ def test_dead_tool_paths_dedupes_and_sorts():
     root = pathlib.Path("/nonexistent-root")
     content = "bin/z.py bin/a.py bin/z.py bin/a.py"
     assert m.dead_tool_paths(content, root) == ["bin/a.py", "bin/z.py"]
+
+
+def _skills_doc(*rows: str) -> str:
+    head = "| Skill | 用途 |\n|-------|------|\n"
+    return "## 项目级 Skills (.agents/skills/)\n\n" + head + "".join(f"| {r} | {r} |\n" for r in rows)
+
+
+def _ws_with_skills(tmp_path, monkeypatch, rows, tracked):
+    m = _mod()
+    ws = _ws(tmp_path, _doc(
+        "gac-local-gate.py | 本地 gate | `python3 bin/gac/gac-local-gate.py`",
+        "adr-coverage.py | ADR 编号 | `python3 bin/adr/adr-coverage.py`",
+    ) + "\n" + _skills_doc(*rows), "bin/gac/gac-local-gate.py", "bin/adr/adr-coverage.py")
+    monkeypatch.setattr(m, "WORKSPACE_ROOT", ws)
+    monkeypatch.setattr(m, "tracked_skill_names", lambda root: tracked)
+    return m
+
+
+def test_skills_section_drift_is_caught(tmp_path, monkeypatch, capsys):
+    """合成违规: 列了未跟踪 skill + 漏了被跟踪 skill ⇒ 判据必须红。
+
+    这是 skills 判据的自证 —— 没有它, 「绿」可能只是正则压根没命中。
+    """
+    m = _ws_with_skills(tmp_path, monkeypatch, ["alpha", "ghost-skill"], ["alpha", "beta"])
+
+    assert m.check_tools_index() is False
+    out = capsys.readouterr().out
+    assert "缺: ['beta']" in out
+    assert "多 (未跟踪/本地符号链接): ['ghost-skill']" in out
+
+
+def test_skills_section_matching_passes(tmp_path, monkeypatch, capsys):
+    """反例: 段内集合与跟踪集一致 ⇒ 绿。两侧不共享失效模式 (真读 git)。"""
+    m = _ws_with_skills(tmp_path, monkeypatch, ["beta", "alpha"], ["alpha", "beta"])
+
+    assert m.check_tools_index() is True, capsys.readouterr().out
+
+
+def test_skills_check_skipped_when_git_unreadable(tmp_path, monkeypatch, capsys):
+    """git 不可读 (非仓库检出) 时**跳过**而不是报红 —— 判据不能被输入缺席架空,
+    更不能把「读不到」写成「坏了」(与 classify_health 的 not_measured 同口径)。"""
+    m = _ws_with_skills(tmp_path, monkeypatch, ["alpha"], None)
+
+    assert m.check_tools_index() is True, capsys.readouterr().out
+
+
+def test_skills_section_names_only_reads_that_section():
+    """纯函数面: 其他段的表格行不得被当成 skill —— 扫描面即被检面。"""
+    m = _mod()
+    content = (
+        "| bin/z.py | 工具 |\n"
+        "|---|---|\n"
+        "| bin/z.py | 工具 |\n"
+        "\n"
+        "## 项目级 Skills (.agents/skills/)\n\n"
+        "| Skill | 用途 |\n"
+        "|-------|------|\n"
+        "| alpha | alpha |\n"
+        "| beta | beta |\n"
+        "\n"
+        "## 别的段\n\n"
+        "| gamma | 不该被读 | |\n"
+    )
+    assert m.skills_section_names(content) == ["alpha", "beta"]
+
