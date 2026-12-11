@@ -18,7 +18,7 @@ on:
       - "projects/omo"
       - "projects/omo/tests/**"
       - "projects/ecos/scripts/contract_gatekeeper.py"
-      - "tests/unit/**"
+      - "tests/**"
       - "tests/unit/test_writeplane_root_pin.py"
       - "tests/unit/test_resident_write_plane_split.py"
       - "CLAUDE.md"
@@ -40,7 +40,7 @@ on:
       - "projects/omo"
       - "projects/omo/tests/**"
       - "projects/ecos/scripts/contract_gatekeeper.py"
-      - "tests/unit/**"
+      - "tests/**"
       - "tests/unit/test_writeplane_root_pin.py"
       - "tests/unit/test_resident_write_plane_split.py"
       - "CLAUDE.md"
@@ -716,6 +716,7 @@ jobs:
             ../../tests/unit/gac/test_in_force_docs_refs.py \
             ../../tests/unit/gac/test_check_uv_lock_drift.py \
             ../../tests/unit/gac/test_ci_check_runner_advisory.py \
+            ../../tests/unit/gac/test_root_judges_ci_visible.py \
             ../../tests/test_adr0443_convergence_skeleton.py \
             ../../tests/test_adr_coverage_regex.py \
             ../../tests/test_adr_frontmatter_backfill.py \
