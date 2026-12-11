@@ -3,7 +3,7 @@ schema: md/v1
 status: ACCEPTED
 lifecycle: spec
 owner: governance-team
-last-reviewed: 2026-09-25
+last-reviewed: 2026-12-11
 type: ssot
 id: ADR-0163
 related: 
@@ -98,4 +98,26 @@ Phase 7 ADR-0161 沉淀原则 P76-7-1: **llm-advisory-not-autonomous**. 当前 `
 
 ---
 
-*最后更新: 2026-07-07 · P76 Phase 9A 治理闭环 + commit-assist default-on · ACCEPTED*
+## 6. Addendum (2026-12-11) — hook 改名回 git 正式名
+
+**事实更正**：本 ADR §1.3/§4 声明「`Makefile::install-hooks` 复制到 `.git/hooks/`」并已
+`[x]` —— 该步骤在 Makefile 里**从未存在**（`Makefile::install-hooks` 只有一行
+`bash bin/gac/hook-installer.sh`）。于是 hook 的实际生效依赖 `.git/hooks/` 里的手工副本。
+
+**后果**：机制 22c（2026-09-05）把 `core.hooksPath` 改指 `.githooks/` 后，git 只解析
+`.githooks/<official-name>`，而本 hook 的文件名 `prepare-commit-msg-commit-assist` 多了
+`-commit-assist` 后缀 ⇒ **从未被执行**（`.git/hooks/prepare-commit-msg` 里那份同内容
+副本被 hooksPath 绕过）。
+
+**处置**：文件改名 `.githooks/prepare-commit-msg`（git 的正式 hook 名），机制恢复可达。
+行为面实测：`bin/commit-assist.py --no-llm` 0.1s、无 LLM 调用；只在**不带 `-m/-F`** 的
+裸 `git commit` 时触发（`COMMIT_SOURCE` 为 message/template/commit 直接 exit 0）；只向
+commit message 文件追加 `#` 注释行（git 默认剥掉）。ADR-0163 §1.1/§1.2 的设计不变。
+
+**遗留**：`pre-edit-architecture.sh` 不是 git hook 名，不作为 hook 可达；它的执行面是
+`.github/workflows/harness-ci.yml` 的 「Pre-edit Architecture Check」步。两条合并记在债
+`HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`。
+
+---
+
+*最后更新: 2026-12-11 · Addendum: hook 改名回 git 正式名（§6）· ACCEPTED*

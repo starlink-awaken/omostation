@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.1
 entropy_class: medium
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .githooks
@@ -33,41 +33,64 @@ history:
   note: Updated description (0 -> 1993 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:35db4c54ef95eb462fa9cb34b5d2c4669c72590b891849d0cb4ff7a93bda63b1).
   actor: governance-agent
+- at: '2026-12-11T04:19:48.357095+00:00'
+  action: update_description
+  note: Updated description (1993 -> 2064 chars; sha256:35db4c54ef95eb462fa9cb34b5d2c4669c72590b891849d0cb4ff7a93bda63b1
+    -> sha256:07431e932b8ae90c09bacba20e7aa13859f6c4d8cc8cc422c6f4f325f860067c).
+  actor: governance-agent
+- at: '2026-12-11T04:19:56.031877+00:00'
+  action: close
+  note: '两半均已处置：prepare-commit-msg-commit-assist 改名 .githooks/prepare-commit-msg 恢复可达（--no-llm，0.1s，仅裸
+    commit，只追加 # 注释）；pre-edit-architecture.sh 确认为非 hook 资产（执行面=harness-ci.yml）并显式登记；新增
+    test_githooks_names_are_git_hooks 钉住名字可解析性'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
 description: '【现象】`.githooks/` 下两个文件**文件名不是 git 的 hook 名**，而本仓 `core.hooksPath=.githooks`（canonical
-  与 worktree 实测都是）⇒ git 只找 `.githooks/<official-name>`，这两个永远不被执行：
+  与 worktree 实测都是）⇒ git 只找 `.githooks/<official-name>`：
 
 
-  - `prepare-commit-msg-commit-assist` —— git 的 hook 名是 `prepare-commit-msg`。ADR-0163
-  §1.2/§1.3 明写它应在 `git commit`（无 -m/-F）时触发，并要求 `Makefile::install-hooks` 复制它到 `.git/hooks/`
-  且输出「✅ 已装 LLM advisory hook」；实测 `Makefile::install-hooks`（:1089-1091）只有一行 `bash bin/gac/hook-installer.sh`，既无该步骤也无该行输出
-  —— **ADR 声明的集成步骤不存在**。`.omo/standards/p76-principles.md:360` 仍写着「实施: prepare-commit-msg-commit-assist
-  自动 trigger on git commit」。
+  - `prepare-commit-msg-commit-assist` —— git 的 hook 名是 `prepare-commit-msg`。**这一半属实**：它自
+  22c（2026-09-05）起从未被执行，`.git/hooks/prepare-commit-msg` 里那份 3033 字节同内容副本是 22c 之前装的、已被
+  hooksPath 绕过。
 
-  - `pre-edit-architecture.sh` —— 不是 git hook 名（git 无 `pre-edit` 钩子）。`.githooks/README.md:75`
-  声称「编辑架构相关文件前自动检查」，其文件头写「由 .githooks/pre-commit 调用」，但 `grep -rn pre-edit-architecture
-  .githooks/` 在 pre-commit 与其他 hook 里**零命中** ⇒ 无人调用。
-
-
-  【为什么 22c 之后才坏】22c（2026-09-05）引入 `.githooks/` + `core.hooksPath` 之前，钩子靠复制进 `.git/hooks/`
-  生效；canonical `.git/hooks/prepare-commit-msg` 至今仍在（3033 字节，与 `.githooks/prepare-commit-msg-commit-assist`
-  **逐字节相同**，mtime 2026-09-06）—— 那正是 22c 之前装的。22c 把生效面改指 `.githooks/` 后，这个名字不匹配的副本被**绕过**，且没有任何东西报错。
+  - `pre-edit-architecture.sh` —— **原始表述「无人调用」不成立**（2026-12-11 复核）：它确实不是 git hook
+  名、文件头「由 .githooks/pre-commit 调用」也零命中，但它有真实执行面 —— `.github/workflows/harness-ci.yml`
+  的 「Pre-edit Architecture Check」步 `chmod +x` 后直接执行它（`.omo/_truth/registry/ci-surfaces.yaml`
+  亦登记该路径）。正确表述是「不是 git hook，由 CI 平面手动驱动」。
 
 
   【为什么没被现有门禁抓到】`bin/gac/hook-health-check.py` 的判据是「canonical 文件是否已安装到 `.git/hooks/<同名>`
-  且 hash 一致」，**不判「git 会不会真的跑它」**：`prepare_commit_msg_commit_assist` 因此显示 `✅ installed`（实际不可达），而它的孤儿判定里还硬编码了
-  `name not in ("prepare-commit-msg",)` 豁免 —— 正好把这份陈旧副本藏起来。`pre_edit_architecture.sh`
-  虽显示 `❌`，原因是 **hash 不匹配**（canonical `ad62aeec…` vs installed `f4db2cb0…`），不是不可达。
+  且 hash 一致」，**不判「git 会不会真的跑它」**；并且它未登记进 ci-surfaces、不被任何 workflow 或本地门禁消费 —— 按「判据不被任何
+  CI 路径跑 = 不存在」，它在 2026-12-11 前不是活门禁。`prepare_commit_msg_commit_assist` 因此显示 `✅ installed`（实际不可达）。
 
 
-  【判据】① 判一个 hook「在不在跑」要看**名字能否被 git 解析**（`core.hooksPath` 指向的目录里是否存在 `<official-name>`），不是看「文件存不存在」「复制了没」；②
-  声称的触发面（ADR 段落 / 标准文档 / README / 文件头注释）与真实触发面是两处，删改机制时必须同步（同「命令/委派声明的目标不存在」条）；③ 硬编码豁免名单（`("prepare-commit-msg",)`）是**真相消失的地方**
-  —— 豁免要写明它豁免的是什么事实。
+  【处置（2026-12-11 落地）】
+
+  ① `prepare-commit-msg-commit-assist` 改名 `.githooks/prepare-commit-msg`，机制恢复可达。代价实测：`bin/commit-assist.py
+  --no-llm` 0.1s、**无 LLM 调用**；只在**不带 `-m/-F`** 的裸 `git commit` 时触发（`COMMIT_SOURCE`
+  为 message/template/commit 直接 exit 0）；只向 commit message 文件追加 `#` 注释行（git 默认剥掉）。ADR-0163
+  增设 §6 addendum 记录事实更正（其 §1.3/§4 声称的 `Makefile::install-hooks` 复制步骤从未存在）。
+
+  ② `pre-edit-architecture.sh` 维持非 hook 资产，但在新判据里**显式登记**并写明执行面。
+
+  ③ 删掉 `hook-health-check.py` 里硬编码的 `("prepare-commit-msg",)` 孤儿豁免 —— 它豁免的是一个具体事实（22c
+  前的旧副本），却以「所有叫这个名字的文件都不算孤儿」的形态写着，改名后转而把一份死副本藏起来。
+
+  ④ 新增 `tests/unit/gac/test_githooks_names_are_git_hooks.py` 钉住不变量：`.githooks/` 每个文件名都必须被
+  git 承认为官方 hook 名，或登记在显式非 hook 资产表里。判法**问 git 自己**（空 `core.hooksPath` 下 `git hook
+  run <name>`：官方名报 `cannot find a hook`、非官方名报 `unknown hook event`）—— 不用 `$(git --exec-path)/../../templates/hooks/*.sample`
+  派生，因为官方 hook 比样例多（`post-commit`/`post-checkout`/`post-merge` 无 `.sample`，2026-12-11
+  实测 14 样例），按样例派生会把真官方名误判成不可达。变异对照：把文件改名回旧名 ⇒ 判据点名 `prepare-commit-msg-commit-assist`
+  当场红。
 
 
-  【待裁（不代决）】① `prepare-commit-msg-commit-assist` 改名 `.githooks/prepare-commit-msg`
-  让它真跑（会改变每次 `git commit` 的行为：追加 hint 行；`--no-llm` 启发式、无 LLM 开销；属行为变更）；② 或按事实修订 ADR-0163
-  §1.3 与 `p76-principles.md:360` 的声明，把该 hook 标为未接线；③ `pre-edit-architecture.sh` 同样二选一：给它一个真实调用点（如由
-  pre-commit 按暂存路径触发）或标注为未接线。'
+  【判据留存】① 判一个 hook「在不在跑」要看**名字能否被 git 解析**，不是「文件存不存在」「复制了没」；② 声称的触发面（ADR/标准/README/文件头）与真实触发面是两处，删改机制时必须同步；③
+  硬编码豁免名单是**真相消失的地方** —— 豁免要写明它豁免的是什么事实。'
+closed_at: '2026-12-11T04:19:56.031712+00:00'
+close_reason: '两半均已处置：prepare-commit-msg-commit-assist 改名 .githooks/prepare-commit-msg
+  恢复可达（--no-llm，0.1s，仅裸 commit，只追加 # 注释）；pre-edit-architecture.sh 确认为非 hook 资产（执行面=harness-ci.yml）并显式登记；新增
+  test_githooks_names_are_git_hooks 钉住名字可解析性'
+resolution_evidence: .githooks/prepare-commit-msg, tests/unit/gac/test_githooks_names_are_git_hooks.py,
+  .omo/_knowledge/decisions/0163-p76-phase9a-commit-assist-hook.md §6
