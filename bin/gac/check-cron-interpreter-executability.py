@@ -93,6 +93,10 @@ def evaluate(
     # 但单独报数：全体被跳过与全体判得出结果，在汇总行上必须是两种形状。
     skipped = [r for r in records if not r["host_assessable"]]
     assessable = [r for r in records if r["host_assessable"]]
+    # 「判不出」第三种形状：批脚本不在本机 ⇒ 调用点看不见。与「工作区不在本机」都让作业
+    # 不进判定, 但汇总行上必须可分 —— 都压进 jobs_off_host 会让一份非空登记面读出 0/0。
+    batch_unreadable = [r for r in skipped if r.get("unassessable_reason")]
+    off_host = [r for r in skipped if not r.get("unassessable_reason")]
     blocking = [r for r in assessable if r["install_reason"]]
     advisory = [r for r in assessable if r["closure_reason"] and not r["install_reason"]]
     # 判不出的兄弟模块单独列出：把「静态看不见」和「跑得动」混成同一个绿，
@@ -140,7 +144,8 @@ def evaluate(
         "plane": "unreadable" if plane is None else ("present" if plane else "absent"),
         "host_candidates": candidates if candidates is not None else interpreter_candidates(root),
         "jobs_scanned": len(assessable),
-        "jobs_off_host": len(skipped),
+        "jobs_off_host": len(off_host),
+        "jobs_batch_unreadable": len(batch_unreadable),
         "blocking_gaps": len(blocking) + len(plane_gaps),
         "registry_gaps": len(blocking),
         "plane_gaps": len(plane_gaps),
@@ -172,6 +177,7 @@ def evaluate(
             for r in advisory
         ],
         "undetermined": sorted(set(undetermined))[:40],
+        "batch_unreadable": [r["name"] for r in batch_unreadable],
         "plane_gap_details": plane_gaps[:20],
         "plane_unregistered_details": plane_res["unregistered_broken"][:20],
     }

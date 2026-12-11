@@ -545,8 +545,19 @@ jobs:
           #   test_missing_dependency_is_reported_per_call_site —— assert None
           # 即 runner 上「真登记面的可评估作业数」仍为 0。#5853 改的是
           # jobs_scanned + jobs_off_host 的**口径**(不再只扫 jobs_scanned), 没有解释
-          # 为什么两个数都为 0 —— 真正待查的是 runner 上 `_ROOT/.omo/cron/registry.yaml`
-          # 为什么评估不出任何作业 (本地同一份文件 27 passed)。在查清前**维持不接**。
+          # 为什么两个数都为 0。
+          # 2026-12-11 (同日, 本批) 两处根因**在本地复现并修掉**, 已重新接线
+          # (见下方 「cron interpreter executability gate (real registry plane)」 步):
+          #  ① 0/0 的真因不是「runner 评估不出作业」, 而是**批脚本读不到被折叠成
+          #     「没有调用点」**: omostation-periodic-batch 的 5 个 python 调用点全在
+          #     `~/.local/bin/schedulers/*.sh` 里, runner 上没有那个文件 ⇒ 旧实现
+          #     `if not sites: continue` ⇒ 两个桶同时归零。修法=第三桶
+          #     jobs_batch_unreadable (判不出 ≠ 没装, 同 installed_crontab_lines 的
+          #     None/[] 之分)。实测 CI 形状读数 0/0/11 (11 条批作业判不出)。
+          #  ② assert None 的真因是该用例**绕过了本文件 `_evaluate` 的纪律**
+          #     (「本机装了 cron 平面」是外部前提, 必须自己声明): 缺省读本机 crontab,
+          #     CI 上 `crontab -l` = no crontab ⇒ on_plane=False ⇒ 整批
+          #     host_assessable=False ⇒ install_reason 恒 None。修法=显式注入 plane。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -1161,6 +1172,20 @@ jobs:
         # 钉 .omo/cron/registry.yaml 的 reality 键唯一真值 (YAML 重复键是静默 last-wins,
         # safe_load 结构上看不见)。2026-11-03 前只有本地证据。实测 9 pass。
         run: python3 -m pytest tests/unit/test_cron_registry_reality_invariants.py -q
+      - name: cron interpreter executability gate (real registry plane)
+        # 钉 cron 解释器可执行性门禁在**真登记面**上跑得动。2026-12-11 重新接线:
+        # 上一轮回退是因为 CI 上稳定 2 红, 两处根因当日在本地复现并修掉 ——
+        #  ① `test_real_registry_is_assessable` 的 0/0: 真登记面里
+        #     omostation-periodic-batch 的调用点全在 `~/.local/bin/schedulers/*.sh`,
+        #     runner 上没有那个文件 ⇒ 旧实现 `if not sites: continue` 把「判不出」
+        #     折叠成「没有调用点」, 整份登记面读出 jobs_scanned=jobs_off_host=0;
+        #     修法=单独一桶 jobs_batch_unreadable (判不出 ≠ 没装)。
+        #  ② `test_missing_dependency_is_reported_per_call_site` 的 assert None:
+        #     它绕过了本文件 `_evaluate` 的纪律 (「本机装了 cron 平面」是外部前提,
+        #     必须自己声明), 缺省读本机 crontab ⇒ CI 上 on_plane=False ⇒ 整批
+        #     host_assessable=False ⇒ install_reason 恒 None; 修法=显式注入 plane。
+        # 实测 28 pass (本机 + 假 crontab「no crontab for runner」+ 异机 HOME 两种口径)。
+        run: python3 -m pytest tests/unit/test_cron_interpreter_executability.py -q
       - name: gate health roots contract gate
         # 钉门禁健康检查的根集合 —— 读根被换掉时门禁会静默指向别的树。实测 2 pass。
         run: python3 -m pytest tests/unit/test_gate_health_roots.py -q
