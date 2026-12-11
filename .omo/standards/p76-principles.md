@@ -3,7 +3,7 @@ schema: md/v1
 status: active
 lifecycle: contract
 owner: governance-team
-last-reviewed: 2026-12-07
+last-reviewed: 2026-12-11
 type: ssot
 ---
 
@@ -357,7 +357,9 @@ type: ssot
 
 ### P76-9A-1: git-native-trigger
 **含义**: 不用 polling / daemon, 用 git 已有 hooks 机制
-**实施**: `prepare-commit-msg-commit-assist` 自动 trigger on `git commit`
+**实施**: `.githooks/prepare-commit-msg` 自动 trigger on `git commit`（2026-12-11 由
+`prepare-commit-msg-commit-assist` 改名——后者不是 git 的 hook 名，在
+`core.hooksPath=.githooks` 下从未被执行；见债 `HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`）
 
 ### P76-9A-2: sidecar-not-injection
 **含义**: suggestion 写侧车 `.commit-suggestion`, 不直接修改 commit msg (P76-7-1 advisory)
