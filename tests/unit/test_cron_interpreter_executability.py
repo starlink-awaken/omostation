@@ -160,7 +160,12 @@ def _registry(tmp_path: Path, *, dep: str = "definitely_missing_pkg_abc123") -> 
 def test_missing_dependency_is_reported_per_call_site(tmp_path: Path) -> None:
     registry = _registry(tmp_path)
     jobs = yaml.safe_load(registry.read_text(encoding="utf-8"))["jobs"]
-    rec = cn.interpreter_executability_jobs(jobs, candidates=[], repo_root=registry.parents[2])
+    # 与 `_evaluate` 同一条纪律: 「本机装了 cron 平面」是外部前提, 必须自己声明。
+    # 缺省读本机 crontab 时, 没有 crontab 的机器 (CI) 会让 on_plane=False ⇒ 整批
+    # host_assessable=False ⇒ install_reason 恒 None（2026-12-11 CI 复现的第二处红）。
+    rec = cn.interpreter_executability_jobs(
+        jobs, candidates=[], repo_root=registry.parents[2], installed_plane=["*/5 * * * * probe"]
+    )
     by_name = {r["name"]: r for r in rec}
     # 没有 python 调用点的作业不进判据（既不算通过也不算缺口）
     assert set(by_name) == {"needs-missing-pkg"}, sorted(by_name)
@@ -513,9 +518,11 @@ def test_real_registry_is_assessable() -> None:
         now=datetime.date(2026, 11, 11),
         installed_plane=["*/5 * * * * probe"],
     )
-    # 本机不是 cron 宿主时作业会整批落到 jobs_off_host（CI 的形状）；两个数之和才证明
-    # 「调用点看得见」，只扫 jobs_scanned 会让这台机器上的绿依赖宿主身份。
-    assert res["jobs_scanned"] + res["jobs_off_host"] > 0
+    # 本机不是 cron 宿主时作业会整批落到 jobs_off_host；批脚本不在本机（CI 的形状）
+    # 落 jobs_batch_unreadable。三个数之和才证明「调用点看得见或至少判不出得明明白白」——
+    # 只扫 jobs_scanned 会让这台机器上的绿依赖宿主身份，而少一个桶就又与「登记面是空的」
+    # 同形（2026-12-11 实证：CI 上 0/0 双零）。
+    assert res["jobs_scanned"] + res["jobs_off_host"] + res["jobs_batch_unreadable"] > 0
     # 已装面的非空转由 test_plane_pairing_failure_is_reported 钉；这里注入的是玩具 plane，
     # 拿它断言配对非零会红，所以只断言计数之间的关系：有调用点就必须给出配对数或可疑标记。
     assert res["plane_python_sites"] >= res["plane_paired_lines"]
@@ -525,6 +532,8 @@ def test_real_registry_is_assessable() -> None:
         "closure_advisories",
         "undetermined_edges",
         "jobs_off_host",
+        "jobs_batch_unreadable",
+        "batch_unreadable",
         "plane",
         "plane_lines_scanned",
         "plane_paired_lines",
@@ -536,6 +545,50 @@ def test_real_registry_is_assessable() -> None:
         "gaps",
         "advisories",
     }
+
+
+def test_unreadable_batch_script_is_reported_not_folded_into_zero(tmp_path: Path) -> None:
+    """批脚本不在本机 ⇒ 单独落一桶，不能折叠成「没有 python 调用点」。
+
+    2026-12-11 实证（CI run 48687482318）：真登记面里 `omostation-periodic-batch`
+    的调用点全在 `~/.local/bin/schedulers/*.sh` 里，runner 上没有那个文件 ⇒
+    旧实现走 `if not sites: continue` ⇒ `jobs_scanned` 与 `jobs_off_host` **同时归零**，
+    与「登记面是空的」同形 —— 门禁在 CI 对真登记面空转，也正是那条测试被回退的原因。
+    """
+    batch = tmp_path / "schedulers" / "batch.sh"  # 故意不写出来 = 异机/CI 形状
+    registry = _repo(
+        tmp_path,
+        {
+            ".omo/cron/registry.yaml": yaml.safe_dump(
+                {
+                    "jobs": [
+                        {
+                            "name": "batch-host-local",
+                            "schedule": "5 * * * *",
+                            "command": f"/bin/bash {batch} >> {tmp_path}/batch.log 2>&1",
+                            "owner": "platform-team",
+                            "status": "active",
+                            "planes": ["crontab"],
+                        }
+                    ]
+                }
+            ),
+            "bin/job.py": "import definitely_missing_pkg_abc123  # noqa\n",
+        },
+    ) / ".omo/cron/registry.yaml"
+    jobs = yaml.safe_load(registry.read_text(encoding="utf-8"))["jobs"]
+    res = gate.evaluate(
+        jobs,
+        registry=registry,
+        repo_root=tmp_path,
+        now=datetime.date(2026, 11, 11),
+        installed_plane=["*/5 * * * * probe"],
+    )
+    # 前两个桶确实是零（作业既判不出结果、工作区也在本机）—— 第三桶才是诚实读数。
+    assert (res["jobs_scanned"], res["jobs_off_host"]) == (0, 0)
+    assert res["jobs_batch_unreadable"] == 1, res
+    assert res["batch_unreadable"] == ["batch-host-local"]
+    assert res["jobs_scanned"] + res["jobs_off_host"] + res["jobs_batch_unreadable"] == 1
 
 
 def test_registry_side_bare_python3_is_counted_not_folded(tmp_path: Path) -> None:
