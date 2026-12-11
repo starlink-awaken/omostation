@@ -111,7 +111,22 @@ description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (6
   \ 停在 12-10 16:51 —— 全部停在同一天，此后再没起来。（本次已清掉卡死进程释放锁，但**没有 dispatcher，清锁不会让批自己恢复**。）\n\
   \n【未做（需授权）】给 `cron-*.sh` 装回调度器。注意 `install-cron-plane.py --status` 报「61 缺失」，而本条早写过：**直接\
   \ `--install` 有双跑风险** —— 同一批 job 可能在权威机 mini-home-01 上也在跑（其 `mini-cron-5m` / `mini-cron-hourly`\
-  \ 心跳是 fresh 的）。要装也得先定「哪台机器是这批的权威」。"
+  \ 心跳是 fresh 的）。要装也得先定「哪台机器是这批的权威」。\n\n【2026-12-12 订正 + 已恢复】\n\n上一条写「没有 dispatcher」不准确\
+  \ —— dispatcher 就是 **crontab 本身**（登记面 10 条 active 条目：`*/10 cron-fast` / `17 * *\
+  \ * * cron-hourly` / `5 * * * * omostation-periodic-batch` / `15 */6 cron-6h` /\
+  \ `45 3 cron-nightly` / `25 8 cron-morning-prep` / `50 8 cron-operating-rhythm`\
+  \ / `40 6 * * 1 cron-weekly` / `20 9,21 cron-clash-sync` / `30 3 cron-mbp-daily`）。真相是：**这\
+  \ 10 条没装在本机**。\n\n- `install-cron-plane.py --status`：登记面 10 条 active，**本机已装 0，缺失\
+  \ 10**。\n- 但这是**被移除的，不是从没装过**：`~/.local/state/launchd-cleanup-backup-20261204/crontab.before-refresh-pipeline-revival-20261206.bak`\
+  \ 里 2026-12-06 的 crontab **10 条俱在**，头部注释明写「**Governance batches run on THIS host**\
+  \ via ~/.local/bin/schedulers/（2026-12-06 分层复活；12-05 实测 mini 无 governance 批）」。\n\
+  - 双跑风险已独立证伪：`ssh mini-home-01 crontab -l` 只有 `mini-cron-*`（5m/hourly/6h/nightly/morning/weekly）+\
+  \ clash 系 + scene-signal-poller，**不含这 10 条**。\n- 全仓 retro / 本条目历史里**没有**任何「12-10\
+  \ 有意移除 cron 面」的记录。\n\n**已做（2026-12-12）**：`install-cron-plane.py --install` ⇒「已安装\
+  \ 10 条登记面 crontab 条目（保留 5 行非登记面条目）」；`--status` 复核 **已装 10 / 缺失 0**。改前 crontab 备份在\
+  \ `/tmp/crontab-before-restore-20261212-050340.txt`。\n\n**恢复验证**：`cron-fast` 心跳\
+  \ **2026-12-12 05:10:00**（`*/10` 边界，重装后第一班）；`check-scheduler-heartbeats.py --strict`\
+  \ ⇒ `cron-fast ✓ fresh age=1.0min`（`cron-hourly` 等 `17 * * * *` 那班）。"
 decision_needed: '① **仍未做**: 把「cron 平面的权威机」写进仓内声明面。机制已存在, 不需要新造: registry 条目有 `hosts`
   字段 (现成先例 `work-agent-respire-mbp-watchdog`: `hosts: [''mini'', ''Mac-mini'']`),
   由 `bin/lib/cron_normalize.py::host_scoped_jobs` 消费 —— 未声明 `hosts` = 全部机器, 声明了 =
@@ -221,4 +236,9 @@ history:
   action: update_description
   note: Updated description (4450 -> 5562 chars; sha256:8bce612e00539337863f6702f418901b4921984d3c6a87c77cc0ac20a0bf2a6a
     -> sha256:9ceb74c210ae06e7c4ab521605bbb1f853a6e1e1ab712b4b578aa0fa21ad325b).
+  actor: governance-agent
+- at: '2026-12-11T21:11:40.200328+00:00'
+  action: update_description
+  note: Updated description (5562 -> 6853 chars; sha256:9ceb74c210ae06e7c4ab521605bbb1f853a6e1e1ab712b4b578aa0fa21ad325b
+    -> sha256:01cbbb9782dd96079c5965058ae10a8e49b2d5d24749057f5a39a7d4691541ee).
   actor: governance-agent
