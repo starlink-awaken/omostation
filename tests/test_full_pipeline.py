@@ -28,9 +28,14 @@ FAILED = 0
 # unified-orchestrator --run-all), 被驱动的深链写者会落 `.omo/state/*.json`。
 # 不隔离就是**测试写仓库** —— tests/conftest.py 的会话级零污染守卫实测点名过 4 个文件
 # (evolution-proposals / self-evolution-loop / value-executions / scene-journey-map)。
-# 这 4 个里 3 个已改走调用时刻 `state_root()` (见 tests/unit/test_resident_write_plane_split.py),
-# 所以把 state 根指向临时目录即可让它们写出仓库; 剩 1 个 (scene-journey-connector 的
-# `--root` 缺省仍是仓根) 需要 `--root`, 见文件末尾注释。
+#
+# 2026-12-11: 其中 3 处的**全部写者**已改走调用时刻 `state_root()`
+# (bin/gac/{auto-evolution-engine,self-evolution-loop,value-tracker}.py +
+# bin/bc-os/{evolution_engine,evolution-proposal-triage}.py), 所以把 state 根指向临时
+# 目录后它们写出仓库 —— 实测漂移 4 → 1。
+# **只剩 scene-journey-map.json**: 它由 scene-journey-connector 写, 而那是 `--root`
+# (检出根) 而不是 state 根, `OMOSTATION_STATE_ROOT` 管不到; 要收掉得给调用方传
+# `--root`, 见文件末尾。
 _STATE_ROOT = Path(tempfile.mkdtemp(prefix="full-pipeline-state-"))
 atexit.register(shutil.rmtree, _STATE_ROOT, True)
 _SUBPROCESS_ENV = {**os.environ, "OMOSTATION_STATE_ROOT": str(_STATE_ROOT)}
