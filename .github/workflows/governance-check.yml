@@ -398,6 +398,26 @@ jobs:
           #     test_documents_learning_control{,_plane} (用例内相对路径 + 子模块布局)。
           #     同批 test_worktree_janitor 的 5 个 error 已修 (裸仓 HEAD 指向 init.defaultBranch,
           #     见 #5821 同根因), 保留在清单内。
+          #   2026-12-11 顶层平面再清点（口径同上：不在清单 且 未被剔除记录点名）：
+          #    未接线 34 件里 20 件已被上述剔除记录点名, 真候选 14 件, 逐个在 CI 口径
+          #    (cwd=projects/omo + pytest/pytest-timeout/pyyaml) 实测 —— 接线 1 件,
+          #    剔除 13 件（逐条根因, 覆盖留在本地）:
+          #      ✅ test_gac_m1_tracked_truth —— 3 passed / 4.4s, 已接线
+          #      ⚠️ rc=5 (allow_module_level skip, 依赖不在 CI 依赖面):
+          #         test_dflash2_integration / test_omlxc_full_system_optimization /
+          #         test_omlxc_perf_and_memory (均为 「omlxc 依赖不可用: No module named 'aiosqlite'」) /
+          #         test_real_scenarios (no tests ran)
+          #      ⚠️ 全绿但 >30s, 按本文件既定取舍「>30s 先不接」:
+          #         test_gac_worktree_claim_pasw (15 passed / 61s) /
+          #         test_maturity_align (13 passed / 68s) /
+          #         test_projection_fullrefresh_sync_mvp (27 passed / 45s) /
+          #         test_governance_health_monitor (10 passed / 100s)
+          #      ⚠️ 120s 上限内未跑完 (rc=124): test_agent_clone_hardening /
+          #         test_cleanup_guard / test_strategy_check
+          #      ⚠️ 首跑红 (非接线错误, 需另行处置):
+          #         test_zhixing_source_health_mirror (60 passed / 1 failed —— 冻结的 asset
+          #         字节摘要失真: refresh.py.asset 期望 91a54cfb… 实测 960e7da9…) /
+          #         test_panorama_compact_facets (2 passed / 1 failed / 17s)
           # 2026-12-06 追加 tests/unit 48 件（同判据；计时 56 件里 52 件 <5s + rc=0，剔除 4 件
           #   CI 必红: test_b4b_ruler_path_discriminator / test_gen_service_canonical_warning
           #   (install_root() / canonical_root() 在 runner 必失败) /
@@ -588,6 +608,7 @@ jobs:
             ../../tests/test_clone_lifecycle.py \
             ../../tests/test_gac_gate_workflow.py \
             ../../tests/test_gac_gate_workflow_purity.py \
+            ../../tests/test_gac_m1_tracked_truth.py \
             ../../tests/test_doc_ssot_lint_json.py \
             ../../tests/test_doc_governance_check.py \
             ../../tests/test_check_cross_refs.py \
