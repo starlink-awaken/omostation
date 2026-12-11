@@ -3116,8 +3116,11 @@ def make_squash_merged_clone(tmp_path: Path) -> tuple[Path, Path, str, str, str,
 
     # squash merge: single parent = pr_base, tree = delivery_tree (用 merge --squash)
     git(clone, "checkout", "main")
+    # 这条必须带 `_GIT_ENV`：裸 subprocess.run 会漏掉文件里既有的 hermetic 身份面，
+    # 于是「有没有 committer 身份」取决于宿主 —— CI 上没有 ⇒ 每次必红
+    # （2026-12-11 接进白名单时实测 `Committer identity unknown`，3 条用例）。
     r = subprocess.run(["git", "-C", str(clone), "merge", "--squash", "agent/agent-1"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env={**os.environ, **_GIT_ENV})
     assert r.returncode == 0, f"merge --squash failed: {r.stderr}"
     git(clone, "commit", "-m", "squash merge #2881")
     main_head = git(clone, "rev-parse", "HEAD").stdout.strip()
@@ -3125,7 +3128,7 @@ def make_squash_merged_clone(tmp_path: Path) -> tuple[Path, Path, str, str, str,
     tag_name = "delivery/test-v1"
     subprocess.run(
         ["git", "-C", str(clone), "tag", "-a", tag_name, delivery_head, "-m", "delivery tag"],
-        check=True, capture_output=True
+        check=True, capture_output=True, env={**os.environ, **_GIT_ENV}
     )
     subprocess.run(["git", "-C", str(clone), "push", "origin", tag_name],
                    check=True, capture_output=True)
