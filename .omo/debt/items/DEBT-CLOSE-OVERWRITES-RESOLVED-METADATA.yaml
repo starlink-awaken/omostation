@@ -33,6 +33,11 @@ history:
   note: Updated description (798 -> 1070 chars; sha256:104aa2272774f263ec0e53ad7fa564dd36c5e156caadecd0301b401519e81658
     -> sha256:79d6328ed3304170e9a312d0385f27b93d4b42adc1aa979a932f2acee34174fd).
   actor: governance-agent
+- at: '2026-12-11T19:27:57.445124+00:00'
+  action: update_description
+  note: Updated description (1070 -> 1631 chars; sha256:79d6328ed3304170e9a312d0385f27b93d4b42adc1aa979a932f2acee34174fd
+    -> sha256:d2149faec2e9f32aef31f6a0690903759616860dc4fa33ef2c5d45ba3f1b4c27).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -65,4 +70,16 @@ description: '【实证（2026-12-11）】想把 50 条 `lifecycle_state: resolv
   重排了该文件（29/28 行 diff 换 2 行状态改动）。我改用**文本级**改法重建（diff 降到 9 行、语义逐项核对一致）后，pre-push 的
   `write-owner-audit` 仍然拦下 —— 该文件属主同样是 `script:omo-debt`，**手工改（哪怕只是修格式）都不允许**。
 
-  ⇒ 这条重排的修复也只能走 `claim`；本批不动它。**'
+  ⇒ 这条重排的修复也只能走 `claim`；本批不动它。**
+
+
+  【处置（2026-12-12）】**「只补不覆盖」那一半已落地** —— omostation-omo#289 (`de222e5`) ＋ 父仓 #6116：`cmd_debt_close`
+  改成 `if "closed_at" not in payload` / `if close_reason and "close_reason" not in
+  payload`，50 条 `resolved` 的原始关单日期不再被覆盖；`reopen` 本就 `pop("closed_at")`，故 `close →
+  reopen → close` 语义不变。子模块侧 12 passed，另在 `de222e5` 检出里用临时台账真跑复验（`closed_at` / `close_reason`
+  均保留）。
+
+
+  **「文本级替换」那一半未做**：`omo_debt.py::_write_yaml` 仍整文件 `yaml.safe_dump`。但 `safe_dump`
+  是**收敛**的 —— 每写一次就把该文件归一成同一 canonical 形，故「重排」对每个文件只发生一次，之后同文件的 verb diff 只剩真实改动。#6107
+  那次 29/28 行的重排修复仍只能走 `claim`（写面属主守卫是有意的）。'
