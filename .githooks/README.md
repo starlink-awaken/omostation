@@ -89,13 +89,16 @@ commit 前运行 (blocking 失败即 exit 1)，委托 `hook-runner.sh --hook pre
 
 **逃生口**: `SKIP_PRE_EDIT_ARCH=1 git commit ...`
 
-### prepare-commit-msg-commit-assist — LLM advisory (P76 Phase 9A)
+### prepare-commit-msg — commit message advisory (P76 Phase 9A)
 
-> ⚠️ **当前不可达**：git 的 hook 名是 `prepare-commit-msg`，本文件名多了 `-commit-assist`
-> 后缀，且本仓 `core.hooksPath=.githooks` ⇒ git 找不到它。ADR-0163 §1.3 要求的
-> 「`Makefile::install-hooks` 复制到 `.git/hooks/`」这一步**在 Makefile 里并不存在**
-> （`.git/hooks/prepare-commit-msg` 里那份同内容副本是 22c 之前装的，已被 hooksPath 绕过）。
-> `.omo/standards/p76-principles.md` 的「自动 trigger on git commit」声明据此尚未成立。
+> ✅ **可达**（2026-12-11 改名）：本名 `prepare-commit-msg-commit-assist` 多了
+> `-commit-assist` 后缀，而本仓 `core.hooksPath=.githooks` ⇒ git 只找
+> `.githooks/<official-name>`，于是它自 22c 起从未被执行（`.git/hooks/` 里那份同内容
+> 副本是 22c 之前装的，已被 hooksPath 绕过）。现改名回 git 的正式 hook 名。
+> 代价实测：`bin/commit-assist.py --no-llm` 0.1s、无 LLM 调用；只在**不带 `-m/-F`**
+> 的裸 `git commit` 时触发；只向 commit message 文件追加 `#` 注释行（git 默认剥掉）。
+> `pre-edit-architecture.sh` 不是合法 hook 名（见上文），但它由
+> `.github/workflows/harness-ci.yml` 的 「Pre-edit Architecture Check」步直接执行。
 > 见债 `HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`。
 
 设计意图（`git commit` 无 -m、无 -F 时触发）:
@@ -122,10 +125,11 @@ make install-hooks
 - 写 `.version` + `.content-hash`（worktree 下指向共享主仓 `.git`，元数据单点）
 
 ⚠️ 本仓 `core.hooksPath=.githooks` ⇒ **生效面是 `.githooks/` 本身**，`.git/hooks/` 里的副本不参与执行。
-所以文件名必须是 git 的 hook 名才会被跑到；`.githooks/` 下的
-`prepare-commit-msg-commit-assist`（ADR-0163 声称每次 `git commit` 触发）与
-`pre-edit-architecture.sh`（本文档上文声称「编辑即触发」）都不是合法 hook 名，
-**当前均不可达** —— 见债 `HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`。
+所以文件名必须是 git 的 hook 名才会被跑到：`prepare-commit-msg`（2026-12-11 由
+`prepare-commit-msg-commit-assist` 改名而来）现在是合法名；`pre-edit-architecture.sh`
+不是 hook 名，**不作为 git hook 可达** —— 它的执行面是 `.github/workflows/harness-ci.yml`
+的 「Pre-edit Architecture Check」步。文件名与触发面不一致的历史见债
+`HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`。
 
 改 `.githooks/` 后须在本机重跑 `make install-hooks` (已安装元数据不会自动更新)。
 
