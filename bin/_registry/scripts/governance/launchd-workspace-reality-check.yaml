@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/tools/launchd-workspace-reality-check.py
+name: Launchd Workspace Reality Check
+category: governance
+owner: governance-team
+description: "launchd-workspace-reality-check — 测量 ~/Library/LaunchAgents 中指向 Workspace 的 plist 全量现实 (BET-Y2Q4-T10-272)."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-11"

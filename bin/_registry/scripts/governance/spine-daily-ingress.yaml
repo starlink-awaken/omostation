@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/tools/spine-daily-ingress.py
+name: Spine Daily Ingress
+category: governance
+owner: governance-team
+description: "spine-daily-ingress.py — 主干真值流日常感知与署名自进化驱动管线 (Spine Value Pipeline Sample)."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-11"
