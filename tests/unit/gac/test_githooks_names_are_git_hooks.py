@@ -21,6 +21,7 @@ git 只找 `.githooks/<official-name>`。文件名不是 git hook 名的文件**
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -97,3 +98,39 @@ def test_non_hook_assets_are_explicit_and_justified() -> None:
     for name, reason in NON_HOOK_ASSETS.items():
         assert reason.strip(), f"{name} 的非 hook 理由为空 —— 豁免要写明它豁免的是什么事实"
         assert name in canonical, f"{name} 登记在 NON_HOOK_ASSETS 里但不在 {HOOKS_DIR} —— 死登记"
+
+
+_HOOK_PATH_RE = re.compile(r"(?:bin|scripts|tools|lib|\.githooks)/[A-Za-z0-9_./-]+\.(?:py|sh)")
+
+
+def _missing_refs(directory: Path) -> list[str]:
+    """`directory` 下可执行文件（排除 .md）的非注释行里引用了不存在的仓内路径。"""
+    out: list[str] = []
+    for f in sorted(directory.iterdir()):
+        if not f.is_file() or f.name.endswith(".md"):
+            continue
+        for i, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if line.lstrip().startswith("#"):
+                continue
+            for ref in _HOOK_PATH_RE.findall(line):
+                if not (ROOT / ref).exists():
+                    out.append(f"{f.name}:{i} -> {ref}")
+    return out
+
+
+def test_hook_referenced_paths_exist() -> None:
+    """`.githooks/` 的可执行 hook 引用的仓内脚本必须存在。
+
+    2026-12-11 实证：`post-commit` 的 `bin/state-stale-emit.py` 是 `c7deb5102` 搬迁前的
+    旧位置（现为 `bin/gac/state-stale-emit.py`），而调用外面包着 `[ -f … ]` 守卫 ——
+    「文件不存在」被**静默吞掉**，于是该 hook 自称的 emit state_stale 从未执行。
+    守卫让缺陷 fail-safe，但也让它不可见，所以判据要直接查引用本身。
+    """
+    missing = _missing_refs(HOOKS_DIR)
+    assert missing == [], "`.githooks/` 引用了不存在的仓内路径: " + "; ".join(missing)
+
+
+def test_missing_ref_detector_is_not_a_no_op(tmp_path: Path) -> None:
+    """合成违规自证：注入一条死引用，检测器必须点名它。"""
+    (tmp_path / "pre-x").write_text("#!/bin/bash\npython3 bin/gac/definitely-missing-xyz.py\n")
+    assert _missing_refs(tmp_path) == ["pre-x:2 -> bin/gac/definitely-missing-xyz.py"]
