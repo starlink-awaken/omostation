@@ -91,7 +91,12 @@ CENSUS_SERIAL = CENSUS_WRITE_WORKSPACE | CENSUS_NETWORK | CENSUS_EXCLUSIVE
 # 2026-11-24: 101 -> 102 (VERIFY-MODE-TASK-JUDGE-UNWIRED 的 task-verify gate 加入
 # gac-local-gate.py GATES_LIST)。该 gate 跑 `bin/ssot/verify.py --mode task` —— 只读
 # 任务完成凭据, 不写工作区 / .omo/state / 子模块指针, 不走网络, 不占独占本机资源 ⇒ A 类, 可并行。
-CENSUS_TOTAL_GATES = 102  # 2026-11-24 +task-verify (advisory, 任务闭环验证)
+# 2026-12-12: 102 -> 103 (+scheduler-heartbeats)。该 gate 跑
+# `bin/gac/check-scheduler-heartbeats.py --strict` —— 只读本机心跳文件 + SSH 读远端
+# (mini-home-01) 尾行, 不写工作区 / .omo/state / 子模块指针, 不占独占本机资源 ⇒ A 类, 可并行。
+# (补记: #6125 新增该 gate 时漏了本账, 而 `governance-verify` 不在 required 列表里
+# ⇒ 连红三次才被发现 —— 这正是本账存在的理由。)
+CENSUS_TOTAL_GATES = 103
 
 # ── ② 全量分类账：普查中的 A 类（纯读/verification）逐一复审为「可并行」─────────
 # 维护约定：新增 gate 必须显式加入本账（或 SERIAL_ONLY），否则本文件失败。
@@ -139,6 +144,7 @@ PARALLEL_REVIEWED = frozenset(
     gate-detail-contract
     pitfalls-index
     task-verify
+    scheduler-heartbeats
     """.split()
 )
 
