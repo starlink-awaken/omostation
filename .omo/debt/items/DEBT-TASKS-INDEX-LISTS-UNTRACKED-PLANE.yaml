@@ -1,0 +1,53 @@
+id: DEBT-TASKS-INDEX-LISTS-UNTRACKED-PLANE
+title: 跟踪文档 tasks/registry/INDEX.md 的 Planned 段派生自未跟踪面 .omo/tasks/planned/ —— 新克隆里指向不存在的文件
+dimension: governance
+subdimension: ssot
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: pointer
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs: []
+mitigation_refs: []
+opened_at: '2026-12-11T15:00:08.211740+00:00'
+last_reviewed_at: '2026-12-11'
+next_review_at: '2026-12-25'
+gate_level: watchlist
+history:
+- at: '2026-12-11T15:00:08.211740+00:00'
+  action: register
+  note: Registered debt item DEBT-TASKS-INDEX-LISTS-UNTRACKED-PLANE.
+  actor: governance-agent
+- at: '2026-12-11T15:00:08.272558+00:00'
+  action: update_description
+  note: Updated description (0 -> 995 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:ef165a2714713819592b6ac6bba3cecdcc7c53d6f2d8adc5c2c7da328db9f351).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`.omo/tasks/registry/INDEX.md` 是**跟踪文档**，其 `## Planned Tasks (7
+  个)` 段列着 7 个 `TASK-*`；但那些 YAML 在 `.omo/tasks/planned/` —— 该目录与 `done/` 一起被 `.gitignore:431-432`
+  忽略（未跟踪面，新克隆按构造缺席）。
+
+
+  【为什么它会一直挂着】`omo_state._rebuild_tasks_registry_index()` 对**缺席面 fail-closed**：`tasks/{active,planned,blocked,done}`
+  任一缺席就 `return False`、完全不碰 INDEX（2026-10-22 实测过一次 sync 把跟踪的 Planned 7 行重写成 0 个，T10-264）。所以新克隆里既不会重写成
+  0、也不会更新 —— 7 行**永久指向不存在的文件**。
+
+
+  【消费侧实测（2026-12-11）】`omo task list` 读目录不读 INDEX（`planned/` 缺席时连 Planned 段都不输出，实测
+  `Total: 14 tasks` = active 1 + done 13）；INDEX 的消费者只有 `.omo/_truth/INDEX.md`（指针）、`ssot-guardian`（自动同步）与
+  `.omo/standards/ssot-guardian.md`。⇒ 危害限于「读 INDEX 的人看到 7 条候选」，不影响派活。
+
+
+  【旁证】canonical 工作区的 INDEX 已被本地重生成过（`## Planned Tasks (12 个)`，未提交），而盘上 `planned/`
+  也是 12 —— 即**这份跟踪文档在 canonical 与origin/main 之间就已经漂移**（7 vs 12）。
+
+
+  【待裁（不代决）】① 把 `.omo/tasks/planned/`（至少）纳入跟踪，让 INDEX 可复现；② 或让 INDEX 的 Planned 段只读目录、缺席时整段不输出（与
+  `omo task list` 口径一致）；③ 维持现状。①是政策决定（该面现在是「瞬态」设计：done/planned 不进仓、archived 进仓）。'
