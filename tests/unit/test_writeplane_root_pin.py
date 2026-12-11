@@ -132,8 +132,8 @@ SPEC_MARKER_READINGS = {
     # 2026-12-11: 4 个写者改走调用时刻 state_root() 解析 (ADR-0456 D1) ——
     # auto-evolution-engine (2 站点) / self-evolution-loop / value-tracker (2 站点) /
     # scene-journey-connector 未还 (STATE_FILE 是 tests/scene_v2 的探针, 删它会让那条用例 AttributeError)
-    # ⇒ 85 → 79。
-    ".omo/state": 79,
+    # ⇒ 85 → 79；evolution_engine 还掉 4 条 ⇒ 79 → 75；evolution-proposal-triage 还掉 2 条 ⇒ 75 → 73。
+    ".omo/state": 73,
     # 2026-11-29: cross-domain-trend / predictive-governance 的默认输出改经
     # state_root() 调用时刻解析（.pr 5710），两处站点离开「钉检出根」集合 ⇒ 97→95。
     # 2026-12-02: debt-predictor 的 metrics 默认读面改经 projection_read ⇒ 95→94。
@@ -149,20 +149,14 @@ SPEC_MARKER_READINGS = {
 # 差额 3 站点 / 2 对全在 `bin/panorama/panorama-collect.py`，即 OUT_DIR 与 collect_alerts
 # 第二读点（`ROOT / "runtime/dashboard/data.json"` 两处）—— 它们此前钉检出根，现在跟随
 # OUTPUT_ROOT/DATA_JSON。文件数不变（该文件另有 3 处仍钉检出根）。
-SPEC_GATED_SITES = 142   # 2026-11-29: 160→158; 2026-12-02: debt-predictor ⇒ 158→157; 2026-12-03: anomaly-detector/alert-router ⇒ 157→154; 同日 metrics_store 写读面迁移 ⇒ 154→148; 2026-12-11: 4 写者改走调用时刻 state_root() ⇒ 148→141
-SPEC_GATED_PAIRS = 136    # 152→150; 2026-12-02 →149; 2026-12-03 anomaly ⇒146; 同日 metrics_store ⇒141; 2026-12-11 同上 ⇒135
-SPEC_GATED_FILES = 96     # 106→105; 2026-12-03 anomaly ⇒103; 同日 metrics_store ⇒99; 2026-12-11 同上 ⇒95
+SPEC_GATED_SITES = 136   # 2026-11-29: 160→158; 2026-12-02: debt-predictor ⇒ 158→157; 2026-12-03: anomaly-detector/alert-router ⇒ 157→154; 同日 metrics_store 写读面迁移 ⇒ 154→148; 2026-12-11: 4 写者改走调用时刻 state_root() ⇒ 148→141
+SPEC_GATED_PAIRS = 130    # 152→150; 2026-12-02 →149; 2026-12-03 anomaly ⇒146; 同日 metrics_store ⇒141; 2026-12-11 同上 ⇒135
+SPEC_GATED_FILES = 94     # 106→105; 2026-12-03 anomaly ⇒103; 同日 metrics_store ⇒99; 2026-12-11 同上 ⇒95
 
 # 2026-10-13 由 BET-Y2Q4-T10-250 的扫描生成的登记面（(文件, 拼出的相对路径) 去重）。
 # 还掉一处债 = 从这份名单里删掉那一行，且必须同时改掉那个脚本；名单只减不增。
 BASELINE_WRITESPANE_PAIRS = frozenset(
     [
-        ('bin/bc-os/evolution-proposal-triage.py', '.omo/state/evolution-proposals-archived.json'),
-        ('bin/bc-os/evolution-proposal-triage.py', '.omo/state/evolution-proposals.json'),
-        ('bin/bc-os/evolution_engine.py', '.omo/state/evolution-proposals.json'),
-        ('bin/bc-os/evolution_engine.py', '.omo/state/evolution-rollouts.json'),
-        ('bin/bc-os/evolution_engine.py', '.omo/state/knowledge-shadow.json'),
-        ('bin/bc-os/evolution_engine.py', '.omo/state/routed-signals.json'),
         ('bin/bc-os/north_star_meter_v2.py', '.omo/state/consumption-events.json'),
         ('bin/bc-os/north_star_meter_v3.py', '.omo/state/agent-tick-daemon.jsonl'),
         ('bin/bc-os/north_star_meter_v3.py', '.omo/state/autoloop-trace.jsonl'),
@@ -976,7 +970,7 @@ def test_family_table_is_load_bearing_and_single_sourced(monkeypatch):
     # 2026-12-03: anomaly-detector / alert-router 改走 projection_* ⇒ (131, 149) → (128, 146)。
     # 同日: metrics_store 写读面迁移 ⇒ (128, 146) → (123, 141)。
     # 2026-12-11: 4 个写者改走调用时刻 state_root() 解析 ⇒ (123, 141) → (117, 135)。
-    assert (len(after), len(before)) == (118, 136), (len(after), len(before))
+    assert (len(after), len(before)) == (112, 130), (len(after), len(before))
 
 
 
