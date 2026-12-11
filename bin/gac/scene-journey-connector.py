@@ -22,20 +22,23 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SCENES_DIR = REPO / "docs" / "scene-cards"
 JOURNEY_RUNNER = REPO / "bin" / "ssot" / "journey-runner.py"
-# 模块的**默认**状态路径。模块内读写都走 `_state_file(root)` (由 `--root` 指定, 缺省 REPO),
-# 所以这个常量不参与模块自身的 IO —— 它是给
-# `tests/scene_v2/test_scene_card_registry_connector.py` 当**探针**用的: 那条用例断言
-# `connector.STATE_FILE != state_path`, 以此证明 `create_journey(scene, root)` 写的是
-# **指定根**而不是模块默认。删它会让那条用例 `AttributeError` (2026-12-11 实证)。
-STATE_FILE = REPO / ".omo" / "state" / "scene-journey-map.json"
+
+sys.path.insert(0, str(REPO / "bin" / "lib"))
+from repo_root import state_root as runtime_state_root  # noqa: E402
 
 
-def _state_file(root: Path) -> Path:
-    return root / ".omo" / "state" / "scene-journey-map.json"
+def _state_file() -> Path:
+    """状态面落 **state 根**（调用时刻解析, ADR-0456），不是 `--root`（检出根）。
+
+    此前是 `root / ".omo" / "state" / ...` ⇒ `--root` 缺省 = 检出根, 只设
+    `OMOSTATION_STATE_ROOT` 管不到它。`tests/test_full_pipeline.py` 的会话级零污染
+    守卫因此在同批 3 个写者修好后仍点名 `scene-journey-map.json` (2026-12-11)。
+    """
+    return runtime_state_root() / ".omo" / "state" / "scene-journey-map.json"
 
 
-def _load_state(root: Path) -> dict:
-    state_file = _state_file(root)
+def _load_state() -> dict:
+    state_file = _state_file()
     if state_file.exists():
         try:
             return json.loads(state_file.read_text(encoding="utf-8"))
@@ -44,8 +47,8 @@ def _load_state(root: Path) -> dict:
     return {"mappings": [], "version": "1.0"}
 
 
-def _save_state(root: Path, data: dict) -> None:
-    state_file = _state_file(root)
+def _save_state(data: dict) -> None:
+    state_file = _state_file()
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -65,7 +68,7 @@ def _load_yaml_simple(path: Path) -> dict:
 def list_eligible_cards(root: Path = REPO) -> list[dict]:
     """List scene cards eligible for journey creation."""
     scenes_dir = root / "docs" / "scene-cards"
-    state = _load_state(root)
+    state = _load_state()
     eligible = []
     for p in sorted(scenes_dir.glob("*.yaml")):
         body = _load_yaml_simple(p)
@@ -103,7 +106,7 @@ def create_journey(scene_id: str, root: Path = REPO) -> dict:
         return {"ok": False, "error": f"journey spec not found: {journey_id}"}
 
     # Record the mapping
-    state = _load_state(root)
+    state = _load_state()
     mapping = {
         "scene_id": scene_id,
         "journey_id": journey_id,
@@ -111,7 +114,7 @@ def create_journey(scene_id: str, root: Path = REPO) -> dict:
         "status": "created",
     }
     state.setdefault("mappings", []).append(mapping)
-    _save_state(root, state)
+    _save_state(state)
 
     return {
         "ok": True,

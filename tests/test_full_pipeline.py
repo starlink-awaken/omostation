@@ -33,9 +33,13 @@ FAILED = 0
 # (bin/gac/{auto-evolution-engine,self-evolution-loop,value-tracker}.py +
 # bin/bc-os/{evolution_engine,evolution-proposal-triage}.py), 所以把 state 根指向临时
 # 目录后它们写出仓库 —— 实测漂移 4 → 1。
-# **只剩 scene-journey-map.json**: 它由 scene-journey-connector 写, 而那是 `--root`
-# (检出根) 而不是 state 根, `OMOSTATION_STATE_ROOT` 管不到; 要收掉得给调用方传
-# `--root`, 见文件末尾。
+# 同日 scene-journey-connector 的状态面也拆出 `--root` (检出根, 读场景卡用) 改经
+# `state_root()` 调用时刻解析 ⇒ 漂移 1 → 0。判据: 本文件跑完
+# `.omo/state/scene-journey-map.json`  sha256 逐字节不变 (2026-12-11 实测; 把
+# `_state_file()` 变异回 `REPO / ".omo" / "state" / ...` ⇒ 该文件当场被写、
+# 零污染守卫 exit 1)。
+# 仍不接线的原因只剩「smoke 型 subprocess 测试」: 断言读的是宿主态
+# (`.omo/_delivery/.../events.ics` 要有内容、probe 要 8/8 正常), 见文件末尾。
 _STATE_ROOT = Path(tempfile.mkdtemp(prefix="full-pipeline-state-"))
 atexit.register(shutil.rmtree, _STATE_ROOT, True)
 _SUBPROCESS_ENV = {**os.environ, "OMOSTATION_STATE_ROOT": str(_STATE_ROOT)}
