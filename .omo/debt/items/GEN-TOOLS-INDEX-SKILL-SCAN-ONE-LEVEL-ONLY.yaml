@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -41,6 +41,12 @@ history:
   action: update_description
   note: Updated description (2339 -> 3141 chars; sha256:8ec076fa42c3c9fe6c55150d2202ef3b0e123fce17347b53d7069681cf68b3c4
     -> sha256:9634691a2c504068fefdef07094ca506ad29e70bcf6e75d4571b37a4ef813a93).
+  actor: governance-agent
+- at: '2026-12-11T17:57:36.922218+00:00'
+  action: close
+  note: '已修: gen-tools-index.py 新增 tracked_skill_names (git ls-files), scan_skills
+    改取跟踪集; check-index-drift 同口径判漂移; INDEX-TOOLS 重生成 113→45 行, 与 .agents/skills/INDEX.md
+    及跟踪集三者一致 (含容器形态的 sema-terminology-replace) (#6115, db110a82f; 2026-12-12 复核)'
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -82,3 +88,7 @@ description: "【现象】同一个事实，两个读数差 1：\n- `.agents/ski
   \ 的 skill 段**没有重生成** ——\n它列的是本机符号链接那份（113 行, 含 Browser/bailian-* 等未跟踪项）, 而真值面是\n\
   被跟踪的 45 个。要不要把文档口径改成跟踪集（可 CI 校验、确定性）, 是本条结论里\n那个**待裁决项**, 未裁。\n⇒ 现状是「生成器已对齐真值面,\
   \ 文档仍停在机器本地口径」, 两者差 68 行 ——\n这不是本批引入的 (改前生成器 44 / 文档 113, 差 69)。\n"
+closed_at: '2026-12-11T17:57:36.922050+00:00'
+close_reason: '已修: gen-tools-index.py 新增 tracked_skill_names (git ls-files), scan_skills
+  改取跟踪集; check-index-drift 同口径判漂移; INDEX-TOOLS 重生成 113→45 行, 与 .agents/skills/INDEX.md
+  及跟踪集三者一致 (含容器形态的 sema-terminology-replace) (#6115, db110a82f; 2026-12-12 复核)'
