@@ -1,0 +1,75 @@
+id: DEBT-LIFECYCLE-STATE-DUAL-VOCABULARY
+title: 债台账 lifecycle_state 两个「已完成」词并存（closed 89 / resolved 50），消费侧各认各的；归一被写面属主守卫挡住
+dimension: governance
+subdimension: gate
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.1
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- tests/unit/gac/test_debt_lifecycle_vocabulary.py
+mitigation_refs: []
+opened_at: '2026-12-11T14:37:19.426687+00:00'
+last_reviewed_at: '2026-12-11'
+next_review_at: '2026-12-25'
+gate_level: watchlist
+history:
+- at: '2026-12-11T14:37:19.426687+00:00'
+  action: register
+  note: Registered debt item DEBT-LIFECYCLE-STATE-DUAL-VOCABULARY.
+  actor: governance-agent
+- at: '2026-12-11T14:37:39.074039+00:00'
+  action: update_description
+  note: Updated description (0 -> 1508 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:9238f44e963ca7b2beea39f7149a966a9adc2292f9d1dd2b408a89708cc4982e).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】182 条债的 `lifecycle_state` 分布：`closed` 89 / **`resolved` 50** / `identified`
+  41 / `in_progress` 2 —— **两个「已完成」词并存**，而消费侧各认各的：
+
+
+  | 消费侧 | 认的「已完成」 |
+
+  |---|---|
+
+  | `omo_debt_metrics.py:93` `TERMINAL_STATES` | `{closed, resolved}` |
+
+  | `omo_debt_metrics.py:178` `closed_item_ids` | 只认 `closed`（**同一文件内不一致**） |
+
+  | `omo_debt_lifecycle.py:231/233` | 只认 `closed` |
+
+  | `omo-debt close`（CLI 唯一写者） | 只写 `closed` |
+
+
+  【根因】`omo_debt_registry.py:155` 的 legacy 映射 `payload.get("lifecycle_state") or payload.get("status")`
+  —— 旧 `status` 词泄漏进了新字段。CLI 自己在 `:142` 就会剥掉越权的 legacy `status`，所以这个词本来就被工具视为噪声。
+
+
+  【归一的正当性】这 50 条**全部带 `closed_at`**（逐条核过），语义上就是已完成；归一后所有消费侧读数一致。
+
+
+  【为什么本批没做归一 —— 写面属主守卫】`.omo/debt/items/**` 的写面属主是 `script:omo-debt`（`write-owner-audit`
+  的 Principal B），手工批量改被 **pre-push 拦下**（实测：50 个文件一起 `git add` 后 push 被 `[hook-runner]
+  ❌ 1 项 blocking 检查失败` 挡住，逐条点名 "manual modifications are forbidden outside agent workflows"）。而
+  `omo-debt` CLI **没有「改 lifecycle_state」的动作**（`reclassify` 改的是 dimension/subdimension；`close`
+  只写 `closed`）。
+
+  ⇒ 正解是 `bin/agent-workflow.py claim <run-id> --path .omo/debt/items` 认领路径后再改，那是**受管变更**，不在本批范围。
+
+
+  【本批做了什么】`tests/unit/gac/test_debt_lifecycle_vocabulary.py`（接进阻断白名单）把当前分叉**钉成基线**：
+
+  - 词表 ⊆ 源码侧出现过的字面量集合（`active`/`identified`/`in_progress`/`mitigated`/`scheduled`/`closed`/`classified`）；`resolved`
+  作为**已登记的 legacy 词**允许存在；
+
+  - `resolved` 条数钉在 **50** —— 归一落地时它会下降（把基线一起改掉），而**新混进旧 `status` 词**会当场点名。
+
+
+  【判据】同族：「判据须与被检对象不共享失效模式」—— 一个字段两个词，两处消费各认各的，就必然有一处读数错；基线钉住 + 词表白名单，让「再长出新词」与「归一落地」都变成**显式动作**而不是静默漂移。'
