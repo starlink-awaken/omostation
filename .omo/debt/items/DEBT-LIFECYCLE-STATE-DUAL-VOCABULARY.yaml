@@ -28,6 +28,11 @@ history:
   note: Updated description (0 -> 1508 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:9238f44e963ca7b2beea39f7149a966a9adc2292f9d1dd2b408a89708cc4982e).
   actor: governance-agent
+- at: '2026-12-11T19:29:42.361631+00:00'
+  action: update_description
+  note: Updated description (1508 -> 2068 chars; sha256:9238f44e963ca7b2beea39f7149a966a9adc2292f9d1dd2b408a89708cc4982e
+    -> sha256:221756bf2e509770df932ee2a7e6e09ed32c37530bf10bf791931b7762ee841b).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -72,4 +77,15 @@ description: '【现象】182 条债的 `lifecycle_state` 分布：`closed` 89 /
   - `resolved` 条数钉在 **50** —— 归一落地时它会下降（把基线一起改掉），而**新混进旧 `status` 词**会当场点名。
 
 
-  【判据】同族：「判据须与被检对象不共享失效模式」—— 一个字段两个词，两处消费各认各的，就必然有一处读数错；基线钉住 + 词表白名单，让「再长出新词」与「归一落地」都变成**显式动作**而不是静默漂移。'
+  【判据】同族：「判据须与被检对象不共享失效模式」—— 一个字段两个词，两处消费各认各的，就必然有一处读数错；基线钉住 + 词表白名单，让「再长出新词」与「归一落地」都变成**显式动作**而不是静默漂移。
+
+
+  【处置（2026-12-12）】**读数分叉那一半已落地** —— omostation-omo#290 (`96313a8`) ＋ 父仓 #6121：四个消费点统一改用
+  `TERMINAL_STATES` —— `omo_debt_metrics.closed_item_ids`、`omo_debt_lifecycle.classify_review_sections`
+  的 closed / drifted 段、`mcp_server` 的 `status=open/closed` 过滤。50 条 `resolved` 从此在各消费面都读成终结态。子模块全量
+  3317 passed / 219 skipped，新增两条用例 + 变异对照（改回只认 `closed` 当场红）。
+
+
+  **词表归一那一半未做**：数据面仍有 50 条 `resolved`（`.omo/debt/items/**` 的写面属主是 `script:omo-debt`，批量改要走
+  `claim --path .omo/debt/items`）。归一不再是「读数正确性」的前提，但 `tests/unit/gac/test_debt_lifecycle_vocabulary.py`
+  把条数钉在 50 —— 归一落地时要同步改基线。'
