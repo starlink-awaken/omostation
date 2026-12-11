@@ -538,6 +538,15 @@ jobs:
           #         同文件 :431 早就写明「本块在 `cd projects/omo` 下跑, omo 可导入」。
           # 判据仍是「不在清单 且 未被剔除记录点名」, 但**记录本身会过期** ——
           # 复测推翻旧理由时要显式点名被订正的那条, 不能默默接线。
+          # 2026-12-11 试重新接线 tests/unit/test_cron_interpreter_executability.py
+          # (剔除记录 :1463 的理由是「CI 实测 2 failed」, 而 #5853 已改过其读数口径),
+          # 结果**复现同两条红**, 故回退:
+          #   test_real_registry_is_assessable        —— assert (0 + 0) > 0
+          #   test_missing_dependency_is_reported_per_call_site —— assert None
+          # 即 runner 上「真登记面的可评估作业数」仍为 0。#5853 改的是
+          # jobs_scanned + jobs_off_host 的**口径**(不再只扫 jobs_scanned), 没有解释
+          # 为什么两个数都为 0 —— 真正待查的是 runner 上 `_ROOT/.omo/cron/registry.yaml`
+          # 为什么评估不出任何作业 (本地同一份文件 27 passed)。在查清前**维持不接**。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
