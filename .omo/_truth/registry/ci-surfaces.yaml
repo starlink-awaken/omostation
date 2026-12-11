@@ -1998,6 +1998,7 @@ workflow_triggers:
   - .omo/**
   - .omo/_truth/registry/document-governance.yaml
   - .omo/standards/document-governance-standard.md
+  - .githooks/**
   - .pre-commit-config.yaml
   - CLAUDE.md
   - LAYER-INDEX.md
