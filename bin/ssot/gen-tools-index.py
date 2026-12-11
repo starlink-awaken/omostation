@@ -7,6 +7,7 @@ Trigger: 新增 bin/ 工具 / 新增脚本 / 新增 skill
 """
 
 import datetime
+import subprocess
 from datetime import UTC
 from pathlib import Path
 
@@ -113,14 +114,37 @@ def scan_cockpit_commands():
     return []
 
 
-def scan_skills():
-    """skill 目录名 —— 两种形态都要认。
+def tracked_skill_names(root: Path) -> list[str] | None:
+    """`root` 下**被跟踪**的 skill 名；git 不可读时返回 None。
 
-    多数 skill 直接住在 `skills/<name>/`，但 `skills/auto-crystallized/` 是**容器
-    目录**（自己没有 SKILL.md），第 45 个 skill 在它里面一层。只扫一层会让同一个
-    事实的两个读者给出 44 / 45 两个读数（债 GEN-TOOLS-INDEX-SKILL-SCAN-ONE-LEVEL-ONLY;
-    对拍 `.agents/skills/INDEX.md` 的「共 45 个 skills」）。
+    容器形态（`skills/<容器>/<name>/SKILL.md`）由 `path.split("/")[-2]` 一并覆盖。
     """
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--", ".agents/skills"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return sorted({p.split("/")[-2] for p in proc.stdout.split("\0") if p.endswith("/SKILL.md")})
+
+
+def scan_skills():
+    """skill 名 —— 取**跟踪集**, 不取工作树。
+
+    `.agents/skills/` 是 gitignore 的本地同步面（`.agents/skills/.gitignore` 内容是
+    `*`），各检出不同：canonical 有 58 个指向 magpie 库的符号链接目录，worktree 里
+    0 个。生成物要入仓就必须按跟踪集取数 —— 否则同一份 INDEX-TOOLS.md 在不同机器上
+    读数不同（113 vs 45），还会漏掉只以容器形态被跟踪的 `sema-terminology-replace`
+    （债 GEN-TOOLS-INDEX-SKILL-SCAN-ONE-LEVEL-ONLY）。
+
+    git 不可读时回退到工作树两层扫描，保持既有调用语义。
+    """
+    tracked = tracked_skill_names(WORKSPACE_ROOT)
+    if tracked is not None:
+        return tracked
     skills_dir = WORKSPACE_ROOT / ".agents" / "skills"
     skills: list[str] = []
     if not skills_dir.exists():
