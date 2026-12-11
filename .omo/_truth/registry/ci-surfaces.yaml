@@ -1999,11 +1999,15 @@ workflow_triggers:
   - .omo/_truth/registry/document-governance.yaml
   - .omo/standards/document-governance-standard.md
   - .githooks/**
+  - .github/workflows/**
+  - .gitmodules
   - .pre-commit-config.yaml
+  - Makefile
   - CLAUDE.md
   - LAYER-INDEX.md
   - bin/**
   - docs/**
+  - lib/**
   - docs/OPC-*.md
   - projects/*
   - projects/*/pyproject.toml
