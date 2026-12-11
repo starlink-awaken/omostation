@@ -1305,6 +1305,15 @@ REVIEWED_STATE_READERS = {
         "rows": 1,
         "why": "ADR-0456 D1: _state_path() 调用时刻解析, load-then-save",
     },
+    # 2026-12-11 同日还掉 bin/bc-os 的两个写者 (同一形态), 读侧随之入账。
+    "bin/bc-os/evolution_engine.py": {
+        "rows": 1,
+        "why": "ADR-0456 D1: _state_path() 调用时刻解析, load-then-save",
+    },
+    "bin/bc-os/evolution-proposal-triage.py": {
+        "rows": 1,
+        "why": "ADR-0456 D1: _state_path() 调用时刻解析, load-then-save",
+    },
 }
 
 # 已知**不对称** (不是 bug 清单的终点，是本轮登记): 台账 DB 覆盖名给了相对路径时，

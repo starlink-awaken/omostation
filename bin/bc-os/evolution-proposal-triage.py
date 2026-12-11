@@ -23,22 +23,33 @@ from datetime import UTC, datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-PROPOSALS_FILE = REPO / ".omo" / "state" / "evolution-proposals.json"
-ARCHIVE_FILE = REPO / ".omo" / "state" / "evolution-proposals-archived.json"
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_root import state_root as runtime_state_root  # noqa: E402
+
+
+def _state_path(name: str) -> Path:
+    """`.omo/state/<name>` 的读写目标 (ADR-0456 D1)。
+
+    解析放在调用时：模块常量在 import 后即冻结, 声明 profile 的运行会改写检出里
+    那份跟踪快照 (2026-12-11 修, 与 bin/bc-os/evolution_engine.py 同一形态)。
+    未声明 profile 时 state_root() == code_root()。
+    """
+    return runtime_state_root() / ".omo" / "state" / name
 
 
 def _load_proposals() -> list:
-    if PROPOSALS_FILE.exists():
+    if _state_path("evolution-proposals.json").exists():
         try:
-            return json.loads(PROPOSALS_FILE.read_text(encoding="utf-8"))
+            return json.loads(_state_path("evolution-proposals.json").read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             pass
     return []
 
 
 def _save_proposals(proposals: list) -> None:
-    PROPOSALS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    PROPOSALS_FILE.write_text(json.dumps(proposals, indent=2, ensure_ascii=False), encoding="utf-8")
+    _state_path("evolution-proposals.json").parent.mkdir(parents=True, exist_ok=True)
+    _state_path("evolution-proposals.json").write_text(json.dumps(proposals, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def generate_proposals() -> list[dict]:

@@ -14,11 +14,27 @@ sys.path.insert(0, str(_BIN_GAC.parents[1]))
 
 ev = importlib.import_module("evolution_engine")
 
+def _isolate_state(ev, tmp_path, monkeypatch) -> None:
+    """把 `.omo/state/*` 的落点隔离到 tmp_path。
+
+    2026-12-11: evolution_engine 的 4 条路径常量改走调用时刻 `_state_path(name)`
+    (ADR-0456 D1) 后, 原先 patch 模块常量的隔离方式失效 —— 代码不再读那些常量,
+    于是写向真实仓面。改为直接 patch `_state_path`: 它按 basename 落 tmp_path,
+    4 个文件 (knowledge-shadow / routed-signals / evolution-proposals /
+    evolution-rollouts) 全覆盖。
+    """
+    monkeypatch.setattr(ev, "_state_path", lambda name: tmp_path / {
+        "knowledge-shadow.json": "shadow.json",
+        "routed-signals.json": "routed.json",
+        "evolution-proposals.json": "proposals.json",
+        "evolution-rollouts.json": "rollouts.json",
+    }.get(name, name))
+
+
 
 def test_observe_returns_scenes(tmp_path, monkeypatch):
     """observe 返回各场景数据."""
-    monkeypatch.setattr(ev, "SHADOW_STATE", tmp_path / "shadow.json")
-    monkeypatch.setattr(ev, "ROUTED_SIGNALS", tmp_path / "routed.json")
+    _isolate_state(ev, tmp_path, monkeypatch)
     (tmp_path / "shadow.json").write_text(json.dumps({
         "samples": [
             {"source_scene": "test-scene", "quality_score": 0.7},
@@ -36,8 +52,7 @@ def test_observe_returns_scenes(tmp_path, monkeypatch):
 
 def test_propose_generates_upgrade_for_high_calibration(tmp_path, monkeypatch):
     """calibration 达标时生成升级提案."""
-    monkeypatch.setattr(ev, "SHADOW_STATE", tmp_path / "shadow.json")
-    monkeypatch.setattr(ev, "ROUTED_SIGNALS", tmp_path / "routed.json")
+    _isolate_state(ev, tmp_path, monkeypatch)
     samples = [
         {"source_scene": "high-cal-scene", "quality_score": 0.8}
         for _ in range(35)
@@ -52,8 +67,7 @@ def test_propose_generates_upgrade_for_high_calibration(tmp_path, monkeypatch):
 
 def test_propose_generates_route_tune_for_unscored(tmp_path, monkeypatch):
     """routed 但无 samples 时生成路由优化提案."""
-    monkeypatch.setattr(ev, "SHADOW_STATE", tmp_path / "shadow.json")
-    monkeypatch.setattr(ev, "ROUTED_SIGNALS", tmp_path / "routed.json")
+    _isolate_state(ev, tmp_path, monkeypatch)
     (tmp_path / "shadow.json").write_text(json.dumps({"samples": []}))
     (tmp_path / "routed.json").write_text(json.dumps([
         {"source_scene": "unscored-scene"} for _ in range(3)
@@ -81,8 +95,7 @@ def test_evaluate_returns_metrics():
 
 def test_approve_creates_rollout(tmp_path, monkeypatch):
     """approve 记录灰度 rollout."""
-    monkeypatch.setattr(ev, "PROPOSALS_FILE", tmp_path / "proposals.json")
-    monkeypatch.setattr(ev, "ROLLOUTS_FILE", tmp_path / "rollouts.json")
+    _isolate_state(ev, tmp_path, monkeypatch)
     engine = ev.EvolutionEngine()
     proposal = ev.Proposal(
         id="test-approve", type="scene_lifecycle", target="test",
@@ -100,8 +113,7 @@ def test_approve_creates_rollout(tmp_path, monkeypatch):
 
 def test_rollback_marks_status(tmp_path, monkeypatch):
     """rollback 标记 rollout 状态."""
-    monkeypatch.setattr(ev, "PROPOSALS_FILE", tmp_path / "proposals.json")
-    monkeypatch.setattr(ev, "ROLLOUTS_FILE", tmp_path / "rollouts.json")
+    _isolate_state(ev, tmp_path, monkeypatch)
     engine = ev.EvolutionEngine()
     proposal = ev.Proposal(
         id="rollback-test", type="scene_lifecycle", target="test",
@@ -117,10 +129,8 @@ def test_rollback_marks_status(tmp_path, monkeypatch):
 
 def test_run_cycle_end_to_end(tmp_path, monkeypatch):
     """run_cycle 完整四阶段."""
-    monkeypatch.setattr(ev, "SHADOW_STATE", tmp_path / "shadow.json")
-    monkeypatch.setattr(ev, "ROUTED_SIGNALS", tmp_path / "routed.json")
-    monkeypatch.setattr(ev, "PROPOSALS_FILE", tmp_path / "proposals.json")
-    monkeypatch.setattr(ev, "ROLLOUTS_FILE", tmp_path / "rollouts.json")
+    _isolate_state(ev, tmp_path, monkeypatch)
+    _isolate_state(ev, tmp_path, monkeypatch)
     (tmp_path / "shadow.json").write_text(json.dumps({"samples": []}))
     (tmp_path / "routed.json").write_text(json.dumps([{"source_scene": "test-s"}]))
     engine = ev.EvolutionEngine()
