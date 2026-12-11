@@ -515,6 +515,16 @@ for _root_gate in (
         "timeout": 180,
     },
     {
+        # 调度心跳: `stale` (桩部署过而批死) 阻塞; `missing` (该机器未部署此桩) 只报告。
+        # 接线动机 (2026-12-12): 本判据此前**只有单测、没有任何 CI/gate 调用点** ⇒ 从不
+        # 运行; 实测 `cron-fast` 自 2026-12-10 11:20 起心跳冻结 (进程卡死占着锁), 无
+        # 人发现。`missing` 不阻塞是它能进共享门禁的前提 —— gac-gate 在 CI 与主机
+        # 是同一条命令, 而 CI 与任何新检出天然 missing。
+        "id": "scheduler-heartbeats",
+        "command": ["bin/gac/check-scheduler-heartbeats.py", "--strict"],
+        "timeout": 120,
+    },
+    {
         "id": "gate-detail-contract",
         "command": ["bin/gac/check-gate-detail-contract.py"],
         "timeout": 120,

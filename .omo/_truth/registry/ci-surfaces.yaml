@@ -27,6 +27,20 @@ surfaces:
     2026-11-10 principal 裁决「先 warn + 限期收敛」—— gate=false 到 2026-11-24,
     之后由脚本退出码自动转阻断 (规则 CR-X2-CRON-INTERP-EXECUTABILITY 的 review_before 同值)。
     判据复用 bin/lib/cron_normalize, 与 scheduler-compile / install-cron-plane 同源。
+- id: bin-gac-check-scheduler-heartbeats-py
+  tool: bin/gac/check-scheduler-heartbeats.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers:
+  - gac_local_gate
+  - per_pr
+  status: active
+  note: >-
+    调度批心跳新鲜度 (cron-fast / cron-hourly / mini-home-01 两桩)。2026-12-12 接线:
+    此前只有单测、没有任何 CI/gate 调用点 ⇒ 从不运行 (实测 cron-fast 心跳自
+    2026-12-10 11:20 冻结 —— 进程卡死占着锁, 每个 tick 都在 skip, 无人发现)。
+    `--strict` 只对 stale 阻塞; missing (该机器未部署此桩, CI 与任何新检出天然如此)
+    只报告 —— 这正是它能进共享门禁的前提 (gac-gate 在 CI 与主机是同一条命令)。
 - id: bin-gac-check-debt-staleness-py
   tool: bin/gac/check-debt-staleness.py
   workflow: gac-gate.yml
