@@ -6,6 +6,7 @@ Owner: governance-team
 Trigger: CI gate / manual verification
 """
 
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -27,12 +28,50 @@ PROJECT_REGISTRY = WORKSPACE_ROOT / "docs" / "project-registry.yaml"
 # 只判 `bin/**` —— `projects/**` 字面量随子模块 init 状态缺席, 判它会把「子模块
 # 没 checkout」读成「路径不存在」(本仓已登记的「规则接线覆盖检查对子模块检出状态
 # 敏感」同族)。已归档的条目按约定不写调用命令 (调用方式列是 `—`), 故无需豁免名单。
+#
+# skills 段另按**跟踪集**判 (`git ls-files .agents/skills`): `.agents/skills/` 是
+# gitignore 的本地同步面 (canonical 有 58 个 magpie 符号链接, worktree 里 0 个),
+# 按工作树判会让同一份 doc 在不同机器上读数不同 (113 vs 45)。判据与生成器
+# (gen-tools-index.py::tracked_skill_names) 同源, 不抄第二份。
 TOOL_PATH_RE = re.compile(r"\b(bin/[A-Za-z0-9_./-]+\.(?:py|sh))\b")
 
 
 def dead_tool_paths(content: str, root: Path) -> list[str]:
     """INDEX-TOOLS.md 里引用了、但磁盘上不存在的 `bin/**` 脚本路径 (去重排序)。"""
     return sorted({p for p in TOOL_PATH_RE.findall(content) if not (root / p).exists()})
+
+
+# skills 段的各种形态: 表格行 (| name | 用途 |)。表头与分隔行不算条目。
+_SKILLS_SECTION_RE = re.compile(r"^## 项目级 Skills [^\n]*\n(.*?)(?=^## |\Z)", re.M | re.S)
+_SKILL_ROW_RE = re.compile(r"^\|\s*([^|]+?)\s*\|\s*[^|]*\s*\|\s*$")
+
+
+def skills_section_names(content: str) -> list[str]:
+    """INDEX-TOOLS.md「项目级 Skills」段列出的 skill 名 (按出现顺序)。"""
+    m = _SKILLS_SECTION_RE.search(content)
+    if not m:
+        return []
+    rows = [line for line in m.group(1).splitlines() if line.strip()]
+    names = []
+    for line in rows[2:]:
+        rm = _SKILL_ROW_RE.match(line)
+        if rm:
+            names.append(rm.group(1))
+    return names
+
+
+def tracked_skill_names(root: Path) -> list[str] | None:
+    """被跟踪的 skill 名 —— 复用 gen-tools-index.py 的同一实现, 不抄第二份。"""
+    path = SCRIPT_DIR / "gen-tools-index.py"
+    spec = importlib.util.spec_from_file_location("_gen_tools_index", path)
+    if spec is None or spec.loader is None:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:
+        return None
+    return mod.tracked_skill_names(root)
 
 
 def check_projects_index():
@@ -105,6 +144,23 @@ def check_tools_index():
         print("  改 bin/ssot/gen-tools-index.py 的硬编码表并同步本文件; "
               "已归档的条目不要把命令写回调用方式列。")
         return False
+
+    tracked = tracked_skill_names(WORKSPACE_ROOT)
+    if tracked is not None:
+        listed = skills_section_names(content)
+        if sorted(set(listed)) != tracked:
+            missing = sorted(set(tracked) - set(listed))
+            extra = sorted(set(listed) - set(tracked))
+            print("✗ INDEX-TOOLS.md 的 skills 段与**跟踪集**不一致:")
+            if missing:
+                print(f"    缺: {missing}")
+            if extra:
+                print(f"    多 (未跟踪/本地符号链接): {extra}")
+            print(
+                "  口径是被跟踪的 .agents/skills/**（本地符号链接不算; 债 GEN-TOOLS-INDEX-SKILL-SCAN-ONE-LEVEL-ONLY）;"
+            )
+            print("  改 skill 后跑 `python3 bin/ssot/gen-tools-index.py` 重新生成。")
+            return False
 
     print("✓ Tools index OK")
     return True
