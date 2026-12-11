@@ -8,6 +8,7 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -1188,7 +1189,18 @@ def test_makefile_has_one_clone_onboard_target_and_separate_scan_target():
     makefile = (lc.ROOT / "Makefile").read_text(encoding="utf-8")
     target_lines = [line for line in makefile.splitlines() if line.startswith("clone-onboard:")]
     assert len(target_lines) == 1
-    assert "clone-onboard-scan:" in makefile
+    # 2026-12-11: 这里的 `assert "clone-onboard-scan:" in makefile` 钉的是两个指向
+    # `bin/gac/agent-clone-onboard.py` 的目标, 而该脚本 2026-09-21 已归档进
+    # `bin/_archive/` —— 两个目标从此每次调用必失败, 却**没有任何门禁看得见**
+    # (meta-doctor 的 dead_refs 只扫 crontab / launchd, 不扫 Makefile;
+    #  script-registry 只管 `bin/` 下脚本是否登记, 不管谁引用它)。
+    # 删掉死目标的同时把这条钉**升级**成不变量: Makefile 引用的脚本必须存在。
+    referenced = set(
+        re.findall(r"(?:bin|scripts|tools|lib)/[A-Za-z0-9_./-]+\.(?:py|sh)", makefile)
+    )
+    assert referenced, "一条都没解析到 —— 正则可能失效, 本断言会退化成绿"
+    missing = sorted(p for p in referenced if not (lc.ROOT / p).exists())
+    assert missing == [], f"Makefile 引用了不存在的脚本: {missing}"
     assert makefile.count('test -n "$(DELIVERY_ATTEMPT_ID)"') == 5
     assert makefile.count("agents/$(AGENT_ID)/attempts/$(DELIVERY_ATTEMPT_ID)") >= 5
     assert "--delivery-attempt-id $(DELIVERY_ATTEMPT_ID)" in makefile
@@ -3104,8 +3116,11 @@ def make_squash_merged_clone(tmp_path: Path) -> tuple[Path, Path, str, str, str,
 
     # squash merge: single parent = pr_base, tree = delivery_tree (用 merge --squash)
     git(clone, "checkout", "main")
+    # 这条必须带 `_GIT_ENV`：裸 subprocess.run 会漏掉文件里既有的 hermetic 身份面，
+    # 于是「有没有 committer 身份」取决于宿主 —— CI 上没有 ⇒ 每次必红
+    # （2026-12-11 接进白名单时实测 `Committer identity unknown`，3 条用例）。
     r = subprocess.run(["git", "-C", str(clone), "merge", "--squash", "agent/agent-1"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env={**os.environ, **_GIT_ENV})
     assert r.returncode == 0, f"merge --squash failed: {r.stderr}"
     git(clone, "commit", "-m", "squash merge #2881")
     main_head = git(clone, "rev-parse", "HEAD").stdout.strip()
@@ -3113,7 +3128,7 @@ def make_squash_merged_clone(tmp_path: Path) -> tuple[Path, Path, str, str, str,
     tag_name = "delivery/test-v1"
     subprocess.run(
         ["git", "-C", str(clone), "tag", "-a", tag_name, delivery_head, "-m", "delivery tag"],
-        check=True, capture_output=True
+        check=True, capture_output=True, env={**os.environ, **_GIT_ENV}
     )
     subprocess.run(["git", "-C", str(clone), "push", "origin", tag_name],
                    check=True, capture_output=True)
