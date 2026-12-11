@@ -1,0 +1,56 @@
+id: DEBT-CLOSE-OVERWRITES-RESOLVED-METADATA
+title: omo-debt close 作用在 resolved 条目上会覆盖 closed_at / close_reason 并整文件重排 —— 归一 resolved→closed
+  不能靠它
+dimension: governance
+subdimension: tooling
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.1
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs: []
+mitigation_refs: []
+opened_at: '2026-12-11T15:46:36.620167+00:00'
+last_reviewed_at: '2026-12-11'
+next_review_at: '2026-12-25'
+gate_level: watchlist
+history:
+- at: '2026-12-11T15:46:36.620167+00:00'
+  action: register
+  note: Registered debt item DEBT-CLOSE-OVERWRITES-RESOLVED-METADATA.
+  actor: governance-agent
+- at: '2026-12-11T15:46:36.687061+00:00'
+  action: update_description
+  note: Updated description (0 -> 798 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:104aa2272774f263ec0e53ad7fa564dd36c5e156caadecd0301b401519e81658).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【实证（2026-12-11）】想把 50 条 `lifecycle_state: resolved` 归一成 `closed`（词表分叉，见债
+  `DEBT-LIFECYCLE-STATE-DUAL-VOCABULARY`），试 `omo-debt close` 一条：
+
+
+  - `lifecycle_state: "resolved"` → `closed` ✓
+
+  - **`closed_at: "2026-11-06T00:00:00Z"` → `''2026-12-11T15:45:33.023000+00:00''`**
+  —— 原始关单日期**被覆盖丢失**；
+
+  - **`close_reason` 被整段替换**成我传的新理由（原文丢失）；
+
+  - **整文件被 yaml.dump 重排**：`>-` 折叠块变 `"...\n..."`、带引号标量被去掉引号（该文件 57 行里 40+ 行 diff）。
+
+
+  对照：对 `identified` 条目做 `close` **没有**重排（只改 `lifecycle_state` + 追加一条 history）——所以危害是否显形**取决于该文件原有的排版风格**，事先看不出来。
+
+
+  【结论】**归一 `resolved` 不能靠 `omo-debt close`**（会毁掉 50 条的原始关单数据）；正解仍是 `bin/agent-workflow.py
+  claim --path .omo/debt/items` 认领后直接改字段。
+
+
+  【工具改进建议（未做）】`close` 应当：条目已是终态时**拒绝**或**只补不覆盖**（`closed_at` / `close_reason` 已存在就保留），并用**文本级替换**而非整文件
+  `yaml.dump`（同 `backfill-descriptions` 的「只改这一行」纪律）。'
