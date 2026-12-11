@@ -28,6 +28,11 @@ history:
   note: Updated description (0 -> 798 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:104aa2272774f263ec0e53ad7fa564dd36c5e156caadecd0301b401519e81658).
   actor: governance-agent
+- at: '2026-12-11T15:51:23.216243+00:00'
+  action: update_description
+  note: Updated description (798 -> 1070 chars; sha256:104aa2272774f263ec0e53ad7fa564dd36c5e156caadecd0301b401519e81658
+    -> sha256:79d6328ed3304170e9a312d0385f27b93d4b42adc1aa979a932f2acee34174fd).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -53,4 +58,11 @@ description: '【实证（2026-12-11）】想把 50 条 `lifecycle_state: resolv
 
 
   【工具改进建议（未做）】`close` 应当：条目已是终态时**拒绝**或**只补不覆盖**（`closed_at` / `close_reason` 已存在就保留），并用**文本级替换**而非整文件
-  `yaml.dump`（同 `backfill-descriptions` 的「只改这一行」纪律）。'
+  `yaml.dump`（同 `backfill-descriptions` 的「只改这一行」纪律）。
+
+
+  【连「修复」也被同一守卫拦住（2026-12-11 实证）】#6107 关闭 `GENERATOR-SCRIPTS-IGNORE-HELP` 时也被 `close`
+  重排了该文件（29/28 行 diff 换 2 行状态改动）。我改用**文本级**改法重建（diff 降到 9 行、语义逐项核对一致）后，pre-push 的
+  `write-owner-audit` 仍然拦下 —— 该文件属主同样是 `script:omo-debt`，**手工改（哪怕只是修格式）都不允许**。
+
+  ⇒ 这条重排的修复也只能走 `claim`；本批不动它。**'
