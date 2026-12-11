@@ -35,8 +35,9 @@ commit 前运行 (blocking 失败即 exit 1)，委托 `hook-runner.sh --hook pre
 
 **病根**:自动化 agent (OMC/autopilot) commit 子模块 + bump 主仓指针却不 push → 主仓 gitlink 指向子模块远程没有的 commit → CI `submodules: recursive` 拉不到 (`not our ref`) → 整条 CI 红。(2026-06-17 实测 14/18 子模块悬空)
 
-同步逻辑 SSOT：[`bin/ssot/sync-submodules-push.sh`](../bin/ssot/sync-submodules-push.sh)  
-兼容入口：[`bin/sync-submodules-push.sh`](../bin/sync-submodules-push.sh)（薄 wrapper）。
+同步逻辑 SSOT：[`bin/ssot/sync-submodules-push.sh`](../bin/ssot/sync-submodules-push.sh)
+（2026-12-11 订正：原此处还写着「兼容入口 `bin/sync-submodules-push.sh`（薄 wrapper）」，
+该文件已随 #4331（`debf06d9c`）删除，声明未同步 —— 已删。）
 
 ### commit-msg — chore(state) 禁止直连 main (T10-57)
 
