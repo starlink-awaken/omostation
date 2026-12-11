@@ -21,10 +21,15 @@ ALLOWED_COMBOS = [
     {"governance_code", "docs", "docs_data"},
     # 2026-10-30: 放宽「治理面 + 文档面」同交 (pre-commit 接线前的实测依据)。
     #
-    # 背景: 规则说「每 commit 单 lane」(ADR-0122 §46), 但 lane 隔离在三条路径上
-    # 全部空转 (CI 的 --staged 读到空集 / PUSH_RANGE 无导出点 / pre-commit 不调它)
-    # ⇒ 规则**从未真正生效过**, 仓内积累了大量违规提交。把 pre-commit 真正接上
-    # 之前必须先消化这类**主流模式**的误伤, 否则开发者一提交就被挡住。
+    # 背景: 规则说「每 commit 单 lane」(ADR-0122 §46)。本工具上线时三条路径**全空转**
+    # (CI 的 --staged 读到空集 / PUSH_RANGE 无导出点 / pre-commit 未接) ⇒ 规则从未
+    # 真正生效过, 仓内积累了大量违规提交。放宽「治理面 + 文档面」同交, 是为了在
+    # pre-commit 接线之前先消化这类**主流模式**的误伤, 否则开发者一提交就被挡住。
+    #
+    # 2026-12-11 订正: **pre-commit 路径已经接上** —— `bin/gac/hook-runner.sh:210-211`
+    # 以 `--staged` 调本工具且按 blocking 处理（实测当场拦下一次 governance_code +
+    # governance_state 的混合提交）。所以「pre-commit 不调它」这句已过期; PUSH_RANGE
+    # 分支仍无导出点（`hook-runner.sh:249` 的自注亦如此）。
     #
     # 实测 (近 120 个 commit 的逐 commit 判据):
     #   基线 (不放宽)                      剩余违规 46/119 = 38%
