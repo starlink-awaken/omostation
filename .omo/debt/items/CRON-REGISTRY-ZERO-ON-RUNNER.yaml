@@ -1,0 +1,69 @@
+id: CRON-REGISTRY-ZERO-ON-RUNNER
+title: CI runner 上 .omo/cron/registry.yaml 评估出 0 作业（本地同一份 27 passed）—— test_cron_interpreter_executability
+  因此无法接线
+dimension: governance
+subdimension: reliability
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.1
+entropy_class: medium
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- tests/unit/test_cron_interpreter_executability.py
+mitigation_refs: []
+opened_at: '2026-12-11T01:45:36.415832+00:00'
+last_reviewed_at: '2026-12-11'
+next_review_at: '2026-12-25'
+gate_level: none
+history:
+- at: '2026-12-11T01:45:36.415832+00:00'
+  action: register
+  note: Registered debt item CRON-REGISTRY-ZERO-ON-RUNNER.
+  actor: governance-agent
+- at: '2026-12-11T01:46:07.259437+00:00'
+  action: update_description
+  note: Updated description (0 -> 1384 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:8c20be42509dd06ec6e5e12b2e200195733268c820d8150c985b905fce2cdc22).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`tests/unit/test_cron_interpreter_executability.py` 在 **CI runner**
+  上稳定 2 红（2026-12-11 复现实测，run 48687482318）：
+
+
+  - `test_real_registry_is_assessable` —— `assert (0 + 0) > 0`，即 `gate.evaluate(真登记面)`
+  的 `jobs_scanned` 与 `jobs_off_host` **都是 0**
+
+  - `test_missing_dependency_is_reported_per_call_site` —— `assert None`
+
+
+  而**本地同一份检出**（同一份被跟踪的 `.omo/cron/registry.yaml`）27 passed / 0.31s，`HOME=<空目录>` +
+  `env -u OMOSTATION_*` 下也同样 27 passed。
+
+
+  【为什么值得查】这条测试是「cron 解释器可执行性门禁」唯一的**真登记面**读数：它证明门禁在真实 `.omo/cron/registry.yaml` 上跑得动。runner
+  上两个计数都为 0 意味着**这道门禁在 CI 里对真登记面是空转的** —— 它不会报任何东西，也就不会拦住任何东西。
+
+
+  【已排除】① 登记面不是被跟踪文件缺失：`git ls-files .omo/cron/registry.yaml` 有它，读取失败会是 FileNotFoundError
+  而不是 assert；② 读数口径问题：#5853（`a3abdf372`）已把断言从「只扫 jobs_scanned」改成 `jobs_scanned + jobs_off_host
+  > 0`，注释明写「不锁读数 —— 读数是宿主相关的」，但**两个数都为 0** 不是口径问题，是评估本身没产出。
+
+
+  【待查（本机复现不出，需要 runner 视角）】在 CI 的 `interface-check` 步（cwd=`projects/omo`）里直接跑一次并打印中间量：`yaml.safe_load(registry)["jobs"]`
+  的长度、`gate.evaluate(...)` 的完整返回、以及 `registry` 参数的**实际解析路径**。重点怀疑对象：
+
+  - `_ROOT = Path(__file__).resolve().parents[2]` 在 CI 的 `__file__` 形态下是否仍指向**仓根**（若是
+  `projects/omo`，`.omo/cron/registry.yaml` 就会落到子仓那份，而子仓的 `.omo/` 布局与主仓不同）；
+
+  - `gate.evaluate` 是否按 `registry=` 解析每个作业的脚本路径，而 runner 上这些路径全部判定为「缺失/离机」后**两个桶都没落**（那就是
+  evaluate 自身的分类缺口，比这条测试更值得修）。
+
+
+  【处置建议】查清后再决定：修 `evaluate` 的分类缺口（优先，收益大于一条测试）/ 修 `_ROOT` 解析 / 或把这条测试降级为只测合成登记面并显式记「真登记面在
+  CI 不可评估」。'
