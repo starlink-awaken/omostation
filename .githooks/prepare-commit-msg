@@ -1,5 +1,7 @@
 #!/bin/bash
-# prepare-commit-msg-commit-assist — LLM-assisted commit message advisory hook
+# prepare-commit-msg — commit message advisory hook (P76 Phase 9A)
+# 2026-12-11 由 `prepare-commit-msg-commit-assist` 改名：旧名不是 git 的 hook 名，
+# 在 core.hooksPath=.githooks 下从未被执行（见债 HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH）
 #
 # 设计原则 (P76-7-1):
 #   - LLM 永远不能 auto-apply (advisory only)
