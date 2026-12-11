@@ -8,6 +8,7 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -1188,7 +1189,18 @@ def test_makefile_has_one_clone_onboard_target_and_separate_scan_target():
     makefile = (lc.ROOT / "Makefile").read_text(encoding="utf-8")
     target_lines = [line for line in makefile.splitlines() if line.startswith("clone-onboard:")]
     assert len(target_lines) == 1
-    assert "clone-onboard-scan:" in makefile
+    # 2026-12-11: 这里的 `assert "clone-onboard-scan:" in makefile` 钉的是两个指向
+    # `bin/gac/agent-clone-onboard.py` 的目标, 而该脚本 2026-09-21 已归档进
+    # `bin/_archive/` —— 两个目标从此每次调用必失败, 却**没有任何门禁看得见**
+    # (meta-doctor 的 dead_refs 只扫 crontab / launchd, 不扫 Makefile;
+    #  script-registry 只管 `bin/` 下脚本是否登记, 不管谁引用它)。
+    # 删掉死目标的同时把这条钉**升级**成不变量: Makefile 引用的脚本必须存在。
+    referenced = set(
+        re.findall(r"(?:bin|scripts|tools|lib)/[A-Za-z0-9_./-]+\.(?:py|sh)", makefile)
+    )
+    assert referenced, "一条都没解析到 —— 正则可能失效, 本断言会退化成绿"
+    missing = sorted(p for p in referenced if not (lc.ROOT / p).exists())
+    assert missing == [], f"Makefile 引用了不存在的脚本: {missing}"
     assert makefile.count('test -n "$(DELIVERY_ATTEMPT_ID)"') == 5
     assert makefile.count("agents/$(AGENT_ID)/attempts/$(DELIVERY_ATTEMPT_ID)") >= 5
     assert "--delivery-attempt-id $(DELIVERY_ATTEMPT_ID)" in makefile
