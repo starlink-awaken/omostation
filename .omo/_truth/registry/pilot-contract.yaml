@@ -22,7 +22,8 @@ pilot:
       - fallback_reason
   smoke_path:
     mode: dry-run
-    command: scripts/omo capability discover --tag workspace-governance
+    # 2026-12-11: 原写 `scripts/omo`（任何分支都不存在）；真实入口与 Makefile:762 一致。
+    command: uv run --project projects/omo --frozen omo capability discover --tag workspace-governance
   rollback:
     - Disable the pilot registry record.
     - Keep existing provider routing unchanged.

@@ -708,6 +708,10 @@ diff_checks:
   - --quiet
   description: state_stale 事件消费端 (ADR-0227 原则4 闭环; ADR-0128 Phase 2).
   id: state-stale-consume
+  # 2026-12-11: 脚本 2026-09-20 前后随 #1209 (`4f6376ecb`) 移入 `bin/_archive/`，
+  # 本条命令与 paths 随之失效；补 status/disabled_reason 让「死引用」有据可查。
+  status: retired
+  disabled_reason: 脚本已归档到 bin/_archive/state-stale-consume.py（#1209, 4f6376ecb）
   paths:
   - .omo/_knowledge/omo-events.jsonl
   - bin/gac/state-stale-consume.py
