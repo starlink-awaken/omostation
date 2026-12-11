@@ -192,3 +192,4 @@ seed_items:
 - .omo/debt/items/CHECK-ORPHAN-FILES-UNUSABLE-COST.yaml
 - .omo/debt/items/SCRIPTS-DIR-OUTSIDE-REGISTRY-SCOPE.yaml
 - .omo/debt/items/CRON-REGISTRY-ZERO-ON-RUNNER.yaml
+- .omo/debt/items/DEBT-LIFECYCLE-STATE-DUAL-VOCABULARY.yaml
