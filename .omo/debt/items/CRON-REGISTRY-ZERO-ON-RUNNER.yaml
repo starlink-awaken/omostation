@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.1
 entropy_class: medium
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -28,6 +28,10 @@ history:
   action: update_description
   note: Updated description (0 -> 1384 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:8c20be42509dd06ec6e5e12b2e200195733268c820d8150c985b905fce2cdc22).
+  actor: governance-agent
+- at: '2026-12-11T03:45:19.687423+00:00'
+  action: close
+  note: 根因定位并修复：批脚本读不到被折叠成「没有调用点」；新增 jobs_batch_unreadable 桶，CI 读数从 0/0 变 0/0/11；测试已重新接线
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -67,3 +71,7 @@ description: '【现象】`tests/unit/test_cron_interpreter_executability.py` �
 
   【处置建议】查清后再决定：修 `evaluate` 的分类缺口（优先，收益大于一条测试）/ 修 `_ROOT` 解析 / 或把这条测试降级为只测合成登记面并显式记「真登记面在
   CI 不可评估」。'
+closed_at: '2026-12-11T03:45:19.687251+00:00'
+close_reason: 根因定位并修复：批脚本读不到被折叠成「没有调用点」；新增 jobs_batch_unreadable 桶，CI 读数从 0/0 变 0/0/11；测试已重新接线
+resolution_evidence: bin/lib/cron_normalize.py + bin/gac/check-cron-interpreter-executability.py
+  + tests/unit/test_cron_interpreter_executability.py

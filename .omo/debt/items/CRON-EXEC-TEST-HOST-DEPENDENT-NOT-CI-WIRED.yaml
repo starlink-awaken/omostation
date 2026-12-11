@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -31,6 +31,10 @@ history:
   note: Updated description (0 -> 1017 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:5537d74e89a2ed25edc820eb1693736d825ed927f211a1ea2b97269236eba110).
   actor: governance-agent
+- at: '2026-12-11T03:45:19.746711+00:00'
+  action: close
+  note: 两处 host 依赖已修（批脚本落桶 + 显式注入 plane），测试已接进 governance-check 白名单，CI 形状本地实测 28 passed
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -46,3 +50,7 @@ description: "【现象】`tests/unit/test_cron_interpreter_executability.py`（
   \ 评估同一类：那 4 件被记为「CI 必红」并刻意不接 ——\n本条是同类里的**漏网**（评估没覆盖到它）。\n\n【危害】一个「已闭债决策」的护栏只有本地证据；本机\
   \ cron 登记面一旦变化，\n这 27 条的读数就变，而 CI 永远不会告诉你。\n\n【待裁（不代决）】① 把 2 条 host 依赖用例改成注入（平面/登记面临时物），让它整体可接\
   \ CI；\n② 或保留 host 依赖、显式标注「仅本地跑」并写进评估记录（`:392` 那类清单），\n让它不被误接；③ 维持现状仅登记。\n"
+closed_at: '2026-12-11T03:45:19.746545+00:00'
+close_reason: 两处 host 依赖已修（批脚本落桶 + 显式注入 plane），测试已接进 governance-check 白名单，CI 形状本地实测
+  28 passed
+resolution_evidence: tests/unit/test_cron_interpreter_executability.py + .github/workflows/governance-check.yml

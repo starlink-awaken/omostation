@@ -878,7 +878,7 @@ def interpreter_executability_jobs(
         # 批承载语料扩展 (2026-12-06 调度面分层复活): 批条目 command 指向
         # schedulers/*.sh 时, python 调用点藏在批内 run_step 行里 —— 只扫 command
         # 字面会把批条目全部判「无调用点」跳过, 登记面读数归零 (双零假象)。
-        # 批文件缺席 (CI/异机) 时退回纯 command, 行为不变。
+        batch_unreadable = False
         if (batch := _BATCH_SCRIPT_RE.search(cmd)) is not None:
             try:
                 batch_src = Path(os.path.expanduser(batch.group(1))).read_text(
@@ -886,10 +886,28 @@ def interpreter_executability_jobs(
                 )
             except OSError:
                 batch_src = ""
+                batch_unreadable = True
             sites = python_call_sites(cmd + "\n" + batch_src, repo_root=repo_root)
         else:
             sites = python_call_sites(cmd, repo_root=repo_root)
         if not sites:
+            # 批脚本读不到 ≠ 作业没有 python 调用点: 调用点藏在批里, 本机看不见。
+            # 折叠成 `continue` 会让一份**非空**登记面读出 0/0, 与「登记面是空的」
+            # 同形 —— 2026-12-11 实证: CI 上 `omostation-periodic-batch` 的批在
+            # `~/.local/bin/schedulers/` 下, 本机没有 ⇒ jobs_scanned/jobs_off_host 双零。
+            if batch_unreadable:
+                out.append(
+                    {
+                        "name": j.get("name"),
+                        "schedule": j.get("schedule"),
+                        "owner": j.get("owner"),
+                        "sites": [],
+                        "host_assessable": False,
+                        "install_reason": None,
+                        "closure_reason": None,
+                        "unassessable_reason": "batch_script_unreadable",
+                    }
+                )
             continue  # 该作业没有 python 调用点：解释器判据不适用，不算通过也不算缺口
         record = {
             "name": j.get("name"),
