@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: high
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-agent
 affected_roots:
 - bin/mof/gen-service-configs.py
@@ -51,6 +51,7 @@ evidence_refs:
 - '后果: 交付判定被宿主噪声劫持 —— 批次23 run 20261125T023431Z-governance-state-mutation-0e51fdb9
   的 verify 读数 `[PASS] ssot-guardian / [FAIL] gac-local-gate` 即由此来，诚实收尾只能记 `blocked`（未用
   SWARM_ESCAPE_ID、未改 known-debt）'
+- bin/mof/gen-service-configs.py
 mitigation_refs: []
 opened_at: '2026-11-25T02:55:55.936314+00:00'
 last_reviewed_at: '2026-11-25'
@@ -157,6 +158,12 @@ history:
   note: Updated description (2780 -> 3579 chars; sha256:bf5b5f231028cfe6b2d7f18386f6f0c161fd5fdc846897c3613e8988e23b1d56
     -> sha256:9b6c4da2e3a472e90d29f0959f673c864c7c963e4ed3423f8ebf40f4ff68754f).
   actor: governance-agent
+- at: '2026-12-11T16:56:54.078025+00:00'
+  action: close
+  note: '已修: gen-service-configs.py --check 零比对时自报 measured:false/reason=no_generator_owned_launchd_services,
+    人读改打「⏭ 零比对…这不是通过」; JSON ok 与 validation_errors 同人读口径 (#5908, e14d8e7e0; 2026-12-12
+    在 origin/main 复核)'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -235,3 +242,7 @@ description: '【机制缺陷】gac-local-gate 的阻断项 service-config-drift
   没有让**输入更可复现**。
 
   '
+closed_at: '2026-12-11T16:56:54.077879+00:00'
+close_reason: '已修: gen-service-configs.py --check 零比对时自报 measured:false/reason=no_generator_owned_launchd_services,
+  人读改打「⏭ 零比对…这不是通过」; JSON ok 与 validation_errors 同人读口径 (#5908, e14d8e7e0; 2026-12-12
+  在 origin/main 复核)'
