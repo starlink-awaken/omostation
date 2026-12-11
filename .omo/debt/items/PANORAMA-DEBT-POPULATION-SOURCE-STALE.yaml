@@ -128,7 +128,22 @@ description: "**一句话：Dashboard 上「11 条 high 告警」读的不是当
   `loaded: true` / `state: not running`。\n\n**结论**：本条未闭。要闭需要裁定「Panorama 的刷新作业是否随 T393\
   \ 一起退役」——\n若退役是决定，则仪表盘的债务/告警总体应改从真实检出取数（或明确标注「陈旧、不进决策」）；\n若不是，就要恢复刷新作业。刷新机制是现成的\n\
   （`bin/gac/zhixing-host-sync.py` + `com.omostation.panorama-dashboard-refresh`），\n\
-  但动运行中的 dashboard 属机器面，未在本批执行。\n"
+  但动运行中的 dashboard 属机器面，未在本批执行。\n\n【2026-12-12 续测：落后 346，且「推进它的那一步」从 12-04 起就没有了】\n\
+  \n- **读数**：`code-main` HEAD `a165289c` vs 官方 `origin/main` `a21f40ea` ⇒ **落后 346**；`.git/FETCH_HEAD`\
+  \ mtime = 2026-12-04 10:14，reflog 里最后一次 `checkout --detach` 也是 12-04 —— 它**从 12-04\
+  \ 起再没被推进过**。\n- **机制找到了，但只剩一半**：推进 `code-main` 的那一步在 `bin/ssot/anchor-install-root.sh`\
+  \ 的**非 `--check` 分支**（`git -C $CODE_MAIN fetch --no-tags $INSTALL_ROOT +HEAD:refs/remotes/origin/main`\
+  \ → 校验 → `git -C $CODE_MAIN checkout --detach $target`，:208-221）。而 `~/.local/bin/schedulers/cron-morning-prep.sh:18`\
+  \ 只跑 `anchor-install-root.sh --check` —— **只检测、不修**：检测器每次都在报「code-main 与目标 origin/main\
+  \ 不一致」，却没有任何一步动手。\n- **12-04 下线潮是断点**：`panorama-dashboard-refresh` 迁移（BET-Y2Q4-T10-393，plist\
+  \ 进 `~/Library/LaunchAgents/disabled/`）把 collector 管线迁到 `~/.local/bin/schedulers/zhixing-refresh-pipeline.sh`，而新管线\
+  \ Step A–E **没有任何一步推进 code-main**（Step A/C 只是拿它当输入跑 collector）。旧 plist 本身也不推进（只跑\
+  \ collector / orchestrator）—— 推进一直是 `anchor-install-root.sh` 的非 check 分支，靠人看到告警后手动跑。\n\
+  - **本次处置**：`git -C code-main fetch origin main && git -C code-main merge --ff-only\
+  \ origin/main`（树干净、HEAD 是官方 main 祖先）⇒ **behind=0**（HEAD 现为 `a21f40ea` == `origin/main`）。**机制缺口未修**。\n\
+  - **仍未做（需裁）**：① 让 `cron-morning-prep.sh` 在 `--check` 报「code-main 不一致」时自动走非 check\
+  \ 分支 —— 但非 check 分支同时会**重锚安装位** `~/.local/opt/omostation` 并动常驻服务（ADR-0456 的大动作），不宜无人值守自动跑；需要先把「只推进\
+  \ code-main」拆成独立子命令。② 安装位自身当时也落后 40 个提交（见 `~/.local/log/anchor-install-root.log`），本条未动。"
 decision_needed: '**裁决属 principal（属机器级操作，代理不代做）。** 合并后实测把待裁决项收敛为两组：
 
 
@@ -309,6 +324,11 @@ history:
     \ not running`。\n\n**结论**：本条未闭。要闭需要裁定「Panorama 的刷新作业是否随 T393 一起退役」——\n若退役是决定，则仪表盘的债务/告警总体应改从真实检出取数（或明确标注「陈旧、不进决策」）；\n\
     若不是，就要恢复刷新作业。刷新机制是现成的\n（`bin/gac/zhixing-host-sync.py` + `com.omostation.panorama-dashboard-refresh`），\n\
     但动运行中的 dashboard 属机器面，未在本批执行。\n'."
+  actor: governance-agent
+- at: '2026-12-11T19:49:47.812418+00:00'
+  action: update_description
+  note: Updated description (5520 -> 6943 chars; sha256:2e6f9d32a01a3015b8cb872e9d645cd7f0ccf06b2f6594d8fd09c4060baa439c
+    -> sha256:cd9a52f4a07b0b38622280a59a77f515b639d67a1fa35feea986a42e4e6b5d96).
   actor: governance-agent
 source_ref: bin/panorama/panorama-collect.py::collect_debt_source
 source: panorama-collector
