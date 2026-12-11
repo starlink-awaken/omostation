@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/tools/storage-resilience-check.py
+name: Storage Resilience Check
+category: governance
+owner: governance-team
+description: "storage-resilience-check — 4.1T 存储盘分层容灾与外挂盘状态探测工具 (BET-Y2Q4-T10-243)."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-11"

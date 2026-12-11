@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/opc_p6_drift_detector.py
+name: Opc P6 Drift Detector
+category: governance
+owner: governance-team
+description: "OPC P6 drift detector — aggregate drift sources into a standard report."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-11"
