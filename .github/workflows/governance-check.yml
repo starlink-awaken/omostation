@@ -767,6 +767,7 @@ jobs:
             ../../tests/unit/gac/test_githooks_names_are_git_hooks.py \
             ../../tests/unit/gac/test_workflows_readme_accuracy.py \
             ../../tests/unit/gac/test_registry_path_refs_exist.py \
+            ../../tests/unit/gac/test_workflow_run_refs_exist.py \
             ../../tests/unit/gac/test_debt_lifecycle_vocabulary.py \
             ../../tests/unit/gac/test_change_lane_hook_wired.py \
             ../../tests/unit/gac/test_ci_surfaces_registry_complete.py \

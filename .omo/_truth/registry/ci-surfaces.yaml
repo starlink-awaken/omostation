@@ -1862,7 +1862,7 @@ workflow_triggers:
   - .agents/**
   - .github/workflows/**
   - .pre-commit-config.yaml
-  - bin/cockpit/**
+  - bin/cockpit
   - bin/ssot/check-agent-skills.py
   - bin/ssot/gen-capability-registry.py
   - bin/ssot/gen-help-docs.py
