@@ -88,7 +88,17 @@ description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (6
   \ --once --role <role>`;\n- 但每轮每个角色都是 `processed: 0` / `picked: 0` —— 因为 `services.yaml`\
   \ 里\n  enabled 的 resident 角色是 **0**（体系整体停用）, tick 实际是**空转**。\n\n⇒ 准确的表述: **resident\
   \ 平面「停了」的是\"有活干\"这件事, 不是进程** —— 进程每 2 分钟\n空转一轮。这与 AGENTS §7 那条「日志/状态文件 mtime 冻结\
-  \ ≠ 进程没在跑」是同一枚硬币的反面\n（这里是「水位冻结 ≠ 进程停了」）。\n\n未改机器状态（停不停那个 plist 属机器动作, 待授权）。"
+  \ ≠ 进程没在跑」是同一枚硬币的反面\n（这里是「水位冻结 ≠ 进程停了」）。\n\n未改机器状态（停不停那个 plist 属机器动作, 待授权）。\n\n\
+  【2026-12-12 新发现：调度面被「卡死但活着」的持有者锁住 1.7 天】\n\n- **现象**：`~/.local/log/schedulers/cron-fast.log`\
+  \ 自 **2026-12-10 15:40** 起每 10 分钟一行 `skip: already running (pid=53663)`；`ps -p 53663`\
+  \ 显示该进程**仍在**（ELAPSED 1 天 16:42），子进程 `~/local-ops/bin/pdb-p0-probe`（pid 53685）同样卡住\
+  \ —— 两者 `STAT=S`、无子进程、无 TCP 连接。\n- **机制**：`~/.local/bin/schedulers/_common.sh::acquire_lock`\
+  \ 用 `mkdir` + pid 文件，僵尸回收只判 `kill -0 $oldpid`（**进程存在即认为锁有效**）—— 于是**卡死但没退出的持有者会永久占锁**，后续每个\
+  \ tick 都 skip。这是「锁存在性判据选错」：判据是 pid 存活，而锁的语义是「持有者还在工作」。\n- **影响**：`cron-fast` 的两步（`pdb-p0-probe`\
+  \ —— P0 网关可用性/决策延迟探针；`todo-sync`）自 12-10 起**一次都没跑**。\n- **同批**：`zhixing-refresh-pipeline.log`\
+  \ 最后一条是 2026-12-10 16:51（驾驶舱数据刷新也停在那天）；`code-main` 镜像落后官方 main 346（见 `PANORAMA-DEBT-POPULATION-SOURCE-STALE`，本次已\
+  \ ff 到 behind=0）。\n- **未做（机器动作，待授权）**：① kill 53663/53685 让锁释放（下一个 tick 即恢复）；② 给\
+  \ `acquire_lock` 加「锁龄上限」回收 —— 但要同时决定回收后**是否 kill 持有者**，否则会双跑。"
 decision_needed: '① **仍未做**: 把「cron 平面的权威机」写进仓内声明面。机制已存在, 不需要新造: registry 条目有 `hosts`
   字段 (现成先例 `work-agent-respire-mbp-watchdog`: `hosts: [''mini'', ''Mac-mini'']`),
   由 `bin/lib/cron_normalize.py::host_scoped_jobs` 消费 —— 未声明 `hosts` = 全部机器, 声明了 =
@@ -188,4 +198,9 @@ history:
   action: update_description
   note: Updated description (2849 -> 3582 chars; sha256:158371896ad3dbed48394dae3d408ec0f4971044cf3b03d5facde155b24803c9
     -> sha256:c0c17f2717cde889c19457b332de33ebfea26587b2be4cbbe91336339bbb1cca).
+  actor: governance-agent
+- at: '2026-12-11T20:08:47.802372+00:00'
+  action: update_description
+  note: Updated description (3582 -> 4450 chars; sha256:c0c17f2717cde889c19457b332de33ebfea26587b2be4cbbe91336339bbb1cca
+    -> sha256:8bce612e00539337863f6702f418901b4921984d3c6a87c77cc0ac20a0bf2a6a).
   actor: governance-agent
