@@ -9,7 +9,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -31,19 +31,48 @@ history:
   note: Updated description (0 -> 1052 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:458340c96d60b5e483db4bc06d13ce6fcad90276542854f4578beed99925c05c).
   actor: governance-agent
+- at: '2026-12-11T07:16:46.464707+00:00'
+  action: update_description
+  note: Updated description (1052 -> 1405 chars; sha256:458340c96d60b5e483db4bc06d13ce6fcad90276542854f4578beed99925c05c
+    -> sha256:83a27395ce23aa723c7eb2c52e5d8c27d099ef9c101cf26424cd5cf0f9e3392d).
+  actor: governance-agent
+- at: '2026-12-11T07:16:46.560956+00:00'
+  action: close
+  note: 删两个死目标 + 把钉升级为『Makefile 引用的脚本必须存在』不变量 + 该测试（109 条）接进 CI 白名单
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
-description: "【现象】`make clone-onboard-scan` / `make clone-onboard-apply` 立即失败:\n \
-  \ `.venv/bin/python: can't open file '.../bin/gac/agent-clone-onboard.py': [Errno\
-  \ 2] No such file or directory`\n  ⇒ `make: *** [clone-onboard-scan] Error 2`（2026-12-07\
-  \ 实测）。\n\n【成因】两个目标指向 `bin/gac/agent-clone-onboard.py`，该脚本 2026-09-21 已归档到\n`bin/_archive/2026-09-21-bin-quota-offset/`（连同款\
-  \ .yaml 一起），归档时没同步 Makefile。\n它当时的职责是「扫活跃 workflow run → 为每个 delivery attempt 批量创建\
-  \ clone」，\n与现在的 `clone-lifecycle.py onboard`（单 agent、需 `--agent-id`/`--destination`）\n\
-  **语义不同**，不是改个名能解决的。\n\n【为什么没被任何 checker 抓到】`bin/gac/meta-doctor.py` 的 dead_refs\
-  \ 只扫\nuser-crontab / `.omo/cron/documents-content-plane-crontab` / launchd plist\
-  \ 三类源,\n**不扫 Makefile** ⇒ 实测 `dead_refs: 0`；`bin/ssot/script-registry.py` 只校验 `bin/`\
-  \ 下脚本,\n也不管 Makefile 目标。\n\n【反向钉住】`tests/test_clone_lifecycle.py::test_makefile_has_one_clone_onboard_target_and_separate_scan_target`\n\
-  断言 `\"clone-onboard-scan:\" in makefile` —— 「扫描变体存在」被测试钉着, 删目标必须同步改钉。\n\n【待裁（不代决）】①\
-  \ 删这两个目标并同步改那条钉（要动测试预期）;\n② 补一个活的 scan 变体（例如给 clone-lifecycle 加 batch-onboard 子命令）;\
-  \ ③ 维持现状仅登记。"
+description: '【现象】`make clone-onboard-scan` / `make clone-onboard-apply` 立即失败：`.venv/bin/python:
+  can''t open file ''.../bin/gac/agent-clone-onboard.py'': No such file or directory`
+  ⇒ `make: *** [clone-onboard-scan] Error 2`。
+
+
+  【成因】两个目标指向 `bin/gac/agent-clone-onboard.py`，该脚本 2026-09-21 已归档到 `bin/_archive/2026-09-21-bin-quota-offset/`，归档时没同步
+  Makefile。其职责（扫活跃 workflow run → 批量建 clone）与现在的 `clone-lifecycle.py onboard`（单 agent、需
+  `--agent-id`/`--destination`）语义不同，不是改名能解决的。
+
+
+  【为什么没被任何 checker 抓到】`meta-doctor` 的 `dead_refs` 只扫 user-crontab / launchd plist，不扫
+  Makefile；`script-registry` 只管 `bin/` 下脚本是否登记，不管谁引用它。
+
+
+  【处置（2026-12-11 落地，选项①+）】
+
+  ① 删掉两个死目标。全仓自查（正则提取 Makefile 里的 `(bin|scripts|tools|lib)/**/*.{py,sh}` 引用并逐个 `exists()`）确认**只此一处**死引用。
+
+  ② 把 `tests/test_clone_lifecycle.py::test_makefile_has_one_clone_onboard_target_and_separate_scan_target`
+  里那句 `assert "clone-onboard-scan:" in makefile` **升级**成不变量：**Makefile 引用的每个脚本都必须存在**（`referenced`
+  非空自证 + `missing == []`）。变异对照：往 Makefile 加回死目标 ⇒ 该用例当场红（1 failed），复原后 sha256 逐字节一致。
+
+  ③ 顺带补一个真实缺口：`tests/test_clone_lifecycle.py`（109 条判据）此前**零调用点** —— `.github/workflows/`、`Makefile`、`.omo/cron/`
+  三处 grep 全空 ⇒ 按「判据不被任何 CI 路径跑 = 不存在」，它只做本地证据。已接进 `governance-check.yml` 的逐文件白名单（实测
+  109 passed / 72s）。
+
+
+  【判据留存】「命令/委派声明的目标不存在」这类缺陷需要**常驻判据**，不能靠逐次手工 grep —— 本条在被手工发现前已经坏了 3 个月，而 `meta-doctor`
+  的 `dead_refs` 明摆着只扫两类源。升级后的不变量钉在测试里，但**覆盖面仍只到 Makefile**；要根治得给 `meta-doctor` 加 Makefile
+  解析（未做，属另一片）。'
+closed_at: '2026-12-11T07:16:46.560786+00:00'
+close_reason: 删两个死目标 + 把钉升级为『Makefile 引用的脚本必须存在』不变量 + 该测试（109 条）接进 CI 白名单
+resolution_evidence: Makefile, tests/test_clone_lifecycle.py, .github/workflows/governance-check.yml

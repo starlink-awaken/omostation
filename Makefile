@@ -521,12 +521,6 @@ clone-retire:  ## 清理 clone
 	$(PY_STDLIB) bin/gac/clone-lifecycle.py retire \
 	  --destination "$(HOME)/agents/$(AGENT_ID)/attempts/$(DELIVERY_ATTEMPT_ID)/ws"
 
-clone-onboard-scan:  ## D2: 为活跃 agent 自动创建 clone (dry-run)
-	$(PY_STDLIB) bin/gac/agent-clone-onboard.py
-
-clone-onboard-apply:  ## D2: 真正创建 clone
-	$(PY_STDLIB) bin/gac/agent-clone-onboard.py --apply
-
 # ── 🧠 Memory OS (记忆中枢) ───────────────────────────────────────────────────
 
 memory-os-check:  ## Memory OS 门禁
