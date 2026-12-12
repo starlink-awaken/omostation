@@ -185,6 +185,19 @@ class LayerDependencyChecker:
 
     NON_PROD_DIRS = {"scripts", "tests", "bin", ".scratch-archive", "examples"}
 
+    def _inside_nested_git_repo(self, py_file: Path, project_path: Path) -> bool:
+        """文件是否位于 `project_path` 之下的某个嵌套 git 仓库里。
+
+        判据是「路径上存在一个含 `.git` 的中间目录」—— `.git` 可以是目录(普通克隆)
+        也可以是文件(worktree / 子模块)。`project_path` 自身不算 (它是被检查的对象)。
+        """
+        current = project_path
+        for part in py_file.relative_to(project_path).parts[:-1]:
+            current = current / part
+            if (current / ".git").exists():
+                return True
+        return False
+
     def _resolve_file_project(self, file_path: Path, project_path: Path) -> str:
         """Resolve the actual project for a file, detecting nested project dirs.
 
@@ -223,6 +236,14 @@ class LayerDependencyChecker:
             if ".git" in py_file.parts:
                 continue
             if "__pycache__" in py_file.parts:
+                continue
+            # 未跟踪的嵌套克隆 / 子模块各自是独立 git 仓库, 不是父项目的源码。
+            # 已声明的嵌套项目本来就被 _resolve_file_project 归到别的项目名然后跳过,
+            # 所以剪掉嵌套 git 仓库**不减少覆盖面** —— 它只消除「克隆里的文件被
+            # 兜底归属给父项目」这一类假阳性 (债 LAYER-CHECK-SCANS-STRAY-NESTED-CLONES:
+            # projects/knowledge/kairon-security 让 `make check` 在 canonical 检出上恒红,
+            # 而同一份代码在契约钉的 projects/knowledge/kairon 路径上并不红)。
+            if self._inside_nested_git_repo(py_file, project_path):
                 continue
 
             # Detect nested project directories and skip (they're checked separately)
