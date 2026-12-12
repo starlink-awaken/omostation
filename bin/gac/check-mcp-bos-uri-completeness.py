@@ -51,6 +51,14 @@ def _load_bos_domains_from_standard() -> set[str]:
         text = BOS_STANDARD.read_text(encoding="utf-8", errors="ignore")
         for m in re.finditer(r"`bos://([a-z][a-z0-9_-]+)/?`", text):
             domains.add(m.group(1))
+        # 域表形态: `` | `domain` | <数量> | <说明> | `` —— 标准文档**自己的域清单**
+        # 用的是这种形态 (不带 bos:// 前缀)。漏读它 ⇒ 凡只在域表里声明的域都会被
+        # check_bos_uri_standard 报成「未登记」(2026-12-13 实测: agent-cell / bcos /
+        # documents / harness / perception / resident / system 等 10 条假阳性; 其中
+        # 多数在 bos-services/BOSROUTE/DOMAIN 里也有, 所以 CI 一直没红 —— 潜伏)。
+        # 第 2 列必须是**数字**才认, 避免把 `` | `name` | `desc` | `` 这类表也吸进来。
+        for m in re.finditer(r"^\|\s*`([a-z][a-z0-9_-]+)`\s*\|\s*\d+", text, re.MULTILINE):
+            domains.add(m.group(1))
 
     # 运行时注册表 — domain 字段 + URI 路径
     if BOS_SERVICES.exists():
