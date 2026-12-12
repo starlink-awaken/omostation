@@ -288,3 +288,65 @@ def test_push_range_main_excludes_merged_squash_commits(tmp_path):
     assert report["ok"], report
     # 新 commit 仍被看见 (不是「范围为空」式假绿)
     assert report["commits"] >= 1, report
+
+
+# ── 非 fast-forward 的两种形态 (2026-12-13) ─────────────────────────────
+#
+# (A) 本地落后于远端 —— 上面 test_range_excludes_commits_that_come_only_from_remote 钉它,
+#     `merge-base(tracking, local)` 就是本地那条线的起点, 直接用。
+# (B) 历史被重写 (force-push / rebase 后重放) —— 本地已落在更新的 main 上, 而
+#     `merge-base(tracking, local)` 还停在**旧** base, 直接用会把上游 commit 的净效果
+#     算进本次交付 (实证: 范围变成 6c3997f90..HEAD, write-owner-audit 对上游已合并的
+#     `.omo/debt/…` 当场假报)。下面两条钉 (B)。
+
+
+def test_history_rewrite_falls_back_to_main_not_old_base(tmp_path):
+    """(B) 历史重放: 范围 = merge-base(origin/main, local), 不是旧 base..local。"""
+    repo = _make_repo(tmp_path)
+    a = _commit(repo, "a.txt")
+    m = _commit(repo, "m.txt")  # main 前进 (上游合入)
+    _git(repo, "checkout", "-q", "-b", "feature", a)
+    o = _commit(repo, "o.txt")  # 旧分支 tip = 远端当前指向
+    _fake_remote(repo, "feature", o)
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "update-ref", "refs/remotes/origin/main", m)
+    _git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    _git(repo, "checkout", "-q", "-b", "rebuild", m)
+    n = _commit(repo, "n.txt")  # 重放后的 tip
+    refs = _write_refs(tmp_path, "refs/heads/feature", n, o)
+
+    module = _load(EXPORT_SCRIPT, "export_push_range_rewrite")
+    module.WORKSPACE = repo
+    git_range, reason = module.resolve_range(refs)
+
+    assert reason == "", reason
+    assert git_range == f"{m}..{n}", (git_range, "应为 main..local")
+    assert git_range != f"{a}..{n}", "旧 base 会把上游 commit 算进本次交付"
+
+
+def test_history_rewrite_range_diff_excludes_upstream_files(tmp_path):
+    """端到端: 按解析出的范围取 diff, 只含本次交付的文件。"""
+    repo = _make_repo(tmp_path)
+    a = _commit(repo, "a.txt")
+    (repo / "debt.yaml").write_text("upstream\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "M")
+    m = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "checkout", "-q", "-b", "feature", a)
+    o = _commit(repo, "o.txt")
+    _fake_remote(repo, "feature", o)
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "update-ref", "refs/remotes/origin/main", m)
+    _git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    _git(repo, "checkout", "-q", "-b", "rebuild", m)
+    (repo / "gate.py").write_text("mine\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "N")
+    n = _git(repo, "rev-parse", "HEAD")
+    refs = _write_refs(tmp_path, "refs/heads/feature", n, o)
+
+    module = _load(EXPORT_SCRIPT, "export_push_range_rewrite_diff")
+    module.WORKSPACE = repo
+    git_range, reason = module.resolve_range(refs)
+    assert reason == "", reason
+    assert _git(repo, "diff", "--name-only", git_range) == "gate.py"
