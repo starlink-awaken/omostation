@@ -264,6 +264,23 @@ def check_compliance(files: list[dict]) -> list[str]:
     return issues
 
 
+def count_unmeasured_ephemeral(files: list[dict]) -> int:
+    """ephemeral 面里**过期判据读不到日期**的份数 (判不了, 不是合规)。
+
+    过期判据只读 `last_updated`。加 `last-reviewed` 兜底会把命中从 8 抬到 231,
+    其中多数落在只靠**目录位置**表达归档的面上 —— 那需要先定「归档」判据
+    (债 DOC-INDEX-EPHEMERAL-FRESHNESS-FIELD-MISMATCH), 本函数**不改判定语义**,
+    只把「缺字段 ⇒ 静默跳过」变成显式读数 (缺字段报「未测」, 不报通过)。
+    """
+    return sum(
+        1
+        for f in files
+        if f["type"] == "ephemeral"
+        and f["status"] not in EPHEMERAL_TERMINAL_STATUSES
+        and not f["last_updated"]
+    )
+
+
 def find_orphans(files: list[dict]) -> list[str]:
     """查找孤立文档 (无 SSOT 引用关系)"""
     ssot_paths = {f["path"] for f in files if f["type"] == "ssot"}
@@ -420,6 +437,14 @@ def main():
         f"untyped: {sum(1 for f in files if f['type'] == 'untyped')}"
     )
     print(f"[doc-index] 合规问题: {len(issues)}, 孤立文档: {len(orphans)}")
+    unmeasured = count_unmeasured_ephemeral(files)
+    if unmeasured:
+        # 与「计数含观察者」「缺输入 ⇒ PASS 的空绿」同族: 判不了的要说判不了,
+        # 否则「合规问题: N」会被读成「其余都合规」。
+        print(
+            f"[doc-index] 另有 {unmeasured} 份 ephemeral 无 last_updated —— 过期判据**未判定**"
+            " (不等于合规; 加 last-reviewed 兜底需先定「归档」判据, 见债 DOC-INDEX-EPHEMERAL-FRESHNESS-FIELD-MISMATCH)"
+        )
 
     if args.json:
         print(
