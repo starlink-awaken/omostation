@@ -3,7 +3,7 @@ id: bin/ssot/test_governance_closed_loop.py
 name: Test Governance Closed Loop
 category: governance
 owner: governance-team
-description: ""
+description: "governance_closed_loop 的单元测试（阶段输出 / 汇总）"
 inputs: []
 outputs:
   - type: exit_code

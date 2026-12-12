@@ -3,7 +3,7 @@ id: bin/gac/swarm-prune-zombies.py
 name: Swarm Prune Zombies
 category: governance
 owner: governance-team
-description: ""
+description: "清理 .omo/_delivery/agent-workflows/runs 下的僵尸 run 目录（--apply 才真删）"
 inputs: []
 outputs:
   - type: exit_code

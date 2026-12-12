@@ -3,7 +3,7 @@ id: bin/ssot/test_m0_feedback.py
 name: Test M0 Feedback
 category: governance
 owner: governance-team
-description: ""
+description: "m0_feedback 的单元测试（阶段漂移检测）"
 inputs: []
 outputs:
   - type: exit_code

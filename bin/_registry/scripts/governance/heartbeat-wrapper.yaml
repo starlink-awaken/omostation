@@ -3,7 +3,7 @@ id: bin/gac/heartbeat-wrapper.sh
 name: Heartbeat Wrapper
 category: governance
 owner: governance-team
-description: ""
+description: "把一条受治理的 cron 命令结果记录到所选 Workspace 运行根"
 inputs: []
 outputs:
   - type: exit_code

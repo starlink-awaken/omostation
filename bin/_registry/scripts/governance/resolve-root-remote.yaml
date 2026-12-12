@@ -3,7 +3,7 @@ id: bin/gac/resolve-root-remote.sh
 name: Resolve Root Remote
 category: governance
 owner: governance-team
-description: ""
+description: "omostation canonical 根的远端解析"
 inputs: []
 outputs:
   - type: exit_code

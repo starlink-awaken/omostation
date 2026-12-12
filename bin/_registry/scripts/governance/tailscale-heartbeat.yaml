@@ -3,7 +3,7 @@ id: bin/health/tailscale-heartbeat.sh
 name: Tailscale Heartbeat
 category: governance
 owner: governance-team
-description: ""
+description: "tailscale 产出断言心跳"
 inputs: []
 outputs:
   - type: exit_code

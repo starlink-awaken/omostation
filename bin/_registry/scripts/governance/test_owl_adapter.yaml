@@ -3,7 +3,7 @@ id: bin/ssot/test_owl_adapter.py
 name: Test Owl Adapter
 category: governance
 owner: governance-team
-description: ""
+description: "owl_adapter 的单元测试（约束→OWL 类 / 本体构建）"
 inputs: []
 outputs:
   - type: exit_code

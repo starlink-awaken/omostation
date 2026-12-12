@@ -3,7 +3,7 @@ id: bin/ssot/sync-submodules-push.sh
 name: Sync Submodules Push
 category: governance
 owner: governance-team
-description: ""
+description: "检测并推送「本地领先远程」的子模块（防 CI 悬空）"
 inputs: []
 outputs:
   - type: exit_code

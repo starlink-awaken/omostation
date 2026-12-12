@@ -3,7 +3,7 @@ id: bin/sync-submodules.sh
 name: Sync Submodules
 category: governance
 owner: governance-team
-description: ""
+description: "检测子模块未推送 / 不可达的 commit（detection-only）"
 inputs: []
 outputs:
   - type: exit_code

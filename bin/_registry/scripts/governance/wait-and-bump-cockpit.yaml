@@ -3,7 +3,7 @@ id: scripts/wait-and-bump-cockpit.sh
 name: Wait And Bump Cockpit
 category: governance
 owner: governance-team
-description: ""
+description: "历史 HITL cockpit bump 助手（--validate 只读校验；发布效果已收敛到 clone-lifecycle integrate）"
 inputs: []
 outputs:
   - type: exit_code

@@ -3,7 +3,7 @@ id: bin/ssot/conftest.py
 name: Conftest
 category: governance
 owner: governance-team
-description: ""
+description: "让 pytest 把本目录加进 sys.path"
 inputs: []
 outputs:
   - type: exit_code

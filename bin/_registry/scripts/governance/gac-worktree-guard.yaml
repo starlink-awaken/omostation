@@ -3,7 +3,7 @@ id: bin/gac/gac-worktree-guard.sh
 name: Gac Worktree Guard
 category: governance
 owner: governance-team
-description: ""
+description: "worktree 数量硬上限门禁"
 inputs: []
 outputs:
   - type: exit_code

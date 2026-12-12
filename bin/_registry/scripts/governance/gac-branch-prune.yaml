@@ -3,7 +3,7 @@ id: bin/gac/gac-branch-prune.sh
 name: Gac Branch Prune
 category: governance
 owner: governance-team
-description: ""
+description: "清理已合并 / 已过期 / 超 TTL 的本地 work 分支（不删 main 与有 open PR 的分支）"
 inputs: []
 outputs:
   - type: exit_code

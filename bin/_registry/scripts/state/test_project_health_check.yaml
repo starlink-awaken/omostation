@@ -3,7 +3,7 @@ id: bin/ssot/test_project_health_check.py
 name: Test Project Health Check
 category: state
 owner: governance-team
-description: ""
+description: "project_health_check 的单元测试（frontmatter 覆盖 / 健康快照）"
 inputs: []
 outputs:
   - type: exit_code
