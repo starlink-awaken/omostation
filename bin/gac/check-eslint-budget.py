@@ -68,8 +68,13 @@ def run_eslint(root: Path) -> list[dict]:
             raise RuntimeError(f"eslint 没产出 JSON: {proc.stdout.strip()[:400]}")
         raw = json.loads(out.read_text(encoding="utf-8"))
     messages = []
+    # 两侧都归一到**绝对路径**再取相对: eslint 报的是绝对路径, 而 `--root` 可能是
+    # 相对路径或经由符号链接的绝对路径 (macOS 上 `/tmp` -> `/private/tmp`), 直接
+    # `relpath(abs, 未解析的 root)` 会算出 `../../private/tmp/...` 这种键 —— 于是
+    # 「读数对、逐文件比对全说基线允许 0」(2026-12-13 实证, 基线 32 条全部失配)。
+    root_abs = root.resolve()
     for entry in raw:
-        rel = os.path.relpath(entry.get("filePath") or "", root)
+        rel = _rel_to_root(entry.get("filePath") or "", root_abs)
         for m in entry.get("messages") or []:
             messages.append(
                 {
@@ -79,6 +84,17 @@ def run_eslint(root: Path) -> list[dict]:
                 }
             )
     return messages
+
+
+def _rel_to_root(file_path: str, root: Path) -> str:
+    """文件相对 root 的归一路径 (两侧都先 resolve)。
+
+    为什么必须 resolve: eslint 报绝对路径, 而 `--root` 可能是相对路径或**经由符号
+    链接**的绝对路径 (macOS `/tmp` -> `/private/tmp`)。不 resolve 时
+    `relpath('/private/tmp/x/a.tsx', Path('/tmp/x'))` 会算出 `../../private/tmp/x/a.tsx`
+    —— 基线键全变, 于是「读数对、逐文件比对全说基线允许 0」(2026-12-13 实证)。
+    """
+    return os.path.relpath(Path(file_path).resolve(), root.resolve())
 
 
 def load_baseline(path: Path) -> dict:
