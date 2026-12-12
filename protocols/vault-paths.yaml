@@ -31,7 +31,7 @@ paths:
   opc_root: ~/Documents/@OPC
   family-shared_root: ~/Documents/FamilyShared
   obsidian-vault_root: ~/Library/Mobile Documents/iCloud~md~obsidian/Documents
-  
+
   ai-config_root: ~/.ai
   agents-config_root: ~/.agents
   icloud-sharedconf_root: ~/SharedConf
@@ -48,7 +48,7 @@ paths:
   omo-governance_root: ~/Workspace/.omo                  # OMO 治理域（2026-06-24 新增域,补登）
   spaces_root: ~/Workspace/spaces                        # Spaces 域（2026-06-24 新增域,补登）
   runtime_root: ~/runtime
-  
+
   cockpit_old: null                                # 老路径 (驾驶舱/ 无 @) — 显式 null 表示禁止使用
 
   # 关键子路径

@@ -1,51 +1,51 @@
 conflicts_resolved:
   8000:
-  - aetherforge
-  - kairon
-  - runtime
+    - aetherforge
+    - kairon
+    - runtime
   7422:
-  - agora
-  - kairon
-  - runtime
+    - agora
+    - kairon
+    - runtime
   7430:
-  - agora
+    - agora
   9222:
-  - kairon
-  - runtime
-  - omo
-  - cockpit
+    - kairon
+    - runtime
+    - omo
+    - cockpit
   7431:
-  - agora
-  - cockpit
-  - l4-kernel
+    - agora
+    - cockpit
+    - l4-kernel
   7455:
-  - agora
-  - l4-kernel
+    - agora
+    - l4-kernel
   8765:
-  - minerva
-  - omo
-  - bus-foundation
-  - cockpit
-  - ecos
-  - kairon
-  - runtime
+    - minerva
+    - omo
+    - bus-foundation
+    - cockpit
+    - ecos
+    - kairon
+    - runtime
   8766:
-  - kairon
-  - cockpit
-  - runtime
-  - ecos
-  - l4-kernel
-  - agora
-  - cockpit
-  - kairon
+    - kairon
+    - cockpit
+    - runtime
+    - ecos
+    - l4-kernel
+    - agora
+    - cockpit
+    - kairon
   9090:
-  - ecos
-  - l4-kernel
-  - omo
-  - aetherforge
+    - ecos
+    - l4-kernel
+    - omo
+    - aetherforge
   9290:
-  - llm-gateway
-  - aetherforge
+    - llm-gateway
+    - aetherforge
 dev_band:
   from: 15000
   note: 'ADR-0456 B2: dev-profile 专用端口段。段内端口只能取自 dev_ports 显式表, 禁止算术推导
