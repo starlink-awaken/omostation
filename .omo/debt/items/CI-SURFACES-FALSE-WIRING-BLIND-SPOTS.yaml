@@ -15,6 +15,7 @@ evidence_refs:
 - bin/gac/check-ci-surfaces.py
 - .omo/_truth/registry/ci-surfaces.yaml
 - .omo/debt/items/CI-SURFACE-FALSE-WIRING-PERCEPTION-COVERAGE.yaml
+- tests/unit/gac/test_ci_surfaces_undetermined.py
 mitigation_refs: []
 opened_at: '2026-12-06T15:12:12.995892+00:00'
 last_reviewed_at: '2026-12-06'
@@ -91,6 +92,15 @@ history:
   note: Updated description (1276 -> 1970 chars; sha256:f8b8eaff0e3bf266a7064099aafd253c3860bc1add225d82ef6b31a700d40d42
     -> sha256:a04589ee704cba43b8420de892611e1d7f53b0b31eb62c55ad275509c3fa1583).
   actor: governance-agent
+- at: '2026-12-12T14:52:42.915994+00:00'
+  action: update_description
+  note: Updated description (1970 -> 2645 chars; sha256:a04589ee704cba43b8420de892611e1d7f53b0b31eb62c55ad275509c3fa1583
+    -> sha256:6b4a0940a7098c08e734634cb1198ac5fbde91077c0ac157e7f786cbfa39dccc).
+  actor: governance-agent
+- at: '2026-12-12T14:52:42.960494+00:00'
+  action: update_refs
+  note: Updated refs (evidence=4, mitigation=0).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -117,4 +127,12 @@ description: "`bin/gac/check-ci-surfaces.py` 的 `false-wiring` 判定（:300-33
   \ 与\n「14 个工具漏接线」同形, 比本条写成时 (6/14) 更误导。\n判据 `tests/unit/test_ci_surfaces_wired_count_note.py::test_unwired_split_separates_declared_none_from_real_gaps`\n\
   用**独立复算**钉住; 变异对照: 分类器改恒 0 ⇒ 当场红。\n\n**未做 (且本批刻意不动)**:\n- 盲点一 (false-wiring 跳过 `status:\
   \ orphan`): 实测 `false-wiring` 已归零 (#5890 之后),\n  没有触发条件 —— 动它等于无证据的判据语义变更。\n- 盲点二\
-  \ (cron 登记作为豁免): 需要先定义「cron 在跑就不算未接线」的语义, 属裁决。\n"
+  \ (cron 登记作为豁免): 需要先定义「cron 在跑就不算未接线」的语义, 属裁决。\n\n\n## 2026-12-12 盲点三之后的同族第四面已修\
+  \ (判不了单列)\n\n**已做**: `declared_missing_count` 此前没跟上 false-wiring 已有的「sgf-policy\
+  \ 缺席」回避 —— 缺子模块的检出读出 `wired=156 / declared_missing=4`, 有 sgf-policy 的检出 `wired=160\
+  \ / =0`, 而那 4 条 (check-ci-surfaces / check-llm-gateway-only / check-silent-workflows\
+  \ / scene-v3-guardrail) 正是 sgf-policy 里的 gate 命令。新增 `_wiring_undeterminable()`,\
+  \ 判不了的走 `undetermined_count` / `undetermined_tools` (行标签 UNKNOWN, 总结行印出), 不计入未接线;\
+  \ 既有不变量 `declared_none + declared_missing == unwired_count` 保持。判据 `tests/unit/gac/test_ci_surfaces_undetermined.py`\
+  \ (分类器正反面 + 真实登记面独立复算), 变异对照把分类器改恒 False ⇒ 2 条当场红。\n\n**仍未做**: 盲点一 (false-wiring\
+  \ 跳过 status:orphan) 与盲点二 (cron 登记作为豁免) —— 前者无触发条件, 后者属裁决。\n"
