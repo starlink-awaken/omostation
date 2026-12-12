@@ -129,31 +129,33 @@ def resolve_range(refs_file: str) -> tuple[str, str]:
         if base == local_sha:
             first_error = first_error or "本地分支与远端无新增 commit (range 为空)"
             continue
-        # 非 fast-forward (远端 tip 不是 local 的祖先 —— force-push / 历史重放):
-        # merge-base 是「旧远端」与 local 的交点, 于是 `base..local` 会把**远端有而
-        # 本地没有**的 commit 的净效果算进范围 ⇒ 审计看到不属于本次交付的变更。
-        # 2026-12-13 实证: force-push 重放分支后范围变成 `6c3997f90..HEAD`, 把上游
-        # 已合并进 main 的 `.omo/debt/…` 改动算成「本次交付」, write-owner-audit
-        # 当场假报 (而回执随原 worktree 释放早已不存在, 无处可查)。
-        # 此时改用**本分支相对 main 交付了什么** (`origin/main...local`), 才是审计
-        # 该看的面; 这不是 SKIP —— 范围仍然解析出来, 判据照样跑。
+        # 非 fast-forward (远端 tip 不是 local 的祖先)。两种形态要分开:
+        #
+        # (A) 本地**落后**于远端 (远端有本地没有的 commit, 本地没重写历史) ——
+        #     `merge-base(tracking, local)` 正是「本地自己那条线的起点」, 直接用。
+        #     既有用例 test_range_excludes_commits_that_come_only_from_remote 钉它。
+        #
+        # (B) 历史被**重写** (force-push / rebase 后重放) —— 本地已落在更新的 main 上,
+        #     而 `merge-base(tracking, local)` 还停在**旧** base 上, 直接用会把
+        #     「远端有而本地没有」的 commit 的净效果算进范围 ⇒ 审计看到不属于本次
+        #     交付的变更。2026-12-13 实证: force-push 重放分支后范围变成
+        #     `6c3997f90..HEAD`, 把上游已合并进 main 的 `.omo/debt/…` 改动算成本次
+        #     交付, write-owner-audit 当场假报 (回执随原 worktree 释放早已不存在)。
+        #
+        # 判别 (B): `merge-base(origin/HEAD, local)` 比 `merge-base(tracking, local)`
+        # **更新** —— 即后者是前者的祖先 (main 已越过旧 base)。此时改用前者,
+        # 也就是「本分支相对 main 交付了什么」。这不是 SKIP: 范围仍解析出来, 判据照跑。
         if _git("merge-base", "--is-ancestor", tracking, local_sha).returncode != 0:
             main_ref = _default_branch_ref()
-            if main_ref is None:
-                first_error = first_error or (
-                    f"非 fast-forward 且无默认分支可定基 (tracking={tracking})"
-                )
-                continue
-            non_ff_base = _git("merge-base", main_ref, local_sha)
-            if non_ff_base.returncode != 0 or not non_ff_base.stdout.strip():
-                first_error = first_error or (
-                    f"非 fast-forward 且 merge-base({main_ref}, local) 失败"
-                )
-                continue
-            base = non_ff_base.stdout.strip()
-            if base == local_sha:
-                first_error = first_error or "本地分支相对 main 无新增 commit (range 为空)"
-                continue
+            if main_ref is not None:
+                main_base_res = _git("merge-base", main_ref, local_sha)
+                if main_base_res.returncode == 0 and main_base_res.stdout.strip():
+                    main_base = main_base_res.stdout.strip()
+                    if (
+                        main_base != base
+                        and _git("merge-base", "--is-ancestor", base, main_base).returncode == 0
+                    ):
+                        base = main_base
         return f"{base}..{local_sha}", ""
 
     return "", first_error or "无法解析 push 范围"
