@@ -63,9 +63,13 @@ _requires_consumer = pytest.mark.skipif(
 )
 
 # 已知漂移：facet → 背书它的债条 id。债条消失或注销后本用例转红。
-KNOWN_DRIFT = {
-    "launchd_health": "PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH",
-}
+#
+# 2026-12-12 收口 `launchd_health`: 消费端 `_project_launchd_health` 改认采集器的
+# `launchd-health-projection/v1` —— 原判据认的 `launchd-health-observation/v1`
+# **全仓没有任何生产端** (只有本仓测试在造), 故该 facet 永远到不了面板。债条
+# `PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH` 同批关闭, 清单因此清空:
+# 清单为空时, 任何新的契约漂移都会被 `test_no_undocumented_facet_contract_drift` 当场拦下。
+KNOWN_DRIFT: dict[str, str] = {}
 
 
 def _parse(path: Path) -> ast.Module:
@@ -259,35 +263,20 @@ def test_no_undocumented_facet_contract_drift() -> None:
     )
 
 
-def test_known_drift_is_still_registered() -> None:
-    """已知漂移必须仍在册：债条被删/被注销后本用例转红，避免背书消失。"""
+def test_known_drift_entries_are_registered_and_open() -> None:
+    """清单里每条漂移都必须有**在册且仍 open** 的债条背书。
+
+    2026-12-12 把原先两条 (`..._still_registered` / `..._matches_actual_state`) 合并:
+    `launchd_health` 收口后清单为空, 两条都会变成空转 —— 而空转的判据是本仓点名
+    的「按构造就绿」。现在这一条只守「清单自身的诚实性」; 「契约有没有漂移」由
+    `test_no_undocumented_facet_contract_drift` 负责 (清单为空 ⇒ 任何漂移都当场拦)。
+    """
     registry_text = DEBT_REGISTRY.read_text(encoding="utf-8")
     for facet, debt_id in KNOWN_DRIFT.items():
         item = _debt_item(debt_id)
         assert item is not None, f"背书债条不在册: {debt_id}（facet={facet}）"
         assert debt_id in registry_text, f"债条未登记进 debt.yaml: {debt_id}"
-
-
-@_requires_consumer
-def test_known_drift_debt_matches_actual_state() -> None:
-    """背书必须对得上事实：契约若已被修好，债条就不能还挂在 `identified`。"""
-    consumer_tree = _parse(CONSUMER_ADAPTER)
-    producer_tree = _parse(PRODUCER_COLLECTOR)
-    observation_tree = _parse(PRODUCER_OBSERVATION)
-
-    facet_map = _consumer_facet_map(consumer_tree)
-    producer_functions = _producer_facet_functions(observation_tree)
-    producer_schemas = _producer_schemas(producer_tree, producer_functions)
-
-    for facet, debt_id in KNOWN_DRIFT.items():
-        function = facet_map.get(facet)
-        expected = _consumer_expected_schema(consumer_tree, function) if function else None
-        actual = producer_schemas.get(facet)
-        still_drifted = bool(expected) and actual != expected
-        if still_drifted:
-            continue
-        item = _debt_item(debt_id) or {}
-        assert str(item.get("lifecycle_state")) != "identified", (
-            f"{facet} 的契约漂移已消失（消费端 {expected} / 生产端 {actual}），"
-            f"但债条 {debt_id} 仍挂在 identified —— 请在同一改动里收口债条"
+        assert str(item.get("lifecycle_state")) == "identified", (
+            f"债条 {debt_id}（facet={facet}）已不是 identified —— "
+            "漂移既已收口就应把它移出 KNOWN_DRIFT, 否则清单会永远掩盖新漂移"
         )

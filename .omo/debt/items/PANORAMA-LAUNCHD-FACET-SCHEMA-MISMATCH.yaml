@@ -8,12 +8,11 @@ description: '**一句话：采集器产出 `schema: launchd-health-projection/v
   **一、读面在哪。** 生产端 `bin/panorama/panorama-collect.py::collect_launchd_health`（第 1940
   / 2017 行两处 schema 常量），job 字段是 loaded/state/pid/last_exit_code/last_exit_ok/runs/run_interval/program/verdict。消费端
   `projects/cockpit/src/cockpit/dashboard/panorama_adapter.py::_project_launchd_health`
-  （**2026-12-02 订正**: 该函数现在文件第 549 行, 首行写法已变为
-  `if not isinstance(value, Mapping) or value.get("schema") != "launchd-health-observation/v1":`
-  随后 `return None`; 旧引用的单行写法与行号已随重构失效, 判据见 check-debt-staleness），随后还要求
-  jobs[] 每条具备 label(str) / uid(int) / command_result_class ∈ {loaded, confirmed_unloaded,
-  unknown} / observed_at(str) / stdout(str) / stderr(str)，且顶层 registry_sha256 为 64
-  位 hex。
+  （**2026-12-02 订正**: 该函数现在文件第 549 行, 首行写法已变为 `if not isinstance(value, Mapping) or
+  value.get("schema") != "launchd-health-observation/v1":` 随后 `return None`; 旧引用的单行写法与行号已随重构失效,
+  判据见 check-debt-staleness），随后还要求 jobs[] 每条具备 label(str) / uid(int) / command_result_class
+  ∈ {loaded, confirmed_unloaded, unknown} / observed_at(str) / stdout(str) / stderr(str)，且顶层
+  registry_sha256 为 64 位 hex。
 
 
   **二、实测（2026-11-29）。** 用 `uv run --with httpx --python 3.13` 直接加载 cockpit 适配器模块并调用其投影函数：以采集器的真实形态喂入
@@ -70,7 +69,7 @@ subdimension: ssot
 domain: infrastructure
 scope: workspace
 owner: governance-team
-lifecycle_state: identified
+lifecycle_state: closed
 gate_level: none
 x3_tier: Principle
 entropy_class: medium
@@ -87,7 +86,17 @@ history:
   action: register
   note: Registered debt item PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH.
   actor: panorama-collector
+- at: '2026-12-11T21:48:53.529132+00:00'
+  action: close
+  note: '已修: cockpit 消费端 _project_launchd_health 改认采集器的 launchd-health-projection/v1
+    (原判据认的 launchd-health-observation/v1 全仓无生产端), facet 不再被静默丢弃; omostation-cockpit#281
+    + 父仓 gitlink bump; 2026-12-12 真实产物端到端复验'
+  actor: governance-agent
 registered_at: '2026-11-29T02:07:50Z'
 first_seen_at: '2026-11-29T02:07:50Z'
 last_seen_at: '2026-11-29T02:07:50Z'
 occurrence_count: 1
+closed_at: '2026-12-11T21:48:53.528956+00:00'
+close_reason: '已修: cockpit 消费端 _project_launchd_health 改认采集器的 launchd-health-projection/v1
+  (原判据认的 launchd-health-observation/v1 全仓无生产端), facet 不再被静默丢弃; omostation-cockpit#281
+  + 父仓 gitlink bump; 2026-12-12 真实产物端到端复验'
