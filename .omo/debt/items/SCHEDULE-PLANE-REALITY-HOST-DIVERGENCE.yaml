@@ -126,7 +126,17 @@ description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (6
   \ 10 条登记面 crontab 条目（保留 5 行非登记面条目）」；`--status` 复核 **已装 10 / 缺失 0**。改前 crontab 备份在\
   \ `/tmp/crontab-before-restore-20261212-050340.txt`。\n\n**恢复验证**：`cron-fast` 心跳\
   \ **2026-12-12 05:10:00**（`*/10` 边界，重装后第一班）；`check-scheduler-heartbeats.py --strict`\
-  \ ⇒ `cron-fast ✓ fresh age=1.0min`（`cron-hourly` 等 `17 * * * *` 那班）。"
+  \ ⇒ `cron-fast ✓ fresh age=1.0min`（`cron-hourly` 等 `17 * * * *` 那班）。\n\n【2026-12-12\
+  \ 机制修复（机器侧）】\n\n`~/.local/bin/schedulers/_common.sh::acquire_lock` 的僵尸回收只判 `kill\
+  \ -0 $oldpid` —— **进程存在即认为锁有效**, 于是卡死但没退出的持有者会**永久占锁** (这正是 12-10 那次 1 天 17 小时瘫痪的直接机制:\
+  \ `pdb-p0-probe` 卡死, `cron-fast` 每个 tick 都 skip)。已加**锁龄回收**: 锁目录 mtime 超过 `SCHEDULER_LOCK_MAX_AGE`\
+  \ (默认 3600s, 显著大于任何一批的实测时长) 即杀掉持有者并接管; 判不出锁龄时**不回收** (宁可继续 skip, 不可误杀)。四条路径实测: 正常取得\
+  \ / 新鲜活锁 skip / 卡死+锁龄 2h ⇒ 杀掉并接管 / 进程已死 ⇒ 回收。改前备份 `/tmp/common.sh.bak-20261212-100009`。\n\
+  \n**同批发现**: `local-maintenance.sh` (pid 17649) 也已卡死 16.8 小时并占着锁 —— 已清掉, 下一班自动恢复;\
+  \ `~/local-ops/bin/cold-backup-passphrase-check` 卡了 7 天 (无锁, 不阻塞调度, 未动)。\n\n**仍留的缺口**:\
+  \ 这类「卡死占锁」现在能自愈, 但**发现**仍靠心跳判据 (#6125) —— 而 `governance-verify` 不在分支保护的 required\
+  \ 列表里 (required 只有 phase-gate / bet-done-transition / gac-gate), 所以 #6125 的回归曾连红\
+  \ 3 次合并都没被拦住。"
 decision_needed: '① **仍未做**: 把「cron 平面的权威机」写进仓内声明面。机制已存在, 不需要新造: registry 条目有 `hosts`
   字段 (现成先例 `work-agent-respire-mbp-watchdog`: `hosts: [''mini'', ''Mac-mini'']`),
   由 `bin/lib/cron_normalize.py::host_scoped_jobs` 消费 —— 未声明 `hosts` = 全部机器, 声明了 =
@@ -241,4 +251,9 @@ history:
   action: update_description
   note: Updated description (5562 -> 6853 chars; sha256:9ceb74c210ae06e7c4ab521605bbb1f853a6e1e1ab712b4b578aa0fa21ad325b
     -> sha256:01cbbb9782dd96079c5965058ae10a8e49b2d5d24749057f5a39a7d4691541ee).
+  actor: governance-agent
+- at: '2026-12-12T02:22:05.626166+00:00'
+  action: update_description
+  note: Updated description (6853 -> 7626 chars; sha256:01cbbb9782dd96079c5965058ae10a8e49b2d5d24749057f5a39a7d4691541ee
+    -> sha256:f45fda71e7e19b87eb61bf352796db400c6e9cccf665ad8a5194998f0dc874c6).
   actor: governance-agent
