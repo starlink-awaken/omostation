@@ -3,7 +3,7 @@ id: bin/ssot/rebase-regen.sh
 name: Rebase Regen
 category: governance
 owner: governance-team
-description: ""
+description: "并发 PR 之后的一键全量再生成（ADR-0384 D1）"
 inputs: []
 outputs:
   - type: exit_code

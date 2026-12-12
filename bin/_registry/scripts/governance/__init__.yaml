@@ -3,7 +3,7 @@ id: bin/gac/__init__.py
 name:   Init  
 category: governance
 owner: governance-team
-description: ""
+description: "gac 包标记（非空, CR-P76-7-5 禁止 0 字节文件）"
 inputs: []
 outputs:
   - type: exit_code

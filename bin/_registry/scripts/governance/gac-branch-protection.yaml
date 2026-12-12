@@ -3,7 +3,7 @@ id: bin/gac/gac-branch-protection.sh
 name: Gac Branch Protection
 category: governance
 owner: governance-team
-description: ""
+description: "main 的 required-status-checks 受保护更新（只动该子资源, 前后各读一次校验）"
 inputs: []
 outputs:
   - type: exit_code

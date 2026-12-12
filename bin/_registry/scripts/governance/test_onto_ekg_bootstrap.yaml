@@ -3,7 +3,7 @@ id: bin/ssot/test_onto_ekg_bootstrap.py
 name: Test Onto Ekg Bootstrap
 category: governance
 owner: governance-team
-description: ""
+description: "onto_ekg_bootstrap 的单元测试（候选概念抽取 / 增强 / 报告）"
 inputs: []
 outputs:
   - type: exit_code

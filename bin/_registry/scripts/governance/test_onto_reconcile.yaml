@@ -3,7 +3,7 @@ id: bin/ssot/test_onto_reconcile.py
 name: Test Onto Reconcile
 category: governance
 owner: governance-team
-description: ""
+description: "onto_reconcile 的单元测试（缺失概念 / 建议 / reconcile）"
 inputs: []
 outputs:
   - type: exit_code

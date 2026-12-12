@@ -3,7 +3,7 @@ id: bin/ssot/test_semantic_diff.py
 name: Test Semantic Diff
 category: governance
 owner: governance-team
-description: ""
+description: "semantic_diff 的单元测试（新增 / 删除 / 变更的语义差异）"
 inputs: []
 outputs:
   - type: exit_code

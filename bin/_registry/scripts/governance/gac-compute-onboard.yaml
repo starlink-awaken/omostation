@@ -3,7 +3,7 @@ id: bin/gac/gac-compute-onboard.py
 name: Gac Compute Onboard
 category: governance
 owner: governance-team
-description: ""
+description: "eCOS v6 算力网格与大盘网络一体化并网与治理自检（cc-switch/codexbar/models/litellm/omlxc 五通道）"
 inputs: []
 outputs:
   - type: exit_code

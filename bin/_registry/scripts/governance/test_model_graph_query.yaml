@@ -3,7 +3,7 @@ id: bin/ssot/test_model_graph_query.py
 name: Test Model Graph Query
 category: governance
 owner: governance-team
-description: ""
+description: "model_graph_query 的单元测试（约束 / 族 / 规则查询）"
 inputs: []
 outputs:
   - type: exit_code

@@ -3,7 +3,7 @@ id: bin/ssot/test_export_mof_framework.py
 name: Test Export Mof Framework
 category: governance
 owner: governance-team
-description: ""
+description: "export_mof_framework 的单元测试（资产收集 / 清单构建 / 导出）"
 inputs: []
 outputs:
   - type: exit_code

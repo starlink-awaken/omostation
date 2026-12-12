@@ -3,7 +3,7 @@ id: bin/gac/hook-installer.sh
 name: Hook Installer
 category: governance
 owner: governance-team
-description: ""
+description: "Hook 智能安装 + 完整性校验（机制 22c）"
 inputs: []
 outputs:
   - type: exit_code

@@ -3,7 +3,7 @@ id: bin/ssot/submodule-pointer-transaction.sh
 name: Submodule Pointer Transaction
 category: migration
 owner: governance-team
-description: ""
+description: "子模块指针闭环的单一入口（抬升 / 校验 / 提交）"
 inputs: []
 outputs:
   - type: exit_code

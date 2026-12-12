@@ -3,7 +3,7 @@ id: bin/ssot/verify-omo.sh
 name: Verify Omo
 category: governance
 owner: governance-team
-description: ""
+description: "omo 仓 5 步验证编排（state sync + 各 lint 门）"
 inputs: []
 outputs:
   - type: exit_code
