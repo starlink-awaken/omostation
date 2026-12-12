@@ -42,21 +42,39 @@ jobs:
 
       - name: Run c2g gc --dry-run (preview first)
         # 干跑先看影响面, 不真删
+        # 旧写法 `... | tee log || { fallback }`: 本 job 的 shell 是
+        # `/usr/bin/bash -e {0}` (CI 日志实证, 无 -o pipefail) ⇒ `||` 看到的是
+        # tee 的 0, fallback 分支结构性不可达 —— 安全网失效。改为显式取 rc。
         run: |
           cd projects/omo
           source .venv/bin/activate
-          uv run python -m omo._vendored.c2g.cli --adapter ecos gc --dry-run 2>&1 | tee /tmp/gc-dryrun.log || {
-            echo "::warning::gc dry-run 失败 (ecos adapter 缺 omo, 已知 DEBT-C2G-20260616034031)"
+          set +e
+          set -o pipefail
+          uv run python -m omo._vendored.c2g.cli --adapter ecos gc --dry-run 2>&1 | tee /tmp/gc-dryrun.log
+          rc=$?
+          if [ "$rc" != "0" ]; then
+            echo "::warning::gc dry-run 失败 rc=$rc (ecos adapter 缺 omo, 已知 DEBT-C2G-20260616034031)"
             echo "Falling back to local adapter"
             uv run python -m omo._vendored.c2g.cli --adapter local gc --dry-run 2>&1 | tee /tmp/gc-dryrun.log
-          }
+            rc=$?
+          fi
+          echo "gc dry-run rc=$rc"
+          exit "$rc"
 
       - name: Run c2g gc (真跑)
         # 干跑结果 OK 才真跑. 28 天阈值.
+        # 真跑是删除操作, rc 不能再被 `| tee` 吞掉 (吞掉 ⇒ GC 崩了也显示绿)。
+        # 源码口径: cli.main() 调 strategy_gc() 后固定 `return 0`, 非 0 只来自异常
+        # ⇒ 这里按 rc 阻塞是安全的 (正常路径恒 0)。
         run: |
           cd projects/omo
           source .venv/bin/activate
+          set +e
+          set -o pipefail
           uv run python -m omo._vendored.c2g.cli --adapter local gc 2>&1 | tee /tmp/gc-result.log
+          rc=$?
+          echo "gc (真跑) rc=$rc"
+          exit "$rc"
 
       - name: Upload gc logs
         uses: actions/upload-artifact@v4
