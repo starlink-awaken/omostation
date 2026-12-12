@@ -108,3 +108,75 @@ def test_json_quoting_keeps_descriptions_yaml_safe(tmp_path: Path) -> None:
     got = tool.derive_description(_write(tmp_path, weird))
     parsed = yaml.safe_load(f"description: {json.dumps(got, ensure_ascii=False)}\n")
     assert parsed["description"] == got
+
+
+# ── 非 Python 脚本 (2026-12-13) ─────────────────────────────────────────
+#
+# 缺陷: `derive_description` 原来只 `ast.parse`, 于是 `.sh` 脚本**永远**派生不出
+# 描述 —— 实测 47 条空 description 里 30 条是 shell, 而它们头部注释的第一条与
+# Python docstring 同性质。下面的用例钉住 shell 支路与 Python 支路的边界。
+
+
+def _write_shell(tmp_path: Path, body: str) -> Path:
+    p = tmp_path / "probe.sh"
+    p.write_text(body, encoding="utf-8")
+    return p
+
+
+def test_shell_header_comment_is_derived(tmp_path: Path) -> None:
+    tool = _tool()
+    sh = _write_shell(
+        tmp_path,
+        "#!/usr/bin/env bash\n"
+        "# probe.sh — 一句写在头部注释里的摘要\n"
+        "set -euo pipefail\n",
+    )
+    assert tool.derive_description(sh) == "probe.sh — 一句写在头部注释里的摘要"
+
+
+def test_shell_without_header_stays_empty(tmp_path: Path) -> None:
+    """没有头注释的 shell 仍派生为空 —— 不猜。"""
+    tool = _tool()
+    sh = _write_shell(tmp_path, "#!/usr/bin/env bash\nset -euo pipefail\nx=1\n")
+    assert tool.derive_description(sh) == ""
+
+
+def test_shell_skips_separators_and_filename_only_lines(tmp_path: Path) -> None:
+    tool = _tool()
+    sh = _write_shell(
+        tmp_path,
+        "#!/usr/bin/env bash\n"
+        "# ================================\n"
+        "# probe.sh\n"
+        "# 真正的摘要在这一行\n",
+    )
+    assert tool.derive_description(sh) == "真正的摘要在这一行"
+
+
+def test_python_still_ignores_hash_comments(tmp_path: Path) -> None:
+    """Python 支路不变: 只有 `#` 注释、没有 docstring 的 .py 仍派生为空。"""
+    tool = _tool()
+    py = tmp_path / "commented.py"
+    py.write_text("# 这是注释不是 docstring\nx = 1\n", encoding="utf-8")
+    assert tool.derive_description(py) == ""
+
+
+def test_shell_comment_beyond_header_window_is_ignored(tmp_path: Path) -> None:
+    """头部窗口之外的注释不当作摘要 —— 否则会捞到函数体内的说明。"""
+    tool = _tool()
+    body = "#!/usr/bin/env bash\nset -euo pipefail\n" + ("x=1\n" * tool.HEADER_LINES) + "# 深埋在代码里的注释\n"
+    sh = _write_shell(tmp_path, body)
+    assert tool.derive_description(sh) == ""
+
+
+def test_register_emits_derived_description_for_shell(tmp_path: Path, monkeypatch, capsys) -> None:
+    """`register --dry-run` 对 .sh 也要产出非空描述 —— 同 Python 那个写入点。"""
+    tool = _tool()
+    monkeypatch.setattr(tool, "REPO_ROOT", tmp_path)
+    (tmp_path / "probe.sh").write_text(
+        "#!/usr/bin/env bash\n# probe.sh — shell 摘要\nset -euo pipefail\n", encoding="utf-8"
+    )
+    tool.register("probe.sh", dry_run=True)
+    out = capsys.readouterr().out
+    assert 'description: ""' not in out, "register 对 .sh 仍在写空描述"
+    assert "shell 摘要" in out
