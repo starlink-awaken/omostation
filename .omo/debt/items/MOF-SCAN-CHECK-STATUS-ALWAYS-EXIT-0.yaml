@@ -1,0 +1,65 @@
+id: MOF-SCAN-CHECK-STATUS-ALWAYS-EXIT-0
+title: mof-scan --check-status 恒 rc=0（main() 裸 return）—— 阻塞步被管道吞码后仍不阻塞
+dimension: governance
+subdimension: quality
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- .github/workflows/ecos-ci.yml
+- projects/ecos/src/ecos/ssot/tools/mof-scan.py
+mitigation_refs: []
+opened_at: '2026-12-12T18:13:48.781900+00:00'
+last_reviewed_at: '2026-12-12'
+next_review_at: '2026-12-26'
+gate_level: none
+history:
+- at: '2026-12-12T18:13:48.781900+00:00'
+  action: register
+  note: Registered debt item MOF-SCAN-CHECK-STATUS-ALWAYS-EXIT-0.
+  actor: governance-agent
+- at: '2026-12-12T18:14:48.751793+00:00'
+  action: update_description
+  note: Updated description (0 -> 1216 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:84d0088315d192d99e78e9aee8ea5e5f1b17209d4f1ed8c750be11bb9769ac3f).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【现象】`.github/workflows/ecos-ci.yml` 的 `MOF M1 status compliance` 步标注为阻塞（无
+  `continue-on-error`），命令是 `uv run python3 src/ecos/ssot/tools/mof-scan.py --check-status
+  | tail -1` —— 两层原因让它**永不阻塞**：
+
+
+  ① **子仓侧**：`mof-scan.py::main()` 在 `--check-status` 分支印完「不合规: N」之后是**裸 `return`**（`src/ecos/ssot/tools/mof-scan.py:158`；同函数其余分支亦为裸
+  return），函数返回 `None` ⇒ 进程 rc 恒 0。合规与否只存在于 stdout。
+
+  ② **根仓侧**：本 job 的 shell 是 `/usr/bin/bash -e {0}`，**无 `-o pipefail`**，管道尾端是 `tail`
+  ⇒ 退出码恒为 `tail` 的 0，即便 ① 修好也会被这里吞掉。
+
+
+  【实测（2026-12-13）】从 pin 住的 SHA `62d347b6719bdf0f1a367900256561eacc041466` 取 `mof-scan.py`
+  逐行核对：`--check-status` 分支 `print(... 不合规: {len(violations)})` 之后即 `return`，无 `sys.exit`。全仓该文件无
+  `sys.exit` 调用。
+
+
+  【已做的半边（2026-12-13, 根仓）】`ecos-ci.yml` 该步改为 `set -o pipefail` + 捕获真实 rc 并 `exit "$rc"`，且把
+  rc 打进日志。**行为暂不变**（脚本恒 0），但崩溃不再被洗成绿；脚本修好那天这一步才会真的红。
+
+
+  【未做的那半边（子仓 omostation-ecos）】让 `--check-status` 在 `violations` 非空时 `sys.exit(1)`（或
+  3）。**未做的原因**：该子仓检出上有他人未提交改动，且子仓改动需走「子模块 commit + push + 主仓指针 bump」三步，不与根仓同一轮。
+
+
+  【判据】判断「某阻塞步是不是真的阻塞」要同时看三处：步骤有没有 `continue-on-error`、命令有没有被管道尾端吞 rc、**被调脚本自己有没有非零退出**。三处任一缺失，步骤名里的「enforce
+  / 阻塞」就是声明不是事实。
+
+
+  【边界】本条只谈 `--check-status` 这一个子命令的退出码；`mof-scan` 其余分支（`--summary` / `--json` / `--save`）是**只读报告**，恒
+  0 是对的。'

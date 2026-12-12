@@ -47,7 +47,19 @@ jobs:
         run: cd projects/ecos && uv run python3 src/ecos/ssot/tools/ecos-constraint-compiler.py --enforce
       - name: MOF M1 status compliance
         # 校验 1400 个 M1 实例 status 枚举合规
-        run: cd projects/ecos && uv run python3 src/ecos/ssot/tools/mof-scan.py --check-status | tail -1
+        # 2026-12-13: 原命令 `... | tail -1` —— 本 job 的 shell 无 pipefail, 管道尾端
+        # 是 tail ⇒ 退出码恒为 tail 的 0, mof-scan 崩了也绿。改为捕获真实 rc 并回传。
+        # 注意: 脚本当前**恒 rc=0** (main() 在印完「不合规: N」后裸 return), 见债
+        # MOF-SCAN-CHECK-STATUS-ALWAYS-EXIT-0 —— 所以本步现在仍不阻塞不合规, 只是不再
+        # 吞掉崩溃; 脚本修好那天这里才会真的红。
+        run: |
+          set +e
+          set -o pipefail
+          cd projects/ecos
+          uv run python3 src/ecos/ssot/tools/mof-scan.py --check-status 2>&1 | tail -1
+          rc=$?
+          echo "mof-scan --check-status rc=$rc"
+          exit "$rc"
       - name: MOF predictive governance loop
         # 预测治理闭环: 约束合规 + M0 衰减 + M1 健康 → 统一预测报告
         run: cd projects/ecos && WORKSPACE_ROOT=$GITHUB_WORKSPACE uv run python3 src/ecos/ssot/tools/mof-predictive-loop.py --enforce
