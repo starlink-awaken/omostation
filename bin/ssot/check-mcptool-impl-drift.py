@@ -138,7 +138,20 @@ def load_implemented_tools(server: str) -> set[str]:
         return _extract_agora_tools_from_source()
 
     cmd = cfg["cmd"]
-    result = subprocess.run(cmd, capture_output=True, text=True, cwd=str(REPO), timeout=60)
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, cwd=str(REPO), timeout=60)
+    except (OSError, subprocess.SubprocessError) as exc:
+        # 「命令跑不起来」与「跑完了, 0 个工具」必须分开: 后者是读数, 前者是仪器缺件。
+        # 当成 0 会把「子模块没检出 / uv 不在 PATH」洗成「23 条声明无实现」的假 drift
+        # (2026-12-13 实证: cron 的临时 worktree 里 projects/cockpit 未检出 ⇒
+        #  `uv run --project projects/cockpit --frozen cockpit mcp --list-tools` 失败
+        #  ⇒ implemented=0 被写进跟踪注册表, 见 PR #6155)。
+        raise RuntimeError(f"实现探测命令跑不起来 ({' '.join(cmd)}): {exc}") from exc
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"实现探测命令失败 (rc={result.returncode}): {' '.join(cmd)}\n"
+            f"{(result.stderr or result.stdout).strip()[:400]}"
+        )
     tools: set[str] = set()
     for line in result.stdout.splitlines():
         line = line.strip()
@@ -170,6 +183,8 @@ def detect_drift() -> dict[str, dict]:
         out[server] = {
             "declared_count": len(decl),
             "implemented_count": len(implemented),
+            "decl_no_impl": sorted(decl - implemented),  # 声明无实现 (改名/缺失)
+            "impl_no_decl": sorted(implemented - decl),  # 实现无声明 (MOF 漏注册)
         }
     return out
 
@@ -286,7 +301,12 @@ def main() -> int:
             cmd_nonzero_ok=True,  # drift rc=1 是业务信号, report 已写出
         )
 
-    drift = detect_drift()
+    try:
+        drift = detect_drift()
+    except RuntimeError as exc:
+        # 仪器缺件: 与「检查结果为 0」分开 —— 返回 2 (工具错误), 不是 0 也不是 1。
+        print(f"FATAL: {exc}", file=sys.stderr)
+        return 2
 
     if args.report:
         path = Path(args.report)
