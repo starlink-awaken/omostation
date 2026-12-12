@@ -27,20 +27,6 @@ surfaces:
     2026-11-10 principal 裁决「先 warn + 限期收敛」—— gate=false 到 2026-11-24,
     之后由脚本退出码自动转阻断 (规则 CR-X2-CRON-INTERP-EXECUTABILITY 的 review_before 同值)。
     判据复用 bin/lib/cron_normalize, 与 scheduler-compile / install-cron-plane 同源。
-- id: bin-gac-check-scheduler-heartbeats-py
-  tool: bin/gac/check-scheduler-heartbeats.py
-  workflow: gac-gate.yml
-  gate: false
-  triggers:
-  - gac_local_gate
-  - per_pr
-  status: active
-  note: >-
-    调度批心跳新鲜度 (cron-fast / cron-hourly / mini-home-01 两桩)。2026-12-12 接线:
-    此前只有单测、没有任何 CI/gate 调用点 ⇒ 从不运行 (实测 cron-fast 心跳自
-    2026-12-10 11:20 冻结 —— 进程卡死占着锁, 每个 tick 都在 skip, 无人发现)。
-    `--strict` 只对 stale 阻塞; missing (该机器未部署此桩, CI 与任何新检出天然如此)
-    只报告 —— 这正是它能进共享门禁的前提 (gac-gate 在 CI 与主机是同一条命令)。
 - id: bin-gac-check-debt-staleness-py
   tool: bin/gac/check-debt-staleness.py
   workflow: gac-gate.yml
@@ -1616,13 +1602,19 @@ surfaces:
     bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
 - id: bin-gac-check-scheduler-heartbeats-py
   tool: bin/gac/check-scheduler-heartbeats.py
-  workflow: (none)
+  workflow: gac-gate.yml
   gate: false
-  triggers: [manual]
-  status: orphan
+  triggers:
+  - gac_local_gate
+  - per_pr
+  status: active
   note: >-
-    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
-    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+    调度批心跳新鲜度 (cron-fast / cron-hourly / mini-home-01 两桩)。2026-12-10 由复活的
+    orphan-script 判据清点时, 本工具确实没有任何执行面 (那条判据原扫 scripts/, 自 #1839 把
+    check 工具迁到 bin/ 后一直空转)。2026-12-12 接进 gac-local-gate (带 --strict) 并复验 ——
+    实测 cron-fast 心跳自 12-10 11:20 冻结 (进程卡死占着锁, 每个 tick 都在 skip) 而无人发现,
+    正说明这次接线的必要。`--strict` 只对 stale 阻塞; missing (该机器未部署此桩, CI 与任何
+    新检出天然如此) 只报告。
 - id: bin-gac-check-stale-branches-py
   tool: bin/gac/check-stale-branches.py
   workflow: (none)
