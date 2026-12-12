@@ -3,7 +3,7 @@ schema: md/v1
 status: active
 lifecycle: history
 owner: governance
-last-reviewed: 2026-12-11
+last-reviewed: 2026-12-12
 ---
 
 # Workspace Agent Pitfalls —— 历史实证避坑档案
@@ -595,3 +595,4 @@ git push fake <branch>   # pre-push 钩子照样跑
 - **往登记面加条目前先查它是不是已在册 —— 同一 `tool` 两条 ⇒ 双向计数判据当场红（2026-12-11 实测，#6096）**：**证据** —— 给 `ci-surfaces.yaml` 的 `surfaces` 加 `check-orphan-files.py` 时我没先 `grep`，而它**早在册**（2026-12-10 那批 orphan-script 清点里已登记为 `status: orphan`，与另外 30 条同批同 note）。结果同一个 `tool` 出现两条：`test_ci_surfaces_wired_semantics::test_wired_never_exceeds_registered_surfaces` 的双向计数报 `wired=200 / 登记面=201` —— **登记面按列表长度算、`wired` 按集合算**，差的那 1 就是重复。**判据**：登记面的「**新增**」与「**复活**」是两种动作，而判据只认「`tool` 唯一」；动手前 `grep -n "<tool path>" .omo/_truth/registry/*.yaml`，命中了就把那条改状态（`orphan` → `active` + 填 `workflow`），别新增。**纪律**：判据**双向**对拍（漏一名红、留死名也红）时，「按列表长度」与「按集合」的两个读数天然不等 —— 一旦看到 `N vs N-1` 先疑重复，别去查语义。
 
 - **触发面 / 白名单 / 登记面三处必须一起动 —— 漏一处就是「判据接线了、改动它却不跑」（2026-12-11 实测，#6090/#6094/#6095/#6097 四轮）**：**证据** —— 同一个缺陷形态在四轮里各出现一次：① `governance-check.yml` 的 `on.paths` 只写 `tests/unit/**`，而逐文件白名单里有 **583 条**具体判据文件（顶层 245 / unit 298 / integration 10 …）⇒ 改这些判据的 PR **不触发**那条 ~11 分钟的块；② 只改 `.githooks/**` 的 PR 根本不跑 `governance-verify`/`interface-check`（PR #6094 实测只挂了 12 个其他 workflow 的检查）；③ `lib/agent_workflow_projection.py` 的判据已在白名单里（`:745`）而 `lib/**` 不在触发面；④ `scripts/` 下 7 个活脚本不在 `script-registry` 的扫描面里。**判据**：`tests/unit/gac/test_root_judges_ci_visible.py`（白名单 ⊆ 触发面）与 `test_ci_surface_trigger_coverage.py`（登记面 ⊆ 触发面）两把尺已在册，**每动一次触发面都要重跑**；`check-ci-surfaces.py` 的 `trigger-drift` 管 workflow ↔ `workflow_triggers.paths` 逐条相等。**纪律**：补触发面要**按「机制面」整面补**（本仓的 lane 分类就是清单：`config` = `.github/workflows/**` / `Makefile` / `.gitmodules`，另有 `.githooks/**`、`bin/**`、`lib/**`、`scripts/**`、`tests/**`），口径是「**这个面的东西改动该不该跑治理门禁**」，而不是逐文件追加 —— 逐文件追加必然漏（①②就是这么来的）。
+- **actionlint 的 shellcheck 集成在大 `run:` 块上永久死锁（2026-12-12 实证）**：actionlint 把 `run:` 脚本写进 shellcheck 的 **stdin**，脚本超过 OS pipe buffer 时**写入永久阻塞** —— 进程 0% CPU 挂死，CI 里表现为 job 超时被 GitHub 报成 **`cancelled`（不是 `red`）**，于是「每次 ci-lint 都被取消」看着像「超时太慢」，实际是死锁。上游 rhysd/actionlint#712 / #702 / #717：#717 的修复 **2026-08-05 才合入 main**，最新 release 1.7.12 及更早都带病 ⇒ **升级/降级都无解**。**判据**：① 本地 `timeout 60 actionlint` 挂死即中招（与 shellcheck 无关 —— 把 `-shellcheck` 指向一个秒退的 fake 仍挂，挂点在 actionlint 自己写 stdin 那一步）；② 二进制搜索到**确定性阈值**（本仓一个 53,852 字节单块挂死；917 行/51,744 字符 rc=1、918 行/51,817 字符挂死，5/5 稳定）—— 内容无关，**只有尺寸重要**（上游原话）。**纪律**：① 大块要么**拆开**（本仓阈值定 40,000 字符，见 `tests/unit/test_workflow_run_block_size_guard.py`），要么 `-shellcheck=` **显式关**（不显式关的话 actionlint 会自动发现 PATH 上的 shellcheck）；② 「job 被 cancelled」不等于「跑得太慢」，**先排死锁**；③ 同族：`check-yaml` 的 `yamllint | tee` 把退出码吞掉（管道尾端是 `tee`）⇒ 该步结构性恒绿，与「管道计数命令零匹配断链」同源。
