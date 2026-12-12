@@ -97,6 +97,24 @@ def _sgf_policy_present() -> bool:
             / "m1" / "governance" / "sgf-policy.yaml").is_file()
 
 
+def _wiring_undeterminable(declared: str) -> bool:
+    """声明由 gac-local-gate 聚合派发, 且 sgf-policy 缺席 ⇒ 接线判不了。
+
+    为什么不算「未接线」: gac-local-gate 的门禁集有相当一部分来自 ecos 子模块的
+    sgf-policy.yaml (子模块未 init 的检出里那份文件不存在)。此时工具既不在
+    workflow 文本里、也不在 gac-local-gate.py 的字面命令表里, 但**可能**是
+    sgf-policy 的 gate —— 把它计成缺口就是按装置缺席报假读数。
+
+    判不了 ≠ 未接线: 前者单列计数, 不进 `declared_missing_count`。
+    """
+    if _sgf_policy_present() or not declared or declared == "(none)":
+        return False
+    wf_path = WORKFLOWS_DIR / declared
+    if not wf_path.is_file():
+        return False
+    return "gac-local-gate.py" in wf_path.read_text(encoding="utf-8", errors="ignore")
+
+
 def _cron_registered_tools() -> set[str]:
     """cron 登记面里出现过的工具路径 (按 basename 与 command 文本匹配)。
 
@@ -418,21 +436,30 @@ def check_ci_surfaces() -> dict:
             "改为 push: {branches: [main]} + pull_request (ADR-0379 E-4)"
         )
 
-    unwired_rows = sorted(
-        [
-            {
-                "tool": tool,
-                "declared_workflow": str((registered_tools[tool] or {}).get("workflow") or ""),
-                # 本判据只扫 workflows + sgf-policy + gac-local-gate, **不扫 cron 面**;
-                # 不标注的话, cron 在跑的作业会被读成「从不运行」(2026-11-23 实测:
-                # log-rotate 由 cron `log-rotate-daily` 每天跑, 却出现在未接线名单里)。
-                "cron_registered": tool in cron_tools,
-            }
-            for tool in registered_tools
-            if tool not in (set(wiring) | local_gate_tools)
-        ],
-        key=lambda row: row["tool"],
-    )
+    # 「判不了」与「未接线」必须分开: 后者是**证明了**没人跑, 前者是仪器缺件。
+    # 准入条件与 2.4 节 false-wiring 的跳过条件逐字相同 (那条在
+    # `not via_local_gate and "gac-local-gate.py" in text and not _sgf_policy_present()`
+    # 时不下结论)。两边下不同结论 ⇒ 同一份登记面在两种检出上读出不同答案:
+    # 2026-12-12 实测, 有 sgf-policy `declared_missing=0`, 无则 `=4`, 而那 4 条
+    # (check-ci-surfaces / check-llm-gateway-only / check-silent-workflows /
+    # scene-v3-guardrail) 正是 sgf-policy 里的 gate 命令。
+    undetermined_rows: list[dict] = []
+    unwired_rows: list[dict] = []
+    for tool in sorted(registered_tools):
+        if tool in (set(wiring) | local_gate_tools):
+            continue
+        row = {
+            "tool": tool,
+            "declared_workflow": str((registered_tools[tool] or {}).get("workflow") or ""),
+            # 本判据只扫 workflows + sgf-policy + gac-local-gate, **不扫 cron 面**;
+            # 不标注的话, cron 在跑的作业会被读成「从不运行」(2026-11-23 实测:
+            # log-rotate 由 cron `log-rotate-daily` 每天跑, 却出现在未接线名单里)。
+            "cron_registered": tool in cron_tools,
+        }
+        if _wiring_undeterminable(row["declared_workflow"]):
+            undetermined_rows.append(row)
+        else:
+            unwired_rows.append(row)
     # 「未接线」曾是单一计数, 把两类混在一起: 一类**声明了** workflow 却没人跑
     # (真缺口), 一类**声明了 `workflow: (none)`** —— 按定义就没有 CI 平面, 不是缺口。
     # 2026-12-10 实测 14 条全是后者, 而总结行旁边还印着「✅ CI 平面干净」——
@@ -453,6 +480,7 @@ def check_ci_surfaces() -> dict:
         "registered_tools": len(registered_tools),
         "orphan_registered": len(orphan_registered),
         "declared_none_count": declared_none_count,
+        # 只含**证明了**没人跑的条目; sgf-policy 缺席时判不了的走 undetermined_*。
         "declared_missing_count": len(unwired_rows) - declared_none_count,
         # 「已接线的登记面」= (workflow/sgf-policy 接的 ∪ gac-local-gate 执行的) ∩ 已登记。
         # 旧口径是 len(wiring)（含未登记工具、漏本地门禁工具）⇒ 同一份注册表读出 147，
@@ -464,6 +492,10 @@ def check_ci_surfaces() -> dict:
         # 不跑 ci-check-runner」这种声明与执行面不符 (2026-11-23 实测 14 条)。
         "unwired_count": len(unwired_rows),
         "unwired_tools": unwired_rows,
+        # 判不了 (sgf-policy 缺席, 声明经 gac-local-gate 聚合派发): 单列, 不混进
+        # 未接线计数 —— 混进去就是「仪器缺件」被读成「工具没接线」。
+        "undetermined_count": len(undetermined_rows),
+        "undetermined_tools": undetermined_rows,
     }
 
 
@@ -586,22 +618,32 @@ def main() -> int:
         return 1 if report["errors"] else 0
     print("=== CI 平面可观测性 (check-ci-surfaces.py, ADR-0379) ===")
     none_count = report["declared_none_count"]
+    undetermined_count = report["undetermined_count"]
     print(
         f"SSOT: ci-surfaces.yaml | surfaces={report['surfaces']} wired={report['wired_tools']}/{report['surfaces']} "
         f"unwired={report['unwired_count']} (声明无 CI 平面={none_count}, 声明了但没接={report['declared_missing_count']}) "
         f"orphan_registered={report['orphan_registered']}"
     )
+    if undetermined_count:
+        print(
+            f"SSOT: 另有 {undetermined_count} 条**判不了** (sgf-policy 缺席, 声明经 gac-local-gate 聚合派发) —— "
+            "不计入未接线"
+        )
     for row in report["unwired_tools"]:
         cron = "  [cron 登记在跑]" if row["cron_registered"] else ""
         declared = row["declared_workflow"] or "—"
         # 声明 (none) 的条目按定义没有 CI 平面, 标成 UNWIRED 会读成「漏接线」。
         label = "NO-CI-PLANE" if declared == "(none)" else "UNWIRED"
         print(f"  {label}  {row['tool']}  (声明 workflow: {declared}){cron}")
+    for row in report["undetermined_tools"]:
+        print(f"  UNKNOWN  {row['tool']}  (声明 workflow: {row['declared_workflow']}) — sgf-policy 缺席, 判不了")
     if not _sgf_policy_present():
         # 缺生可见: wired_tools 来自 workflow 文本 + sgf-policy; 后者在子模块未
         # init 的检出里缺席 ⇒ 计数静默偏低 (实测 154 面里 wired 146 => 95)。
         # 不说清楚, 读者会把「计数低」读成「这些工具没接线」。
         print("  ⚠️  sgf-policy.yaml 缺席 (子模块未 init): wired_tools 计数偏低, 不代表这些工具未接线")
+        if undetermined_count:
+            print("  ⚠️  同上, 这些工具是否接线也判不了 —— 已单列 UNKNOWN, 别读成漏接线")
     for e in report["errors"]:
         print(f"  ❌ {e}")
     for w in report["warnings"]:
