@@ -15,6 +15,7 @@ affected_roots:
 evidence_refs:
 - bin/layer-dependency-check.py
 - docs/layer-contract.yaml
+- tests/unit/test_layer_dependency_check.py
 mitigation_refs: []
 opened_at: '2026-12-07T11:01:36.387680+00:00'
 last_reviewed_at: '2026-12-07'
@@ -34,6 +35,15 @@ history:
   action: update_description
   note: Updated description (1286 -> 1584 chars; sha256:4ca4ff760e418fbc8d5d4ac85e8b1016af14cdb630773ad77ee3d775a323e8f0
     -> sha256:8764777e6703ac04ffc60c03072803b0b8fa5a6290fb903c7b41952b08352d3f).
+  actor: governance-agent
+- at: '2026-12-12T18:39:55.769286+00:00'
+  action: update_description
+  note: Updated description (1584 -> 2081 chars; sha256:8764777e6703ac04ffc60c03072803b0b8fa5a6290fb903c7b41952b08352d3f
+    -> sha256:d5c48e6231f3b6b339bbd52f9d131763feb7e31067c5bb1f4cd0ffd0f8b0520e).
+  actor: governance-agent
+- at: '2026-12-12T18:39:55.810977+00:00'
+  action: update_refs
+  note: Updated refs (evidence=3, mitigation=0).
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -100,4 +110,18 @@ description: '【现象】canonical 检出上 `make check`（→ `ci-local-fast`
   从「两条红（layer + ratio）」降到「只剩 reserved 的 ratio 那条」。
 
 
-  未提交该改动 —— 它改变门禁的扫描面语义，仍按待裁处理。'
+  未提交该改动 —— 它改变门禁的扫描面语义，仍按待裁处理。
+
+
+  ## 2026-12-13 选项 ① 已做 (检测器侧) —— 选项 ②③ 仍未做
+
+
+  **已做**: `check_project()` 新增 `_inside_nested_git_repo()` —— 路径上存在含 `.git` 的中间目录即剪掉
+  (`.git` 可以是目录也可以是文件)。已声明的嵌套项目本来就被 `_resolve_file_project` 归到别的项目名后 `continue` 跳过,
+  所以剪枝**不减少覆盖面**, 净效果只是消除假阳性。判据 `tests/unit/test_layer_dependency_check.py` (5 passed,
+  已接入 CI 白名单): 两条牙齿 = 无 `.git` 的克隆仍要报 / `project_path` 自身的 `.git` 不算嵌套; 变异对照摘掉剪枝 ⇒
+  恰好 2 条剪枝用例红。
+
+
+  **仍未做**: 选项 ② (清掉 `projects/knowledge/kairon-security` 这棵克隆 —— 机器动作, 需授权) 与选项 ③
+  (把「同一文件多副本」的路径白名单改成按内容/规则)。'
