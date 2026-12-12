@@ -191,13 +191,16 @@ jobs:
           cd projects/omo
           uv run --directory . python -m omo.cli lint schemas
       - name: Run omo logs audit
-        # JSONL 漂移检测 (Round 12 P0)。退出码非 0 = 漂移, 标 warning 不阻塞 (原设计)。
+        # JSONL 漂移检测 (Round 12 P0)。退出码非 0 一律标 warning 不阻塞 (原设计),
+        # 但把 rc 打出来 —— 否则「漂移」与「命令崩了/没跑成」在日志里同形。
         run: |
           cd projects/omo
-          uv run --no-sync python -m omo.cli logs audit || {
-            echo "::warning::omo logs audit 报 drift (老数据残留), 标记 warning 不阻塞 (Round 12 P0 设计)"
+          uv run --no-sync python -m omo.cli logs audit
+          rc=$?
+          if [ "$rc" != "0" ]; then
+            echo "::warning::omo logs audit rc=$rc (漂移或执行失败), 标记 warning 不阻塞 (Round 12 P0 设计)"
             exit 0
-          }
+          fi
       - name: Run omo lint-metrics
         # 退出码 (R42 P0): 0 = 0 违规且 R0 优秀 / 1 = R1-R2 警告 / 2 = R3+ 严重。
         # R3+ 让 CI fail, R1-R2 标 warning 不阻塞 —— 旧写法用 `||` 把 rc=2 也吞了, 这里按 rc 分流。
