@@ -58,6 +58,10 @@ IGNORE_FILES = {"LAYER-INDEX.md"}  # 由其他脚本生成
 
 SSOT_LIFESPAN_DAYS = 180
 EPHEMERAL_LIFESPAN_DAYS = 90
+# ephemeral 文档的终态（契约 `.omo/standards/doc-ssot-contract.md`：「一次性文档 frontmatter
+# 写 `type: ephemeral` + `status: completed`（完成后）」）。只认 archived 会让 39 份已完成
+# 的 ephemeral 文档永远停在「未判」一侧。
+EPHEMERAL_TERMINAL_STATUSES = frozenset({"archived", "completed"})
 
 
 def should_ignore(path: Path) -> bool:
@@ -243,8 +247,8 @@ def check_compliance(files: list[dict]) -> list[str]:
         if f["type"] == "derived" and not f["source"]:
             issues.append(f"[DERIVED-NO-SOURCE] {path}: derived 类型缺少 source")
 
-        # 3. ephemeral 过期检测
-        if f["type"] == "ephemeral" and f["status"] != "archived":
+        # 3. ephemeral 过期检测 (终态见 EPHEMERAL_TERMINAL_STATUSES)
+        if f["type"] == "ephemeral" and f["status"] not in EPHEMERAL_TERMINAL_STATUSES:
             if f["last_updated"]:
                 try:
                     updated = datetime.strptime(f["last_updated"], "%Y-%m-%d")
