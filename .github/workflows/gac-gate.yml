@@ -377,10 +377,14 @@ jobs:
         # 检查 governance-evolution 指标趋势, 确认关键指标未恶化, 非阻塞 advisory
         continue-on-error: true
         run: python3 bin/gac/check-metric-trend.py
-      - name: mof-check (L0 约束对齐验证, advisory)
-        # MOF 全量检查: gate + validate + audit + enforce
-        # 非阻塞: 周度 mof-update.yml 已覆盖, 这里作为日常快速探测
-        continue-on-error: true
-        working-directory: projects/ecos
-        run: |
-          uv run mof check 2>&1 | tail -20
+        # 2026-12-12: 删除 `mof-check (L0 约束对齐验证, advisory)` 步 ——
+        # ① 它跑的 `uv run mof check` 里的 `mof` CLI 从未存在 (projects/ecos 的
+        #    [project.scripts] 与 uv.lock 均无该入口, 只有自标"已弃用"的
+        #    src/ecos/ssot/tools/mof.py), 每次 PR 都打印 `error: Failed to spawn: mof`
+        #    并被 `| tail -20` 吞掉 —— 纯噪音, 且会训练人忽略 red-looking 输出;
+        # ② 它的注释「周度 mof-update.yml 已覆盖」已失效 (#6142 移除了那两条
+        #    同样调 `mof` 的死步) —— 声明与现实分裂, 必须一起清。
+        # MOF 的真实执行面是 ecos-ci.yml (每个碰 projects/ecos 的 PR):
+        #   ecos-constraint-compiler --enforce / mof-scan --check-status /
+        #   mof-predictive-loop --enforce / mof-reason / mof-derive / mof-gate / mof-enforce
+        # 若要在所有 PR 上恢复「MOF 日常快速探测」, 应指向那些真实入口, 而不是这个弃用 CLI。
