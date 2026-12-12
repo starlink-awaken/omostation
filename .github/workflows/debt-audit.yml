@@ -34,7 +34,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install pyyaml
-      
+
       - name: Run debt audit
         # debt-audit.sh 已归档 (scripts 子模块无此脚本) → 用 bin/gac/debt-integrity-check.py 替代
         # 报告取检查的真实输出: 此前「错误: 0 / 警告: 0」是写死的, 检查失败也被 || echo 吞掉,
@@ -59,11 +59,11 @@ jobs:
             echo '```'
           } > debt-audit-report.md
           exit "${rc}"
-      
+
       - name: Generate governance dashboard
         continue-on-error: true
         run: python3 bin/gac/governance-dashboard.py
-      
+
       - name: Upload audit report
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,7 +71,7 @@ jobs:
           name: debt-audit-report
           path: debt-audit-report.md
           retention-days: 30
-      
+
       - name: Comment on PR
         # 审计失败时更需要评论 (默认 success() 条件会跳过)
         if: always() && github.event_name == 'pull_request'
@@ -80,25 +80,25 @@ jobs:
           script: |
             const fs = require('fs');
             const report = fs.readFileSync('debt-audit-report.md', 'utf8');
-            
+
             // 提取关键信息
             const errors = report.match(/错误: (\d+)/)?.[1] || '0';
             const warnings = report.match(/警告: (\d+)/)?.[1] || '0';
-            
+
             const body = `## 📊 债务审计报告
-            
+
             | 指标 | 值 |
             |------|-----|
             | 错误 | ${errors} |
             | 警告 | ${warnings} |
-            
+
             <details>
             <summary>详细报告</summary>
-            
+
             ${report}
-            
+
             </details>`;
-            
+
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,

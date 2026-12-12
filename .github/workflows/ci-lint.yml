@@ -120,13 +120,23 @@ jobs:
           pip install --quiet yamllint pre-commit
       - name: yamllint all .yml/.yaml
         # 限定范围: 跳过 kairon 仓 (submodule, 单独 lint)
+        # 旧写法 `... | tee` 把退出码吞成 tee 的 0 ⇒ 「有违例」与「全过」在 step 层同形,
+        # 而注释写着「非 0 = 有违例」—— 判据结构性恒绿 (2026-12-12 实测 67 error 全部不可见)。
+        # 现在 pipefail 让 rc 落到 step 上, 并把 error/warning 计数打出来。
+        # 口径: rc!=0 = 有 error (阻塞); warning 不阻塞 (yamllint 原生语义), 但计数可见。
         run: |
+          set +e
+          set -o pipefail
           yamllint -d "{extends: default, rules: {line-length: disable, document-start: disable, truthy: {check-keys: false}}}" \
             .github/workflows/ \
             .pre-commit-config.yaml \
             protocols/ \
             2>&1 | tee /tmp/yamllint.log
-          # yamllint 0 exit = 全过, 非 0 = 有违例
+          rc=$?
+          errors=$(grep -cE "^[[:space:]]*[0-9]+:[0-9]+[[:space:]]+error" /tmp/yamllint.log 2>/dev/null || true)
+          warnings=$(grep -cE "^[[:space:]]*[0-9]+:[0-9]+[[:space:]]+warning" /tmp/yamllint.log 2>/dev/null || true)
+          echo "yamllint 计数: ${errors} error / ${warnings} warning (rc=$rc)"
+          exit "$rc"
       - name: Pre-commit (check-yaml hook)
         # 走标准 pre-commit-hooks 的 check-yaml, 双保险
         run: |
