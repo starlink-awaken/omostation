@@ -3,7 +3,7 @@ id: bin/ssot/scan_hardcoded.sh
 name: Scan Hardcoded
 category: governance
 owner: governance-team
-description: ""
+description: "工作区硬编码配置扫描"
 inputs: []
 outputs:
   - type: exit_code

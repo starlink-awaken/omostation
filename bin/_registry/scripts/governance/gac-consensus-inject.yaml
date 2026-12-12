@@ -3,7 +3,7 @@ id: bin/gac/gac-consensus-inject.py
 name: Gac Consensus Inject
 category: governance
 owner: governance-team
-description: ""
+description: "KOS 避坑共识的跨会话按需注入（RAG Top-2, 替代全量追加）"
 inputs: []
 outputs:
   - type: exit_code

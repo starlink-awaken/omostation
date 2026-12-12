@@ -3,7 +3,7 @@ id: bin/ssot/sync-submodule-pointers.sh
 name: Sync Submodule Pointers
 category: governance
 owner: governance-team
-description: ""
+description: "把子模块指针同步到可达 commit"
 inputs: []
 outputs:
   - type: exit_code

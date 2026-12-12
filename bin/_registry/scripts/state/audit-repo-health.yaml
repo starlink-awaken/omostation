@@ -3,7 +3,7 @@ id: bin/ssot/audit-repo-health.sh
 name: Audit Repo Health
 category: state
 owner: governance-team
-description: ""
+description: "多仓库治理健康度只读审计编排器"
 inputs: []
 outputs:
   - type: exit_code

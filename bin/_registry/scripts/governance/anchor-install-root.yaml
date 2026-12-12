@@ -3,7 +3,7 @@ id: bin/ssot/anchor-install-root.sh
 name: Anchor Install Root
 category: governance
 owner: governance-team
-description: ""
+description: "把运行时安装位重锚到指定 SHA（ADR-0456 B4a/B4b）"
 inputs: []
 outputs:
   - type: exit_code

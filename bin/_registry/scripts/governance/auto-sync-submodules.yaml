@@ -3,7 +3,7 @@ id: bin/gac/auto-sync-submodules.sh
 name: Auto Sync Submodules
 category: governance
 owner: governance-team
-description: ""
+description: "把陈旧子模块指针自动同步到远端 main（dry-run / --apply / --json）"
 inputs: []
 outputs:
   - type: exit_code

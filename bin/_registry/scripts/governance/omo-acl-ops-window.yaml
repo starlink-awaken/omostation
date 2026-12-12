@@ -3,7 +3,7 @@ id: bin/gac/omo-acl-ops-window.sh
 name: Omo Acl Ops Window
 category: governance
 owner: governance-team
-description: ""
+description: "Scheme C 5c 主机 ACL 运维窗口引导（ADR-0206）"
 inputs: []
 outputs:
   - type: exit_code

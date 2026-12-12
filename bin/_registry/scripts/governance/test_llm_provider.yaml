@@ -3,7 +3,7 @@ id: bin/ssot/test_llm_provider.py
 name: Test Llm Provider
 category: governance
 owner: governance-team
-description: ""
+description: "llm_provider 的单元测试（分类器各后端分支）"
 inputs: []
 outputs:
   - type: exit_code

@@ -3,7 +3,7 @@ id: bin/ssot/test_onto_merge.py
 name: Test Onto Merge
 category: governance
 owner: governance-team
-description: ""
+description: "onto_merge 的单元测试（合并构建 / 预览 / 跳过已存在）"
 inputs: []
 outputs:
   - type: exit_code

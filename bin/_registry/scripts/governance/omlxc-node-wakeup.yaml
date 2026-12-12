@@ -3,7 +3,7 @@ id: bin/gac/omlxc-node-wakeup.py
 name: Omlxc Node Wakeup
 category: governance
 owner: governance-team
-description: ""
+description: "AetherForge 从机物理节点网络唤醒（WoL）自愈代理"
 inputs: []
 outputs:
   - type: exit_code

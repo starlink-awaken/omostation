@@ -3,7 +3,7 @@ id: bin/gac/sync-main.sh
 name: Sync Main
 category: governance
 owner: governance-team
-description: ""
+description: "开工第一步: 同步 main + 把工作树 reset 到 origin/main"
 inputs: []
 outputs:
   - type: exit_code

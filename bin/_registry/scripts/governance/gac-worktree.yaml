@@ -3,7 +3,7 @@ id: bin/gac/gac-worktree.sh
 name: Gac Worktree
 category: governance
 owner: governance-team
-description: ""
+description: "GaC worktree 全生命周期（claim / submit / merge / release, ADR-0106）"
 inputs: []
 outputs:
   - type: exit_code

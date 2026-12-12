@@ -3,7 +3,7 @@ id: bin/ssot/submodule-autobump.sh
 name: Submodule Autobump
 category: governance
 owner: governance-team
-description: ""
+description: "自动把子模块指针 bump 到远端 main 的精确 SHA"
 inputs: []
 outputs:
   - type: exit_code

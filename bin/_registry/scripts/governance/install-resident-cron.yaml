@@ -3,7 +3,7 @@ id: bin/ssot/install-resident-cron.sh
 name: Install Resident Cron
 category: governance
 owner: governance-team
-description: ""
+description: "常驻 resident agent 调度安装（M1.3 + M4.3 角色化）"
 inputs: []
 outputs:
   - type: exit_code
