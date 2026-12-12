@@ -1,50 +1,50 @@
 {
   "counts": {
-    "../../private/tmp/cui/src/components/common/SovereignCopilotDrawer.tsx": {
+    "src/components/common/SovereignCopilotDrawer.tsx": {
       "react-hooks/purity": 3
     },
-    "../../private/tmp/cui/src/components/common/Toast.tsx": {
+    "src/components/common/Toast.tsx": {
       "react-refresh/only-export-components": 1
     },
-    "../../private/tmp/cui/src/components/common/__tests__/SovereignCopilotDrawer.test.tsx": {
+    "src/components/common/__tests__/SovereignCopilotDrawer.test.tsx": {
       "@typescript-eslint/no-explicit-any": 5
     },
-    "../../private/tmp/cui/src/components/layout/AppLayout.tsx": {
+    "src/components/layout/AppLayout.tsx": {
       "react-hooks/set-state-in-effect": 1
     },
-    "../../private/tmp/cui/src/components/layout/Sidebar.tsx": {
+    "src/components/layout/Sidebar.tsx": {
       "react-refresh/only-export-components": 1
     },
-    "../../private/tmp/cui/src/components/resident/MemoryEvolutionPanel.tsx": {
+    "src/components/resident/MemoryEvolutionPanel.tsx": {
       "react-hooks/set-state-in-effect": 1
     },
-    "../../private/tmp/cui/src/components/resident/MorningBriefingCard.tsx": {
+    "src/components/resident/MorningBriefingCard.tsx": {
       "react-hooks/set-state-in-effect": 1
     },
-    "../../private/tmp/cui/src/components/resident/ResidentChatPanel.tsx": {
+    "src/components/resident/ResidentChatPanel.tsx": {
       "react-hooks/exhaustive-deps": 1
     },
-    "../../private/tmp/cui/src/components/resident/__tests__/resident_phase10.test.tsx": {
+    "src/components/resident/__tests__/resident_phase10.test.tsx": {
       "@typescript-eslint/no-explicit-any": 3
     },
-    "../../private/tmp/cui/src/components/resident/__tests__/resident_phase6.test.tsx": {
+    "src/components/resident/__tests__/resident_phase6.test.tsx": {
       "@typescript-eslint/no-unused-vars": 1
     },
-    "../../private/tmp/cui/src/components/resident/__tests__/resident_phase7.test.tsx": {
+    "src/components/resident/__tests__/resident_phase7.test.tsx": {
       "@typescript-eslint/no-unused-vars": 2
     },
-    "../../private/tmp/cui/src/components/resident/__tests__/resident_phase8.test.tsx": {
+    "src/components/resident/__tests__/resident_phase8.test.tsx": {
       "@typescript-eslint/no-explicit-any": 2,
       "@typescript-eslint/no-unused-vars": 2
     },
-    "../../private/tmp/cui/src/components/resident/__tests__/resident_phase9.test.tsx": {
+    "src/components/resident/__tests__/resident_phase9.test.tsx": {
       "@typescript-eslint/no-explicit-any": 3,
       "@typescript-eslint/no-unused-vars": 1
     },
-    "../../private/tmp/cui/src/components/scene/__tests__/SceneViews.test.tsx": {
+    "src/components/scene/__tests__/SceneViews.test.tsx": {
       "@typescript-eslint/no-explicit-any": 5
     },
-    "../../private/tmp/cui/src/views/governance/PlatformControlWorkbench.tsx": {
+    "src/views/governance/PlatformControlWorkbench.tsx": {
       "react-hooks/exhaustive-deps": 1
     }
   },

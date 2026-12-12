@@ -117,3 +117,25 @@ def test_registered_in_ci_surfaces_and_script_registry() -> None:
     )
     assert reg["id"] == "bin/gac/check-eslint-budget.py", reg
     assert reg["description"], "script-registry 条目必须带 description"
+
+
+def test_rel_to_root_normalizes_symlinked_root(tmp_path) -> None:
+    """符号链接形态的 root 也要归一 —— 否则基线键全变, 逐文件比对全说「允许 0」。
+
+    实证 (2026-12-13): `--root /tmp/cui` (macOS 上即 /private/tmp/cui) 生成的基线
+    键是 `../../private/tmp/cui/src/...`, 32 条全部失配。
+    """
+    real = tmp_path / "real"
+    real.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(real, target_is_directory=True)
+    assert MODULE._rel_to_root(str(real / "a.tsx"), link) == "a.tsx"
+    assert MODULE._rel_to_root(str(link / "a.tsx"), real) == "a.tsx"
+    assert ".." not in MODULE._rel_to_root(str(real / "d" / "b.tsx"), link)
+
+
+def test_baseline_paths_never_escape_root() -> None:
+    """基线键必须是 root 内的相对路径 —— 含 `..` 即归一失效。"""
+    data = json.loads(BASELINE.read_text(encoding="utf-8"))
+    bad = [k for k in data["counts"] if k.startswith("/") or ".." in k]
+    assert bad == [], bad
