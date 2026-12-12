@@ -68,23 +68,64 @@ def guess_owner(script_path: str) -> str:
 
 
 MAX_DESCRIPTION = 160
+#: 非 Python 脚本的头部注释窗口 —— 摘要只在文件头这段里找, 避免捞到函数内注释。
+HEADER_LINES = 20
+
+
+def _header_comment_summary(path: Path) -> str:
+    """非 Python 脚本的派生描述: 头部第一条**有内容**的 `#` 注释行。
+
+    为什么需要: `derive_description` 原来只 `ast.parse`, 于是 `.sh` 脚本**永远**
+    派生不出描述 —— 2026-12-13 实测 47 条空 description 里 30 条是 shell, 而它们的
+    头部注释第一条与 Python docstring 同性质 (维护者手写的摘要)。
+
+    边界 (诚实标注): 取的是头部窗口里**第一条有内容的列 0 注释**。若某脚本把说明
+    写在代码之后, 派生结果可能是一条变更注记而不是摘要 (实测 `bin/ssot/verify-omo.sh`
+    会派生出 `sync_omo_state.py 已随 … 归档 …`)。它只用于 `register` / `backfill`
+    的自动填充, 人工登记仍以维护者手写为准。
+    """
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return ""
+    for line in lines[:HEADER_LINES]:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#!"):
+            continue
+        if not line.startswith("#"):
+            continue
+        body = line.lstrip("#").strip()
+        # 跳过空注释、纯分隔线 (`# ====`) 与「只写了文件名」的行
+        if not body or set(body) <= set("=-_ "):
+            continue
+        if body in (path.name, str(path)):
+            continue
+        return body
+    return ""
 
 
 def derive_description(path: Path) -> str:
-    """从脚本自身的模块 docstring 派生登记描述 (首行, 折叠空白, 截断)。
+    """从脚本自身派生登记描述 (首行, 折叠空白, 截断)。
+
+    Python 取模块 docstring 首行; 其余脚本 (`.sh` 等) 取头部注释首行。
 
     登记面的意义是**可发现性**, 而 `register()` 此前把 `description` 硬写成 `""`
-    —— 744 条登记里 587 条因此为空, 等于放弃这个字段。脚本自己的 docstring 是
-    现成的、由维护者手写的权威摘要, 直接取来用, 不需要第二份人工描述。
+    —— 744 条登记里 587 条因此为空, 等于放弃这个字段。脚本自己的 docstring /
+    头部注释是现成的、由维护者手写的权威摘要, 直接取来用, 不需要第二份人工描述。
     """
-    try:
-        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
-    except (OSError, SyntaxError):
+    if path.suffix == ".py":
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, SyntaxError):
+            return ""
+        doc = ast.get_docstring(tree)
+        if not doc:
+            return ""
+        first = " ".join(doc.strip().splitlines()[0].split())
+    else:
+        first = " ".join(_header_comment_summary(path).split())
+    if not first:
         return ""
-    doc = ast.get_docstring(tree)
-    if not doc:
-        return ""
-    first = " ".join(doc.strip().splitlines()[0].split())
     if len(first) > MAX_DESCRIPTION:
         first = first[:MAX_DESCRIPTION].rstrip() + "…"
     return first
