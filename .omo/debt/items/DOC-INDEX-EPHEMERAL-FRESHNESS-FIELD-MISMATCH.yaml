@@ -29,6 +29,11 @@ history:
   note: Updated description (0 -> 1316 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:03951951b788827d5853ffa2d21d6874e14817dfca5aec37a190c3339c548fce).
   actor: governance-agent
+- at: '2026-12-12T03:05:13.559111+00:00'
+  action: update_description
+  note: Updated description (1316 -> 2170 chars; sha256:03951951b788827d5853ffa2d21d6874e14817dfca5aec37a190c3339c548fce
+    -> sha256:68ff568d14bea3268cfab5c4efcd4981ab6a0ab15b86493e65994a0c7f009cad).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -66,4 +71,30 @@ description: '【现象】`bin/ssot/generate-docs-index.py::check_compliance` �
   **并**显式定义「已归档」判据（只认 `status`、不认路径），同时把「未判」计数印成软信号；③ 维持现状仅登记。
 
 
-  【边界】本条不主张改判据语义；`EPHEMERAL_LIFESPAN_DAYS=90` 的阈值本身也未审。'
+  【边界】本条不主张改判据语义；`EPHEMERAL_LIFESPAN_DAYS=90` 的阈值本身也未审。
+
+
+  【2026-12-12 续测：加 `last-reviewed` 兜底的真实 blast radius 是 231，不是 41】
+
+
+  在全仓（含 `.omo/**` 与子模块）按「新鲜度 = `last_updated` 或 `last-reviewed`；终态 = `archived` 或
+  `completed`」重算，90 天阈值下：
+
+  - 被判定 709 份（现规则只有 304），**过期命中 231 份**（现规则 2 份）；
+
+  - 其中 **207 份在 `.omo/_knowledge`**、15 份在 `.omo/_archive`、8 份在子模块；
+
+  - 按 status 分：`active` 134 / `draft` 55 / `accepted` 13 / `planned` 12 / `(none)`
+  8 / `needs-human` 6 …
+
+  - 65 份两个字段都没有（现规则静默跳过的那批，其中 12 份在 `docs/reports/archive/`）。
+
+
+  **抽样看到的形态**：`.omo/_knowledge/design/plans/archive/2026-08-11-workspace-kems-convergence-audit.md`
+  是 `status: active` + `lifecycle: history` + `last-reviewed: 2026-08-11`，人住在 archive
+  目录里、却没有 `archived-since`。⇒ 「按目录已归档但 frontmatter 不认」这批**是否该标 `archived` 属裁定**（`lifecycle:
+  history` 是另一根轴，不能直接当 archived）。
+
+
+  ⇒ 结论：这条缺口要闭合，代价是**先裁「archive 目录里的 ephemeral 算什么状态」**，再批量改 207+ 份 frontmatter；单加兜底只会把红门从
+  2 条放大到 231 条。'
