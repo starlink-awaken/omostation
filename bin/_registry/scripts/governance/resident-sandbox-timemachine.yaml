@@ -3,7 +3,7 @@ id: bin/gac/resident-sandbox-timemachine.sh
 name: Resident Sandbox Timemachine
 category: governance
 owner: governance-team
-description: ""
+description: "Git Worktree 物理沙箱 + 时光机回滚（BET-Y1Q4-T10-133）"
 inputs: []
 outputs:
   - type: exit_code

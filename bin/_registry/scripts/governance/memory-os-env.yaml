@@ -3,7 +3,7 @@ id: bin/memory-os-env.sh
 name: Memory Os Env
 category: governance
 owner: governance-team
-description: ""
+description: "把 Memory OS 环境载入当前 shell（或打印导出）"
 inputs: []
 outputs:
   - type: exit_code

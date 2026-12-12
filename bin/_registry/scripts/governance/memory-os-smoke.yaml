@@ -3,7 +3,7 @@ id: bin/memory-os-smoke.sh
 name: Memory Os Smoke
 category: governance
 owner: governance-team
-description: ""
+description: "经真实 cockpit memory CLI 的 Memory OS 端到端冒烟（ADR-0372 phase10+）"
 inputs: []
 outputs:
   - type: exit_code

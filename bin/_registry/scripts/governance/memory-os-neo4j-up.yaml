@@ -3,7 +3,7 @@ id: bin/memory-os-neo4j-up.sh
 name: Memory Os Neo4J Up
 category: governance
 owner: governance-team
-description: ""
+description: "启动 Memory OS 的 Neo4j（优先 Docker, 回退 brew）"
 inputs: []
 outputs:
   - type: exit_code

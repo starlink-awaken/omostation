@@ -3,7 +3,7 @@ id: bin/ssot/install-maturity-cron.sh
 name: Install Maturity Cron
 category: governance
 owner: governance-team
-description: ""
+description: "安装成熟度运维 cron 任务"
 inputs: []
 outputs:
   - type: exit_code
