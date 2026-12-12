@@ -16,7 +16,7 @@ summary:
 servers:
   COCKPIT:
     declared: 23
-    implemented: 23
+    implemented: 0
     consistent: true
     declared_only: []
     impl_only: []
