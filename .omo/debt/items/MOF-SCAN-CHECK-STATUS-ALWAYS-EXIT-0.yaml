@@ -29,6 +29,11 @@ history:
   note: Updated description (0 -> 1216 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:84d0088315d192d99e78e9aee8ea5e5f1b17209d4f1ed8c750be11bb9769ac3f).
   actor: governance-agent
+- at: '2026-12-12T19:36:14.586337+00:00'
+  action: update_description
+  note: Updated description (1216 -> 1669 chars; sha256:84d0088315d192d99e78e9aee8ea5e5f1b17209d4f1ed8c750be11bb9769ac3f
+    -> sha256:fe4b510b48ed586f56c690d7f01d618667180f4ed413d5fc4d80678401d6cbe8).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -62,4 +67,19 @@ description: '【现象】`.github/workflows/ecos-ci.yml` 的 `MOF M1 status com
 
 
   【边界】本条只谈 `--check-status` 这一个子命令的退出码；`mof-scan` 其余分支（`--summary` / `--json` / `--save`）是**只读报告**，恒
-  0 是对的。'
+  0 是对的。
+
+
+  ## 2026-12-13 子仓半边已做 (两半齐了)
+
+
+  子仓 `omostation-ecos` 提交 `cddc386` 已推上其 `main`: `--check-status` 改为 `return 1 if
+  violations else 0`, `__main__` 改 `sys.exit(main())`; 只读报告分支不受影响。子仓验证 `tests/test_mof_modern_tools.py`
+  16 passed (新增 3 条退出码用例, 含合成违规样本) + `tests/test_tool_smoke.py` 19 passed (真实树 0 违规,
+  CLI rc=0); 变异对照改回裸 return ⇒ 恰好 2 条退出码用例红。父仓指针抬升见 PR #6154 (`62d347b` → `cddc386`)。
+
+
+  **为什么现在不翻红**: 实测 `ecos-ci` 日志 `不合规: 0`。
+
+
+  ⇒ 本条两半都已落地, 待 #6154 合并后即可 close。'
