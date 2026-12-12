@@ -1,0 +1,217 @@
+{
+  "counts": {
+    "src/components/AlertCenterPage.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/AssetsView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/C2GStrategyView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/CapabilityExplorer.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/ComputeFabricPanel.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/ComputeView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/DebtView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/DecisionGraphPage.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/DecisionGraphViewer.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/DecisionInboxView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/DeliveryJourneyView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/DigitalBrainWorkplaceView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/EcosWorkflowWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/EnginesView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/ExternalResourceCatalogView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/GovernanceDomainWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/HomePage.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/InfrastructureOpsWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/JourneysTimelineView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/KOSWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/KemsWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/KnowledgeActionView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/KnowledgeExecutionWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/KnowledgeFlow.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/KnowledgeHubView.sections.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/KnowledgeHubView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/L4HealthView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/LocalModelPanel.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/LogViewerPage.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/McpMeshView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/ObservabilityView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/OutcomesView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/OverviewPage.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/PerformanceMonitorPage.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/PilotReviewView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/PlatformControlWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/QuestBoard.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/RuntimeOpsWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/SandboxTerminal.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/SettingsView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/SwarmDashboard.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/SystemAssuranceWorkbench.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/TaskCenterPage.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/TopologyView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/Wave2DashboardView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/WorkflowMeshOperationsView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/WorkflowsView.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/commands/CommandExplorer.tsx": {
+      "@typescript-eslint/no-unused-vars": 1
+    },
+    "src/components/common/SovereignCopilotDrawer.tsx": {
+      "@typescript-eslint/no-unused-vars": 3,
+      "react-hooks/purity": 3
+    },
+    "src/components/common/TelemetryPopover.tsx": {
+      "@typescript-eslint/no-unused-vars": 2
+    },
+    "src/components/common/Toast.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/common/__tests__/SovereignCopilotDrawer.test.tsx": {
+      "@typescript-eslint/no-explicit-any": 5
+    },
+    "src/components/layout/AppLayout.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/components/layout/Sidebar.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/resident/HostServiceAndInferencePanel.tsx": {
+      "@typescript-eslint/no-unused-vars": 1
+    },
+    "src/components/resident/MemoryEvolutionPanel.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/components/resident/MorningBriefingCard.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/components/resident/PatrolPanel.tsx": {
+      "@typescript-eslint/no-unused-vars": 5
+    },
+    "src/components/resident/PitfallRadarPanel.tsx": {
+      "@typescript-eslint/no-unused-vars": 4
+    },
+    "src/components/resident/ResidentChatPanel.tsx": {
+      "react-hooks/exhaustive-deps": 1
+    },
+    "src/components/resident/SwarmClusterPanel.tsx": {
+      "@typescript-eslint/no-unused-vars": 1
+    },
+    "src/components/resident/TriagePanel.tsx": {
+      "@typescript-eslint/no-unused-vars": 1
+    },
+    "src/components/resident/__tests__/resident_phase10.test.tsx": {
+      "@typescript-eslint/no-explicit-any": 3
+    },
+    "src/components/resident/__tests__/resident_phase6.test.tsx": {
+      "@typescript-eslint/no-unused-vars": 1
+    },
+    "src/components/resident/__tests__/resident_phase7.test.tsx": {
+      "@typescript-eslint/no-unused-vars": 2
+    },
+    "src/components/resident/__tests__/resident_phase8.test.tsx": {
+      "@typescript-eslint/no-explicit-any": 2,
+      "@typescript-eslint/no-unused-vars": 2
+    },
+    "src/components/resident/__tests__/resident_phase9.test.tsx": {
+      "@typescript-eslint/no-explicit-any": 3,
+      "@typescript-eslint/no-unused-vars": 1
+    },
+    "src/components/scene/__tests__/SceneViews.test.tsx": {
+      "@typescript-eslint/no-explicit-any": 5
+    },
+    "src/views/governance/PlatformControlWorkbench.tsx": {
+      "react-hooks/exhaustive-deps": 1
+    }
+  },
+  "total_errors": 97,
+  "total_warnings": 2,
+  "version": 1
+}

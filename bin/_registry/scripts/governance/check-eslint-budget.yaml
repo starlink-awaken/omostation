@@ -1,0 +1,30 @@
+schema: script-registry/v1
+id: bin/gac/check-eslint-budget.py
+name: Check ESLint Budget
+category: governance
+owner: governance-team
+description: "cockpit-ui lint 债务预算守门 —— 新增 error 即红, 存量由基线兜住"
+inputs:
+  - name: --root
+    type: path
+  - name: --baseline
+    type: path
+  - name: --update-baseline
+    type: flag
+  - name: --json
+    type: flag
+  - name: --self-test
+    type: flag
+outputs:
+  - type: exit_code
+  - type: json
+dependencies:
+  - bun
+triggers:
+  - per_pr
+  - push
+related:
+  - .github/workflows/cockpit-ui-ci.yml
+  - .omo/_truth/registry/ci-surfaces.yaml
+maturity: draft
+last_reviewed: "2026-12-12"
