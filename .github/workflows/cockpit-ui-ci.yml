@@ -6,12 +6,14 @@ on:
     paths:
       - 'projects/cockpit-ui'
       - 'projects/cockpit-ui/**'
+      - 'bin/gac/check-eslint-budget.py'
       - '.github/workflows/cockpit-ui-ci.yml'
   pull_request:
     branches: [main]
     paths:
       - 'projects/cockpit-ui'
       - 'projects/cockpit-ui/**'
+      - 'bin/gac/check-eslint-budget.py'
       - '.github/workflows/cockpit-ui-ci.yml'
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -40,9 +42,12 @@ jobs:
       - name: Install dependencies
         if: steps.guard.outputs.present == 'true'
         run: cd projects/cockpit-ui && bun install
-      - name: Lint
+      - name: Lint (债务预算)
+        # 旧写法在 lint 命令后直接 `|| true`: 步骤永不失败, 97 条 error 长期不可见
+        # (见 docs/pitfalls.md「CI 步骤丢弃退出码」条)。直接改阻塞会当场恒红
+        # (存量未还), 故走预算口径 —— 新增即红, 还清后删基线即可恢复硬门禁。
         if: steps.guard.outputs.present == 'true'
-        run: cd projects/cockpit-ui && bun run lint || true
+        run: python3 bin/gac/check-eslint-budget.py --root projects/cockpit-ui
       - name: Build
         if: steps.guard.outputs.present == 'true'
         run: cd projects/cockpit-ui && bun run build
