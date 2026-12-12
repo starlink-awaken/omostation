@@ -644,6 +644,7 @@ jobs:
             ../../tests/unit/test_ops_launchd_plist_declared_guard.py \
             ../../tests/unit/test_layer_dependency_check.py \
             ../../tests/unit/test_check_mcptool_impl_drift.py \
+            ../../tests/unit/test_generate_docs_index_unmeasured.py \
             ../../tests/test_bet_ledger_authority_declaration.py \
             ../../tests/test_zhixing_projection_size_contract.py \
             ../../tests/unit/test_bin_root_constant_depth.py \
