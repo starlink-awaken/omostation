@@ -378,9 +378,17 @@ jobs:
         continue-on-error: true
         run: python3 bin/gac/check-metric-trend.py
       - name: mof-check (L0 约束对齐验证, advisory)
-        # MOF 全量检查: gate + validate + audit + enforce
-        # 非阻塞: 周度 mof-update.yml 已覆盖, 这里作为日常快速探测
+        # MOF 全量检查: gate + validate + audit + enforce。
+        # 2026-12-12: 原命令 `uv run mof check` 里的 `mof` CLI 从未存在 ——
+        # projects/ecos 的 [project.scripts] 与 uv.lock 均无该入口, 只有自标
+        # "已弃用" 的 src/ecos/ssot/tools/mof.py。于是步骤名一直在、检查从未跑:
+        # 每次 PR 都打印 `error: Failed to spawn: mof` 并被 `| tail -20` 吞掉。
+        # 改指真实入口 mof-predictive-loop.py --enforce (约束合规 + M0 衰减 +
+        # M1 健康 → 统一预测报告; 与 ecos-ci.yml 同口径), 步骤名与 advisory 属性不变。
         continue-on-error: true
         working-directory: projects/ecos
         run: |
-          uv run mof check 2>&1 | tail -20
+          set +e
+          set -o pipefail
+          uv run python3 src/ecos/ssot/tools/mof-predictive-loop.py --enforce 2>&1 | tail -20
+          echo "mof-check rc=$? (advisory, 不阻塞)"

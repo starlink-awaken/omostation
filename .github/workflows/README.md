@@ -78,7 +78,7 @@
 
 | Workflow | Schedule | Role |
 |----------|----------|------|
-| `mof-update.yml` | weekly Mon 06:00 | MOF check + extract + vault-paths scan |
+| `mof-update.yml` | weekly Mon 06:00 | L4 知识萃取 + 端口硬编码/反 sed 扫描 |
 | `audit-rollout-monthly.yml` | monthly 1st 01:00 | Audit rollout + §17 metrics |
 | `c2g-radar-daily.yml` | daily 09:00 | C2G radar scan |
 | `c2g-gc-weekly.yml` | weekly Mon 09:00 | C2G garbage collection |
