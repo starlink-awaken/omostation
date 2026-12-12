@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -33,6 +33,12 @@ history:
   action: update_description
   note: Updated description (1216 -> 1669 chars; sha256:84d0088315d192d99e78e9aee8ea5e5f1b17209d4f1ed8c750be11bb9769ac3f
     -> sha256:fe4b510b48ed586f56c690d7f01d618667180f4ed413d5fc4d80678401d6cbe8).
+  actor: governance-agent
+- at: '2026-12-12T20:36:35.485581+00:00'
+  action: close
+  note: '两半均已落地: 根仓 #6152 让 ecos-ci 该步不再吞退出码; 子仓 omostation-ecos cddc386 让 mof-scan
+    --check-status 返回 1 if violations else 0, 经 #6154 抬升 gitlink 62d347b->cddc386。实测
+    ecos-ci 日志 不合规: 0, 合并后未翻红。'
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -83,3 +89,7 @@ description: '【现象】`.github/workflows/ecos-ci.yml` 的 `MOF M1 status com
 
 
   ⇒ 本条两半都已落地, 待 #6154 合并后即可 close。'
+closed_at: '2026-12-12T20:36:35.485373+00:00'
+close_reason: '两半均已落地: 根仓 #6152 让 ecos-ci 该步不再吞退出码; 子仓 omostation-ecos cddc386 让 mof-scan
+  --check-status 返回 1 if violations else 0, 经 #6154 抬升 gitlink 62d347b->cddc386。实测
+  ecos-ci 日志 不合规: 0, 合并后未翻红。'
