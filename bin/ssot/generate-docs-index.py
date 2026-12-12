@@ -385,11 +385,15 @@ def main():
             print(f"  残留: {i[:110]}")
         return 0
 
-    GENERATED_DIR.mkdir(parents=True, exist_ok=True)
-
     files = scan_md_files()
     issues = check_compliance(files)
     orphans = find_orphans(files)
+
+    # --check 是只读验证：不写产物、不建目录。否则本地跑一次 --check 就重写跟踪的
+    # docs/generated/doc-inventory.md，把生成态扫进交付 commit (AGENTS.md §7
+    # 「生成态会被交付动作扫进 commit」)。--json 同理 (它只是把同一份 issues 打印出来)。
+    if not args.check:
+        GENERATED_DIR.mkdir(parents=True, exist_ok=True)
 
     # 生成 Markdown 报告 (前置 date-free frontmatter, 满足 doc-lifecycle lint;
     # derived 类型必须带 source 以通过 check_compliance [DERIVED-NO-SOURCE])
@@ -403,9 +407,12 @@ def main():
             "source: bin/ssot/generate-docs-index.py\n"
             "---\n\n"
         ) + report
-    OUTPUT_FILE.write_text(report, encoding="utf-8")
 
-    print(f"[doc-index] 扫描 {len(files)} 个 MD 文件 → {OUTPUT_FILE}")
+    if not args.check:
+        OUTPUT_FILE.write_text(report, encoding="utf-8")
+        print(f"[doc-index] 扫描 {len(files)} 个 MD 文件 → {OUTPUT_FILE}")
+    else:
+        print(f"[doc-index] 扫描 {len(files)} 个 MD 文件 (只读检查, 未写产物)")
     print(
         f"[doc-index] SSOT: {sum(1 for f in files if f['type'] == 'ssot')}, "
         f"derived: {sum(1 for f in files if f['type'] == 'derived')}, "
