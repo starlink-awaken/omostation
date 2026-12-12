@@ -162,71 +162,14 @@ jobs:
           printf '  %s\n' "${SH_FILES[@]}"
           shellcheck --severity=error "${SH_FILES[@]}"
 
-  # ── 4. omo logs audit — JSONL 漂移检测 (Round 12 P0 接力) ────────
-  omo-logs-audit:
-    name: omo logs audit (SSOT 漂移)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          token: ${{ secrets.CROSS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
-        continue-on-error: true
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install omo + uv
-        run: |
-          pip install --quiet uv
-          # 不 install omo, 直接 uv run 走 PEP 723 兼容
-      - name: Run omo logs audit
-        run: |
-          cd projects/omo
-          uv run --no-sync python -m omo.cli logs audit || {
-            echo "::warning::omo logs audit 报 drift (老数据残留), 标记 warning 不阻塞 (Round 12 P0 设计)"
-            exit 0
-          }
-
-  # ── 4.5 omo lint-metrics — 6 规则 + §17 健康度 (Round 43 P0) ──
-  omo-lint-metrics:
-    name: omo lint-metrics (X1 契约 + X2 健康度评分)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          token: ${{ secrets.CROSS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
-        continue-on-error: true
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install omo + uv
-        run: |
-          pip install --quiet uv
-      - name: Run omo lint-metrics
-        # Round 43 P0: 集成 Round 42 P0 lint-metrics 子命令到 CI
-        # 退出码 (R42 P0):
-        #   0 = lint 0 违规 AND metrics R0 优秀
-        #   1 = lint 有违规 (R1-R2 警告)
-        #   2 = metrics R3+ 严重
-        # R3+ 让 CI fail, R1-R2 标 warning 不阻塞
-        # tee捕获 stdout (含 JSON metrics 块), 90d artifact 供后续 pipeline 分析
-        run: |
-          (cd projects/omo
-            uv run --no-sync python -m omo.cli lint-metrics || {
-              echo "::warning::omo lint-metrics 报 R1-R2 警告 (R42 P0 退出码 1), 标 warning 不阻塞"
-              exit 0
-            }) 2>&1 | tee /tmp/lint-metrics-out.txt
-      - name: Upload omo-lint-metrics artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: omo-lint-metrics
-          path: /tmp/lint-metrics-out.txt
-          retention-days: 90
-
-  # ── 5. omo lint schemas — Pydantic 写时契约静态校验 (Round 15 P0) ──
-  omo-lint-schemas:
-    name: omo lint schemas (X1 审计契约)
+  # ── 5. omo 三查 —— schemas + logs audit + lint-metrics ──────────
+  # 三查都跑 `uv run python -m omo.cli ...`, 共用一次 sync。
+  # 旧版把 logs-audit / lint-metrics 拆成独立 job 且带 `--no-sync`, 而那两个 job 从不做
+  # sync ⇒ 每次都是 `ModuleNotFoundError: No module named 'omo'`, 再被 `|| { …exit 0; }`
+  # 洗成 warning (2026-12-12 main 的 CI 日志实证) —— 这两个检查从未真正执行过。
+  # 合并后: 修好这两个死检查 + 省掉两次全量 workspace sync。
+  omo-lint:
+    name: omo lint (schemas + logs audit + metrics)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -243,9 +186,38 @@ jobs:
         # 5 consumer 模块 (omo_audit/sync/alert/event/trail) 所有 .append() 都传 schema=
         # 守住 §11 X1 审计: schema 校验 = 写时锁, 跳过 = 失去写时一致性保证
         # 退出码非 0 即 fail (有 schema 校验缺失, 真回归)
+        # 顺带 sync 整个 workspace —— 下面两步的 `--no-sync` 依赖这个 venv
         run: |
           cd projects/omo
           uv run --directory . python -m omo.cli lint schemas
+      - name: Run omo logs audit
+        # JSONL 漂移检测 (Round 12 P0)。退出码非 0 = 漂移, 标 warning 不阻塞 (原设计)。
+        run: |
+          cd projects/omo
+          uv run --no-sync python -m omo.cli logs audit || {
+            echo "::warning::omo logs audit 报 drift (老数据残留), 标记 warning 不阻塞 (Round 12 P0 设计)"
+            exit 0
+          }
+      - name: Run omo lint-metrics
+        # 退出码 (R42 P0): 0 = 0 违规且 R0 优秀 / 1 = R1-R2 警告 / 2 = R3+ 严重。
+        # R3+ 让 CI fail, R1-R2 标 warning 不阻塞 —— 旧写法用 `||` 把 rc=2 也吞了, 这里按 rc 分流。
+        # tee 捕获 stdout (含 JSON metrics 块), 90d artifact 供后续 pipeline 分析。
+        run: |
+          set -o pipefail
+          (cd projects/omo
+            uv run --no-sync python -m omo.cli lint-metrics
+            rc=$?
+            if [ "$rc" = "1" ]; then
+              echo "::warning::omo lint-metrics 报 R1-R2 警告 (R42 P0 退出码 1), 标 warning 不阻塞"
+              exit 0
+            fi
+            exit "$rc") 2>&1 | tee /tmp/lint-metrics-out.txt
+      - name: Upload omo-lint-metrics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: omo-lint-metrics
+          path: /tmp/lint-metrics-out.txt
+          retention-days: 90
 
   # ── 6. capability-registry-drift — 能力注册表 SSOT 漂移检测 ───────
   capability-registry-drift:
