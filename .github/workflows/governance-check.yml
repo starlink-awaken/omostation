@@ -1679,6 +1679,11 @@ jobs:
         # (契约 .omo/standards/doc-ssot-contract.md)。只认 archived 会让 39 份已完成
         # 的 ephemeral 文档永远停在「未判」一侧。实测 4 pass。
         run: python3 -m pytest tests/unit/test_generate_docs_index_terminal.py -q
+      - name: doc-index --check read-only gate
+        # generate-docs-index --check 原先会重写跟踪的 docs/generated/doc-inventory.md,
+        # 本地跑一次 --check 就弄脏工作树, 生成态被交付动作扫进 commit (AGENTS.md §7)。
+        # 钉住「检查模式零写副作用」(含目录创建)。实测 2 pass。
+        run: python3 -m pytest tests/unit/test_generate_docs_index_check_readonly.py -q
       - name: workflow run-block size gate
         # actionlint 的 shellcheck 集成在 run: 块超过 OS pipe buffer 时永久死锁
         # (上游 rhysd/actionlint#712/#702/#717; 最新 release 1.7.12 未修, #717 的修复
