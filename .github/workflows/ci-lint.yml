@@ -83,11 +83,24 @@ jobs:
       - name: Check workflows
         env:
           ACTIONLINT: ${{ steps.get_actionlint.outputs.executable }}
+          # `-shellcheck=` 显式关掉 actionlint 的 shellcheck 集成 —— actionlint 会自动
+          # 发现 PATH 上的 shellcheck, 不显式关就仍在检查范围内。两条理由:
+          #  ① 死锁: 该集成把 run: 脚本写进 shellcheck 的 stdin, 脚本超过 OS pipe buffer
+          #     时写入永久阻塞 (进程 0% CPU 挂死, CI 里表现为 job 超时被 cancelled)。
+          #     上游 rhysd/actionlint#712 / #702 / #717 —— #717 的修复 2026-08-05 才合入
+          #     main, 最新 release 1.7.12 仍带病, 升级无解。本仓 governance-check.yml
+          #     曾有一个 53,852 字节单块, 致使 main 上每次 ci-lint 都被 cancelled。
+          #  ② 噪音: 本仓 10 个 workflow 有 31 条 shellcheck 发现, 全部是 info/style/
+          #     warning 级 (SC2086 未加引号为主), 而本仓 shellcheck 口径是
+          #     `--severity=error` (见下方 shellcheck job) —— 开着只会让本检查长期红。
+          # 代价: 上述 31 条不再由 actionlint 报告; 仓库另有 shellcheck job 覆盖
+          # projects/*/scripts/*.sh。恢复条件: actionlint 发布含 #717 修复的版本,
+          # 且这 31 条已修。run: 块尺寸另由 tests/unit/test_workflow_run_block_size_guard.py 盯。
           SHELLCHECK_OPTS: "--severity=error"
         shell: bash
         run: |
           # shellcheck disable=SC2086  # ACTIONLINT 引用形式固定
-          $ACTIONLINT -color
+          $ACTIONLINT -color -shellcheck=
 
   # ── 2. check-yaml — YAML 语法/可解析性 ────────────────────────────
   check-yaml:

@@ -102,7 +102,7 @@ jobs:
         run: pip install pyyaml
       - name: Install uv
         uses: astral-sh/setup-uv@v4
-      - name: Run governance checks
+      - name: Run governance checks (commands)
         run: |
           # ADR-0379 E-2: registry-driven — 检查清单来自 ci-surfaces.yaml (workflow=governance-check.yml),
           # 取代旧 21 行 FAILED=1 bash 循环 (P77 silent-fail 根因: 无 per-check 报告/无登记契约).
@@ -597,6 +597,14 @@ jobs:
           #     (「本机装了 cron 平面」是外部前提, 必须自己声明): 缺省读本机 crontab,
           #     CI 上 `crontab -l` = no crontab ⇒ on_plane=False ⇒ 整批
           #     host_assessable=False ⇒ install_reason 恒 None。修法=显式注入 plane。
+          if [ $FAILED -ne 0 ]; then
+            echo "GOV_CHECKS_FAILED=1" >> "$GITHUB_ENV"
+          fi
+      - name: Run governance checks (root test whitelist)
+        run: |
+          cd projects/omo
+          FAILED=0
+          if [ "${GOV_CHECKS_FAILED:-0}" = "1" ]; then FAILED=1; fi
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -1671,6 +1679,13 @@ jobs:
         # (契约 .omo/standards/doc-ssot-contract.md)。只认 archived 会让 39 份已完成
         # 的 ephemeral 文档永远停在「未判」一侧。实测 4 pass。
         run: python3 -m pytest tests/unit/test_generate_docs_index_terminal.py -q
+      - name: workflow run-block size gate
+        # actionlint 的 shellcheck 集成在 run: 块超过 OS pipe buffer 时永久死锁
+        # (上游 rhysd/actionlint#712/#702/#717; 最新 release 1.7.12 未修, #717 的修复
+        # 2026-08-05 才合入 main)。本仓曾因 governance-check.yml 的 53,852 字节单块
+        # 让 main 上每一次 ci-lint 都挂死被 cancelled。阈值 40,000 低于实测死锁点。
+        # 含合成违规自证。实测 3 pass。
+        run: python3 -m pytest tests/unit/test_workflow_run_block_size_guard.py -q
       - name: required-submodules coverage gate
         # 钉「入口脚本 live 代码里读 projects/<sub> 的 gate 必须声明 REQUIRED_SUBMODULES」
         # —— 否则 partial 检出下静默降级 (实证 check-sfop-slots 只 warnings.append
