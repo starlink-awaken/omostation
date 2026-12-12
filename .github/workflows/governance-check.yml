@@ -1666,6 +1666,11 @@ jobs:
         # gen-tools-index.py 的硬编码字面量, 生成器漂移检查看不见它。2026-12-10 自证缺陷:
         # 9 条死路径 (已删/已归档/改名/搬家) 在文档里躺了数月无人拦。含合成违规自证。实测 5 pass。
         run: python3 -m pytest tests/unit/test_check_index_drift_tool_paths.py -q
+      - name: doc-index ephemeral terminal gate
+        # 钉 generate-docs-index 的 ephemeral 终态口径: archived + completed
+        # (契约 .omo/standards/doc-ssot-contract.md)。只认 archived 会让 39 份已完成
+        # 的 ephemeral 文档永远停在「未判」一侧。实测 4 pass。
+        run: python3 -m pytest tests/unit/test_generate_docs_index_terminal.py -q
       - name: required-submodules coverage gate
         # 钉「入口脚本 live 代码里读 projects/<sub> 的 gate 必须声明 REQUIRED_SUBMODULES」
         # —— 否则 partial 检出下静默降级 (实证 check-sfop-slots 只 warnings.append
