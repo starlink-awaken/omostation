@@ -2,11 +2,19 @@ name: mof-update (L0 周期化 + 硬编码扫描)
 
 # 织星 MOF L0 周期化(2026-06-08)
 # + vault-paths 反 sed 周一扫描(2026-06-08 加)
-# 每周一 06:00 跑 mof check + mof-extract + mof status + check-vault-paths,
-# 任一 RED 提交 issue
+# 每周一 06:00 跑 mof-extract + check-vault-paths, 任一 RED 提交 issue
 # 设计目的: 解决 X-Plane 战役发现的"声明/现实分裂"长期无人发现
 # 关联设计: .omo/_knowledge/management/x-plane-architecture-design-v1.md §9
 # SSOT 治理: .omo/_knowledge/management/vault-paths-ssot-design.md
+#
+# 2026-12-12: 移除 `mof status` / `mof check` 两步 —— 它们调用的 `mof` 聚合 CLI
+# 从未存在过 (`projects/ecos` 的 [project.scripts] 与 uv.lock 均无该入口, 只有
+# `src/ecos/ssot/tools/mof.py`, 且该文件自标"已弃用, 请使用 cockpit 替代"、
+# `cmd_check()` 还不返回失败码)。CI 日志实证 `uv run mof` 每次都
+# `error: Failed to spawn: mof`, 而 `| tee` 把 rc 吞成 0 ⇒ 两步长期空转却显示绿。
+# MOF 全量检查的真实执行面是 `ecos-ci.yml` (mof-gate / mof-validate / mof-audit /
+# mof-enforce / mof-predictive-loop, 每个 PR 跑), 此处属重复。
+# 若要恢复"每周一次 MOF 全量"的语义, 应指向那些真实入口, 而不是这个弃用 CLI。
 
 on:
   schedule:
@@ -44,24 +52,6 @@ jobs:
           pip install uv
           uv sync
 
-      - name: mof status (L0 健康度快照)
-        working-directory: projects/ecos
-        run: |
-          uv run mof status | tee ../../mof-status.txt
-          echo "## mof status" >> $GITHUB_STEP_SUMMARY
-          cat ../../mof-status.txt >> $GITHUB_STEP_SUMMARY
-
-      - name: mof check (全量 gate+validate+audit+enforce)
-        id: mof-check
-        working-directory: projects/ecos
-        run: |
-          set +e
-          uv run mof check | tee ../../mof-check.txt
-          EXIT=$?
-          echo "## mof check" >> $GITHUB_STEP_SUMMARY
-          cat ../../mof-check.txt >> $GITHUB_STEP_SUMMARY
-          exit $EXIT
-
       - name: mof-extract (L4 知识萃取)
         working-directory: projects/ecos
         env:
@@ -74,7 +64,12 @@ jobs:
           # 不落库。回写的**持久**入口是仓内 `bin/ssot/ssot-writeback.py`
           # (本地手动运行后提交, 与读侧门禁 CR-C2G-V3-01 同一棵树)。
           # 因此这里不作为 gate 的 remediation; 不要在本 CI 加 commit/push。
-          uv run python3 src/ecos/ssot/tools/mof-extract.py | tee ../../mof-extract.txt
+          # 报告步 (不阻塞), 但 rc 要可见 —— 旧写法 `| tee` 把 rc 吞成 0,
+          # 「工具崩了」与「报告为空」在日志里同形。
+          set +e
+          set -o pipefail
+          uv run python3 src/ecos/ssot/tools/mof-extract.py 2>&1 | tee ../../mof-extract.txt
+          echo "mof-extract rc=$? (报告步, 不阻塞)"
           echo "## mof-extract" >> $GITHUB_STEP_SUMMARY
           cat ../../mof-extract.txt >> $GITHUB_STEP_SUMMARY
 
@@ -84,7 +79,9 @@ jobs:
           WORKSPACE_ROOT: ${{ github.workspace }}
         run: |
           set +e
-          uv run python3 src/ecos/ssot/tools/mof-state-bridge.py --diff | tee ../../mof-state-bridge.txt
+          set -o pipefail
+          uv run python3 src/ecos/ssot/tools/mof-state-bridge.py --diff 2>&1 | tee ../../mof-state-bridge.txt
+          echo "mof-state-bridge rc=$? (drift 报告步, 不阻塞)"
           echo "## mof-state-bridge (drift report)" >> $GITHUB_STEP_SUMMARY
           cat ../../mof-state-bridge.txt >> $GITHUB_STEP_SUMMARY
 
@@ -94,7 +91,9 @@ jobs:
           WORKSPACE_ROOT: ${{ github.workspace }}
         run: |
           set +e
-          uv run python3 src/ecos/ssot/tools/mof-bridge-sync.py --diff | tee ../../mof-bridge-sync.txt
+          set -o pipefail
+          uv run python3 src/ecos/ssot/tools/mof-bridge-sync.py --diff 2>&1 | tee ../../mof-bridge-sync.txt
+          echo "mof-bridge-sync rc=$? (drift 报告步, 不阻塞)"
           echo "## mof-bridge-sync (drift report)" >> $GITHUB_STEP_SUMMARY
           cat ../../mof-bridge-sync.txt >> $GITHUB_STEP_SUMMARY
 
@@ -103,9 +102,18 @@ jobs:
           WORKSPACE_ROOT: ${{ github.workspace }}
         run: |
           # 反 sed 扫路径 + 端口硬编码,任一命中→ 失败
-          python3 bin/ssot/check-hardcoded-ports.py --all | tee ../../vault-paths-check.txt
+          # 2026-12-12: 原命令带 `--all`, 而该脚本没有这个参数 (argparse 直接
+          # `error: unrecognized arguments: --all`, rc=2), 再被 `| tee` 吞掉 ⇒
+          # 这道"任一命中即失败"的门从未真正执行过 (CI 日志实证)。
+          # pre-commit 的同源 hook 用无参调用 (--threshold 默认 0 = hard), 此处对齐。
+          set +e
+          set -o pipefail
+          python3 bin/ssot/check-hardcoded-ports.py 2>&1 | tee ../../vault-paths-check.txt
+          rc=$?
           echo "## check-vault-paths" >> $GITHUB_STEP_SUMMARY
           cat ../../vault-paths-check.txt >> $GITHUB_STEP_SUMMARY
+          echo "check-vault-paths rc=$rc"
+          exit "$rc"
 
       - name: 失败 → 自动开 issue
         if: failure()
