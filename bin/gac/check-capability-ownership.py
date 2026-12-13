@@ -68,6 +68,9 @@ PROJECTS_CAPABILITIES = ROOT / ".omo" / "_truth" / "registry" / "projects-capabi
 # owner 缺失时默认 owner (未声明 → 视为无人负责)
 DEFAULT_OWNER = "unassigned"
 
+# 文本输出每组最多列几条 —— 见下方 `else:` 分支的说明。
+MAX_LISTED_FINDINGS = 10
+
 # 跳过检查的路径模式 (生成物/虚拟条目, 无独立实现文件)
 SKIP_PATH_PATTERNS = (
     "::",  # bin/agent-workflow.py::suggest 这类嵌入子命令
@@ -422,8 +425,25 @@ def main() -> int:
             )
         )
     else:
+        # 文本输出只给**非 error** 每组 MAX_LISTED_FINDINGS 条, 其余汇总成一行。
+        # 不这么收口的话, 一个 info 级检查就能刷出几百行 (2026-12-14 实测本检查
+        # 光 IMPL-REGISTERED 就 700+ 行), 把**阻断档**门禁的输出淹掉 —— 而全量仍在 --json 里。
+        # **error / warning 一律全列**: 截断只能砍 info, 否则「看起来干净」会吞掉真阻断项。
+        grouped: dict[str, list] = {}
         for f in findings:
-            print(f"[{f.check}:{f.severity}] {f.message}")
+            if f.severity == "info":
+                grouped.setdefault(f.check, []).append(f)
+        for f in findings:
+            if f.severity != "info":
+                print(f"[{f.check}:{f.severity}] {f.message}")
+        for check, items in grouped.items():
+            for f in items[:MAX_LISTED_FINDINGS]:
+                print(f"[{f.check}:{f.severity}] {f.message}")
+            if len(items) > MAX_LISTED_FINDINGS:
+                print(
+                    f"… [{check}] 另有 {len(items) - MAX_LISTED_FINDINGS} 条 info 未列"
+                    f"（全量见 --json；info 不阻断）"
+                )
         if findings:
             n_error = sum(1 for f in findings if f.severity == "error")
             print(f"\n{len(findings)} findings ({n_error} errors, {len(findings)-n_error} non-errors)")
