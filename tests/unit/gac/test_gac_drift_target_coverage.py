@@ -101,6 +101,10 @@ def test_unchecked_submodule_target_is_not_reported(gd, tmp_path, monkeypatch) -
     """
     sub = tmp_path / "projects" / "l4-kernel"
     sub.mkdir(parents=True)  # 目录在, `.git` 不在 ⇒ 未检出
+    (tmp_path / ".gitmodules").write_text(
+        '[submodule "projects/l4-kernel"]\n\tpath = projects/l4-kernel\n',
+        encoding="utf-8",
+    )
     monkeypatch.setattr(gd, "WORKSPACE", tmp_path)
     assert gd.check_target_exists(
         _rule("projects/l4-kernel/src/l4_kernel/registry.py")
@@ -112,6 +116,12 @@ def test_unchecked_submodule_target_is_not_reported(gd, tmp_path, monkeypatch) -
     assert gd.check_target_exists(
         _rule("projects/l4-kernel/src/l4_kernel/registry.py")
     ) == ["CR-TEST-SYNTHETIC: target 文件不存在 projects/l4-kernel/src/l4_kernel/registry.py"]
+
+    # 反证二: `projects/<name>` **不是**声明的子模块时不得豁免 ——
+    # 那是真失效的 target (宽口径 input_absent 会在这里静默放过, 2026-12-14 实测)。
+    assert gd.check_target_exists(
+        _rule("projects/does-not-exist-xyz/audit.json")
+    ) == ["CR-TEST-SYNTHETIC: target 文件不存在 projects/does-not-exist-xyz/audit.json"]
 
 
 # ── ③ 生成态面：豁免必须是结构性的，不靠文件在不在 ──────────────────────
