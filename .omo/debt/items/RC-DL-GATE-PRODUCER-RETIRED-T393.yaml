@@ -1,0 +1,83 @@
+id: RC-DL-GATE-PRODUCER-RETIRED-T393
+title: RC-DL 门禁的唯一生产者 (reference-cell 12h canary) 被 T393 下线潮退役, 消费侧仍要求 168h 新鲜证据 ⇒
+  证据必然过期转 STALE
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/gac/reference-cell-dl-verify.py:64 (max_age_hours=168; verdict STALE ⇒ ok=false)
+- '.omo/cron/registry.yaml::reference-cell-direct-local-smoke (status: retired, reality:
+  declared_only, planes: [launchd])'
+- '.omo/_truth/registry/services.yaml::omostation.reference-cell-direct-local-smoke
+  (enabled: false)'
+- .omo/_knowledge/retros/BET-Y2Q4-T10-393.md (全篇未提 RC-DL ⇒ 退役是批量下线潮的附带, 非针对该门禁)
+- tests/unit/test_reference_cell_direct_local_schedule.py:26-31 (镜像针断言 reality=declared_only
+  / status=retired)
+mitigation_refs:
+- ~/Library/LaunchAgents/disabled/com.omostation.reference-cell-direct-local-smoke.plist
+  (退役副本, --omo-src 已是安装根; 复活即迁回 + bootstrap)
+opened_at: '2026-12-13T02:19:10.271995+00:00'
+last_reviewed_at: '2026-12-13'
+next_review_at: '2026-12-27'
+gate_level: none
+history:
+- at: '2026-12-13T02:19:10.271995+00:00'
+  action: register
+  note: Registered debt item RC-DL-GATE-PRODUCER-RETIRED-T393.
+  actor: governance-agent
+- at: '2026-12-13T02:19:58.143023+00:00'
+  action: update_description
+  note: Updated description (0 -> 3085 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:84164d7d7b8dc8a57c01c0fc9649d3b9533c639ed0fc2a1a311c3e3e471586d5).
+  actor: governance-agent
+- at: '2026-12-13T02:20:34.072549+00:00'
+  action: update_refs
+  note: Updated refs (evidence=5, mitigation=1).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "`RC-DL` 是 11 个宪法级门禁之一 (`bin/gac/gate-disparity-triage.py:70` 的 `GATE_IDS`),\n\
+  其判据源是 `bin/gac/reference-cell-dl-verify.py` (kind `verifier-ok`)。该判据**只读证据新鲜度**:\n\
+  扫 `<attempts-root>/*/evidence/**/summary.json` (schema `direct-local-reference-cell-r0-canary/v1`),\n\
+  取 `observed_at` 最新的一条, 年龄 > `max_age_hours=168` 即 `verdict=STALE` ⇒ `ok=false`。\n\
+  \n**分歧**: 产生这份证据的唯一排程生产者是 `reference-cell-direct-local-smoke`\n(launchd, `StartInterval=43200`\
+  \ = 12h), 而它在 **2026-12-04 的 T393 下线潮**里被退役:\nplist 迁入 `~/Library/LaunchAgents/disabled/`,\
+  \ `.omo/cron/registry.yaml` 记\n`status: retired` / `reality: declared_only`, `services.yaml`\
+  \ 记 `enabled: false`。\n**消费侧门禁没有同步退役** —— 于是证据从 2026-12-04T07:22:52Z 起不再更新,\n年龄逐日增长,\
+  \ 到 2026-12-11 越过 168h 窗口, 门禁由 PASS 转 STALE 并**此后永久红**。\n\n**这不是「本机坏了」, 而是「声明与实态脱节」的又一例**:\
+  \ 退役动作只做了生产侧,\n没做消费侧。与 `SCHEDULE-PLANE-REALITY-HOST-DIVERGENCE` 同源 (那条要求「把迁移记录进仓,\n\
+  让红有明确归属」), 本条是同一诉求在 RC-DL 上的具体化。\n\n**为什么不能直接「修好」**: T393 是**有记录的刻意退役** ——\n`tests/unit/test_reference_cell_direct_local_schedule.py:26-31`\
+  \ 断言\n`reality == \"declared_only\"` / `status == \"retired\"` (注释写明「按退役形态编码」),\n\
+  `registry` 条目 note 亦记「launchd 排程停编 (BET-Y2Q4-T10-393)」。\n按 AGENTS.md「门禁 flag 语义是决策」的纪律,\
+  \ 存在断言其缺席的镜像测试 = 决策记录,\n**不擅自复活**。T393 retro 全篇未提 RC-DL ⇒ 退役是批量下线的附带结果,\n其**后果**(消费侧必然转红)未被考虑,\
+  \ 但退役本身是刻意的。\n\n**实测 (2026-12-13)**:\n- `reference-cell-dl-verify.py --json` ⇒ `ok=false,\
+  \ verdict=STALE, reason=evidence_stale`,\n  `latest_observed_at=2026-12-04T07:22:52Z`,\
+  \ `age_seconds≈758027` (≈8.77 天), `invalid_count=0`,\n  `result=PASS` / `verification_verdict=accept`\
+  \ / `mesh_final_state=verified`\n  —— **验证内容本身全过, 只是证据旧了**。\n- 驾驶舱 `agent-brief.json`\
+  \ (2026-12-13T02:01:28Z) ⇒ `health.reference_cell = {\"id\":\"RC-DL\",\"verdict\"\
+  :\"STALE\"}`,\n  `gates_failing = [\"A2\",\"A5\",\"A9\",\"RC-DL\"]`。\n- `gate-disparity-triage.py`\
+  \ ⇒ `real_failing=1` (RC-DL), 其余 8 项 self_healed,\n  A8/A9 `precondition_blocked`\
+  \ (需 `--allow-projection-publish`)。\n\n**待裁 (不代决)**:\n① **复活生产者**: 把 `~/Library/LaunchAgents/disabled/com.omostation.reference-cell-direct-local-smoke.plist`\n\
+  \   迁回 `~/Library/LaunchAgents/` 并 `launchctl bootstrap`。**该 plist 的 `--omo-src`\
+  \ 已是安装根**\n   (`~/.local/opt/omostation/projects/omo/src`), 与仓内 `runtime/cron/`\
+  \ 那份**不一致**\n   (仓内那份指向 `~/Workspace/projects/omo/src`, 而该目录在当前检出不存在 —— 见下)。\n \
+  \  需同步: registry `status`/`reality`、`services.yaml` `enabled`、以及那两条镜像测试。\n   成本:\
+  \ 每 12h 一次本地只读 canary (`external_side_effects=disabled`, `workspace_writes=0`)。\n\
+  \   **倾向此项** —— RC-DL 是宪法级门禁, 且 canary 成本可忽略; T393 的退役后果未被考虑。\n② **退役消费侧**: 让 `reference-cell-dl-verify.py`\
+  \ 识别「生产者已退役」并给 `RETIRED` 裁决\n   (triage 不计 failing), 或把 RC-DL 从 11 门禁矩阵里移除。属**架构级**决定,\
+  \ 需 owner 拍板。\n③ **挪进现有高频批**: 把 canary 挂到已在跑的批 (如 `cron-fast.sh` / `cron-hourly.sh`)\
+  \ 里,\n   省掉一个 launchd 作业。语义变了 (不再是独立 12h 排程), 需重新对齐 registry 声明。\n\n**顺带发现 (未处理)**:\
+  \ 仓内 `runtime/cron/com.omostation.reference-cell-direct-local-smoke.plist`\n与部署版\
+  \ (`~/Library/LaunchAgents/disabled/...`) **已分叉** —— 两份的 `--omo-src` 与\n`StandardOutPath`\
+  \ 都不同; 而 `tests/unit/test_reference_cell_direct_local_schedule.py:44-62`\n是**按仓内那份**断言的\
+  \ (`root = outputs.stdout.parents[2]` ⇒ 断言 `--omo-src == <repo>/projects/omo/src`)。\n\
+  即测试钉住的是**仓内那份过期副本**, 不是机器实态。"
