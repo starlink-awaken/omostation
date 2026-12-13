@@ -452,10 +452,13 @@ jobs:
   # 2026-10-04 三探针实测: 未装机 (~/Library/LaunchAgents 无该 plist) 且未加载,
   # 只有 runtime/cron/ 那份仓库骨架; 早期"已随仓安装"的副本已不在。
   # spec (docs/architecture/knowledge-foundry-cron.md) 仍为 draft。
-  # 不激活原因: brief-gen 子任务每 6h 写 BRIEF.md (tracked) 到主树,
-  # 与 ADR-4443 v8/P96 主树只读纪律冲突; 激活前需先解决输出落点
-  # (worktree 提交流 或 BRIEF.md 迁 runtime/)。登记 = 把隐形债务转为
-  # 可观测的待决策项, 不代表激活。status=proposed 故 scheduler-compile
+  # 不激活原因: brief-gen 子任务每 6h 写 BRIEF.md 到**共享主树**。
+  # 注意 2026-12-14 订正: BRIEF.md **并未被跟踪** —— .gitignore:463 `/BRIEF.md`
+  # 且 origin/main 上无此文件; 原先写的「写 tracked BRIEF.md」是错的前提。
+  # 真正的顾虑是「生成物落在共享主树」(违反主树只读, 且有被交付动作扫进 commit 的风险),
+  # 而输出落点**已有逃生舱**: OMOSTATION_BRIEF_OUTPUT (bin/mof/generate-brief.py:29)。
+  # 激活前需先决定输出落点 (worktree 提交流 / runtime/ / 该 env)。
+  # 登记 = 把隐形债务转为可观测的待决策项, 不代表激活。status=proposed 故 scheduler-compile
   # 不校验 drift。
 
   - name: knowledge-foundry-6h
@@ -477,7 +480,10 @@ jobs:
       该 note 的装机断言随之失效。14 子任务 (omo-sync/compliance/p74/mof-drift/
       m4-health/debt/bootloader/submodule-bump/gitlink/swarm-window/brief-gen/
       port-governance/memory-os-consolidate) 全 dormant。激活阻塞: brief-gen 写
-      tracked BRIEF.md 违反主树只读 (ADR-4443 v8); 需先改输出落点。
+      BRIEF.md 到共享主树。**2026-12-14 订正**: BRIEF.md 并未被跟踪
+      (.gitignore:463 `/BRIEF.md`, origin/main 上无此文件) —— 原写「tracked BRIEF.md」
+      是错的前提; 真正的顾虑是生成物落共享主树, 且输出落点已有逃生舱
+      OMOSTATION_BRIEF_OUTPUT (bin/mof/generate-brief.py:29), 需先决定用它还是改落点。
       meta-doctor 2026-09-12 发现。另一条装机前必修的偏差: 本条 name 为
       knowledge-foundry-6h 而真实 plist Label 为 com.omostation.knowledge-foundry
       (无 -6h), 且本条缺显式 label 字段 —— bin/scheduler-compile.py:147
