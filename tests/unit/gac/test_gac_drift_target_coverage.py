@@ -92,6 +92,38 @@ def test_existing_repo_relative_target_passes(gd) -> None:
     assert gd.check_target_exists(_rule("bin/gac/gac-drift.py")) == []
 
 
+def test_unchecked_submodule_target_is_not_reported(gd, tmp_path, monkeypatch) -> None:
+    """未检出的子模块 ⇒ 目标实现不在这棵树里, 属「输入没备齐」而非漂移。
+
+    2026-12-14 实证: 一次要跑的 worktree 里 `projects/l4-kernel` 未 init
+    (`git submodule status` 带 `-` 前缀), 5 条 target 全被报成 drift ——
+    而它们在 CI (递归检出子模块) 下恒绿。判据复用 `bin/lib/input_absence.py`。
+    """
+    sub = tmp_path / "projects" / "l4-kernel"
+    sub.mkdir(parents=True)  # 目录在, `.git` 不在 ⇒ 未检出
+    (tmp_path / ".gitmodules").write_text(
+        '[submodule "projects/l4-kernel"]\n\tpath = projects/l4-kernel\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(gd, "WORKSPACE", tmp_path)
+    assert gd.check_target_exists(
+        _rule("projects/l4-kernel/src/l4_kernel/registry.py")
+    ) == []
+
+    # 反证: 同一子模块**已检出** (`.git` 在位) 时, 真缺失的实现必须仍被点名,
+    # 否则这道豁免会顺手吞掉子模块内的真实漂移。
+    (sub / ".git").mkdir()
+    assert gd.check_target_exists(
+        _rule("projects/l4-kernel/src/l4_kernel/registry.py")
+    ) == ["CR-TEST-SYNTHETIC: target 文件不存在 projects/l4-kernel/src/l4_kernel/registry.py"]
+
+    # 反证二: `projects/<name>` **不是**声明的子模块时不得豁免 ——
+    # 那是真失效的 target (宽口径 input_absent 会在这里静默放过, 2026-12-14 实测)。
+    assert gd.check_target_exists(
+        _rule("projects/does-not-exist-xyz/audit.json")
+    ) == ["CR-TEST-SYNTHETIC: target 文件不存在 projects/does-not-exist-xyz/audit.json"]
+
+
 # ── ③ 生成态面：豁免必须是结构性的，不靠文件在不在 ──────────────────────
 
 
