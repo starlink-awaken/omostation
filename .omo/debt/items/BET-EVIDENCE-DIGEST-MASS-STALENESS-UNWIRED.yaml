@@ -31,6 +31,11 @@ history:
   note: Updated description (0 -> 1923 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:d1def4188ceb8fd0cdc89db0253054a3e818a902a1a3c90fc19f35d0dac3e5c5).
   actor: governance-agent
+- at: '2026-12-13T00:45:50.875401+00:00'
+  action: update_description
+  note: Updated description (1923 -> 2512 chars; sha256:d1def4188ceb8fd0cdc89db0253054a3e818a902a1a3c90fc19f35d0dac3e5c5
+    -> sha256:eda30fcd3c9842f1ca395ebd1c6ac54286a4c723f9a852d6b8734a30486ac0eb).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -55,4 +60,12 @@ description: "【现象】`python3 bin/ssot/sync-bet-digests.py --report` 在 `o
   \ 之前先得守证据面（谁有权改证据）；若只是历史留痕 ⇒ 应把 `evidence.*`\n   从 `--check` 的判定里排除，只留 `spec`，让这条判据**说人话**（现在的\
   \ 1985 会把\n   已登记的 331 淹没）。\n② 接线：`--check` 接进哪条 CI 面（`governance-check` / `doc-gov-check`）、\n\
   \   `--apply` 走什么通道（台账是治理产物，`--apply` 一次性改 1985 处需要审批步）。\n③ 维持现状仅登记。\n\n【边界】本条不主张现在跑\
-  \ `--apply`：它会一次性改写 351 个 BET 的 1985 处摘要字面量，\n而 `--apply` 的安全契约（只改摘要字面量、禁全量 yaml.dump）是为**小批量**设计的。\n"
+  \ `--apply`：它会一次性改写 351 个 BET 的 1985 处摘要字面量，\n而 `--apply` 的安全契约（只改摘要字面量、禁全量 yaml.dump）是为**小批量**设计的。\n\
+  \n\n## 2026-12-13 接线完成 (advisory)\n\n`sync-bet-digests.py --check` 已接进 `gac-local-gate`\
+  \ 的 root-owned 段 (gate id `bet-digest-drift`, timeout 300), 并归入 `SOFT_CHECKS` (advisory,\
+  \ 不阻断); ci-surfaces 登记为 `gate: false`。**【待裁①】未决**: 判定仍混合 spec(331) 与 evidence.*(1654)\
+  \ —— 本轮刻意不替 owner 裁「证据面要不要不可变」, 只把这道核对从 「不存在」变成「每次可见」。噪声有界: 工具输出最多 10 条 + `and N\
+  \ more` (实测本次 1986 条只印 12 行)。门禁集合的普查基线已同步 (CENSUS_TOTAL_GATES 103->104, `bet-digest-drift`\
+  \ 归入 PARALLEL_REVIEWED —— 它只读台账与 spec 文件, 不写盘/不走网络)。\n\n**仍需裁决**: ① `evidence.*`\
+  \ 摘要的语义 (决定该不该只留 spec); ② `--apply` 的通道 (一次性改 1986 处需要审批步); ③ 是否要把它从 advisory 升为阻塞\
+  \ (须先解决①)。"

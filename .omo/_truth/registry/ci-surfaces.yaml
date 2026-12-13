@@ -947,6 +947,16 @@ surfaces:
   gate: true
   triggers: [per_pr, push]
   status: active
+- id: bin-ssot-sync-bet-digests-py
+  tool: bin/ssot/sync-bet-digests.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [per_pr, push]
+  status: active
+  note: BET 摘要漂移核对 (spec 契约摘要 + evidence.*); 2026-12-13 接进 gac-local-gate
+    的 root-owned 段并归入 SOFT_CHECKS (advisory) —— 此前 .github/workflows/、Makefile、
+    .omo/cron/ 三处零命中, 一道被声明却不存在的核对。判定混合 spec(331) 与
+    evidence.*(1654), 后者的语义 (证据面要不要不可变) 仍待裁, 故不阻断。
 - id: bin-ssot-submodule-autobump-sh
   tool: bin/ssot/submodule-autobump.sh
   workflow: submodule-autobump.yml
