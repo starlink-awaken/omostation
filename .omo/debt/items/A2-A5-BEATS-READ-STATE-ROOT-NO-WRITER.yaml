@@ -12,15 +12,8 @@ owner: governance-team
 affected_roots:
 - .omo
 evidence_refs:
-- '实测 2026-12-13: meta-doctor.py --workspace ~/.local/opt/omostation 加 OMOSTATION_STATE_ROOT=~/.local/state/omostation/prod
-  ⇒ summary stale_beats=2 (system_health age 197.4h/SLA 48h, health age 125.1h/SLA
-  72h); 不加该 env ⇒ stale_beats=0'
-- '同帧对照: OMOSTATION_ROOT 单独设 ⇒ stale_beats=0; OMOSTATION_STATE_ROOT 单独设 ⇒ stale_beats=2
-  ⇒ 触发者是 state 根'
-- 'checked_file 实测: 设 OMOSTATION_STATE_ROOT 后指向 ~/.local/state/omostation/prod/.omo/state/runtime/{system_health,health}.yaml（mtime
-  12-05 13:48 / 缺）；不设则指向 ~/Workspace/.omo/state/runtime/（age 31h, ok）'
-- '生产投影帧 (revisions/*/data.json, 2026-12-13 04:51Z–10:51Z 采样 14 帧): A2/A5 = FAIL×8
-  (detail "non-zero: [stale_beats]") / DEFERRED×6 (host load), 无 PASS'
+- bin/gac/meta-doctor.py
+- bin/gac/gate-health-check.py
 mitigation_refs: []
 opened_at: '2026-12-13T11:24:24.518748+00:00'
 last_reviewed_at: '2026-12-13'
@@ -39,6 +32,30 @@ history:
 - at: '2026-12-13T11:24:54.591522+00:00'
   action: revalidate
   note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.304374+00:00'
+  action: update_refs
+  note: Updated refs (evidence=3, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.352384+00:00'
+  action: update_refs
+  note: Updated refs (evidence=2, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.397281+00:00'
+  action: update_refs
+  note: Updated refs (evidence=1, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.442179+00:00'
+  action: update_refs
+  note: Updated refs (evidence=0, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.485579+00:00'
+  action: update_refs
+  note: Updated refs (evidence=1, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.528712+00:00'
+  action: update_refs
+  note: Updated refs (evidence=2, mitigation=0).
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
