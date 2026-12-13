@@ -579,6 +579,23 @@ if not any(gate.get("id") == "test-host-hygiene" for gate in GATES_LIST):
         }
     )
 
+# Root-owned BET 摘要漂移核对 (2026-12-13 接线):
+# 债 BET-EVIDENCE-DIGEST-MASS-STALENESS-UNWIRED: `sync-bet-digests.py --check` 能测出
+# 1985 条摘要漂移 (spec 331 + evidence.* 1654, 351 BET), 但 `.github/workflows/`、
+# `Makefile`、`.omo/cron/` 三处零命中 —— 一道被声明却不存在的核对。
+# 接成 **advisory (SOFT_CHECKS)**: 工具的判定里 `spec` 是契约摘要 (改了 spec 就必须改
+# 台账), `evidence.*` 的语义 (证据面要不要不可变) 仍待裁, 所以不阻断; 但让它每次可见。
+# 噪声有界: 工具输出最多 10 条 + "and N more"。
+if not any(gate.get("id") == "bet-digest-drift" for gate in GATES_LIST):
+    GATES_LIST.append(
+        {
+            "id": "bet-digest-drift",
+            "command": ["bin/ssot/sync-bet-digests.py", "--check"],
+            "timeout": 300,
+            "note": "BET 摘要漂移 (spec 契约摘要 + evidence.*); advisory 不阻断, 见债 BET-EVIDENCE-DIGEST-MASS-STALENESS-UNWIRED",
+        }
+    )
+
 # Root-owned X2 规则健康守卫 (2026-11-22 接线):
 # ADR-0080 D1 把 `x2-rule-lint` 列为 4 个必接的 pre-commit 钩子之一, 理由是
 # 「P83-P85 新增的治理工具均无集成, 治理质量靠 agent 自觉跑」。该 ADR 写的机制
@@ -882,6 +899,7 @@ SOFT_CHECKS = {
     "pitfall-gat006-check",  # PITFALL-GAT-006: 分支与 main 等价检测, 警告不阻断
     "lane-debt-ledger",  # lane 隔离历史欠账台账自洽校验, 纯记录面不阻断
     "task-verify",  # VERIFY-MODE-TASK-JUDGE-UNWIRED: 终态任务与债务证据校验, advisory 不阻断
+    "bet-digest-drift",  # BET-EVIDENCE-DIGEST-MASS-STALENESS-UNWIRED 接线: 摘要漂移可见但不阻断
 }
 
 
