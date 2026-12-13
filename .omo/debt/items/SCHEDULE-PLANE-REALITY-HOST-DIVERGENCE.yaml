@@ -40,9 +40,14 @@ evidence_refs:
   与 Phase 3 迁移同一分钟; 本机 launchctl list 与 ~/Library/LaunchAgents 均无 resident 作业'
 - '于是第二条本地门禁也红: bin/gac/check-resident-status.py 报「last daemon tick 32323s ago (threshold
   1800s) → degraded」—— 与 launchd 那两条用例同一根因, 别当独立故障查'
+- 'scheduler-compile.py --check (2026-12-13 恢复后): ok=True drift=0 orphan=0 known_orphan=3;
+  --probe-reality: ok=True mismatch=0'
+- 'zhixing-refresh-pipeline.sh 手动复跑 (2026-12-13T01:32Z): Step A 通过 (对齐 code-main 子模块
+  pin 后), 新 revision fe5bf0cb9d 发布'
+- 'bin/gac/gate-health-check.py --json (2026-12-13): 7 项全 ok (rc=0), A4 由红转绿'
 mitigation_refs: []
 opened_at: '2026-12-05'
-last_reviewed_at: '2026-12-05'
+last_reviewed_at: '2026-12-13'
 next_review_at: '2027-01-05'
 gate_level: none
 description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (64 条 consolidated crontab\
@@ -136,7 +141,27 @@ description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (6
   \ `~/local-ops/bin/cold-backup-passphrase-check` 卡了 7 天 (无锁, 不阻塞调度, 未动)。\n\n**仍留的缺口**:\
   \ 这类「卡死占锁」现在能自愈, 但**发现**仍靠心跳判据 (#6125) —— 而 `governance-verify` 不在分支保护的 required\
   \ 列表里 (required 只有 phase-gate / bet-done-transition / gac-gate), 所以 #6125 的回归曾连红\
-  \ 3 次合并都没被拦住。"
+  \ 3 次合并都没被拦住。\n\n\n## 2026-12-13 复测 —— zhixing-refresh-pipeline 排程丢失 + 投影源子模块脱钩,\
+  \ 均已恢复\n\n**① A4 门禁红 (drift=1)**: `scheduler-compile.py --check` 报 `zhixing-refresh-pipeline`\n\
+  声明 `reality: installed / status: active / planes: [crontab]` (*/5), 但本机 crontab\
+  \ 无此行\n(`--probe-reality` 唯一 mismatch)。即 #5926 (2026-12-07) 补登后, 该行在 12-10 之后某刻\n\
+  从 crontab 消失 —— 与本条 12-12 记的「10 条已装」不矛盾: 12-12 那次 `install-cron-plane.py\n--install`\
+  \ 装的是 10 条, **不含** 12-07 才补登的 zhixing (11 条之 1)。\n\n- **已做 (机器侧, 可逆)**: 备份 crontab\
+  \ 后**逐行 merge** (非整份替换 —— `--diff` 显示\n  `--install` 会连带删掉 3 条 known_orphans clash\
+  \ 行, 正是本条警告过的陷阱), 加回该 */5 行。\n  复核: `--check` ⇒ `ok=True drift=0 orphan=0`; `--probe-reality`\
+  \ ⇒ `ok=True mismatch=0`。\n- **双跑风险复查**: 仍按 12-12 结论 —— mini crontab 只有 `mini-cron-*`\
+  \ + clash + scene-signal-poller,\n  不含此 11 条。\n\n**② 同批发现: 管线 Step A 失败 `projection_omo_checkout_not_at_gitlink`**:\n\
+  手动跑 `zhixing-refresh-pipeline.sh` 时 `panorama-collect-main` rc=1, 报\n`projection_omo_checkout_not_at_gitlink`\
+  \ (bin/panorama/panorama-collect.py:504)。\n根因是**投影源** `~/.local/share/zhixing-dashboard/code-main`\
+  \ (HEAD `a21f40ea`, ==\n其自身 origin/main, 树干净) 的 `projects/omo` / `projects/ecos`\
+  \ 检出不在 gitlink 上\n(omo `397992471` vs pin `96313a84e`; ecos `09f6c5760` vs pin `62d347b67`)。\n\
+  \n- **已做 (机器侧, 可逆)**: 两枚 pin 对象本地均在 (非浅), 两个子模块树干净且 detached ⇒\n  `git checkout\
+  \ <pin>` 对齐 (未联网)。重跑管线: Step A 通过, 新 revision\n  `fe5bf0cb9d` 于 2026-12-13T01:32:01Z\
+  \ 发布。\n- **未被本轮解决**: `code-main` 自身落后真实 origin/main 许多 (a21f40ea 是祖先),\n  前进靠 `projection-full-refresh.py`\
+  \ 的 fetch 步 —— 而该步 2026-12-10T08:53 起连续失败\n  (`fatal: unable to access https://github.com/...\
+  \ Recv failure: Operation timed out`)。\n  这是**另一条**缺口 (投影前进链), 不在本轮处置范围, 留待 `PANORAMA-DEBT-POPULATION-SOURCE-STALE`\
+  \ 同族处理。\n\n**门禁复核**: `bin/gac/gate-health-check.py --json` ⇒ 7 项全 ok (rc=0), A4\
+  \ 由红转绿。"
 decision_needed: '① **仍未做**: 把「cron 平面的权威机」写进仓内声明面。机制已存在, 不需要新造: registry 条目有 `hosts`
   字段 (现成先例 `work-agent-respire-mbp-watchdog`: `hosts: [''mini'', ''Mac-mini'']`),
   由 `bin/lib/cron_normalize.py::host_scoped_jobs` 消费 —— 未声明 `hosts` = 全部机器, 声明了 =
@@ -256,4 +281,25 @@ history:
   action: update_description
   note: Updated description (6853 -> 7626 chars; sha256:01cbbb9782dd96079c5965058ae10a8e49b2d5d24749057f5a39a7d4691541ee
     -> sha256:f45fda71e7e19b87eb61bf352796db400c6e9cccf665ad8a5194998f0dc874c6).
+  actor: governance-agent
+- at: '2026-12-13T01:38:17.577943+00:00'
+  action: update_description
+  note: Updated description (7626 -> 9387 chars; sha256:f45fda71e7e19b87eb61bf352796db400c6e9cccf665ad8a5194998f0dc874c6
+    -> sha256:a304520be270ff266ecb5a74937b8b2f40663342d934f16684b175bce289a660).
+  actor: governance-agent
+- at: '2026-12-13T01:40:12.611295+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T01:40:12.658872+00:00'
+  action: update_refs
+  note: Updated refs (evidence=11, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T01:40:12.706786+00:00'
+  action: update_refs
+  note: Updated refs (evidence=12, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T01:40:12.754404+00:00'
+  action: update_refs
+  note: Updated refs (evidence=13, mitigation=0).
   actor: governance-agent
