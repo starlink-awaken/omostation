@@ -21,7 +21,11 @@ evidence_refs:
   但 0 error 从不阻断'
 - bin/gac/check-capability-ownership.py:278-297 扫描面写死 bin_dir.rglob("*.py") + bin_dir.rglob("*")
   + projects/*/src/**/tools_*.py
-mitigation_refs: []
+mitigation_refs:
+- '选项② 已落地 (2026-12-14): 反向断言的 registered_paths 加入 script-registry (bin/_registry/scripts/**)
+  作为第二注册面, 实测 info 765→42; 余 42 条为真未登记 (24 个 bin shell 启动器 + 18 个 agora server tools)。另发现
+  BOS 采集器读 domains 而 bos-services.yaml 实际键是 services ⇒ _collect_bos_services 恒返回 0
+  (另登记)。'
 opened_at: '2026-12-13T17:03:36.847917+00:00'
 last_reviewed_at: '2026-12-14'
 next_review_at: '2026-12-27'
@@ -39,6 +43,10 @@ history:
 - at: '2026-12-13T17:04:23.067329+00:00'
   action: revalidate
   note: Reviewed at 2026-12-14.
+  actor: governance-agent
+- at: '2026-12-13T20:53:44.381932+00:00'
+  action: update_refs
+  note: Updated refs (evidence=4, mitigation=1).
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
