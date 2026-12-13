@@ -13,13 +13,8 @@ owner: governance-team
 affected_roots:
 - .omo
 evidence_refs:
-- '~/.local/share/zhixing-dashboard/current.json (2026-12-13T08:20:27Z): source_states.strategy
-  = {status: PARTIAL, last_success_at: 2026-11-27T00:13:49Z} (16 天)'
-- '实测 2026-12-13: repo_root.canonical_root() 在设 OMOSTATION_ROOT=~/.local/opt/omostation
-  时返回安装位; 不设时返回 ~/Workspace'
-- '实测 2026-12-13: ~/.local/opt/omostation/.omo/_delivery/agent-workflows/runs 不存在;
-  ~/Workspace 下存在 (579 个 run)'
-- zhixing-refresh-pipeline.sh 的 Step A export OMOSTATION_ROOT="$HOME/.local/opt/omostation"
+- bin/panorama/assets/host/refresh.py.asset
+- bin/panorama/assets/host/strategy_sources.py.asset
 mitigation_refs: []
 opened_at: '2026-12-13T12:19:33.444129+00:00'
 last_reviewed_at: '2026-12-13'
@@ -38,6 +33,30 @@ history:
 - at: '2026-12-13T12:20:00.765057+00:00'
   action: revalidate
   note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.576714+00:00'
+  action: update_refs
+  note: Updated refs (evidence=3, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.621157+00:00'
+  action: update_refs
+  note: Updated refs (evidence=2, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.664707+00:00'
+  action: update_refs
+  note: Updated refs (evidence=1, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.708728+00:00'
+  action: update_refs
+  note: Updated refs (evidence=0, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.751033+00:00'
+  action: update_refs
+  note: Updated refs (evidence=1, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.794725+00:00'
+  action: update_refs
+  note: Updated refs (evidence=2, mitigation=0).
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
