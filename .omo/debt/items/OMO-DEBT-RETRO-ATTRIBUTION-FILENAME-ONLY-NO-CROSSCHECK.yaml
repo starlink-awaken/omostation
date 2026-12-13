@@ -27,9 +27,13 @@ evidence_refs:
 - chain 侧唯一核对项是 retros/<BET-ID>.md 是否存在 (bin/plan/chain_bind.py:113-114 `if retro_required
   and not retro_present:`（单行引用; 其下一行是 `reasons.append("missing_retro")`, 2026-12-02
   复核仍在）)，retro 内容与 BET 归属从不被读取，无检查项
+- '2026-12-13 实测: chain_bind.py::retro_attribution_mismatch 已在 origin/main (引入 8493256f0
+  / PR #5603), 两个调用点 :385/:426 并进阻断裁决; tests/test_chain_bind.py:518-542 共 4 条用例'
+- '2026-12-13 复算 648 条 retro: 无 bet_id 268 / 不一致 0 / 不可解析 0 (本条原写 608/267/1); BET-Y2Q4-T10-350.md
+  已有完整 frontmatter'
 mitigation_refs: []
 opened_at: '2026-11-25T01:36:20.448654+00:00'
-last_reviewed_at: '2026-11-25'
+last_reviewed_at: '2026-12-13'
 next_review_at: '2026-12-09'
 gate_level: none
 history:
@@ -77,6 +81,23 @@ history:
     tests/test_chain_bind.py:518 起 5 passed (2026-12-06 canonical 实测)。「缺键」那一半立为残条
     OMO-DEBT-RETRO-ATTRIBUTION-MISSING-BET-ID-KEY'
   actor: governance-agent
+- at: '2026-12-13T06:23:02.607064+00:00'
+  action: update_description
+  note: Updated description (1118 -> 2306 chars; sha256:c9e11307a6182df79bb3db0f7e89ab40332aeb20b6e8af8795c11ca8a11fd260
+    -> sha256:1a95f7753b2a961cb4adc63822cf784dd0e41f419ffc556e981a2b8310b2b884).
+  actor: governance-agent
+- at: '2026-12-13T06:23:02.689500+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T06:23:02.784042+00:00'
+  action: update_refs
+  note: Updated refs (evidence=5, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T06:23:02.875495+00:00'
+  action: update_refs
+  note: Updated refs (evidence=6, mitigation=0).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -98,7 +119,58 @@ description: '【机制缺陷】done 链条对 retro 的唯一核对项是文件
 
 
   【修复方向】chain/lint 增加 retro↔bet 归属核对：frontmatter 必须有 bet_id 且等于文件名（缺失或不等于即报）；complete
-  校验比对绑定 spec 的 bet_id 与本次交付提交范围。本条只登记机制，不改判据口径，escalation 由 principal 决定。'
+  校验比对绑定 spec 的 bet_id 与本次交付提交范围。本条只登记机制，不改判据口径，escalation 由 principal 决定。
+
+
+
+  ## 2026-12-13 复核 —— 交叉核对已落地 (#5603), 本条大部分已解决
+
+
+  **机制已存在**: `bin/plan/chain_bind.py::retro_attribution_mismatch()`（引入 commit `8493256f0`,
+
+  PR #5603）读 retro frontmatter 的 `bet_id` 与文件名比对, **有键却不一致**时返回原因;
+
+  两个调用点（`:385` / `:426`）都把它并进阻断裁决 —— `BindVerdict(False, [*verdict.reasons, mismatch])`。
+
+  用例 4 条（`tests/test_chain_bind.py:518-542`）: 点名别条 BET → 报; **缺键 → 不报**;
+
+  键一致 → 放过; 文件/frontmatter 缺席 → 跳过。
+
+
+  **读数更新（2026-12-13 实测, 648 条 `BET-*.md`）**:
+
+  | 口径 | 本条原写 (2026-11-25) | 实测 2026-12-13 |
+
+  |---|---|---|
+
+  | 总数 | 608 | **648** |
+
+  | frontmatter 无 `bet_id` | 267 | **268** |
+
+  | 无可解析 frontmatter | 1（`BET-Y2Q4-T10-350.md`） | **0** |
+
+  | `bet_id` 与文件名不一致 | 0 | **0** |
+
+
+  **「无可解析 frontmatter 起始分隔符」已消失** —— `BET-Y2Q4-T10-350.md` 现在有完整 frontmatter
+
+  （`---` 起, `status/lifecycle/owner/created/last-reviewed/schema_version`, 正文 H1 与文件名一致）。
+
+
+  **剩下的那一半是刻意不做**: `retro_attribution_mismatch` 的 docstring 明写
+
+  「**缺键不报**（强制加键会一次性造出 267 条红）」—— 本条原写的修复方向「frontmatter **必须**有
+
+  `bet_id`」被显式 defer, 理由是迁移成本。故 268 条缺键仍无第二信号, 但**危险方向（误标到别条 BET）
+
+  已被堵住**: 有键且不一致才可能误标, 而那正是被检出的形态。
+
+
+  **结论**: 本条不按「未解决」继续挂 —— 机制已落地且有用例; 缺键面是否强制属**新的迁移决策**
+
+  （268 条批量补 `bet_id` + 把「缺键」升为 fail）, 与本条登记的「机制缺陷」不是同一件事。
+
+  建议: 本条转为终态, 缺键迁移另立条目（若 principal 认为值得做）。'
 closed_at: '2026-12-06T09:58:00.601329+00:00'
 close_reason: '「有键却指向别条 BET」这一半已修并接线: chain_bind.retro_attribution_mismatch 读 retro
   frontmatter 的 bet_id 与文件名比对, 不一致即 BindVerdict(False), evaluate_bind/evaluate_complete
