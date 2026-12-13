@@ -89,6 +89,16 @@ def _run_cmd(argv: list[str], timeout: int = 20, cwd: Path | None = None) -> str
         timeout=timeout,
         cwd=cwd,
     )
+    if not result.stdout.strip():
+        # 空 stdout + 退出码 0/1 = observer 自己崩了, traceback 全在 stderr。
+        # 此时 parse_diagnostic 的 json.loads("") 只报「Expecting value: line 1
+        # column 1 (char 0)」, 真因不可见（与 workflow_collector 同族, 见
+        # tests/unit/test_workflow_orca_collector_diagnostics.py 的族谱）。
+        raise CollectionError(
+            "scheduler",
+            f"observer 无输出 (exit {result.returncode}); "
+            f"stderr: {(result.stderr or '').strip()[-300:] or '(空)'}",
+        )
     obj = parse_diagnostic(result.stdout, result.returncode)
     return json.dumps(obj)
 

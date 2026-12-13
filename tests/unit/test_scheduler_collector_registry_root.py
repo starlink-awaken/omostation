@@ -163,3 +163,31 @@ def test_collector_flags_are_accepted_by_the_script_it_actually_invokes(monkeypa
     payload = json.loads(result.stdout)
     assert isinstance(payload.get("ok"), bool)
     assert payload["ok"] == (result.returncode == 0)
+
+
+def test_observer_crash_without_stdout_keeps_stderr(monkeypatch, tmp_path):
+    """空 stdout + rc=1 = observer 自己崩了，stderr 必须被带出。
+
+    同族第七份拷贝（workflow #6172 / orca #5252 已修），族谱见
+    tests/unit/test_workflow_orca_collector_diagnostics.py。旧实现走
+    `parse_diagnostic("")`，只报 `Expecting value: line 1 column 1 (char 0)`。
+    """
+    module = _load(monkeypatch, publisher=str(tmp_path))
+
+    class _Proc:
+        returncode = 1
+        stdout = ""
+        stderr = "Traceback: registry yaml unreadable"
+
+    monkeypatch.setattr(module.subprocess, "run", lambda *a, **k: _Proc())
+
+    argv = [
+        "/synthetic/managed-python", "run", "--profile", "pyyaml", "--",
+        str(tmp_path / "bin/scheduler-compile.py"), "--check",
+    ]
+    with pytest.raises(module.CollectionError) as excinfo:
+        module._run_cmd(argv, timeout=5, cwd=tmp_path)
+
+    reason = str(excinfo.value)
+    assert "observer 无输出" in reason, "空 stdout 被报成 JSON 解析错，真因丢失"
+    assert "registry yaml unreadable" in reason, "stderr 里的真 traceback 必须带出"
