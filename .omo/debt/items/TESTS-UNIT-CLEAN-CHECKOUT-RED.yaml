@@ -18,8 +18,8 @@ evidence_refs:
 - tests/unit/test_gac_bootstrap_layers.py
 - .github/workflows/governance-check.yml
 mitigation_refs:
-- 'gac-drift target 判据已复用 bin/lib/input_absence.py: 未检出子模块的 concrete target 不再报漂移
-  (2026-12-14); 反证用例 tests/unit/gac/test_gac_drift_target_coverage.py::test_unchecked_submodule_target_is_not_reported'
+- 'gac-drift target 判据改用 bin/lib/input_absence.py 的严口径 unchecked_submodule() (2026-12-14):
+  只有 .gitmodules 声明且未检出的子模块才算「输入没备齐」; 宽口径 input_absent 会豁免掉根本不是子模块的真失效路径。反证用例 tests/unit/gac/test_gac_drift_target_coverage.py::test_unchecked_submodule_target_is_not_reported'
 opened_at: '2026-11-16'
 last_reviewed_at: '2026-11-16'
 next_review_at: '2026-12-16'
@@ -344,6 +344,10 @@ history:
     -> sha256:53b41d0ec5de5e0537071849139c4c43798b8cb94a8d3ae3af156c0b5c55d18d).
   actor: governance-agent
 - at: '2026-12-13T19:55:12.745626+00:00'
+  action: update_refs
+  note: Updated refs (evidence=4, mitigation=1).
+  actor: governance-agent
+- at: '2026-12-13T20:21:40.866745+00:00'
   action: update_refs
   note: Updated refs (evidence=4, mitigation=1).
   actor: governance-agent
