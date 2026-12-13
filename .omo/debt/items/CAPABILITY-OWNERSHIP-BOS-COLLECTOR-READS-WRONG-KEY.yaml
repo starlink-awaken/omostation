@@ -1,0 +1,33 @@
+id: CAPABILITY-OWNERSHIP-BOS-COLLECTOR-READS-WRONG-KEY
+title: capability-ownership 的 BOS 采集器读 data.get('domains')，而 bos-services.yaml 顶层键是
+  services ⇒ _collect_bos_services 恒返回 0，BOS owner 断言从未生效
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/gac/check-capability-ownership.py:235 (_collect_bos_services 读 data.get('domains'))
+- projects/agora/etc/bos-services.yaml 顶层键实测为 ['services'] (list, 40 条), 无 domains
+- '实测 2026-12-14: _collect_bos_services() 返回 0 条; 同文件 service_view.py:203 读的正是 d.get(''services'')'
+mitigation_refs:
+- '未修: 改成读 services 会让 40 条 BOS 服务新产生 OWNER-REQUIRED warning (它们无 owner 字段), 属判定面变更,
+  需先裁定噪声口径'
+opened_at: '2026-12-13T21:26:08.878467+00:00'
+last_reviewed_at: '2026-12-13'
+next_review_at: '2026-12-27'
+gate_level: none
+history:
+- at: '2026-12-13T21:26:08.878467+00:00'
+  action: register
+  note: Registered debt item CAPABILITY-OWNERSHIP-BOS-COLLECTOR-READS-WRONG-KEY.
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
