@@ -112,9 +112,12 @@ def main() -> int:
     rules = load_rules()
 
     if not m2_fields:
-        if not M2.exists() and not (WORKSPACE / "projects" / "ecos" / ".git").exists():
-            # G9 环境感知: ecos 子模块未 checkout 时文件缺失是环境问题, 不是 M2 drift.
-            # fail-closed (仍 exit 1), 但指明修复动作而非报含混的加载失败.
+        # G9 环境感知: 判据查**内容**而不是 `.git`。两条实证 (2026-12-13 同一 worktree):
+        #  ① `.git` 存在 (92 字节 gitlink 文件, 指向的 gitdir 也在) 而 src/ 全无
+        #     ⇒ 旧判据为假, 报含混的「加载失败」, 把「子仓没检出」读成 M2 drift;
+        #  ② 20 分钟后同一个 `.git` 又消失了 (该环境里它会随 submodule 守卫出现/消失)
+        #     ⇒ 拿它当判据会让诊断消息本身抖动。内容 (`M2.parent`) 才是稳定探针。
+        if not M2.parent.is_dir():
             msg = (
                 "m2/gac_rule.yaml 缺失: projects/ecos 子模块未 checkout (环境问题, 非 drift)."
                 " 修复: git submodule update --init projects/ecos 后重跑"
