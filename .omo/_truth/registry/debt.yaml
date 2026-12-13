@@ -198,3 +198,4 @@ seed_items:
 - .omo/debt/items/DOC-INDEX-EPHEMERAL-FRESHNESS-FIELD-MISMATCH.yaml
 - .omo/debt/items/MOF-SCAN-CHECK-STATUS-ALWAYS-EXIT-0.yaml
 - .omo/debt/items/RC-DL-GATE-PRODUCER-RETIRED-T393.yaml
+- .omo/debt/items/PANORAMA-A9-WORKFLOW-SOURCE-KERNEL-MISSING.yaml
