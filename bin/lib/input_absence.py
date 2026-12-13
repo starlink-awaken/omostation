@@ -57,6 +57,34 @@ def input_absent(rel: str, workspace: Path) -> bool:
         return False
 
 
+def unchecked_submodule(rel: str, workspace: Path) -> bool:
+    """路径落在**已声明但未检出**的子模块里 —— 严口径, 与 `input_absent` 的宽口径区分。
+
+    `input_absent` 对任何 `projects/<name>/...` 都在 `<name>` 无 `.git` 时判 True。
+    它服务的是「注册能力 / 注册表条目指向的实现缺席」: 那里路径来自登记面,
+    宽口径是安全的。但**路径存在性检查**不能用宽口径 ——
+    `projects/does-not-exist-xyz/audit.json` 根本不是子模块, 判成「输入没备齐」
+    会把一条真失效的 target 静默放过 (2026-12-14 实测: 本函数正是为修这个而分家)。
+
+    判据: 该前缀是 `.gitmodules` 里声明的 submodule, 且其 `.git` 不在位。
+    """
+    rel = repo_relative(str(rel), workspace)
+    if rel is None:
+        return False
+    parts = Path(rel).parts
+    if len(parts) < 2 or parts[0] != "projects":
+        return False
+    prefix = str(Path(*parts[:2]))
+    gm = workspace / ".gitmodules"
+    try:
+        lines = gm.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return False
+    if not any(line.strip() == f"path = {prefix}" for line in lines):
+        return False
+    return not (workspace / prefix / ".git").exists()
+
+
 def parse_unchecked(status_text: str) -> list[str]:
     """``git submodule status --recursive`` 输出里 ``-`` 前缀（未初始化）的路径。"""
     out: list[str] = []
