@@ -596,6 +596,24 @@ if not any(gate.get("id") == "bet-digest-drift" for gate in GATES_LIST):
         }
     )
 
+# 债 BET-DONE-SPEC-DIGEST-MASS-STALENESS (路径 (d) 的落地工具): `bet-spec-body-drift.py`
+# 沿 git log 反查与 content_digest 相等的那一版, 再按正文归一化比对, 分成
+# mechanical_only / body_drift / unverifiable —— 2026-12-13 实测 498 条:
+# body_drift 6 / mechanical_only 476 / unverifiable 16。它已登记在
+# bin/_registry/scripts/governance/ (maturity: stable) 却三处零命中, 与
+# sync-bet-digests 同为「被声明却不存在的核对」。
+# 接成 **advisory (SOFT_CHECKS)**: 三条处置路线 (re-attest / 冻结快照 / 归一化口径)
+# 仍待裁, 但 6 条真 body_drift 应当每次可见。噪声有界: 报告模式 26 行。
+if not any(gate.get("id") == "bet-spec-body-drift" for gate in GATES_LIST):
+    GATES_LIST.append(
+        {
+            "id": "bet-spec-body-drift",
+            "command": ["bin/plan/bet-spec-body-drift.py"],
+            "timeout": 300,
+            "note": "BET spec 正文漂移 (mechanical_only/body_drift/unverifiable); advisory 不阻断, 见债 BET-DONE-SPEC-DIGEST-MASS-STALENESS",
+        }
+    )
+
 # Root-owned X2 规则健康守卫 (2026-11-22 接线):
 # ADR-0080 D1 把 `x2-rule-lint` 列为 4 个必接的 pre-commit 钩子之一, 理由是
 # 「P83-P85 新增的治理工具均无集成, 治理质量靠 agent 自觉跑」。该 ADR 写的机制
@@ -900,6 +918,7 @@ SOFT_CHECKS = {
     "lane-debt-ledger",  # lane 隔离历史欠账台账自洽校验, 纯记录面不阻断
     "task-verify",  # VERIFY-MODE-TASK-JUDGE-UNWIRED: 终态任务与债务证据校验, advisory 不阻断
     "bet-digest-drift",  # BET-EVIDENCE-DIGEST-MASS-STALENESS-UNWIRED 接线: 摘要漂移可见但不阻断
+    "bet-spec-body-drift",  # BET-DONE-SPEC-DIGEST-MASS-STALENESS 路径(d)接线: 正文漂移可见但不阻断
 }
 
 

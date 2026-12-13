@@ -96,7 +96,7 @@ CENSUS_SERIAL = CENSUS_WRITE_WORKSPACE | CENSUS_NETWORK | CENSUS_EXCLUSIVE
 # (mini-home-01) 尾行, 不写工作区 / .omo/state / 子模块指针, 不占独占本机资源 ⇒ A 类, 可并行。
 # (补记: #6125 新增该 gate 时漏了本账, 而 `governance-verify` 不在 required 列表里
 # ⇒ 连红三次才被发现 —— 这正是本账存在的理由。)
-CENSUS_TOTAL_GATES = 104
+CENSUS_TOTAL_GATES = 105
 
 # ── ② 全量分类账：普查中的 A 类（纯读/verification）逐一复审为「可并行」─────────
 # 维护约定：新增 gate 必须显式加入本账（或 SERIAL_ONLY），否则本文件失败。
@@ -146,6 +146,7 @@ PARALLEL_REVIEWED = frozenset(
     task-verify
     scheduler-heartbeats
     bet-digest-drift
+    bet-spec-body-drift
     """.split()
 )
 
