@@ -1,0 +1,61 @@
+id: DASHBOARD-DEFER-PLATEAU-AT-CORE-COUNT
+title: 采集预算阈值 GATE_MAX_LOAD=18.0 恰等于核数 18，而本机基线负载长期在阈值上下 ⇒ 投影约一半帧把 17/21 个源整轮 DEFERRED
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- '实测 2026-12-13: bin/panorama/panorama-collect.py:142 GATE_MAX_LOAD = 18.0; orchestrator.py.asset:348
+  DEFAULT_MAX_LOAD = 18.0; 本机 hw.ncpu=18'
+- '实测 2026-12-13 13:45Z–14:40Z 10 个 projection 帧的 source_states: DEFERRED 0/21(OK
+  18) 与 DEFERRED 17/21(OK 3) 交替出现, 无中间态'
+- '实测 2026-12-13: os.getloadavg() = (17.1, 20.4, 20.2) 而阈值 18.0 ⇒ 判据只看 1 分钟均值'
+mitigation_refs: []
+opened_at: '2026-12-13T14:52:32.241539+00:00'
+last_reviewed_at: '2026-12-13'
+next_review_at: '2026-12-27'
+gate_level: none
+history:
+- at: '2026-12-13T14:52:32.241539+00:00'
+  action: register
+  note: Registered debt item DASHBOARD-DEFER-PLATEAU-AT-CORE-COUNT.
+  actor: governance-agent
+- at: '2026-12-13T14:53:20.957710+00:00'
+  action: update_description
+  note: Updated description (0 -> 1678 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:1054efac98c281ec6bfa2225ed70ecf17a38673a997ae6f8ad62e2fd05887edd).
+  actor: governance-agent
+- at: '2026-12-13T14:53:21.000529+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "**现象**: 驾驶舱投影**约一半时间近乎停更** —— 一轮里 17/21 个证据源被整轮 `DEFERRED`,\n只剩 3 个\
+  \ `OK`。面板因此长时间停在旧数据上。\n\n**实测（2026-12-13 13:45Z–14:40Z, 10 个 projection 帧的 `source_states`）**:\n\
+  \n| 帧时刻 | DEFERRED / 总数 | 其余 |\n|---|---|---|\n| 13:45 / 13:51 / 13:56 / 14:01 |\
+  \ **0 / 21** | OK 18, STALE_UNAVAILABLE 1, PARTIAL 1, UNAVAILABLE 1 |\n| 14:06 |\
+  \ **17 / 21** | OK 3, STALE_UNAVAILABLE 1 |\n| 14:11 / 14:16 | **0 / 21** | OK 18,\
+  \ … |\n| 14:20 / 14:26 / 14:31 / 14:36 | **17 / 21** | OK 3, STALE_UNAVAILABLE 1\
+  \ |\n| 14:40 | 5 / 21 | OK 14, … |\n\n**没有中间态** —— 要么几乎全采，要么几乎全 defer。\n\n**机制**:\
+  \ 采集预算由 `bin/panorama/panorama-collect.py:142` 的 `GATE_MAX_LOAD = 18.0` 与\n`orchestrator.py.asset:348`\
+  \ 的 `DEFAULT_MAX_LOAD = 18.0` 控制（两者镜像, 可用 `ZHIXING_MAX_LOAD` 覆盖）,\n判据是 `os.getloadavg()[0]\
+  \ > 阈值`（**只看 1 分钟均值**）。而本机 `hw.ncpu = 18` ——\n**阈值恰好等于核数**, 即「负载超过每核 1 个 runnable\
+  \ 就整轮 defer」。\n\n**为什么会长期贴在阈值上**: 本机 18 核, 基线负载实测 `loadavg = (17.1, 20.4, 20.2)`\
+  \ ——\n1 分钟均值在 17~27 之间震荡（5/15 分钟均值 20~22）。负载的大头是**用户自身的应用**\n（`bird`/iCloud、`cloudd`、`fileproviderd`、Orca\
+  \ Helper、magpie、cua-driver、funes、WorldGenesis 等）,\n不是驾驶舱自己。⇒ 驾驶舱的采集预算与**宿主的使用强度**直接竞争,\
+  \ 没有独立余量。\n\n**连带影响**: `DEFERRED` **不计入 failing 口径**（`panorama-collect.py:4886`\
+  \ 的\n`verdict not in {PASS, SKIPPED, DEFERRED}`）, 所以 brief 的 `gates_failing` 时而只显示\
+  \ A9 ——\n**那是「本轮没测」不是「通过了」**（与 `A2-A5-BEATS-...` 同一读数陷阱）。\n\n**待裁（本条不代决）**:\n① **抬高阈值**（`ZHIXING_MAX_LOAD`）——\
+  \ 让驾驶舱在宿主繁忙时仍能采; 代价是「预算超支时采出来的读数\n   本身可能失真」, 而 defer 的初衷正是避免这种失真;\n② **按源分级** ——\
+  \ 只 defer 重的/不重要的源, 保住 A9 的 14 个必需源（`required_sources`）;\n   ⇒ 需要定义「必需源在负载下也必须采」的语义,\
+  \ 与「不为负载造假读数」直接冲突;\n③ **换采集位置** —— 把驾驶舱采集搬到 mini-home-01（跨机作用域, 与 `SCHEDULE-PLANE-REALITY-HOST-DIVERGENCE`\n\
+  \   同族问题: 哪台机器是权威）;\n④ **接受现状** —— 把「约一半帧 DEFERRED」写进面板的显式读数, 让读者知道面板新鲜度本身是二值的。"
