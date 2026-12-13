@@ -20,6 +20,8 @@ evidence_refs:
 mitigation_refs:
 - 'gac-drift target 判据改用 bin/lib/input_absence.py 的严口径 unchecked_submodule() (2026-12-14):
   只有 .gitmodules 声明且未检出的子模块才算「输入没备齐」; 宽口径 input_absent 会豁免掉根本不是子模块的真失效路径。反证用例 tests/unit/gac/test_gac_drift_target_coverage.py::test_unchecked_submodule_target_is_not_reported'
+- '2026-12-14 复测 3 红 (sgf-policy 缺席族) 已由 #6187 收口: 干净检出 tests/unit 3442 passed / 166
+  skipped / 0 failed'
 opened_at: '2026-11-16'
 last_reviewed_at: '2026-11-16'
 next_review_at: '2026-12-16'
@@ -96,7 +98,21 @@ description: "2026-11-16 在 `origin/main` 的 **fresh worktree**（不 init 子
   \ 反证用例改判据为「摘掉任何能提供\n`repo_root.py` 的 sys.path 条目」+ `tests/test_requirement_iteration_gate.py`\
   \ 补\n`allow_module_level` 守卫）。\n\n**边界**：`tests/integration` 全量在本装置下 I/O 受限跑不完（>14min\
   \ 无进展，已停）；\n改用静态扫面 —— 该面**没有**未守卫的子模块模块级 import（唯一一条\n`test_delivery_journey_e2e.py`\
-  \ 已有 cockpit 守卫），且 collection 通过。\n"
+  \ 已有 cockpit 守卫），且 collection 通过。\n\n## 2026-12-14 复测 —— 单元面**回退成 3 红**, 已再修\n\n\
+  在 `origin/main` 的朴素 `git worktree add`（不 init 子模块, 14 个 `-` 前缀）上跑\n`pytest tests/unit\
+  \ -q -p no:randomly -o addopts=\"\"`：\n\n**3 failed / 3442 passed / 163 skipped**（本条\
+  \ 2026-11-16 记的 0 红已不成立）。\n\n三条**同族**, 根因都是 `projects/ecos` 未检出 ⇒ `gac-local-gate.py`\
+  \ 退回硬编码\n`DEFAULT_POLICY`（兜底面与 CI 面不是同一套门禁）, 而三条断言都只对 CI 面成立：\n\n| 用例 | 兜底面下的表现\
+  \ |\n|---|---|\n| `test_gac_local_gate_purity::test_single_combo_gates_are_explicitly_allowlisted`\
+  \ | `mof-schema-validate` 只在兜底面是单组合（`ci_skip+agent_workflow_only`） |\n| `test_gac_local_gate_purity::test_formerly_cancelled_gates_now_run_in_ci_strict`\
+  \ | `zones-check` 在兜底面不存在 |\n| `test_required_submodules_declaration::test_declaration_table_has_no_dead_check_ids`\
+  \ | 6 个 `REQUIRED_SUBMODULES` id 是子模块策略专属, 兜底面本就没有 ⇒ 「dead」与「兜底面不含」同形 |\n\n**处置**：三条在\
+  \ `SGF_POLICY_YAML` 缺席时 `pytest.skip` 并写明原因（CI\n`submodules: recursive` 下照跑, 守卫不削弱）。修后同一棵干净检出：\n\
+  **3442 passed / 166 skipped / 0 failed**。\n\n**判别记录（同一次测量中的假线索）**：把干净检出建在 `/tmp/ws-clean-test`\
+  \ 时另有\n2 红（`test_codex_worker_adapter` / `test_pi_worker_adapter` 的 receipt 用例）——\n\
+  那两条注释明说「worktree 约定落在 `~/ws-*`」, 建在 `/tmp` 违反前提 ⇒ 换到\n`~/ws-clean-test` 后消失。**测量装置本身的约定要写进判据**,\
+  \ 否则会把装置伪影读成回归。\n\n**未复测**：顶层 `tests/test_*.py`（本条记 223 红, 未修）与 `tests/integration`\n\
+  （需 `fastapi` 才能 collect, 本次未装）。\n"
 decision_needed: "三选一（本条不代决）：\n- (a) **加一个「检出未备齐」的总信号**：在 `tests/unit` 的 `conftest.py`\
   \ 里探测\n  子模块是否齐（复用 `gac-local-gate.py::preflight_report` 的判据），未备齐时给一条\n  显式的 session\
   \ 级提示，并把这些用例标成 `skipped(reason=\"子模块未检出\")`。\n  与门禁的 `not_measured` 对称 —— **不做「无条件跳过」**，只在输入确实缺席时跳。\n\
@@ -350,4 +366,13 @@ history:
 - at: '2026-12-13T20:21:40.866745+00:00'
   action: update_refs
   note: Updated refs (evidence=4, mitigation=1).
+  actor: governance-agent
+- at: '2026-12-13T21:40:54.959307+00:00'
+  action: update_description
+  note: Updated description (6062 -> 7336 chars; sha256:53b41d0ec5de5e0537071849139c4c43798b8cb94a8d3ae3af156c0b5c55d18d
+    -> sha256:f12adc94e7d5c97f454cd9ff5e2bee766c5527c38e008f9c1d04519e6bd10009).
+  actor: governance-agent
+- at: '2026-12-13T21:40:55.014737+00:00'
+  action: update_refs
+  note: Updated refs (evidence=4, mitigation=2).
   actor: governance-agent
