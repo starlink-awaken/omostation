@@ -20,6 +20,9 @@ capability-registry 能"记录" 600 tools 但不阻止删除 — 能力层缺少
 SSOT:  .omo/_truth/registry/mof-capabilities.yaml (注册表 + owner)
 投影:  docs/generated/capability-registry.yaml (能力规模投影, 只读)
         projects/agora/etc/bos-services.yaml (BOS 服务注册)
+登记面(第二): bin/_registry/scripts/** (script-registry 脚本清单)
+        —— 反向断言 IMPL-REGISTERED 的「已注册」含此面, 否则扫描面(整个 bin/)
+        里已登记在 script-registry 的脚本会被全报成孤儿能力。
 
 用法:
     python3 bin/gac/check-capability-ownership.py            # 全量检查
@@ -64,6 +67,8 @@ CAPABILITY_REGISTRY = ROOT / "docs" / "generated" / "capability-registry.yaml"
 BOS_SERVICES = ROOT / "projects" / "agora" / "etc" / "bos-services.yaml"
 # 项目能力注册 (projects-capabilities.yaml)
 PROJECTS_CAPABILITIES = ROOT / ".omo" / "_truth" / "registry" / "projects-capabilities.yaml"
+# script-registry 登记面 (bin/ 与 scripts/ 的脚本清单, 见文件头「登记面(第二)」)
+SCRIPT_REGISTRY_DIR = ROOT / "bin" / "_registry" / "scripts"
 
 # owner 缺失时默认 owner (未声明 → 视为无人负责)
 DEFAULT_OWNER = "unassigned"
@@ -196,6 +201,29 @@ def _collect_projects_capabilities() -> list[dict]:
                 }
             )
     return entries
+
+
+def _collect_script_registry_paths() -> set[str]:
+    """script-registry 登记的脚本路径 —— 反向断言的**第二个注册面**。
+
+    扫描面是整个 `bin/`, 而 MOF 能力注册表 (`mof-capabilities.yaml`) 只覆盖
+    `bin/mof/` 的能力条目; `bin/` 下绝大多数脚本由 `script-registry` 登记。
+    不读这个面, 反向断言会把「已登记、只是登记在另一个面」的脚本全报成孤儿能力
+    (2026-12-14 实测: 769 个 bin 实现里 731 个在 script-registry, 不读它就报 765 条)。
+    """
+    paths: set[str] = set()
+    if not SCRIPT_REGISTRY_DIR.is_dir():
+        return paths
+    import yaml
+
+    for f in SCRIPT_REGISTRY_DIR.rglob("*.yaml"):
+        try:
+            data = yaml.safe_load(f.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if isinstance(data, dict) and data.get("id"):
+            paths.add(str(data["id"]))
+    return paths
 
 
 def _collect_bos_services() -> list[dict]:
@@ -393,8 +421,9 @@ def main() -> int:
                 )
 
     # 3. IMPL-REGISTERED: 实现存在但未注册 → 孤儿能力 (漂移告警)
+    #    「已注册」= MOF 能力注册表 ∪ projects-capabilities ∪ script-registry。
     if not args.scope or args.scope == "reverse":
-        registered_paths = {e["path"] for e in entries if e["path"]}
+        registered_paths = {e["path"] for e in entries if e["path"]} | _collect_script_registry_paths()
         for impl_path in sorted(impls):
             if impl_path not in registered_paths:
                 # 只对 tools_*.py 和 bin 脚本告警, 避免噪音
