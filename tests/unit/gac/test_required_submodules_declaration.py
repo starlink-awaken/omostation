@@ -52,7 +52,19 @@ def test_one_of_several_checked_out_still_classifies(mod):
 
 
 def test_declaration_table_has_no_dead_check_ids(mod):
-    """防漂移：表里每个 id 必须真的在门禁 check 全集里，否则声明静默失效。"""
+    """防漂移：表里每个 id 必须真的在门禁 check 全集里，否则声明静默失效。
+
+    只在 sgf-policy 在位时成立：`REQUIRED_SUBMODULES` 里有 6 个 id 是**子模块策略专属**
+    （`bet-retro-due-check` / `check-llm-gateway-only` / `m4-mcp-tool-integrity` /
+    `p74-silent-workflows` / `resident-bos-check` / `resident-mof-sync-check`），
+    兜底面 `DEFAULT_POLICY` 里本就没有它们 —— 那时「dead」与「兜底面不含」同形,
+    判据分不开 (2026-12-14 干净检出实测三条红全因此)。
+    """
+    if not mod.SGF_POLICY_YAML.is_file():
+        pytest.skip(
+            "sgf-policy.yaml 缺席 (projects/ecos 未检出) —— 子模块专属 check id 本就不在 "
+            "DEFAULT_POLICY 兜底面里, 这条防漂移断言只对 CI 面成立"
+        )
     known = {g["id"] for g in mod.GATES_LIST}
     dead = sorted(set(mod.REQUIRED_SUBMODULES) - known)
     assert dead == [], f"声明了不存在的 check id: {dead}"

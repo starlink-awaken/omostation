@@ -218,6 +218,21 @@ def _effective_combos(module, monkeypatch: pytest.MonkeyPatch) -> dict[str, set[
     return combos
 
 
+def _skip_if_policy_fallback(module) -> None:
+    """sgf-policy 缺席 ⇒ 活跃门禁面是 `DEFAULT_POLICY` 兜底, 与 CI 面不是同一套。
+
+    本文件下面两条断言（single-combo 清单、三条门禁在 CI strict 生效）都是**对 CI 面**
+    成立的：兜底面的 gate 集合本就不同（2026-12-14 干净检出实测：`mof-schema-validate`
+    只在兜底面是单组合、`zones-check` 在兜底面根本不存在）。判据不能靠「碰巧子模块在位」
+    才成立 —— 那正是债 TESTS-UNIT-CLEAN-CHECKOUT-RED 的形状。
+    """
+    if not module.SGF_POLICY_YAML.is_file():
+        pytest.skip(
+            "sgf-policy.yaml 缺席 (projects/ecos 未检出) —— 活跃面是 DEFAULT_POLICY 兜底, "
+            "不是 CI 门禁面; 本断言只对 CI 面成立"
+        )
+
+
 def test_single_combo_gates_are_explicitly_allowlisted(monkeypatch) -> None:
     """只在单一 (CI, strict) 组合下跑的门禁必须显式登记并写明理由。
 
@@ -226,6 +241,7 @@ def test_single_combo_gates_are_explicitly_allowlisted(monkeypatch) -> None:
     共同决定生效面, 任何单份文件都看不全。
     """
     module = _load_module()
+    _skip_if_policy_fallback(module)
     combos = _effective_combos(module, monkeypatch)
     assert combos, "未解析到任何生效门禁"
     single = {gid for gid, c in combos.items() if len(c) == 1}
@@ -244,6 +260,7 @@ def test_formerly_cancelled_gates_now_run_in_ci_strict(monkeypatch) -> None:
     本条把「修好后的形状」写死: 谁再把 `ci_skip` 加回去, 这里当场红。
     """
     module = _load_module()
+    _skip_if_policy_fallback(module)
     combos = _effective_combos(module, monkeypatch)
     for gid in ("gac-consensus-inject-check", "zones-check", "state-freshness-check"):
         assert (True, True) in combos.get(gid, set()), (
