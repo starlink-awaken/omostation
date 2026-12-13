@@ -12,15 +12,7 @@ owner: governance-team
 affected_roots:
 - .omo
 evidence_refs:
-- '~/.local/share/zhixing-dashboard/current.json (2026-12-13T08:20:27Z): source_states.workflow
-  = {status: STALE_UNAVAILABLE, error: "workflow observe failed: Expecting value:
-  line 1 column 1 (char 0)", last_success_at: 2026-12-10T08:51:27Z}'
-- 'A9 发布读数 (revision 5712ae9e, data.json): verdict PARTIAL, detail "cockpit_sources,
-  strategy=PARTIAL; workflow=STALE_UNAVAILABLE(workflow observe failed: ...)"'
-- bin/panorama/assets/host/workflow_collector.py.asset::READ_ONLY_OBSERVER 要求 (root/"projects/omo/src").resolve(strict=True)
-  作 kernel；主仓检出该路径不存在
-- '手工复现 2026-12-13: /usr/bin/sandbox-exec + READ_ONLY_OBSERVER 对 ~/Workspace 跑, 得
-  FileNotFoundError .../projects/omo (rc=1, stdout 空) —— 与板板那句 Expecting value 逐字同形'
+- bin/panorama/assets/host/workflow_collector.py.asset
 mitigation_refs:
 - 'bin/panorama/assets/host/workflow_collector.py.asset::_run_cmd 空 stdout 守卫 (#6172):
   让真因可见; 根因仍需补检出或改 kernel 来源'
@@ -49,6 +41,26 @@ history:
 - at: '2026-12-13T10:12:31.090400+00:00'
   action: update_refs
   note: Updated refs (evidence=4, mitigation=1).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.840710+00:00'
+  action: update_refs
+  note: Updated refs (evidence=3, mitigation=1).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.884218+00:00'
+  action: update_refs
+  note: Updated refs (evidence=2, mitigation=1).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.930363+00:00'
+  action: update_refs
+  note: Updated refs (evidence=1, mitigation=1).
+  actor: governance-agent
+- at: '2026-12-13T14:05:32.974023+00:00'
+  action: update_refs
+  note: Updated refs (evidence=0, mitigation=1).
+  actor: governance-agent
+- at: '2026-12-13T14:05:33.018001+00:00'
+  action: update_refs
+  note: Updated refs (evidence=1, mitigation=1).
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
