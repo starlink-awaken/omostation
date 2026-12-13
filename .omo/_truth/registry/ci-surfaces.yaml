@@ -957,6 +957,18 @@ surfaces:
     的 root-owned 段并归入 SOFT_CHECKS (advisory) —— 此前 .github/workflows/、Makefile、
     .omo/cron/ 三处零命中, 一道被声明却不存在的核对。判定混合 spec(331) 与
     evidence.*(1654), 后者的语义 (证据面要不要不可变) 仍待裁, 故不阻断。
+- id: bin-plan-bet-spec-body-drift-py
+  tool: bin/plan/bet-spec-body-drift.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [per_pr, push]
+  status: active
+  note: >-
+    BET spec 正文漂移核对 (mechanical_only / body_drift / unverifiable);
+    2026-12-13 接进 gac-local-gate 的 root-owned 段并归入 SOFT_CHECKS (advisory)。
+    该工具是债 BET-DONE-SPEC-DIGEST-MASS-STALENESS 路径 (d) 的落地, 早已登记在
+    bin/_registry/scripts/governance/ (maturity stable) 却三处零命中。三条处置路线
+    (re-attest / 冻结快照 / 归一化口径) 仍待裁, 故不阻断, 但真 body_drift 每次可见。
 - id: bin-ssot-submodule-autobump-sh
   tool: bin/ssot/submodule-autobump.sh
   workflow: submodule-autobump.yml
