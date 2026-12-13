@@ -52,6 +52,9 @@ import sys as _sys
 _sys.path.insert(0, str(WORKSPACE / "bin"))
 from gac_severity import derive_severity
 
+_sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
+from input_absence import input_absent  # noqa: E402
+
 
 def load_gac_rules(path: Path) -> list[dict]:
     """加载 governance-checks.yaml::gac.rules (多文档 strip frontmatter)."""
@@ -84,6 +87,12 @@ def check_target_exists(rule: dict) -> list[str]:
         return drifts
     # 运行时派生面 (gitignored _derived 等) 存在性取决于本地生成, 静态检查不适用
     if _is_excluded(fpath):
+        return drifts
+    # 目标落在**未检出的子模块**里 (干净检出 / claim 快速路径) ⇒ 实现不在这棵树,
+    # 属「输入没备齐」而非漂移。判据复用 bin/lib/input_absence.py (单一实现)。
+    # 2026-12-14 实证: 上一次要跑的 worktree 里 `projects/l4-kernel` 未 init,
+    # 5 条 target 全被报成 drift, 而它们在 CI (递归检出) 下恒绿。
+    if input_absent(path_part, WORKSPACE):
         return drifts
     if not fpath.exists():
         drifts.append(f"{rule['id']}: target 文件不存在 {path_part}")
