@@ -165,6 +165,16 @@ def _run_cmd(argv: list[str], timeout: int = OBSERVE_TIMEOUT, cwd: Path | None =
         argv, capture_output=True, text=True, timeout=timeout, cwd=cwd,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "GIT_OPTIONAL_LOCKS": "0"},
     )
+    if not result.stdout.strip():
+        # 空 stdout + 退出码 0/1 = observer 自己崩了, traceback 全在 stderr。
+        # 此时 parse_diagnostic 的 json.loads("") 只会报「Expecting value: line 1
+        # column 1 (char 0)」—— 2026-12-13 实测 A9 因此红了一整天, 真因
+        # (workspace 的 projects/omo 未检出, kernel resolve 失败) 在板板上完全不可见。
+        raise CollectionError(
+            "workflow",
+            f"observer 无输出 (exit {result.returncode}); "
+            f"stderr: {(result.stderr or '').strip()[-300:] or '(空)'}",
+        )
     obj = parse_diagnostic(result.stdout, result.returncode)
     return json.dumps(obj)
 
