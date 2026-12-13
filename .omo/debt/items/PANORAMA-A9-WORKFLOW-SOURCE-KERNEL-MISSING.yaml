@@ -1,0 +1,83 @@
+id: PANORAMA-A9-WORKFLOW-SOURCE-KERNEL-MISSING
+title: A9 的 workflow 源自 2026-12-10 起 STALE_UNAVAILABLE —— observer 需要主仓检出的 projects/omo，而它未初始化
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: high
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- '~/.local/share/zhixing-dashboard/current.json (2026-12-13T08:20:27Z): source_states.workflow
+  = {status: STALE_UNAVAILABLE, error: "workflow observe failed: Expecting value:
+  line 1 column 1 (char 0)", last_success_at: 2026-12-10T08:51:27Z}'
+- 'A9 发布读数 (revision 5712ae9e, data.json): verdict PARTIAL, detail "cockpit_sources,
+  strategy=PARTIAL; workflow=STALE_UNAVAILABLE(workflow observe failed: ...)"'
+- bin/panorama/assets/host/workflow_collector.py.asset::READ_ONLY_OBSERVER 要求 (root/"projects/omo/src").resolve(strict=True)
+  作 kernel；主仓检出该路径不存在
+- '手工复现 2026-12-13: /usr/bin/sandbox-exec + READ_ONLY_OBSERVER 对 ~/Workspace 跑, 得
+  FileNotFoundError .../projects/omo (rc=1, stdout 空) —— 与板板那句 Expecting value 逐字同形'
+mitigation_refs:
+- 'bin/panorama/assets/host/workflow_collector.py.asset::_run_cmd 空 stdout 守卫 (#6172):
+  让真因可见; 根因仍需补检出或改 kernel 来源'
+opened_at: '2026-12-13T10:12:03.001519+00:00'
+last_reviewed_at: '2026-12-13'
+next_review_at: '2026-12-27'
+gate_level: none
+history:
+- at: '2026-12-13T10:12:03.001519+00:00'
+  action: register
+  note: Registered debt item PANORAMA-A9-WORKFLOW-SOURCE-KERNEL-MISSING.
+  actor: governance-agent
+- at: '2026-12-13T10:12:30.954793+00:00'
+  action: update_description
+  note: Updated description (0 -> 2247 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:61ca8295b5df8002c070767d3ca2a47de8c6a1ce0cad85ad9dc024fecbcf9032).
+  actor: governance-agent
+- at: '2026-12-13T10:12:30.997354+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T10:12:31.042682+00:00'
+  action: update_refs
+  note: Updated refs (evidence=4, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T10:12:31.090400+00:00'
+  action: update_refs
+  note: Updated refs (evidence=4, mitigation=1).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "**现象**: 驾驶舱 11 个门禁里 **A9 是唯一还红着的**（`verdict: PARTIAL`, `live: false`）。\n\
+  `health.gates_failing = [\"A9\"]`（agent-brief 2026-12-13T06:24:45Z）。两个证据源不合格:\n\n\
+  | 源 | status | last_success_at | 年龄 | 年龄界 |\n|---|---|---|---|---|\n| `workflow`\
+  \ | `STALE_UNAVAILABLE` | 2026-12-10T08:51:27Z | ≈3 天 | 21600s (6h) ⇒ 超界 |\n| `strategy`\
+  \ | `PARTIAL` | 2026-11-27T00:13:49Z | ≈16 天 | 同上 ⇒ 超界 |\n\n**根因（已手工复现, 不是推断）**:\
+  \ `workflow` 采集器的 observer 是一段在\n`/usr/bin/sandbox-exec` 只读沙箱里跑的 Python (`READ_ONLY_OBSERVER`),\
+  \ 它第一步就是\n`kernel = (root / \"projects/omo/src\").resolve(strict=True)` —— **需要主仓检出里有\n\
+  `projects/omo`**。而 `~/Workspace/projects/omo` **未初始化**（`git submodule status`\n\
+  为 `-` 前缀, 无 `.git/modules/projects/omo`, 主仓对象库里也没有 omo 对象）。\n于是 observer 抛 `FileNotFoundError`\
+  \ ⇒ 子进程 stdout 空 + rc=1 ⇒\n`parse_diagnostic(\"\")` 报 `Expecting value: line 1 column\
+  \ 1 (char 0)` ⇒\n`workflow` 源转 `STALE_UNAVAILABLE` ⇒ A9 PARTIAL。\n\n复现命令（本机实测, 逐字同形）:\n\
+  ```\n/usr/bin/sandbox-exec -p <READ_ONLY_PROFILE> <python> -B -c \"...resolve(strict=True)...\"\
+  \ ~/Workspace\n→ FileNotFoundError: [Errno 2] No such file or directory: '~/Workspace/projects/omo'\n\
+  ```\n\n**时间线**: `workflow` 的 `last_success_at` = 2026-12-10T08:51:27Z, 与本机 cron\
+  \ 平面\n停摆同一天 —— 即 A9 已经红了约 3 天, 而板板上只给了一句 JSON 解析错, 真因不可见。\n\n**已做（让真因可见,  #6172）**:\
+  \ `workflow_collector.py.asset::_run_cmd` 现在对空 stdout\n抛 `CollectionError` 并带出 exit\
+  \ code 与 stderr 尾 300 字符。修完那句会变成\n`workflow observe failed: observer 无输出 (exit 1);\
+  \ stderr: FileNotFoundError: .../projects/omo`\n—— 从「一句 JSON 错」变成「点名缺哪个目录」。**注意该修复要等\
+  \ asset 重新发布到部署面\n才生效**（`zhixing-host-sync.py publish`）。\n\n**未做（根因本身, 属机器动作）**:\
+  \ 让主仓检出具备 `projects/omo`。三条路:\n① 在 `~/Workspace` 跑 `git submodule update --init\
+  \ projects/omo` —— **主工作区写操作**,\n   AGENTS.md 明写「主工作区只读」, 且本机会周期性出现半初始化子模块 gitdir\n\
+  \   （`HEAD -> refs/heads/.invalid`, 见 docs/pitfalls.md 两条）⇒ 补出来的检出可能再被守卫清掉;\n② 让\
+  \ observer 改从**安装位**取 kernel（`~/.local/opt/omostation/projects/omo/src` 存在）——\n\
+  \   属判据口径改动, 且 observer 还读 `root/.omo/_delivery/agent-workflows/*`, 换根会牵动那片;\n③\
+  \ 把 `workflow` 源移出 A9 的 14 元 `required_sources` —— 降覆盖, 不该由执行侧单方面决定。\n\n**与既有条目的关系**:\
+  \ `PANORAMA-A9-SOURCES-STALE-12D`（已 closed）记录的是同一形态的\n**上一次**发作（当时是 `strategy`/`documents`,\
+  \ 2026-11-23 前提消解后结案）; 本条是\n**复发且换源**（`workflow`）。`PANORAMA-A9-DEFERRED-UNBOUNDED`（已\
+  \ closed）管的是年龄界\n不对称, 不是本条。"
