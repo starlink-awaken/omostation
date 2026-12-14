@@ -326,6 +326,11 @@ def check_ci_surfaces() -> dict:
     local_gate_tools = _local_gate_tools()
     cron_tools = _cron_registered_tools()
     for tool, entry in sorted(registered_tools.items()):
+        # `status: orphan` = 已撤执行声称 (BET-Y2Q4-T10-385 一批退场工具的登记法)。
+        # 它还留着 `workflow:` 字段时, 那条声明是**历史残留**, 不是「声称被这条
+        # workflow 执行」—— 判它 false-wiring 等于要求一个已退场的工具仍被接线。
+        if tool in orphan_registered:
+            continue
         declared = str(entry.get("workflow") or "")
         if not declared or declared == "(none)":
             continue
@@ -349,15 +354,22 @@ def check_ci_surfaces() -> dict:
         # bin/ssot/check-interfaces.py (workflow 里只有注释提到它) 两条假声明
         # 因此长期漏报 (2026-11-11 实测)。
         invoked = _invoked_tools(text)
+        # cron 登记也是**执行面** (只是不在 CI): 一个工具声明 `workflow: X` 却由
+        # cron 在跑时, 它并不是「无人执行」—— 旧实现只把 `cron_tools` 当**注解**
+        # 打在输出的 `[cron 登记在跑]` 上, 不参与本判据 (债
+        # CI-SURFACES-FALSE-WIRING-BLIND-SPOTS 盲点二)。
         executed = (
             tool in invoked
             or ("ci-check-runner.py" in text and f"--workflow {declared}" in text)
             or via_local_gate
+            or tool in cron_tools
+            or Path(tool).name in cron_tools
         )
         if not executed:
             warnings.append(
                 f"false-wiring: {tool} 声明由 {declared} 执行, 但该 workflow 既不含此工具、"
-                f"也不以 --workflow {declared} 调 ci-check-runner.py、也不经 gac-local-gate.py 执行它"
+                f"也不以 --workflow {declared} 调 ci-check-runner.py、也不经 gac-local-gate.py 执行它、"
+                f"cron 登记面里也没有它"
                 f" (接线或改声明, CR-CI-SURFACE-SSOT)"
             )
 
