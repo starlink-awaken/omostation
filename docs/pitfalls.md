@@ -3,7 +3,7 @@ schema: md/v1
 status: active
 lifecycle: history
 owner: governance
-last-reviewed: 2026-12-13
+last-reviewed: 2026-12-14
 ---
 
 # Workspace Agent Pitfalls —— 历史实证避坑档案
@@ -633,3 +633,5 @@ git push fake <branch>   # pre-push 钩子照样跑
   ② `OMOSTATION_ROOT` + strategy runs：**同一条管线** `export OMOSTATION_ROOT=~/.local/opt/omostation`（给 `bin/lib` 当支持根）；`refresh.py::probe_strategy()` 刻意传 `workspace=repo_root.canonical_root()`（注释写明「不能用 `code_root()`，那是 `__file__` 派生的」），而 **`canonical_root()` 本身会读 `OMOSTATION_ROOT`** ⇒ 返回安装位，而 `~/.local/opt/omostation/.omo/_delivery/agent-workflows/runs` **不存在**（该面 gitignored、release clone 不带）⇒ `runs=0` ⇒ **strategy 源自 2026-11-27 起 16 天 PARTIAL**。对照：不设 ⇒ `~/Workspace`，该面有 **579** 个 run。
   **判据** —— ① 判据/采集器假设的根要与**写方**同源，而不是与「canonical」这个**名字**同源 —— `canonical_root()` 的返回值由 env 决定，名字不保证落点；② **验收必须带生产调用点的 env**：`HEARTBEAT-READ-ROOT-AND-COLLECTOR-DRIFT`（#5532，标 resolved）的 `resolution_evidence` 跑的是 `meta-doctor.py --workspace ~/.local/opt/omostation --reference-root ~/Workspace`，**没声明 `OMOSTATION_STATE_ROOT`** ⇒ 走 canonical 分支拿到 0，于是「修好了」在生产里不成立（红只是从「安装位冻结拷贝」换成「state 根冻结拷贝」）；③ 一个 env 兼两个用途时（`OMOSTATION_ROOT` 既是 `bin/lib` 支持根、又是 `canonical_root()` 的改写器），声明它之前要**枚举全部消费者**。
   **纪律** —— 「判据通过」≠「生产通过」，除非**验收 env 与生产逐字相同**。查这类红的起手式：把生产调用点的 env 原样搬过来再跑一次 —— 本例两例都靠这一步定位，而且都是「只差一个 env」。
+
+- **模块级 `pytest.skip` 守卫要覆盖整条 import 链，只查直接点名的子仓不够（2026-12-14，#6192 实测）**：**证据** —— `tests/test_external_connection_runtime.py` 的守卫只查 `projects/runtime/.../executor.py`，但该文件模块级 import 了 `agora` / `omo`，而 `agora.external_connections` 的链上还有 `ecos`；`tests/test_scene_outcome_episode_bridge.py` 只查 `omo/personal_episode.py`，而 `omo.personal_episode` 自己就 `import ecos...`。于是「runtime 在位、ecos 缺席」这类**部分检出**会让整个 `tests/` 平面在 collection 期 `ModuleNotFoundError` 中断（一条都跑不了），而不是按守卫跳过。**判据**：① 守卫的**位置**（import 之前）只是必要条件，**覆盖面对不上 import 链**照样失效 —— 写守卫时把「本文件模块级会 import 到的包」逐个点名，含**传递依赖**（子仓内部的跨仓 import，如 `omo`→`ecos`）；② 验收判据用**逐个子模块缺席扫描**（把 `.gitmodules` 里每个子模块各搬走一次，跑 `pytest tests --collect-only`），比只测「全干净」/「全齐」两个极端可靠 —— 实测改前 3 个 collection error，改后 **16/16 全 0**；③ 别把「第三方依赖」与「子仓源码」混用同一条守卫理由：`tests/integration/delivery_journey/test_delivery_journey_e2e.py` 的 `from fastapi import FastAPI` 写在守卫**之前**，CI 是**显式剔除**该文件来绕开的（`governance-check.yml:441`），不是给它加子仓守卫。
