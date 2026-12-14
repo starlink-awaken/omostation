@@ -1,10 +1,10 @@
 ---
 schema: md/v1
 status: active
-lifecycle: entry
+lifecycle: derived
 owner: governance-team
 type: documentation
-last-reviewed: 2026-10-10
+last-reviewed: 2026-12-14
 ---
 
 # eCOS v6 架构块图 — 图源层
