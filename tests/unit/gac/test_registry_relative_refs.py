@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -30,6 +31,12 @@ SCANNED_DIRS = (
     ROOT / ".omo" / "_truth" / "registry",
     ROOT / "docs" / "scene-cards",
 )
+
+_bin_lib = str(ROOT / "bin" / "lib")
+if _bin_lib not in sys.path:
+    sys.path.insert(0, _bin_lib)
+
+from input_absence import repo_relative, unchecked_submodule  # noqa: E402
 
 # 尾边界 `(?![A-Za-z0-9_-])` 是承重的：写成 `\.(?:...|json|...)` 时
 # `governance-history.jsonl` 会被截成 `...json`（`l` 留在匹配外），
@@ -44,16 +51,28 @@ REL_REF_RE = re.compile(
 )
 
 
-def _dead_refs(index_file: Path, text: str) -> list[str]:
+def _dead_refs(index_file: Path, text: str, workspace: Path = ROOT) -> list[str]:
     """失效的相对引用。注释行不算引用 —— 失效指针按本仓惯例降为注释正是为了
-    保留记录而不被这条判据命中（见 x3-delivery-soft-gate.yaml 的「死引用」注）。"""
+    保留记录而不被这条判据命中（见 x3-delivery-soft-gate.yaml 的「死引用」注）。
+
+    解析不到时先分流: 目标落在**已声明但未检出**的子模块里 ⇒ 输入没备齐, 不是
+    死引用 (干净检出 / claim 快速路径下 `projects/<name>/...` 按构造缺席)。
+    判据复用 `bin/lib/input_absence.py::unchecked_submodule` —— 严口径, 只认
+    `.gitmodules` 声明过的子模块; 宽口径会把 `projects/does-not-exist/…` 这类
+    真失效路径一并放过。
+    """
     out: list[str] = []
     for line in text.splitlines():
         if line.strip().startswith("#"):
             continue
         for m in REL_REF_RE.finditer(line):
-            if not (index_file.parent / m.group(0)).resolve().exists():
-                out.append(m.group(0))
+            target = (index_file.parent / m.group(0)).resolve()
+            if target.exists():
+                continue
+            rel = repo_relative(str(target), workspace)
+            if rel is not None and unchecked_submodule(rel, workspace):
+                continue
+            out.append(m.group(0))
     return out
 
 
@@ -82,6 +101,64 @@ def test_detector_is_not_a_no_op(tmp_path: Path) -> None:
     f = tmp_path / "reg.yaml"
     f.write_text("related:\n  - ../nowhere/missing.md\n", encoding="utf-8")
     assert _dead_refs(f, f.read_text(encoding="utf-8")) == ["../nowhere/missing.md"]
+
+
+def test_ref_into_unchecked_submodule_is_not_flagged(tmp_path: Path) -> None:
+    """指向**已声明但未检出**子模块的引用 = 输入没备齐, 不是死引用。
+
+    实测来源: `docs/scene-cards/agora-bos-gateway.yaml` 的
+    `../../projects/agora/AGENTS.md` —— 干净检出 (`projects/agora` 未 init) 下
+    被判死引用, 整个 `tests/unit` 平面红一条 (2026-12-15 复跑 1 failed /
+    3467 passed / 166 skipped; 同一次复跑里另外 3 条是检出落在 `/tmp` 的装置
+    假象 —— 换到 `~/ws-*` 后消失)。
+    """
+    (tmp_path / ".gitmodules").write_text(
+        '[submodule "agora"]\n\tpath = projects/agora\n\turl = https://example.invalid/agora.git\n',
+        encoding="utf-8",
+    )
+    sub = tmp_path / "docs" / "scene-cards"
+    sub.mkdir(parents=True)
+    f = sub / "card.yaml"
+    text = "related:\n  - ../../projects/agora/AGENTS.md\n"
+    f.write_text(text, encoding="utf-8")
+    assert _dead_refs(f, text, workspace=tmp_path) == []
+
+
+def test_ref_into_undeclared_missing_path_is_still_flagged(tmp_path: Path) -> None:
+    """严口径反面: `.gitmodules` 未声明的 `projects/<name>` 不享受豁免 —— 那是真失效。
+
+    判据与 `input_absence.unchecked_submodule` 的 docstring 同源: 宽口径
+    (`input_absent`) 会把 `projects/does-not-exist-xyz/audit.json` 静默放过,
+    路径存在性检查不能用宽口径。
+    """
+    (tmp_path / ".gitmodules").write_text("", encoding="utf-8")
+    sub = tmp_path / "docs" / "scene-cards"
+    sub.mkdir(parents=True)
+    f = sub / "card.yaml"
+    text = "related:\n  - ../../projects/does-not-exist-xyz/audit.json\n"
+    f.write_text(text, encoding="utf-8")
+    assert _dead_refs(f, text, workspace=tmp_path) == ["../../projects/does-not-exist-xyz/audit.json"]
+
+
+def test_checked_out_submodule_does_not_get_the_exemption(tmp_path: Path) -> None:
+    """豁免要求「已声明**且**未检出」两条同时成立; `.git` 在位就按普通路径判。"""
+    (tmp_path / ".gitmodules").write_text(
+        '[submodule "agora"]\n\tpath = projects/agora\n\turl = https://example.invalid/agora.git\n',
+        encoding="utf-8",
+    )
+    agora = tmp_path / "projects" / "agora"
+    agora.mkdir(parents=True)
+    (agora / ".git").write_text("gitdir: ../..\n", encoding="utf-8")
+    sub = tmp_path / "docs" / "scene-cards"
+    sub.mkdir(parents=True)
+    f = sub / "card.yaml"
+
+    present = "related:\n  - ../../projects/agora/AGENTS.md\n"
+    (agora / "AGENTS.md").write_text("# a\n", encoding="utf-8")
+    assert _dead_refs(f, present, workspace=tmp_path) == []
+
+    (agora / "AGENTS.md").unlink()
+    assert _dead_refs(f, present, workspace=tmp_path) == ["../../projects/agora/AGENTS.md"]
 
 
 def test_resolvable_relative_ref_is_not_flagged(tmp_path: Path) -> None:
