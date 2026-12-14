@@ -1,0 +1,42 @@
+id: GATE-NOT-MEASURED-STILL-BLOCKS
+title: gac-local-gate 的 not_measured 与 hard_fails 重叠：干净检出 11 条 hard fail 里 10 条同时被归
+  not_measured —— 同一份报告里既「没测成」又「阻断」
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- '实测 2026-12-14 干净检出 (git worktree add, 13 子模块未 init): gac-local-gate.py --strict
+  --json ⇒ ok=false, hard_fails=11, not_measured=31, 交集 10 条 (check-cockpit-ui-dist
+  / check-evidence-freshness / doc-ssot-lint / governance-evolution / governance-semantic-gate
+  / m4-bootstrap-reflex / mof-capabilities-drift-check / mof-schema-validate / mof-state-bridge
+  / test-gac-engine); 唯一 hard-only 是 test-host-hygiene'
+- bin/gac/gac-local-gate.py:1885 hard_fails = [r for r in results if not r['ok'] and
+  ...] —— 未扣除 not_measured
+- docs/pitfalls.md:464 已写明契约「缺输入不是仓库缺陷，不该阻断；但它必须显形为未判定」; docs/reports/2026-12-03-high-alert-triage.md:149
+  记 check-work-landed/check-governance-ratio「归 not_measured，不阻塞」
+- 'tests/unit/gac/test_gac_local_gate_not_measured.py:97 只用 soft check (current-state-coherence)
+  演示, 注释「判定语义不变: 它是 soft check, 不翻转 gate」—— 阻断档 not_measured 是否翻转 gate 无用例钉住'
+mitigation_refs:
+- '未修: 属判定面变更 (hard_fails 是否扣除 not_measured)。CI (submodules: recursive) 下 unchecked
+  恒空、入口恒在 ⇒ 改动对 CI 近乎 no-op; 但自报 measured:false 且 rc!=0 的 check 会停止阻断 (实测 check-evidence-freshness
+  即此形)。需先裁定'
+opened_at: '2026-12-13T21:59:58.187825+00:00'
+last_reviewed_at: '2026-12-13'
+next_review_at: '2026-12-27'
+gate_level: none
+history:
+- at: '2026-12-13T21:59:58.187825+00:00'
+  action: register
+  note: Registered debt item GATE-NOT-MEASURED-STILL-BLOCKS.
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
