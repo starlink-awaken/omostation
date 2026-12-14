@@ -7,10 +7,12 @@ import hashlib
 import importlib.machinery
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import types
 from pathlib import Path
 
@@ -118,7 +120,7 @@ def test_legacy_success_timestamp_from_failed_body_is_unknown(monkeypatch):
 # files happen to be running on this machine. A new mirror delivery updates them.
 PORTFOLIO_FREEZE = {
     "portfolio_collector.py.asset": "6d440d0b6a59dbb8c96cabb58783f0c39e40b8032b4c38bd9799929ca220385d",
-    "refresh.py.asset": "91a54cfb2a501cd6951bec57867c729cc0c21cc3f177b98134c15427a2f145ef",
+    "refresh.py.asset": "960e7da906bd7332af8579c5781bb83c28a17849e792e2ae5094cdae8d6dd26c",
     "strategy_projection.py.asset": "ad9123da7a58f10394df493b6ab6172866dd1056ff82f9ee7b76dd9ec4298648",
 }
 
@@ -433,7 +435,10 @@ def _source_health_ui(snapshot, actions=()):
                if 'application/json' not in attrs]
     program = r"""
 const vm = require('node:vm');
-const input = JSON.parse(process.argv[1]);
+// 输入走**文件**而不是 argv: 模板里最大的那段 script 有 ~196KB, 作为单个
+// argv 条目在 Linux 上超 MAX_ARG_STRLEN(128KB) ⇒ `OSError: [Errno 7]
+// Argument list too long` (macOS 无此限, 所以只在 CI 暴露, 2026-12-14 实测)。
+const input = JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8'));
 for (const script of input.scripts) new vm.Script(script);
 const nodes = {};
 const node = id => nodes[id] ||= {textContent:'', innerHTML:'', style:{}};
@@ -461,9 +466,16 @@ const capture = () => JSON.parse(JSON.stringify(nodes));
   process.stdout.write(JSON.stringify(results));
 })().catch(error=>{console.error(error);process.exit(1)});
 """
-    result = subprocess.run([node, "-e", program, json.dumps({"snapshot": snapshot,
-        "actions": list(actions), "health": health, "poll": poll, "scripts": scripts})],
-        text=True, capture_output=True, check=True)
+    payload = json.dumps({"snapshot": snapshot,
+        "actions": list(actions), "health": health, "poll": poll, "scripts": scripts})
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
+        fh.write(payload)
+        payload_path = fh.name
+    try:
+        result = subprocess.run([node, "-e", program, payload_path],
+            text=True, capture_output=True, check=True)
+    finally:
+        os.unlink(payload_path)
     return json.loads(result.stdout)
 
 
