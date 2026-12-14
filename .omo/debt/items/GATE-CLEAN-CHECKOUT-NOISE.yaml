@@ -16,7 +16,8 @@ evidence_refs:
 - bin/gac/gac-local-gate.py
 - bin/gac/check-evidence-freshness.py
 - .omo/_delivery/evidence-smoke/2026-11-15.json
-mitigation_refs: []
+mitigation_refs:
+- '2026-12-14 复测: 16/87 → 11/93 (hard_fails), 逐条仍全是检出形态; 余下与 not_measured 的重叠已立项 GATE-NOT-MEASURED-STILL-BLOCKS'
 opened_at: '2026-11-15'
 last_reviewed_at: '2026-11-15'
 next_review_at: '2026-12-15'
@@ -62,7 +63,49 @@ description: '2026-11-15 在 `origin/main` 的 **fresh worktree**（`git worktre
   的身份出现，看起来与真缺陷同形。
 
   **代价**：任何 agent 在 fresh clone / 新 worktree 上跑 `make gac-local-gate-strict`， 都要手工把
-  16 条红逐条定性一遍。本轮这个坑被踩到三次 （`executor-drift` / `doc-links` / 本条），每次都得重跑一遍才敢下结论。'
+  16 条红逐条定性一遍。本轮这个坑被踩到三次 （`executor-drift` / `doc-links` / 本条），每次都得重跑一遍才敢下结论。
+
+
+  ## 2026-12-14 复测 —— 16/87 → **11/93**；且 11 条里 10 条同时被归 `not_measured`
+
+
+  在同一形态的干净检出（朴素 `git worktree add`，不 init 子模块，13 个 `-` 前缀）上跑
+
+  `python3 bin/gac/gac-local-gate.py --strict --json`：
+
+
+  | 读数 | 值 |
+
+  |---|---|
+
+  | `ok` | false |
+
+  | `hard_fails` | **11**（本条 2026-11-15 记的是 16/87） |
+
+  | `soft_warns` | 11 |
+
+  | `not_measured` | 31 |
+
+  | `gate_coverage.source` | `default_policy`（effective 94 / default_total 74） |
+
+
+  11 条 hard fail：`check-cockpit-ui-dist`、`governance-evolution`、`mof-schema-validate`、
+
+  `mof-state-bridge`、`m4-bootstrap-reflex`、`doc-ssot-lint`、`governance-semantic-gate`、
+
+  `test-gac-engine`、`check-evidence-freshness`、`mof-capabilities-drift-check`、`test-host-hygiene`。
+
+
+  **其中 10 条同时出现在 `not_measured` 里**（唯一 hard-only 是 `test-host-hygiene`，host 态）
+
+  —— 即同一份报告既说「没测成」又说「阻断」。已单独立项 `GATE-NOT-MEASURED-STILL-BLOCKS`。
+
+
+  **结论不变**：逐条看仍全是「子模块未检出 / 生成态未物化 / host 态」，没有一条是仓库缺陷；
+
+  本条原始判断（门禁把环境噪声当 findings）依然成立，且现在多了一层**报告自相矛盾**。
+
+  '
 decision_needed: "**(b) 已落地（#5364），(a) 仍开放。**\n- (b) **把「检出未备齐」做成结构化字段** —— **已做**：`run_gate`\
   \ 的报告里新增\n  `preflight`（`complete` / `sgf_policy_loaded` / `uninitialized_submodules`\
   \ /\n  `missing_generated_inputs` / `reasons`），未备齐时向 stderr 打横幅。\n  **判定语义刻意不动**：`hard_fails`\
@@ -189,6 +232,15 @@ history:
   action: close
   note: '已修: gac-local-gate 的 _declared_not_measured 把「输入缺失」从「通过」里分出来 (measured:false/missing_input),
     并在 :1641 说明该表在 CI 递归检出下永不触发、不改 CI 语义'
+  actor: governance-agent
+- at: '2026-12-14T03:18:15.939395+00:00'
+  action: update_description
+  note: Updated description (2482 -> 3394 chars; sha256:7b3642b4f91e3e350f32b162dec765a3bbb57b5ec9172e3feaa41bd542f9818b
+    -> sha256:4795c903b634030e7656c5c5831069605e1090c2f4b39b503e38416a178efdb9).
+  actor: governance-agent
+- at: '2026-12-14T03:18:16.028071+00:00'
+  action: update_refs
+  note: Updated refs (evidence=3, mitigation=1).
   actor: governance-agent
 closed_at: '2026-12-06T06:59:38.536519+00:00'
 close_reason: '已修: gac-local-gate 的 _declared_not_measured 把「输入缺失」从「通过」里分出来 (measured:false/missing_input),
