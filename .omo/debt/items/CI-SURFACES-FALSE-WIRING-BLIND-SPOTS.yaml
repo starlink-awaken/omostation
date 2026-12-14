@@ -16,7 +16,11 @@ evidence_refs:
 - .omo/_truth/registry/ci-surfaces.yaml
 - .omo/debt/items/CI-SURFACE-FALSE-WIRING-PERCEPTION-COVERAGE.yaml
 - tests/unit/gac/test_ci_surfaces_undetermined.py
-mitigation_refs: []
+mitigation_refs:
+- '2026-12-14 修掉盲点①② (#6194): status:orphan 不再进 false-wiring 判定; cron 登记算执行面 (executed
+  含 tool in cron_tools)。当日读数不变 (surfaces=203 wired=159 unwired=40 orphan=29, 无 live
+  假阳), 两条合成样本各自钉住形状 (变异对照摘掉任一处 ⇒ 恰好 1 条红)。盲点③ (unwired 计数含 workflow:(none)) 经复核**不是缺陷**:
+  输出标签已分列 ''声明无 CI 平面=N / 声明了但没接=M''。'
 opened_at: '2026-12-06T15:12:12.995892+00:00'
 last_reviewed_at: '2026-12-06'
 next_review_at: '2026-12-20'
@@ -100,6 +104,10 @@ history:
 - at: '2026-12-12T14:52:42.960494+00:00'
   action: update_refs
   note: Updated refs (evidence=4, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-14T06:53:30.277149+00:00'
+  action: update_refs
+  note: Updated refs (evidence=4, mitigation=1).
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
