@@ -36,7 +36,7 @@ table.src th{background:#f1f5f9}
 </style></head><body>
 <header>
   <h1>eCOS v6 架构全景 · 架构块图</h1>
-  <div class="meta">生成于 2026-10-10 15:56:46 · 由 <code>bin/ssot/gen-architecture-diagrams.py</code> 生成,请勿手改</div>
+  <div class="meta">生成于 2026-12-14 22:23:27 · 由 <code>bin/ssot/gen-architecture-diagrams.py</code> 生成,请勿手改</div>
 </header>
 <main>
 <nav><a href="#layers">全景分层</a><a href="#bos">BOS 服务域</a><a href="#entries">入口收敛</a><a href="#flows">核心流程</a><a href="#fabric">外部接入织物</a><a href="#spine">脊柱价值管道</a><a href="#governance">治理面</a></nav>
@@ -47,9 +47,9 @@ table.src th{background:#f1f5f9}
   <table class="src">
     <tr><th>文件</th><th>角色</th><th>规模</th></tr>
     <tr><td><code>docs/project-registry.yaml</code></td><td>项目元数据 SSOT(layer/stack/role/port)</td>
-        <td>19 个条目</td></tr>
+        <td>20 个条目</td></tr>
     <tr><td><code>projects/agora/etc/bos-services.yaml</code></td><td>BOS 服务地图 SSOT</td>
-        <td>325 个服务 / 23 个域</td></tr>
+        <td>323 个服务 / 23 个域</td></tr>
     <tr><td><code>.omo/_truth/registry/external-connection-fabric.yaml</code></td>
         <td>外部接入契约</td><td>9 个 truth_owner</td></tr>
     <tr><td><code>ARCHITECTURE.md</code> / <code>LAYER-INDEX.md</code></td>
@@ -147,14 +147,14 @@ table.src th{background:#f1f5f9}
 <rect x="210" y="157" width="129" height="5" rx="2.5" fill="#2563eb"/>
 <text x="220" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" fill="#0f172a" text-anchor="start" font-weight="600">memory</text>
 <text x="220" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#64748b" text-anchor="start" font-weight="400">50 服务</text>
-<text x="368" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#94a3b8" text-anchor="end" font-weight="400">≤24 包</text>
+<text x="368" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#94a3b8" text-anchor="end" font-weight="400">≤25 包</text>
 <text x="368" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9" fill="#2563eb" text-anchor="end" font-weight="400">契约域</text>
 <rect x="392" y="96" width="168" height="66" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.2" opacity="1.0"/>
 <rect x="392" y="157" width="168" height="5" rx="2.5" fill="#e2e8f0"/>
-<rect x="392" y="157" width="118" height="5" rx="2.5" fill="#2563eb"/>
+<rect x="392" y="157" width="113" height="5" rx="2.5" fill="#2563eb"/>
 <text x="402" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" fill="#0f172a" text-anchor="start" font-weight="600">capability</text>
-<text x="402" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#64748b" text-anchor="start" font-weight="400">46 服务</text>
-<text x="550" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#94a3b8" text-anchor="end" font-weight="400">≤26 包</text>
+<text x="402" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#64748b" text-anchor="start" font-weight="400">44 服务</text>
+<text x="550" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#94a3b8" text-anchor="end" font-weight="400">≤24 包</text>
 <text x="550" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9" fill="#2563eb" text-anchor="end" font-weight="400">契约域</text>
 <rect x="574" y="96" width="168" height="66" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.2" opacity="1.0"/>
 <rect x="574" y="157" width="168" height="5" rx="2.5" fill="#e2e8f0"/>
@@ -280,7 +280,7 @@ table.src th{background:#f1f5f9}
 <text x="914" y="375" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#94a3b8" text-anchor="end" font-weight="400">≤1 包</text>
 <text x="28" y="454" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" fill="#64748b" text-anchor="start" font-weight="400">蓝框 = ARCHITECTURE.md §4 声明的契约域;灰框 = 服务地图中出现的实现域</text>
 </svg></div>
-    <div class="takeaways"><h3>读图要点</h3><ul><li>服务地图登记 325 个服务,分布在 23 个域。</li><li>契约层(`ARCHITECTURE.md` §4)声明 5 个域;服务地图另有 18 个未在契约中列出的域。</li><li>两种解释:(a) 契约层为稳定抽象、实现层为细化,属合理落差;(b) 域扩张未经契约同步,属治理漂移。需治理方判定。</li><li>服务量 Top5:governance 65、memory 50、capability 46、analysis 28、agent-cell 20。</li></ul></div>
+    <div class="takeaways"><h3>读图要点</h3><ul><li>服务地图登记 323 个服务,分布在 23 个域。</li><li>契约层(`ARCHITECTURE.md` §4)声明 5 个域;服务地图另有 18 个未在契约中列出的域。</li><li>两种解释:(a) 契约层为稳定抽象、实现层为细化,属合理落差;(b) 域扩张未经契约同步,属治理漂移。需治理方判定。</li><li>服务量 Top5:governance 65、memory 50、capability 44、analysis 28、agent-cell 20。</li></ul></div>
   </div>
 </section>
 <section id="entries">
