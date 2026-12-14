@@ -33,8 +33,30 @@ if [ -z "$HOST" ]; then
   exit 0
 fi
 
-# 快速 SSH 连通性检查 (2s 超时)
-if timeout 2 ssh -o ConnectTimeout=1 -o BatchMode=yes -o StrictHostKeyChecking=no "$HOST" exit 2>/dev/null; then
+# 快速 SSH 连通性检查 (2s 超时)。
+#
+# 超时手段必须**跨平台**: 原生 macOS 没有 GNU `timeout` (retro BET-Y1Q4-T10-133
+# 明确「不要用 GNU `timeout`, 用 python3 子进程超时」)。本机装了 coreutils
+# (`/opt/homebrew/bin/timeout`) 所以一直没暴露 —— 而在干净 macOS 上 `timeout`
+# 缺失会让下面的探测**恒假** ⇒ **每次 SSH 远端 push 都误报「不可达」**。
+# 没有 timeout 命令时退回 ssh 自己的 ConnectTimeout 兜底。
+TIMEOUT_CMD=""
+if command -v timeout >/dev/null 2>&1; then
+  TIMEOUT_CMD="timeout"
+elif command -v gtimeout >/dev/null 2>&1; then
+  TIMEOUT_CMD="gtimeout"
+fi
+SSH_PROBE_OPTS=(-o ConnectTimeout=1 -o BatchMode=yes -o StrictHostKeyChecking=no)
+
+ssh_probe() {
+  if [ -n "$TIMEOUT_CMD" ]; then
+    "$TIMEOUT_CMD" 2 ssh "${SSH_PROBE_OPTS[@]}" "$HOST" exit 2>/dev/null
+  else
+    ssh "${SSH_PROBE_OPTS[@]}" "$HOST" exit 2>/dev/null
+  fi
+}
+
+if ssh_probe; then
   exit 0
 fi
 
