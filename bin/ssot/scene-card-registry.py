@@ -4,7 +4,8 @@
 注册场景卡时自动校验架构合规:
 - lifecycle 5 级
 - domain 5 域
-- promotion_evidence 必填
+- (promotion_evidence 不是 canonical 契约字段 —— BET-Y1Q4-T7-08 retro: 不要批量补写
+  它来「修复」场景卡; 判据委托 scene-card-lifecycle 的 canonical validator)
 
 用法:
     python3 bin/ssot/scene-card-registry.py --validate --all

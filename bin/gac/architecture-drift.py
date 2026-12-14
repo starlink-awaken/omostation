@@ -19,17 +19,52 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def check_lifecycle_drift() -> list[str]:
-    """Check scene card lifecycle drift."""
-    warnings = []
+    """场景卡生命周期漂移 —— 委托 **canonical** lifecycle contract。
+
+    原实现查的是 `promotion_evidence` 这个**字段**是否出现在卡文本里, 而该字段
+    从未进入 canonical 契约: BET-Y1Q4-T7-08 的 retro 明确写「不要通过批量补写
+    `domain` 或 `promotion_evidence` 修复场景卡; registry 必须继续委托 canonical
+    lifecycle contract」——于是这条检查对本仓**恒警**(2026-12-14 实测: 70 张卡里
+    1 张 routine、0 张含该字段), 而 canonical `validate_scene_card_v2` 对 70 张卡
+    是 0 invalid / 0 warning。
+    """
+    import yaml
+
+    import importlib.util
+
+    warnings: list[str] = []
+    # validator 与本脚本同仓: 从 **__file__** 推导, 不挂在被测根 (REPO) 下 ——
+    # 挂 REPO 会让「只换被测根」的用例/调用当场找不到它 (2026-12-14 实测)。
+    validator_path = Path(__file__).resolve().parents[1] / "ssot" / "scene-card-lifecycle.py"
+    if not validator_path.is_file():
+        return warnings
+    spec = importlib.util.spec_from_file_location("_canonical_scene_card_lifecycle", validator_path)
+    if spec is None or spec.loader is None:
+        return warnings
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    validate_scene_card_v2 = module.validate_scene_card_v2
+
     scenes_dir = REPO / "docs" / "scene-cards"
     if not scenes_dir.exists():
         return warnings
 
     for f in sorted(scenes_dir.glob("*.yaml")):
-        text = f.read_text(encoding="utf-8")
-        if "lifecycle: routine" in text and "promotion_evidence" not in text:
-            warnings.append(f"{f.stem}: routine 缺少 promotion_evidence")
-
+        try:
+            docs = [
+                d
+                for d in yaml.safe_load_all(f.read_text(encoding="utf-8"))
+                if isinstance(d, dict)
+            ]
+        except Exception:  # noqa: BLE001 — 单张坏卡不该让整次扫描崩
+            warnings.append(f"{f.stem}: 场景卡 YAML 解析失败")
+            continue
+        card: dict = {}
+        for d in docs:
+            card.update(d)
+        result = validate_scene_card_v2(card)
+        for err in result["errors"]:
+            warnings.append(f"{f.stem}: {err}")
     return warnings
 
 
