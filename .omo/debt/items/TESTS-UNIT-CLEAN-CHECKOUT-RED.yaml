@@ -23,7 +23,7 @@ mitigation_refs:
 - '2026-12-14 复测 3 红 (sgf-policy 缺席族) 已由 #6187 收口: 干净检出 tests/unit 3442 passed / 166
   skipped / 0 failed'
 opened_at: '2026-11-16'
-last_reviewed_at: '2026-11-16'
+last_reviewed_at: '2026-12-14'
 next_review_at: '2026-12-16'
 gate_level: none
 x1_policy_ref: ''
@@ -112,7 +112,26 @@ description: "2026-11-16 在 `origin/main` 的 **fresh worktree**（不 init 子
   \ 时另有\n2 红（`test_codex_worker_adapter` / `test_pi_worker_adapter` 的 receipt 用例）——\n\
   那两条注释明说「worktree 约定落在 `~/ws-*`」, 建在 `/tmp` 违反前提 ⇒ 换到\n`~/ws-clean-test` 后消失。**测量装置本身的约定要写进判据**,\
   \ 否则会把装置伪影读成回归。\n\n**未复测**：顶层 `tests/test_*.py`（本条记 223 红, 未修）与 `tests/integration`\n\
-  （需 `fastapi` 才能 collect, 本次未装）。\n"
+  （需 `fastapi` 才能 collect, 本次未装）。\n\n## 2026-12-14 复测顶层 `tests/test_*.py`（273 文件）——\
+  \ 「223 红未修」已不成立\n\n**装置**：`origin/main` 的 claim worktree，`git submodule update --init\
+  \ --force` 补齐 16 个子模块，\n依赖面 `pytest pytest-timeout pyyaml pydantic rich fastapi\
+  \ fastmcp`，四片并行\n（`-q -p no:randomly -o addopts=\"\" --timeout=120`）。\n\n| 片 | 读数\
+  \ |\n|---|---|\n| sh0 | 1 failed / 761 passed / 15 skipped |\n| sh1 | 49 failed\
+  \ / 756 passed / 37 skipped |\n| sh2 | collection error ×1（`test_pipeline_supervisor`）\
+  \ |\n| sh3 | 3 failed / 725 passed / 29 skipped |\n\n合计 **≈53 红 + 1 collection error**，而本条\
+  \ 2026-11-16 记的是 **223 failed + 21 errors**。\n\n**逐条定性**：绝大多数不是仓库缺陷 ——\n① `uv run\
+  \ --no-project` 会把 `VIRTUAL_ENV` 指向临时 build venv，污染被测子进程的 stderr，\n   于是 `assert\
+  \ N == 0` 类断言红（`test_render_formats` / `test_pipeline_e2e` /\n   `test_governance_workflow_failure_signal`\
+  \ / `test_north_star_meter_v2` 各 1）；\n② worktree 子模块**反复半初始化**（`projects/ecos` /\
+  \ `agora` 对象缺失或工作树空）\n   ⇒ `test_agent_workflow`(38) / `test_external_resource_pack`(4)\
+  \ / `test_capability_sync`(1)；\n③ CI 已显式剔除、本地装置不满足其前提的：`test_pipeline_supervisor`（需\
+  \ omo venv）、\n   `test_north_star_meter_v2`（需宿主运行态，2 条 `unprovable`）。\n\n**真红只有两条，且都是「产物/冻结常量漂移\
+  \ + 不在 CI 清单里 ⇒ 隐形」这一族**：\n- `test_zhixing_source_health_mirror`：`PORTFOLIO_FREEZE`\
+  \ 停在 `91a54cfb…` 而\n  `refresh.py.asset` 已是 `960e7da9…`（#5705 改了 asset 没更冻结常量）——\
+  \ **#6197 已修并接回 CI**；\n  接线时又暴露第二层：模板里 196KB 的 `<script>` 走 argv，Linux `MAX_ARG_STRLEN=128KB`\n\
+  \  ⇒ `OSError: [Errno 7] Argument list too long`（macOS 无此限，所以只在本机绿）。\n- `test_panorama_compact_facets`：同批「需另行处置」的另一件，本轮复跑已\
+  \ **3 passed / 10s**（未接线）。\n\n**结论**：顶层平面不是「223 红未修」的状态；真红是个别冻结常量/产物漂移，\n且**都因为不在\
+  \ CI 清单里而长期隐形** —— 与本仓 pitfall「判据不被任何 CI 路径跑 = 不存在」同族。\n"
 decision_needed: "三选一（本条不代决）：\n- (a) **加一个「检出未备齐」的总信号**：在 `tests/unit` 的 `conftest.py`\
   \ 里探测\n  子模块是否齐（复用 `gac-local-gate.py::preflight_report` 的判据），未备齐时给一条\n  显式的 session\
   \ 级提示，并把这些用例标成 `skipped(reason=\"子模块未检出\")`。\n  与门禁的 `not_measured` 对称 —— **不做「无条件跳过」**，只在输入确实缺席时跳。\n\
@@ -375,4 +394,13 @@ history:
 - at: '2026-12-13T21:40:55.014737+00:00'
   action: update_refs
   note: Updated refs (evidence=4, mitigation=2).
+  actor: governance-agent
+- at: '2026-12-14T11:21:32.016712+00:00'
+  action: update_description
+  note: Updated description (7336 -> 8950 chars; sha256:f12adc94e7d5c97f454cd9ff5e2bee766c5527c38e008f9c1d04519e6bd10009
+    -> sha256:d83e23900bff872b374a957cf720811f9447692f5d594b60339196f420c2a5d8).
+  actor: governance-agent
+- at: '2026-12-14T11:21:57.153415+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-14.
   actor: governance-agent
