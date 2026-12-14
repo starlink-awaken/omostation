@@ -415,9 +415,12 @@ jobs:
           #      ⚠️ 120s 上限内未跑完 (rc=124): test_agent_clone_hardening /
           #         test_cleanup_guard / test_strategy_check
           #      ⚠️ 首跑红 (非接线错误, 需另行处置):
-          #         test_zhixing_source_health_mirror (60 passed / 1 failed —— 冻结的 asset
-          #         字节摘要失真: refresh.py.asset 期望 91a54cfb… 实测 960e7da9…) /
-          #         test_panorama_compact_facets (2 passed / 1 failed / 17s)
+          #         ~~test_zhixing_source_health_mirror~~ —— **2026-12-14 已处置并接线**:
+          #         冻结的 asset 字节摘要失真 (refresh.py.asset 期望 91a54cfb… 实测
+          #         960e7da9…)。根因: #5705 (2026-11-29) 改了 refresh.py.asset 却没更
+          #         PORTFOLIO_FREEZE, 而该文件当时不在 CI 清单里 ⇒ 隐形红 6 周。修冻结
+          #         常量 (960e7da9…) 后 61 passed / 1.7s, 已加进本清单。
+          #         test_panorama_compact_facets (2 passed / 1 failed / 17s) —— 仍未处置
           #   2026-12-11 同法清点 `tests/` **全平面**（不止顶层）：621 件里已接线 580，
           #    未接线 41 件中 39 件已被剔除记录点名 ⇒ 真候选只剩 2 件, 实测均 no-op:
           #      test_runtime_e2e —— **不是 pytest 用例**, 是 `if __name__ == "__main__"` 脚本,
@@ -974,6 +977,7 @@ jobs:
             ../../tests/test_zhixing_host_sync_publish.py \
             ../../tests/test_zhixing_portfolio_pinned_local.py \
             ../../tests/test_zhixing_search_history_mvp.py \
+            ../../tests/test_zhixing_source_health_mirror.py \
             ../../tests/test_zhixing_wrapper_base_source.py \
             ../../tests/unit/mof/test_generate_brief_no_host_paths.py \
             ../../tests/unit/ssot/test_consumer_index.py \
