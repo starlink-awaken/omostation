@@ -7,10 +7,12 @@ import hashlib
 import importlib.machinery
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import types
 from pathlib import Path
 
@@ -433,7 +435,10 @@ def _source_health_ui(snapshot, actions=()):
                if 'application/json' not in attrs]
     program = r"""
 const vm = require('node:vm');
-const input = JSON.parse(process.argv[1]);
+// 输入走**文件**而不是 argv: 模板里最大的那段 script 有 ~196KB, 作为单个
+// argv 条目在 Linux 上超 MAX_ARG_STRLEN(128KB) ⇒ `OSError: [Errno 7]
+// Argument list too long` (macOS 无此限, 所以只在 CI 暴露, 2026-12-14 实测)。
+const input = JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8'));
 for (const script of input.scripts) new vm.Script(script);
 const nodes = {};
 const node = id => nodes[id] ||= {textContent:'', innerHTML:'', style:{}};
@@ -461,9 +466,16 @@ const capture = () => JSON.parse(JSON.stringify(nodes));
   process.stdout.write(JSON.stringify(results));
 })().catch(error=>{console.error(error);process.exit(1)});
 """
-    result = subprocess.run([node, "-e", program, json.dumps({"snapshot": snapshot,
-        "actions": list(actions), "health": health, "poll": poll, "scripts": scripts})],
-        text=True, capture_output=True, check=True)
+    payload = json.dumps({"snapshot": snapshot,
+        "actions": list(actions), "health": health, "poll": poll, "scripts": scripts})
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
+        fh.write(payload)
+        payload_path = fh.name
+    try:
+        result = subprocess.run([node, "-e", program, payload_path],
+            text=True, capture_output=True, check=True)
+    finally:
+        os.unlink(payload_path)
     return json.loads(result.stdout)
 
 
