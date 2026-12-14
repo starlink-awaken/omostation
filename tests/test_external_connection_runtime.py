@@ -10,9 +10,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # 守卫必须在 import 之前 —— 本文件模块级 import 了 agora / omo 两个子仓的源码,
 # 放在 import 之后等于没有守卫 (干净检出上先 ModuleNotFoundError, 轮不到 skip)。
-if not (ROOT / "projects/runtime/src/runtime/cron_service/executor.py").exists():
+#
+# 守卫要覆盖**整个 import 链**用到的子仓包, 不只是直接点名的那个: 只查 runtime
+# 时, 「runtime 在位、agora/omo/ecos 缺席」的部分检出会在 collection 期直接
+# ModuleNotFoundError (2026-12-14 实测: ecos 缺席 ⇒ agora.external_connections
+# 的传递依赖断在 `import ecos`)。
+_MISSING_SOURCES = [
+    str(p)
+    for p in (
+        ROOT / "projects/runtime/src/runtime/cron_service/executor.py",
+        ROOT / "projects/agora/src/agora",
+        ROOT / "projects/omo/src/omo",
+        ROOT / "projects/ecos/src/ecos",
+    )
+    if not p.exists()
+]
+if _MISSING_SOURCES:
     pytest.skip(
-        f"runtime executor 缺席: {ROOT / 'projects/runtime/src/runtime/cron_service/executor.py'} —— "
+        f"子模块源码缺席: {', '.join(_MISSING_SOURCES)} —— "
         "先 `git submodule update --init` 对应子模块（检出形态, 不是回归）",
         allow_module_level=True,
     )
