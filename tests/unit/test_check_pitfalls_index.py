@@ -24,7 +24,7 @@ def _mod():
 def _tree(tmp_path, agents_rows, body_entries, *, with_body=True):
     ws = tmp_path / "ws"
     (ws / "docs").mkdir(parents=True)
-    agents = "# Head\n\n## 7. Common Pitfalls\n\n| 簇 | 条目 |\n|---|---|\n"
+    agents = "# Head\n\n## 7. Common Pitfalls\n\n| 条目 |\n|---|\n"
     agents += "".join(f"| {r} |\n" for r in agents_rows)
     agents += "\n## 8. Testing\n"
     (ws / "AGENTS.md").write_text(agents, encoding="utf-8")
@@ -156,3 +156,65 @@ def test_default_now_is_timezone_independent(tmp_path, monkeypatch, capsys):
     monkeypatch.undo()
     time.tzset()
     assert verdicts[0] == verdicts[1] is True, f"时区不同读数不同 ⇒ 用了本地日期: {verdicts}"
+
+
+def _tree_table(tmp_path, table, body_entries, *, with_body=True):
+    ws = tmp_path / "ws"
+    (ws / "docs").mkdir(parents=True)
+    (ws / "AGENTS.md").write_text(
+        "# Head\n\n## 7. Common Pitfalls\n\n" + table + "\n## 8. Testing\n",
+        encoding="utf-8",
+    )
+    if with_body:
+        (ws / "docs" / "pitfalls.md").write_text(
+            "# Body\n\n" + "".join(f"- **{e}**：证据\n" for e in body_entries), encoding="utf-8"
+        )
+    return ws
+
+
+def test_ragged_row_is_reported_and_blocks_even_before_enforce_date(tmp_path):
+    """数据行单元格多于表头 ⇒ GFM 静默丢弃多余内容 (0.29-gfm §4.10), 立即阻断。
+
+    这是检测器的合成违规样本: 没有它, 「形状判据」可能只是没命中 (空绿)。
+    """
+    m = _mod()
+    ws = _tree_table(
+        tmp_path,
+        "| 簇 | 条目 |\n|---|---|\n| 「甲」 | 正常 |\n| 「乙」 | 多出的 | 单元格 |",
+        ["甲", "乙"],
+    )
+    r = m.check(ws)
+    assert r["ragged"] == [{"line": 8, "cells": 3, "expected": 2}]
+    assert r["ok"] is False
+    future = (datetime.date.today() + datetime.timedelta(days=30)).isoformat()
+    assert m.should_block(r, datetime.date.today(), strict=False, enforce_after=future) is True
+
+
+def test_escaped_pipe_inside_code_span_is_content_not_separator(tmp_path):
+    """`\\|` 是表格内字面管道的转义, 不得把一行切成两列。"""
+    m = _mod()
+    ws = _tree_table(
+        tmp_path,
+        "| 簇 | 条目 |\n|---|---|\n| 「甲」 | 形如 `A \\| tee` 的代码 |",
+        ["甲"],
+    )
+    r = m.check(ws)
+    assert r["ragged"] == []
+    assert (r["total"], r["dead"]) == (1, 0)
+
+
+def test_each_table_is_checked_against_its_own_header_width(tmp_path):
+    """多张表各自比自己的表头 —— 否则第二张表会被第一张的表宽误判。"""
+    m = _mod()
+    ws = _tree_table(
+        tmp_path,
+        "| 簇 | 条目 |\n|---|---|\n| 「甲」 | 正常 |\n\n散文一行。\n\n"
+        "| 列A | 列B | 列C |\n|---|---|---|\n| 「乙」 | 正常 | 第三列 |",
+        ["甲", "乙"],
+    )
+    r = m.check(ws)
+    assert r["ragged"] == []
+    assert r["tables"] == [
+        {"header_cells": 2, "rows": 1},
+        {"header_cells": 3, "rows": 1},
+    ]
