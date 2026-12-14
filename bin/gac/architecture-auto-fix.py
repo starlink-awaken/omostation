@@ -12,42 +12,24 @@ from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
-
-REPO = Path(__file__).resolve().parents[2]
 
 
-def fix_missing_domains() -> list[str]:
-    """Add default domain to scene cards missing it."""
-    fixed = []
-    scenes_dir = REPO / "docs" / "scene-cards"
-    if not scenes_dir.exists():
-        return fixed
+def collect_fixes() -> list[str]:
+    """当前**没有**可自动修复项。
 
-    for f in sorted(scenes_dir.glob("*.yaml")):
-        text = f.read_text(encoding="utf-8")
-        if "domain:" not in text and "scene_id:" in text:
-            # Determine domain from scene_id
-            scene_id = ""
-            for line in text.split("\n"):
-                if line.startswith("scene_id:"):
-                    scene_id = line.split(":", 1)[1].strip()
-                    break
+    原唯一 fixer `fix_missing_domains()` 会给缺 `domain:` 的场景卡批量补字段 ——
+    而 `domain` **不是 canonical 契约字段**: BET-Y1Q4-T7-08 的 retro 明确写
+    「不要通过批量补写 `domain` 或 `promotion_evidence` 修复场景卡; registry 必须
+    继续委托 canonical lifecycle contract」。
 
-            # Map to domain
-            domain = "governance"  # default
-            if scene_id.startswith("admin-") or scene_id.startswith("documents-"):
-                domain = "work"
-            elif scene_id.startswith("health-"):
-                domain = "health"
-            elif scene_id.startswith("research-"):
-                domain = "research"
-            elif scene_id.startswith("knowledge-"):
-                domain = "knowledge"
+    2026-12-14 实测: 70 张场景卡**全部**缺该字段 ⇒ 那条 fixer 一次提出 70 条被禁止的
+    「修复」。本工具的 `--apply` 其实只打印不写盘, 但「报告」本身就在把人往那条
+    被否定的路上引, 故移除。
 
-            fixed.append(f"{f.stem}: 添加 domain: {domain}")
-
-    return fixed
+    场景卡的契约漂移请用 `bin/gac/architecture-drift.py --check`
+    （它委托 canonical `validate_scene_card_v2`）。
+    """
+    return []
 
 
 def main() -> int:
@@ -56,8 +38,7 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="应用修复")
     args = parser.parse_args()
 
-    fixes = []
-    fixes.extend(fix_missing_domains())
+    fixes = collect_fixes()
 
     if args.dry_run or not args.apply:
         if fixes:
