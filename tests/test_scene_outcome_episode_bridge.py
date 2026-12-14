@@ -22,8 +22,23 @@ OMO_SRC = ROOT / "projects" / "omo" / "src"
 ECOS_SRC = ROOT / "projects" / "ecos" / "src"
 BIN_SSOT = ROOT / "bin" / "ssot"
 
-if not (OMO_SRC / "omo" / "personal_episode.py").exists():
-    pytest.skip("omo submodule required (projects/omo/src)", allow_module_level=True)
+# 守卫要覆盖**整个 import 链**: `omo.personal_episode` 自己就 `import ecos...`,
+# 所以只查 omo 时, 「omo 在位、ecos 缺席」的部分检出会在 collection 期直接
+# ModuleNotFoundError (2026-12-14 实测)。
+_MISSING_SOURCES = [
+    str(p)
+    for p in (
+        OMO_SRC / "omo" / "personal_episode.py",
+        ECOS_SRC / "ecos",
+    )
+    if not p.exists()
+]
+if _MISSING_SOURCES:
+    pytest.skip(
+        f"子模块源码缺席: {', '.join(_MISSING_SOURCES)} —— "
+        "先 `git submodule update --init` 对应子模块（检出形态, 不是回归）",
+        allow_module_level=True,
+    )
 
 # Insert BEFORE any omo import so the worktree's omo wins over the venv's
 # .pth-installed workspace copy (which pytest.importorskip would cache).
