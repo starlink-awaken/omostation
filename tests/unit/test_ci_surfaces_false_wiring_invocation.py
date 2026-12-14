@@ -59,10 +59,19 @@ def test_mentioning_workflow_does_not_satisfy_declaration() -> None:
     assert tool not in MODULE._invoked_tools(wf), "提及被当成了执行"
 
 
-def _surface_case(monkeypatch, tmp_path: Path, workflow_text: str) -> list[str]:
+def _surface_case(
+    monkeypatch,
+    tmp_path: Path,
+    workflow_text: str,
+    *,
+    status: str = "active",
+    cron_tools: set[str] | None = None,
+) -> list[str]:
     """合成一个「声明了 workflow 的 surface」, 跑 check_ci_surfaces 取 warnings。"""
     (tmp_path / "wf.yml").write_text(workflow_text, encoding="utf-8")
     monkeypatch.setattr(MODULE, "WORKFLOWS_DIR", tmp_path)
+    if cron_tools is not None:
+        monkeypatch.setattr(MODULE, "_cron_registered_tools", lambda: set(cron_tools))
 
     def fake_load(path):
         if Path(path).name == "ci-surfaces.yaml":
@@ -74,7 +83,7 @@ def _surface_case(monkeypatch, tmp_path: Path, workflow_text: str) -> list[str]:
                         "workflow": "wf.yml",
                         "gate": False,
                         "triggers": [],
-                        "status": "active",
+                        "status": status,
                     }
                 ]
             }
@@ -82,6 +91,10 @@ def _surface_case(monkeypatch, tmp_path: Path, workflow_text: str) -> list[str]:
 
     monkeypatch.setattr(MODULE, "_load_yaml", fake_load)
     return MODULE.check_ci_surfaces()["warnings"]
+
+
+def _has_false_wiring(warnings: list[str]) -> bool:
+    return any("fake-mention-only" in w and "false-wiring" in w for w in warnings)
 
 
 def test_mention_only_declaration_is_flagged(monkeypatch, tmp_path) -> None:
@@ -96,3 +109,44 @@ def test_real_invocation_is_not_flagged(monkeypatch, tmp_path) -> None:
         monkeypatch, tmp_path, "jobs:\n  x:\n    steps:\n      - run: python3 bin/gac/fake-mention-only.py --check\n"
     )
     assert not any("fake-mention-only" in w and "false-wiring" in w for w in warnings), warnings
+
+
+def test_orphan_status_is_not_false_wiring(monkeypatch, tmp_path) -> None:
+    """`status: orphan` = 已撤执行声称 ⇒ 残留的 `workflow:` 字段不得被判 false-wiring。
+
+    债 CI-SURFACES-FALSE-WIRING-BLIND-SPOTS 盲点一: 旧实现不看点位 status,
+    于是一个已退场工具的历史 `workflow:` 声明会被要求「仍被这条 workflow 执行」。
+    """
+    warnings = _surface_case(
+        monkeypatch,
+        tmp_path,
+        "jobs:\n  x:\n    steps:\n      - run: ruff check bin/gac/fake-mention-only.py\n",
+        status="orphan",
+    )
+    assert not _has_false_wiring(warnings), warnings
+
+
+def test_cron_registered_tool_counts_as_executed(monkeypatch, tmp_path) -> None:
+    """cron 登记也是执行面 ⇒ 不得判 false-wiring。
+
+    债 CI-SURFACES-FALSE-WIRING-BLIND-SPOTS 盲点二: 旧实现只把 cron 当**注解**
+    打在输出上, 不参与判据。反例保护见下一条 (未登记 cron 时仍必须报)。
+    """
+    warnings = _surface_case(
+        monkeypatch,
+        tmp_path,
+        "jobs:\n  x:\n    steps:\n      - run: ruff check bin/gac/fake-mention-only.py\n",
+        cron_tools={"bin/gac/fake-mention-only.py"},
+    )
+    assert not _has_false_wiring(warnings), warnings
+
+
+def test_cron_absent_still_flags(monkeypatch, tmp_path) -> None:
+    """反例保护: cron 没登记它 ⇒ 该报还得报 (否则这条豁免会吞掉真 false-wiring)。"""
+    warnings = _surface_case(
+        monkeypatch,
+        tmp_path,
+        "jobs:\n  x:\n    steps:\n      - run: ruff check bin/gac/fake-mention-only.py\n",
+        cron_tools={"bin/gac/some-other-tool.py"},
+    )
+    assert _has_false_wiring(warnings), warnings
