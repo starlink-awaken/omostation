@@ -106,6 +106,104 @@ def test_run_gate_collects_not_measured(monkeypatch: pytest.MonkeyPatch) -> None
     assert report["ok"] is True
 
 
+def _run_single_check(monkeypatch: pytest.MonkeyPatch, result: dict) -> dict:
+    """只跑一条 check 的 gate, 返回 report (其余面全部 monkeypatch 掉)。"""
+    module = _load_gate()
+    name = result["name"]
+    command = result["command"]
+    monkeypatch.setattr(module, "gate_checks", lambda *a, **k: ((name, command.split()),))
+    monkeypatch.setattr(module, "run_checks", lambda checks: [result])
+    monkeypatch.setattr(module, "change_lane_files_for_scope", lambda *a, **k: [])
+    monkeypatch.setattr(module, "_read_state_fingerprint", lambda: {})
+    monkeypatch.setattr(module, "_check_drift", lambda snap: None)
+    monkeypatch.setattr(module, "_update_drift_topic", lambda report, drift: None)
+    monkeypatch.setattr(module, "extract_finding_topics", lambda results: [])
+    monkeypatch.setattr(module, "preflight_report", lambda: {"complete": True, "reasons": []})
+    return module.run_gate(scope="files", files=["README.md"], strict=True)
+
+
+def _result(name: str, command: str, *, ok: bool, stdout: str = "", returncode: int = 1) -> dict:
+    return {
+        "name": name,
+        "command": command,
+        "ok": ok,
+        "returncode": returncode,
+        "skipped": False,
+        "stdout": stdout,
+        "stderr": "",
+        "duration_ms": 1,
+    }
+
+
+def test_input_absent_check_does_not_block_gate(monkeypatch) -> None:
+    """自报 measured:false（缺输入）的失败**不计入** hard_fails, 但必须显形为未判定。
+
+    契约: docs/pitfalls.md「缺输入不是仓库缺陷，不该阻断；但它必须显形为未判定」。
+    修前干净检出 11 条 hard fail 里 10 条同时被归 not_measured —— 同一份报告既
+    「没测成」又「阻断」(债 GATE-NOT-MEASURED-STILL-BLOCKS)。
+    """
+    report = _run_single_check(
+        monkeypatch,
+        _result(
+            "x-input-absent",
+            "bin/x.py --json",
+            ok=False,
+            returncode=2,
+            stdout=json.dumps({"measured": False, "reason": "missing_input"}),
+        ),
+    )
+    assert report["hard_fails"] == []
+    assert report["ok"] is True
+    assert [i["name"] for i in report["not_measured"]] == ["x-input-absent"]
+
+
+def test_dependencies_unchecked_does_not_block_gate(monkeypatch) -> None:
+    """子模块未检出 ⇒ 输入没备齐, 同样不阻断 (CI 递归检出下 unchecked 恒空, 是 no-op)。"""
+    report = _run_single_check(
+        monkeypatch,
+        _result(
+            "x-unchecked",
+            "projects/ecos/x.py --json",
+            ok=False,
+            returncode=2,
+            stdout=json.dumps({"measured": False, "reason": "dependencies_unchecked"}),
+        ),
+    )
+    assert report["hard_fails"] == []
+    assert report["ok"] is True
+
+
+def test_entrypoint_missing_still_blocks(monkeypatch) -> None:
+    """entrypoint_missing 是**幽灵登记** —— 在册脚本缺席是真缺陷, 必须继续阻断。
+
+    这是 NOT_MEASURED_STILL_BLOCKING 的唯一成员: 若把它也降级, 删掉在册脚本
+    就等于静默关掉一道闸。
+    """
+    report = _run_single_check(
+        monkeypatch,
+        _result("x-ghost", "bin/gone-ghost-script.py --json", ok=False, returncode=2),
+    )
+    assert [f["name"] for f in report["hard_fails"]] == ["x-ghost"]
+    assert report["ok"] is False
+    assert [i["reason"] for i in report["not_measured"]] == ["entrypoint_missing"]
+
+
+def test_measured_failure_still_blocks(monkeypatch) -> None:
+    """测了、有结论、且失败 —— 与「没测成」不同形, 必须仍计入 hard_fails。"""
+    report = _run_single_check(
+        monkeypatch,
+        _result(
+            "x-real",
+            "bin/gac/check-pitfalls-index.py --json",
+            ok=False,
+            stdout=json.dumps({"ok": False, "measured": True, "findings": 1}),
+        ),
+    )
+    assert [f["name"] for f in report["hard_fails"]] == ["x-real"]
+    assert report["ok"] is False
+    assert report["not_measured"] == []
+
+
 def test_print_human_lists_not_measured(monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     module = _load_gate()
     base = {
