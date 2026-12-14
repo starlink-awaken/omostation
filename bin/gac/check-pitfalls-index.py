@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AGENTS.md §7 索引条首短语的字面可命中门禁 (CR-X2-PITFALLS-INTEGRITY).
+"""AGENTS.md §7 索引条首短语的字面可命中门禁 (CR-X2-PITFALLS-INDEX-INTEGRITY).
 
 判一个方向: 索引里每个「…」短语必须能在 docs/pitfalls.md 逐字命中.
 命中不了的短语 = agent 按它 rg 零结果, 会据此下「条目不存在」的错误结论.
