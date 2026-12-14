@@ -420,7 +420,12 @@ jobs:
           #         960e7da9…)。根因: #5705 (2026-11-29) 改了 refresh.py.asset 却没更
           #         PORTFOLIO_FREEZE, 而该文件当时不在 CI 清单里 ⇒ 隐形红 6 周。修冻结
           #         常量 (960e7da9…) 后 61 passed / 1.7s, 已加进本清单。
-          #         test_panorama_compact_facets (2 passed / 1 failed / 17s) —— 仍未处置
+          #         test_panorama_compact_facets —— **2026-12-14 试接线, 已回退**:
+          #         当时记录是 2 passed / 1 failed / 17s, 本机复跑 3 passed / 9.6s, 但
+          #         接进 CI 后 `test_every_admitted_facet_payload_passes_validation` 红:
+          #         `connectors` → collector_error、`workspace` → invalid_payload
+          #         ⇒ 这两个 facet 的采集器需要**本机宿主态**, runner 上没有 ⇒ 维持剔除。
+          #         (本机绿 != CI 绿, 这条又是「只在本机成立」的判据。)
           #   2026-12-11 同法清点 `tests/` **全平面**（不止顶层）：621 件里已接线 580，
           #    未接线 41 件中 39 件已被剔除记录点名 ⇒ 真候选只剩 2 件, 实测均 no-op:
           #      test_runtime_e2e —— **不是 pytest 用例**, 是 `if __name__ == "__main__"` 脚本,
