@@ -1003,6 +1003,7 @@ jobs:
             ../../tests/unit/test_fix_orphan_locks.py \
             ../../tests/unit/test_gac_worktree_advice_paths.py \
             ../../tests/unit/test_gac_worktree_subcommand_dispatch.py \
+            ../../tests/unit/test_gen_architecture_diagrams_check.py \
             ../../tests/unit/test_gen_service_canonical_warning.py \
             ../../tests/unit/test_gen_service_e4_host_axis.py \
             ../../tests/unit/test_hardcode_scan_precision.py \
