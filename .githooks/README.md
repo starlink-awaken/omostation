@@ -81,7 +81,7 @@ commit 前运行 (blocking 失败即 exit 1)，委托 `hook-runner.sh --hook pre
 > 下面是设计意图，不是现行行为。见债 `HOOKS-TWO-UNREACHABLE-UNDER-HOOKSPATH`。
 
 编辑架构相关文件前自动检查合规性:
-- 场景卡生命周期 (5 级门控 + promotion_evidence)
+- 场景卡生命周期 (5 级门控; `domain` / `promotion_evidence` 不是 canonical 契约字段, 不作要求)
 - Journey 规范 (状态机 + initial_state)
 - 架构标准一致性 (调用 architecture-check.py)
 - Harness 策略合规 (调用 harness-compliance-check.py)
