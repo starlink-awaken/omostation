@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -28,6 +28,7 @@ mitigation_refs:
 - '未修: 属判定面变更 (hard_fails 是否扣除 not_measured)。CI (submodules: recursive) 下 unchecked
   恒空、入口恒在 ⇒ 改动对 CI 近乎 no-op; 但自报 measured:false 且 rc!=0 的 check 会停止阻断 (实测 check-evidence-freshness
   即此形)。需先裁定'
+- 'bin/gac/gac-local-gate.py: NOT_MEASURED_STILL_BLOCKING + hard_fails 过滤 input_absent_names'
 opened_at: '2026-12-13T21:59:58.187825+00:00'
 last_reviewed_at: '2026-12-13'
 next_review_at: '2026-12-27'
@@ -37,6 +38,18 @@ history:
   action: register
   note: Registered debt item GATE-NOT-MEASURED-STILL-BLOCKS.
   actor: governance-agent
+- at: '2026-12-14T22:22:16.666059+00:00'
+  action: close
+  note: hard_fails 排除「缺输入」类未判定, 仅 entrypoint_missing 保留阻断; 与 docs/pitfalls.md「缺输入不是仓库缺陷,
+    不该阻断; 但它必须显形为未判定」对齐
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
+closed_at: '2026-12-14T22:22:16.665904+00:00'
+close_reason: hard_fails 排除「缺输入」类未判定, 仅 entrypoint_missing 保留阻断; 与 docs/pitfalls.md「缺输入不是仓库缺陷,
+  不该阻断; 但它必须显形为未判定」对齐
+resolution_evidence: 'PR #6208 (squash ce31de580): SKIP_SUBMODULE_INIT worktree 实测
+  hard_fails 11->2 / not_measured 31->3; 剩 2 条为真缺陷 (check-governance-ratio / test-host-hygiene).
+  新增 4 条用例 + 双向变异自证 (if True => entrypoint 红; if False => 缺输入两条红); tests/unit/gac
+  全量 1063 passed / 69 skipped; pitfalls-index ok=true/dead=0/ragged=[]'
