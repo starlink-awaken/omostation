@@ -918,6 +918,20 @@ last-reviewed: {_dt.date.today().isoformat()}
 {''.join(md_sections)}"""
 
 
+def _normalize_for_check(text: str) -> str:
+    """漂移判定前的归一化: 抹掉**易变字段**, 只比结构。
+
+    两类易变字段, 都不代表图内容变了:
+
+    - `生成于 <时间戳>` —— 渲染时刻 (HTML 侧字段);
+    - frontmatter 的 `last-reviewed:` —— `build_md` 写的是运行日 `date.today()`,
+      每天翻转。不归一化的话 `--check` 在每个日期翻转日假红 (#6201 修过一次,
+      次日复发), 而真漂移(图结构/事实源变化)反而被日期噪声掩盖。
+    """
+    head = text.split("生成于 ")[0]
+    return re.sub(r"(?m)^last-reviewed: .*$", "last-reviewed: <volatile>", head)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="生成 eCOS 架构块图")
     ap.add_argument("--check", action="store_true", help="只校验是否需要重新生成")
@@ -956,7 +970,7 @@ def main() -> int:
         changed = []
         for path, content in ((OUT_HTML, html_out), (OUT_MD, md_out)):
             cur = path.read_text(encoding="utf-8") if path.exists() else ""
-            if cur.split("生成于 ")[0] != content.split("生成于 ")[0]:
+            if _normalize_for_check(cur) != _normalize_for_check(content):
                 changed.append(path)
         if changed:
             for c in changed:
