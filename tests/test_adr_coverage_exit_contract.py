@@ -4,7 +4,8 @@ Regression: `adr-coverage` 在 sgf-policy.yaml 中被声明为「阻断性」，
 `--json` 分支 `return 0` 早退 —— 而 `--json` 正是 gate 里的调用形态。于是
 `gac-local-gate.py` 的
 
-    hard_fails = [r for r in results if not r["ok"] and r["name"] not in SOFT_CHECKS]
+    hard_fails = [r for r in results if not r["ok"] and r["name"] not in SOFT_CHECKS
+                  and r["name"] not in input_absent]   # input_absent = 缺输入类未判定
     ok = len(hard_fails) == 0
 
 永远看不到该检查失败，使 ADR 编号重复 / INDEX 失配零成本进入 main。

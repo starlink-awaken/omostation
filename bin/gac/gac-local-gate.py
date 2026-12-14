@@ -1500,6 +1500,13 @@ KNOWN_NOT_MEASURED_REASONS = frozenset(
     }
 )
 
+# 「缺输入」类未判定不构成仓库缺陷 —— 但必须显形为未判定 (docs/pitfalls.md:
+# 「缺输入不是仓库缺陷，不该阻断；但它必须显形为未判定」)。它们是「没测成」而不是
+# 「测了有问题」, 所以不计入 hard_fails (报告仍单列 not_measured 并打印「没测成」)。
+# 唯一例外是 `entrypoint_missing`: 脚本本身缺席 = 幽灵登记 (命令/委派声明的目标不
+# 存在), 那是真缺陷, 继续阻断 —— 否则删掉在册脚本就等于静默关掉一道闸。
+NOT_MEASURED_STILL_BLOCKING = frozenset({"entrypoint_missing"})
+
 
 def warn_if_unknown_reason(name: str, reason: str) -> None:
     """未登记的原因立刻告警 —— 让「新增原因」成为一次显式动作。"""
@@ -1876,8 +1883,22 @@ def run_gate(
 
     # HARD/SOFT 分离: soft checks 不翻转 gate. 条件性 SKIP (exit 78) 同样不阻断,
     # 但被归入 soft_warns —— 让它以 [SKIP]/SOFT WARN 显形, 而不是算作 PASS.
+    # 「缺输入」类未判定同样不阻断 (见 NOT_MEASURED_STILL_BLOCKING): 它们自报
+    # measured:false, 即「没测成」而非「测了有问题」; 把它们算成 hard fail 会让
+    # 同一份报告里既「没测成」又「阻断」(债 GATE-NOT-MEASURED-STILL-BLOCKS:
+    # 干净检出 11 条 hard fail 里 10 条同时被归 not_measured)。
+    input_absent_names = {
+        item["name"]
+        for item in not_measured
+        if item["reason"] not in NOT_MEASURED_STILL_BLOCKING
+    }
     hard_fails = [
-        r for r in results if not r["ok"] and r["name"] not in SOFT_CHECKS and not r.get("skipped")
+        r
+        for r in results
+        if not r["ok"]
+        and r["name"] not in SOFT_CHECKS
+        and not r.get("skipped")
+        and r["name"] not in input_absent_names
     ]
     soft_warns = [
         r for r in results if not r["ok"] and (r["name"] in SOFT_CHECKS or r.get("skipped"))
