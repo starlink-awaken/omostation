@@ -59,23 +59,12 @@ check_scene_cards() {
       return 1
     fi
 
-    # 检查 domain 字段
-    if ! grep -q "domain:" "$ROOT/$f" 2>/dev/null; then
-      echo "[pre-edit] ❌ $f: 缺少 domain 字段 (必填: work/health/research/knowledge/governance)" >&2
-      return 1
-    fi
-
-    # 检查 promotion_evidence (assisted/supervised/routine 必须)
-    local lifecycle
-    lifecycle=$(grep "lifecycle:" "$ROOT/$f" | head -1 | sed 's/.*lifecycle: *//')
-    case "$lifecycle" in
-      assisted|supervised|routine)
-        if ! grep -q "promotion_evidence:" "$ROOT/$f" 2>/dev/null; then
-          echo "[pre-edit] ❌ $f: lifecycle=$lifecycle 必须包含 promotion_evidence" >&2
-          return 1
-        fi
-        ;;
-    esac
+    # `domain` 与 `promotion_evidence` **不是 canonical 契约字段**, 不作要求 ——
+    # BET-Y1Q4-T7-08 retro: 「不要通过批量补写 `domain` 或 `promotion_evidence`
+    # 修复场景卡; registry 必须继续委托 canonical lifecycle contract」。
+    # 实测 2026-12-14: 70 张卡**全部**缺 `domain`, 所以原先那条要求会让
+    # **任何**场景卡编辑都被这条 (CI 平面手动驱动的) 检查拦下。
+    # 契约漂移请用 `bin/gac/architecture-drift.py --check`。
   done
 
   echo "[pre-edit] ✅ 场景卡生命周期检查通过" >&2
