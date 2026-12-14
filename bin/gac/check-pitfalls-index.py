@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""AGENTS.md §7 索引条首短语的字面可命中门禁 (CR-X2-PITFALLS-INDEX-INTEGRITY).
+"""AGENTS.md §7 索引条首短语的字面可命中门禁 (CR-X2-PITFALLS-INTEGRITY).
 
 判一个方向: 索引里每个「…」短语必须能在 docs/pitfalls.md 逐字命中.
 命中不了的短语 = agent 按它 rg 零结果, 会据此下「条目不存在」的错误结论.
 反方向 (正文条目未被索引登记) 不判 —— 正文 append-only, 索引有意只挑高频.
+
+另判表格形状: §7 每张表的数据行单元格数必须与表头一致。GFM 规定「数据行单元格
+多于表头时多出的部分被忽略」(spec 0.29-gfm §4.10), 所以多出的列不是多渲染一列,
+而是**静默丢内容** —— 本仓实测 §7 最大簇曾把 7 个单元格挤出表头外 (10 vs 3),
+高频咬人条目列整段不可见。形状判据立即阻断, 不受 ENFORCE_AFTER 限期约束: 它不是
+收敛型债务, 而是当下的渲染缺陷。
 
 warn 期恒 exit 0, ENFORCE_AFTER 之后由本脚本退出码转阻断 (不进 SOFT_CHECKS).
 """
@@ -35,20 +41,69 @@ def _is_separator(line: str) -> bool:
     return bool(body) and set(body.replace("|", "").replace(" ", "")) <= set("-:")
 
 
-def extract_index_phrases(agents_text: str) -> list[dict]:
-    """§7 表行里的「…」短语, 带行号. 只扫表行, 正文散文里的引号不算登记."""
-    lines = agents_text.splitlines()
+def _split_cells(line: str) -> list[str]:
+    """按未转义的 `|` 切单元格, 去掉首尾由行边界管道产生的空单元格.
+
+    `\\|` 是 GFM 表格里代码跨度中字面管道的转义写法, 必须当作内容而不是分隔符 ——
+    否则含管道的短语 (如 `A | tee || { fallback }`) 会把一行切成多列。
+    """
+    cells: list[str] = []
+    cur: list[str] = []
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if ch == "\\" and i + 1 < len(line) and line[i + 1] == "|":
+            cur.append("\\|")
+            i += 2
+            continue
+        if ch == "|":
+            cells.append("".join(cur))
+            cur = []
+            i += 1
+            continue
+        cur.append(ch)
+        i += 1
+    cells.append("".join(cur))
+    if cells and cells[0].strip() == "":
+        cells = cells[1:]
+    if cells and cells[-1].strip() == "":
+        cells = cells[:-1]
+    return cells
+
+
+def _section_table_groups(lines: list[str]) -> list[list[tuple[int, str]]]:
+    """§7 内的表, 按「非表行」切段, 返回 [(行号, 原文)] 分组 (分隔行除外)."""
     start = next((i for i, l in enumerate(lines) if l.startswith(SECTION_START)), None)
     if start is None:
         return []
-    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith(SECTION_END)), len(lines))
-    out = []
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i].startswith(SECTION_END)),
+        len(lines),
+    )
+    groups: list[list[tuple[int, str]]] = []
+    current: list[tuple[int, str]] = []
     for idx in range(start, end):
         line = lines[idx]
-        if not line.strip().startswith("|") or _is_separator(line):
+        if not line.strip().startswith("|"):
+            if current:
+                groups.append(current)
+                current = []
             continue
-        for m in PHRASE_RE.finditer(line):
-            out.append({"line": idx + 1, "phrase": m.group(1)})
+        if _is_separator(line):
+            continue
+        current.append((idx, line))
+    if current:
+        groups.append(current)
+    return groups
+
+
+def extract_index_phrases(agents_text: str) -> list[dict]:
+    """§7 表行里的「…」短语, 带行号. 只扫表行, 正文散文里的引号不算登记."""
+    out = []
+    for group in _section_table_groups(agents_text.splitlines()):
+        for idx, line in group:
+            for m in PHRASE_RE.finditer(line):
+                out.append({"line": idx + 1, "phrase": m.group(1)})
     return out
 
 
@@ -66,6 +121,8 @@ def check(workspace: Path) -> dict:
         "hittable": 0,
         "dead_list": [],
         "body_entries": 0,
+        "tables": [],
+        "ragged": [],
         "error": None,
     }
     missing = [str(p.relative_to(workspace)) for p in (agents_path, body_path) if not p.is_file()]
@@ -78,6 +135,17 @@ def check(workspace: Path) -> dict:
     if not phrases:
         result["error"] = "index_section_not_found: AGENTS.md §7 无表行短语 (仪器没跑, 不是零死链)"
         return result
+    tables: list[dict] = []
+    ragged: list[dict] = []
+    for group in _section_table_groups(agents_text.splitlines()):
+        if not group:
+            continue
+        header_cells = len(_split_cells(group[0][1]))
+        tables.append({"header_cells": header_cells, "rows": len(group) - 1})
+        for idx, line in group[1:]:
+            cells = len(_split_cells(line))
+            if cells != header_cells:
+                ragged.append({"line": idx + 1, "cells": cells, "expected": header_cells})
     dead = [p for p in phrases if p["phrase"] not in body_text]
     result.update(
         total=len(phrases),
@@ -85,8 +153,10 @@ def check(workspace: Path) -> dict:
         hittable=len(phrases) - len(dead),
         dead_list=dead,
         body_entries=count_body_entries(body_text),
+        tables=tables,
+        ragged=ragged,
     )
-    result["ok"] = not dead
+    result["ok"] = not dead and not ragged
     return result
 
 
@@ -97,6 +167,9 @@ def should_block(
     enforce_after: datetime.date | None = None,
 ) -> bool:
     if result["error"]:
+        return True
+    # 形状缺陷立即阻断: 多出的单元格被 GFM 静默丢弃, 不是收敛型债务 (见模块 docstring)。
+    if result["ragged"]:
         return True
     if strict:
         return result["dead"] > 0
@@ -138,9 +211,14 @@ def main(argv: list[str] | None = None) -> int:
             )
             for item in result["dead_list"]:
                 print(f"  DEAD L{item['line']}: {item['phrase']}")
+            for item in result["ragged"]:
+                print(
+                    f"  RAGGED L{item['line']}: cells={item['cells']} "
+                    f"expected={item['expected']} (多出部分会被 GFM 静默丢弃)"
+                )
             print(
                 f"enforce_after={args.enforce_after} blocking={blocking}"
-                f"{' (warn 期: 不阻断)' if result['dead'] and not blocking else ''}"
+                f"{' (warn 期: 不阻断)' if result['dead'] and not result['ragged'] and not blocking else ''}"
             )
     return 1 if blocking else 0
 
