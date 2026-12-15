@@ -2002,6 +2002,7 @@ workflow_triggers:
   - bin/ssot/generate-docs-index.py
   - bin/ssot/gen-architecture-diagrams.py
   - docs/**
+  - .github/workflows/doc-gov-check.yml
 - workflow: ecos-ci.yml
   triggers:
   - per_pr
