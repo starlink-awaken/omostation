@@ -246,11 +246,16 @@ def check_compliance(files: list[dict]) -> list[str]:
             has_date = f["last_updated"] or f.get("last-reviewed")
             if not has_date:
                 issues.append(f"[SSOT-NO-DATE] {path}: SSOT 缺少 last_updated 或 last-reviewed")
-            elif f["mtime"]:
+            else:
+                # 龄用 **frontmatter 的日期**算, 不用 mtime: mtime 是检出时刻,
+                # 干净检出上恒等于「今天」⇒ 这条判据结构性恒不响 (1784 份 SSOT 实测
+                # 两种基准都得 0, 但 mtime 基准在旧检出上会整片假红、在新检出上整片假绿)。
                 try:
-                    mtime = datetime.strptime(f["mtime"], "%Y-%m-%d")
-                    if (now - mtime).days > SSOT_LIFESPAN_DAYS:
-                        issues.append(f"[SSOT-STALE] {path}: SSOT {f['mtime']} 未更新 (>{SSOT_LIFESPAN_DAYS}天)")
+                    updated = datetime.strptime(has_date, "%Y-%m-%d")
+                    if (now - updated).days > SSOT_LIFESPAN_DAYS:
+                        issues.append(
+                            f"[SSOT-STALE] {path}: SSOT {has_date} 未更新 (>{SSOT_LIFESPAN_DAYS}天)"
+                        )
                 except ValueError:
                     pass
 
