@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -38,6 +39,7 @@ DOCS_DIR = ROOT / "docs"
 GENERATED_DIR = DOCS_DIR / "generated"
 OUTPUT_FILE = GENERATED_DIR / "doc-inventory.md"
 OMO_DIR = ROOT / ".omo"
+GITMODULES = ROOT / ".gitmodules"
 
 # 忽略路径
 IGNORE_DIRS = {
@@ -65,8 +67,17 @@ EPHEMERAL_TERMINAL_STATUSES = frozenset({"archived", "completed"})
 
 
 def should_ignore(path: Path) -> bool:
-    """检查路径是否在忽略列表中"""
-    for part in path.parts:
+    """检查路径是否在忽略列表中 —— 按**仓内相对**路径匹配。
+
+    匹配必须相对 ROOT：用绝对路径的 parts 会让 `.worktrees` 这条规则命中 worktree
+    自身的所在地 (`<root>/.worktrees/<session>/...`)，于是本脚本在 worktree 里
+    扫到 **0 份**、印 `合规问题: 0` + PASS —— 与「缺输入 ⇒ PASS 的空绿」同族。
+    """
+    try:
+        parts = path.relative_to(ROOT).parts
+    except ValueError:
+        parts = path.parts
+    for part in parts:
         if part in IGNORE_DIRS:
             return True
         for pattern in IGNORE_DIRS:
@@ -264,6 +275,37 @@ def check_compliance(files: list[dict]) -> list[str]:
     return issues
 
 
+def submodule_paths() -> list[str]:
+    """`.gitmodules` 声明的子模块路径 (仓内相对)。"""
+    if not GITMODULES.exists():
+        return []
+    out = subprocess.run(
+        ["git", "config", "-f", str(GITMODULES), "--get-regexp", "path"],
+        capture_output=True, text=True, cwd=ROOT, check=False,
+    ).stdout
+    return [line.split(None, 1)[1].strip() for line in out.strip().splitlines() if line.strip()]
+
+
+def scan_surface(files: list[dict]) -> tuple[int, int, bool]:
+    """把扫描面拆成 (父仓自有份数, 子模块份数, 子模块是否检出)。
+
+    扫描面**随子模块是否检出而漂移**: 子模块没 init 时, `projects/<sub>/**` 那些
+    文档在本次扫描里根本不存在, 而读数与「没问题」同形 —— CI 的 `doc-gov-check`
+    不检子模块, 于是子模块文档的过期在 CI 那一侧永远看不见 (债
+    DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT)。这里只把面显形, 不改判定。
+    """
+    subs = submodule_paths()
+    in_sub = sum(
+        1
+        for f in files
+        if any(f["path"] == s or f["path"].startswith(s + "/") for s in subs)
+    )
+    # 判「子模块是否检出」要看 `.git` 条目, 不能只看目录在不在 ——
+    # `git worktree add` 会给未初始化的子模块留一个空目录。
+    checked_out = any((ROOT / s / ".git").exists() for s in subs)
+    return len(files) - in_sub, in_sub, checked_out
+
+
 def count_unmeasured_ephemeral(files: list[dict]) -> int:
     """ephemeral 面里**过期判据读不到日期**的份数 (判不了, 不是合规)。
 
@@ -437,6 +479,19 @@ def main():
         f"untyped: {sum(1 for f in files if f['type'] == 'untyped')}"
     )
     print(f"[doc-index] 合规问题: {len(issues)}, 孤立文档: {len(orphans)}")
+    parent_docs, sub_docs, subs_out = scan_surface(files)
+    if sub_docs:
+        print(f"[doc-index] 扫描面: 父仓 {parent_docs} 份 + 子模块 {sub_docs} 份")
+    elif not subs_out:
+        # 「没扫到」与「没问题」同形, 是这股判据最危险的读法: CI 的 doc-gov-check
+        # 不检子模块, 于是这条读数在 CI 里永远少掉子模块那一整块。
+        print(
+            f"[doc-index] 扫描面: 父仓 {parent_docs} 份 + 子模块 0 份 —— "
+            "**子模块未检出, 本次未扫描任何子模块文档** (不等于那边合规; "
+            "见债 DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT)"
+        )
+    else:
+        print(f"[doc-index] 扫描面: 父仓 {parent_docs} 份 + 子模块 0 份 (子模块已检出, 其下无 .md)")
     unmeasured = count_unmeasured_ephemeral(files)
     if unmeasured:
         # 与「计数含观察者」「缺输入 ⇒ PASS 的空绿」同族: 判不了的要说判不了,
@@ -459,6 +514,11 @@ def main():
                     },
                     "issues": issues,
                     "orphan_count": len(orphans),
+                    "scan_surface": {
+                        "parent_repo": parent_docs,
+                        "submodules": sub_docs,
+                        "submodules_checked_out": subs_out,
+                    },
                 },
                 ensure_ascii=False,
                 indent=2,
