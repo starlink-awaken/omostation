@@ -28,6 +28,22 @@ history:
   action: register
   note: Registered debt item CAPABILITY-OWNERSHIP-BOS-COLLECTOR-READS-WRONG-KEY.
   actor: governance-agent
+- at: '2026-12-15T19:27:54.324166+00:00'
+  action: update_description
+  note: Updated description (0 -> 972 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:759cf6a9f66da86d48256f679cb4771cfbcc77906212262c3b25103e20c9f3f5).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
+description: "【实测补充 2026-12-16,  pin projects/agora@e2733845】原 evidence_refs 记的『40\
+  \ 条』来自 2026-12-14 的部分检出, 不是全量: 按 pin 完整检出后 bos-services.yaml 的 services 列表是 **323\
+  \ 条**。\n\n关键约束(决定了这条债的处置形状): 这 323 条**全部没有 owner 字段**, 而且整个文件**没有任何可当 owner 的字段**(字段覆盖实测:\
+  \ uri/domain/package/action/transport/module_path/func_name/description/status/http_method/http_url/command/note/env_keys/cross_references/i0_route/security_level/cli_command/mcp_tool/tools\
+  \ —— 没有 owner/responsible/maintainer)。\n\n⇒ 『修好采集器』不等于『闭环』: 修好只会让 OWNER-REQUIRED\
+  \ 立刻多出 **323 条 warning**(逐条-bool(meta.get(\"owner\")) 为假), 而**没有字段可填**。所以这条债的真实形状是二选一,\
+  \ 不是 bug 修复:\n  (a) 给 bos-services.yaml 的 323 条补 owner —— 数据工程, 且要先定『BOS 服务的 owner\
+  \ 是谁』;\n  (b) 让 BOS 服务退出 OWNER-REQUIRED —— 判据语义, 要先定『BOS 注册表面向谁负责』。\n两者都必须先有口径,\
+  \ 不是把 data.get('domains') 改成 data.get('services') 就能了事的(那只是把 0 条假绿换成 323 条真红)。\n\
+  \n另: 修采集器对另外两条断言**无影响** —— IMPL-EXISTS 里 BOS 条目 path 为空会被 skip; IMPL-REGISTERED\
+  \ 的 registered_paths 只由 MOF/projects-capabilities 与 script-registry 组成, 不含 bos。"
