@@ -4,12 +4,14 @@ on:
     paths:
       - "**.md"
       - "bin/ssot/generate-docs-index.py"
+      - "bin/ssot/gen-architecture-diagrams.py"
       - "docs/**"
   push:
     branches: [main]
     paths:
       - "**.md"
       - "bin/ssot/generate-docs-index.py"
+      - "bin/ssot/gen-architecture-diagrams.py"
       - "docs/**"
 
 jobs:
@@ -33,3 +35,15 @@ jobs:
           if [ -n "$(git status --porcelain docs/generated/doc-inventory.md)" ]; then
             echo "::warning::doc-inventory.md 需要更新，请运行: python3 bin/ssot/generate-docs-index.py"
           fi
+
+      # 架构块图 (docs/architecture/ecos-overview.html + ecos-architecture.md) 是跟踪产物，
+      # 但生成器此前不接任何 CI —— 生成器改了 frontmatter 而产物没重生成时无人察觉
+      # (债 ARCH-DIAGRAM-GENERATOR-NEEDS-AGORA-NO-CI-GATE)。只取 agora 一个子模块:
+      # 生成器的输入里只有 projects/agora/etc/bos-services.yaml 来自子仓。
+      - name: 取 agora (架构块图输入)
+        run: git submodule update --init --depth 1 projects/agora
+
+      - name: 架构块图未漂移
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 bin/ssot/gen-architecture-diagrams.py --check
