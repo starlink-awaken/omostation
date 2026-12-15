@@ -136,3 +136,72 @@ def test_env_exemption_is_on_in_staged_face(mod, monkeypatch) -> None:
         apply_env_exemption=True,
     )
     assert not violations, "暂存面口径没有按预期豁免 CI"
+
+
+# ── ④ broker 回执的候选根：写入面与审计面必须是同一批根 ─────────────────
+#
+# 2026-12-16 实测: 在 worktree 里 `omo_debt_cli close` 销两条债, 推送被本审计拦死
+# —— CLI 侧 `resolve_receipt_log_path` 用的是**它自己 import 到的** `repo_root`
+# (本机解析到安装根 `~/.local/opt/omostation`), 回执落在那里; 而本审计的三个候选
+# (state/code/canonical) 都不含安装根 ⇒ 回执永远看不见 ⇒ **在 worktree 里销账推不上去**。
+
+
+def _repo_root_module():
+    lib = str(ROOT / "bin" / "lib")
+    if lib not in sys.path:
+        sys.path.insert(0, lib)
+    import repo_root
+
+    return repo_root
+
+
+def test_receipt_candidates_include_this_checkout(mod) -> None:
+    """broker 用 `--omo-dir <本检出>/.omo` 跑时, 回执落在本检出 —— 必须能看见。"""
+    cands = mod._candidate_receipt_logs()
+    assert (ROOT / ".omo" / "_delivery" / "omo-debt-writes.jsonl") in cands
+
+
+def test_receipt_candidates_include_install_root(mod, monkeypatch) -> None:
+    """`omo_debt_cli` 常从安装根跑, 它 import 到的 `repo_root` 也解析到那里。"""
+    repo_root = _repo_root_module()
+    fake = Path("/tmp/fake-install-root")
+    monkeypatch.setattr(repo_root, "install_root", lambda: fake)
+    cands = mod._candidate_receipt_logs()
+    assert (fake / ".omo" / "_delivery" / "omo-debt-writes.jsonl") in cands
+
+
+def test_absent_install_root_is_tolerated(mod, monkeypatch) -> None:
+    """未落位安装位的机器 (CI、别人的机器) 上 `install_root()` 返回 None —— 不能抛。"""
+    repo_root = _repo_root_module()
+    monkeypatch.setattr(repo_root, "install_root", lambda: None)
+    assert mod._candidate_receipt_logs() is not None
+
+
+def test_receipt_in_install_root_actually_proves_the_write(mod, monkeypatch, tmp_path) -> None:
+    """**端到端**: 回执落在安装根时, `resolve_local_proof` 必须真的认。
+
+    这是本次修复要解决的那件事本身 (2026-12-16 在 worktree 里销债被推不上去):
+    CLI 侧 `resolve_receipt_log_path` 用的是它 import 到的 `repo_root.state_root()`,
+    本机解析到安装根 ⇒ 回执在那里; 审计原先看不见。
+    """
+    import json
+
+    items = sorted((ROOT / ".omo" / "debt" / "items").glob("*.yaml"))
+    assert items, "真实仓里没有债条目 —— 本用例失去被检对象"
+    rel = items[0].relative_to(ROOT).as_posix()
+    blob = mod._git_file_sha256(rel, "HEAD")
+    assert blob, rel
+
+    fake = tmp_path / "fake-install-root"
+    log = fake / ".omo" / "_delivery" / "omo-debt-writes.jsonl"
+    log.parent.mkdir(parents=True)
+    log.write_text(
+        json.dumps({"path": rel, "sha256": blob, "command": "close"}) + "\n",
+        encoding="utf-8",
+    )
+    repo_root = _repo_root_module()
+    monkeypatch.setattr(repo_root, "install_root", lambda: fake)
+
+    proof = mod.resolve_local_proof(rel)
+    assert proof and proof["kind"] == "broker_receipt", proof
+    assert proof["sha256"] == blob
