@@ -6,6 +6,7 @@ on:
       - "bin/ssot/generate-docs-index.py"
       - "bin/ssot/gen-architecture-diagrams.py"
       - "docs/**"
+      - ".github/workflows/doc-gov-check.yml"
   push:
     branches: [main]
     paths:
@@ -13,6 +14,7 @@ on:
       - "bin/ssot/generate-docs-index.py"
       - "bin/ssot/gen-architecture-diagrams.py"
       - "docs/**"
+      - ".github/workflows/doc-gov-check.yml"
 
 jobs:
   doc-index:
