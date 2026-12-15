@@ -613,6 +613,9 @@ jobs:
           cd projects/omo
           FAILED=0
           if [ "${GOV_CHECKS_FAILED:-0}" = "1" ]; then FAILED=1; fi
+          # 2026-12-16: 补登 #6223/#6226/#6227/#6228/#6229 新增的用例 —— 白名单是
+          # **逐文件点名、不转 glob**(ADR-0379 E-2), 新写的用例不进来就等于 CI 看不见
+          # (本仓 pitfall「判据不被任何 CI 路径跑 = 不存在」)。这五个文件此前只在本机跑过。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -1083,9 +1086,6 @@ jobs:
             ../../tests/test_fix_submodule_drift.py \
             ../../tests/test_adr_number_prefix_form.py \
             ../../tests/unit/gac/test_orca_r0_verify_fields.py \
-            # 2026-12-16: 补登 #6223/#6226/#6227/#6228/#6229 新增的用例 —— 白名单是
-            # **逐文件点名、不转 glob**(ADR-0379 E-2), 新写的用例不进来就等于 CI 看不见
-            # (本仓 pitfall「判据不被任何 CI 路径跑 = 不存在」)。这五个文件此前只在本机跑过。
             ../../tests/unit/test_script_registry_input_flags.py \
             ../../tests/unit/test_generate_docs_index_reproducible.py \
             ../../tests/unit/test_generate_docs_index_scope.py \
