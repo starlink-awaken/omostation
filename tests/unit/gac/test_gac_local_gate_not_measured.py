@@ -204,6 +204,69 @@ def test_measured_failure_still_blocks(monkeypatch) -> None:
     assert report["not_measured"] == []
 
 
+def _run_entrypoint_case(tmp_path, monkeypatch, unchecked, entrypoint):
+    """入口脚本缺席时的分类: unchecked 决定它是「输入没备齐」还是「幽灵登记」。"""
+    module = _load_gate()
+    monkeypatch.setattr(module, "WORKSPACE", tmp_path)  # 入口在 tmp 树里必然不存在
+    monkeypatch.setattr(module, "projection_read", lambda *a, **k: (tmp_path / "metrics.jsonl",))
+    result = _result("mof-schema-validate", f"{entrypoint} --json", ok=False, returncode=2)
+    monkeypatch.setattr(
+        module, "gate_checks", lambda *a, **k: (("mof-schema-validate", result["command"].split()),)
+    )
+    monkeypatch.setattr(module, "run_checks", lambda checks: [result])
+    monkeypatch.setattr(module, "change_lane_files_for_scope", lambda *a, **k: [])
+    monkeypatch.setattr(module, "_read_state_fingerprint", lambda: {})
+    monkeypatch.setattr(module, "_check_drift", lambda snap: None)
+    monkeypatch.setattr(module, "_update_drift_topic", lambda report, drift: None)
+    monkeypatch.setattr(module, "extract_finding_topics", lambda results: [])
+    monkeypatch.setattr(
+        module,
+        "preflight_report",
+        lambda: {
+            "complete": not unchecked,
+            "reasons": [],
+            "uninitialized_submodules": list(unchecked),
+        },
+    )
+    return module.run_gate(scope="files", files=["README.md"], strict=True)
+
+
+def test_entrypoint_inside_unchecked_submodule_is_not_blocking(tmp_path, monkeypatch) -> None:
+    """入口在**没检出的子模块**里 = 输入没备齐, 不是幽灵登记。
+
+    实测来源 (2026-12-15, 真·干净检出 16 子模块未 init): `mof-schema-validate` /
+    `mof-state-bridge` 的入口在 `projects/ecos` 里, 旧分类当 `entrypoint_missing`
+    保留阻断 ⇒ 干净检出平白多 2 条硬红。
+    """
+    report = _run_entrypoint_case(
+        tmp_path, monkeypatch, {"projects/ecos", "projects/omo"},
+        "projects/ecos/src/ecos/ssot/tools/mof-schema-validate.py",
+    )
+    assert report["hard_fails"] == []
+    assert report["ok"] is True
+    assert [i["reason"] for i in report["not_measured"]] == ["dependencies_unchecked"]
+
+
+def test_entrypoint_missing_inside_repo_still_blocks(tmp_path, monkeypatch) -> None:
+    """反面: 子模块都在位, 入口仍缺席 ⇒ 那是真被删了, 必须继续阻断。"""
+    report = _run_entrypoint_case(
+        tmp_path, monkeypatch, set(), "bin/gone-ghost-script.py"
+    )
+    assert [f["name"] for f in report["hard_fails"]] == ["mof-schema-validate"]
+    assert report["ok"] is False
+    assert [i["reason"] for i in report["not_measured"]] == ["entrypoint_missing"]
+
+
+def test_inside_unchecked_submodule_prefix_match_is_exact(tmp_path, monkeypatch) -> None:
+    """前缀匹配要精确到路径段 —— `projects/ecos` 不得命中 `projects/ecosystem/x.py`。"""
+    module = _load_gate()
+    unchecked = {"projects/ecos"}
+    assert module._inside_unchecked_submodule("projects/ecos/src/a.py", unchecked) == "projects/ecos"
+    assert module._inside_unchecked_submodule("projects/ecos", unchecked) == "projects/ecos"
+    assert module._inside_unchecked_submodule("projects/ecosystem/x.py", unchecked) is None
+    assert module._inside_unchecked_submodule("bin/gone.py", unchecked) is None
+
+
 def test_print_human_lists_not_measured(monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     module = _load_gate()
     base = {
