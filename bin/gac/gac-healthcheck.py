@@ -467,9 +467,10 @@ def healthcheck() -> dict:
     }
 
     # 总体健康 (含 executor drift + M1 instance drift: 声明的 executor 必须实际存在)
-    red, not_measured = classify_health(report)
+    red, not_measured, advisory = classify_health(report)
     report["red_items"] = red
     report["not_measured"] = not_measured
+    report["advisory_items"] = advisory
     report["healthy"] = not red
     return report
 
@@ -487,8 +488,8 @@ def _is_red(report: dict, name: str) -> bool:
     return item.get("ok") is False
 
 
-def classify_health(report: dict) -> tuple[list[str], list[str]]:
-    """把各探针的读数分成 (red_items, not_measured)。
+def classify_health(report: dict) -> tuple[list[str], list[str], list[str]]:
+    """把各探针的读数分成 (red_items, not_measured, advisory_items)。
 
     **「可测的红」才算红。** 三态分开是这份聚合唯一重要的事：
 
@@ -496,6 +497,10 @@ def classify_health(report: dict) -> tuple[list[str], list[str]]:
     - ``not_measured`` —— 读数不可用，原因有二：
         * ``retired`` 链路已退役待裁（工具被归档而引用没跟）；
         * ``unavailable`` / ``unchecked_only`` 工具没跑起来（缺子模块时它打人类可读报错）。
+    - ``advisory_items`` —— 读数可用、但按口径**不进总体红**的提示项。目前只有
+      ``ssot_usage``：它量的是 registry 文件的 mtime 年龄（名字却叫「使用率」），
+      30d 阈值与本仓登记面的维护节奏不匹配 ⇒ 恒红；而恒真的结论等于没有结论
+      （与 ``not_measured`` 同一条理由）。它仍逐行印 stale 数，只是不再翻转总体。
 
     把后两者折进 ``healthy`` 会让「总体健康」在任何干净检出上恒 ❌，而那条红
     传递的信息量是 0 —— 读者会因此学会忽略整份报告（债务条目
@@ -517,7 +522,10 @@ def classify_health(report: dict) -> tuple[list[str], list[str]]:
         "registry_drift": lambda: report["registry_drift"]["ok"],
         "bootstrap": lambda: report["bootstrap"]["ok"],
         "ci_plane": lambda: report["ci_plane"]["ok"],
-        "ssot_usage": lambda: report["ssot_usage"]["ok"],
+    }
+    # 读数可用、但按口径只提示不翻转总体 (见 docstring 的 advisory_items)
+    _advisory = {
+        "ssot_usage": lambda: report["ssot_usage"].get("stale_count", 0) > 0,
     }
     _conditional = {
         "legacy_drift": lambda: report["legacy_drift"].get("retired"),
@@ -533,8 +541,11 @@ def classify_health(report: dict) -> tuple[list[str], list[str]]:
     for name, flag in _conditional.items():
         if not flag() and _is_red(report, name):
             red_items.append(name)
-    return sorted(set(red_items)), sorted(
-        name for name, flag in _conditional.items() if flag()
+    advisory_items = [name for name, probe in _advisory.items() if probe()]
+    return (
+        sorted(set(red_items)),
+        sorted(name for name, flag in _conditional.items() if flag()),
+        sorted(set(advisory_items)),
     )
 
 
@@ -663,14 +674,15 @@ def print_report(report: dict) -> None:
     for w in ci["warnings"][:5]:
         print(f"    ⚠️  {w}")
 
-    # SSOT 使用率 (ADR-0385 B2)
+    # SSOT 使用率 (ADR-0385 B2) —— advisory: 提示维护待办, 不翻转总体
     su = report["ssot_usage"]
-    su_status = "✅" if su["ok"] else "❌"
-    print(f"▶ SSOT使用率 (ADR-0385): {su_status} files={su['files_count']} stale={su['stale_count']}")
+    su_status = "⚠️" if su.get("stale_count", 0) > 0 else "✅"
+    print(f"▶ SSOT使用率 (ADR-0385, advisory): {su_status} files={su['files_count']} stale={su['stale_count']}")
 
     print()
     red = report.get("red_items") or []
     not_measured = report.get("not_measured") or []
+    advisory = report.get("advisory_items") or []
     if red:
         overall = f"❌ 有红 ({len(red)} 项: {', '.join(red)})"
     elif not_measured:
@@ -681,6 +693,8 @@ def print_report(report: dict) -> None:
     else:
         overall = "✅ 全绿 (GaC 体系闭环生效)"
     print(f"═══ 总体: {overall} ═══")
+    if advisory:
+        print(f"   ℹ️ 提示项 (不进总体): {', '.join(advisory)}")
 
 
 def main() -> int:

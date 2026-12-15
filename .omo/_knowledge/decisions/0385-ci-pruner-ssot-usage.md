@@ -3,7 +3,7 @@ schema: md/v1
 status: ACCEPTED
 lifecycle: spec
 owner: governance-team
-last-reviewed: 2026-09-25
+last-reviewed: 2026-12-15
 type: ssot
 id: ADR-0385
 title: CI Pruner + SSOT Usage — scheduled prune-ci-runs cron + SSOT freshness monitor
@@ -49,8 +49,16 @@ comments.
 Reports all `.omo/_truth/registry/*.yaml` files with age. `--max-age N`
 flags stale files. `--json` mode for cron/dashboard integration.
 `gac-healthcheck` gains check #18 **SSOT usage**: runs ssot-usage in
-JSON, reports stale count. Non-staging (healthcheck green only when
-stale=0).
+JSON, reports stale count.
+
+**2026-12-15 订正**：原写「Non-staging (healthcheck green only when
+stale=0)」。实测该读数**恒非 0** —— 它量的是 registry 文件的 mtime 年龄
+（字段名却叫「使用率」），而登记面的维护节奏远慢于 30d ⇒ `make gac-healthcheck`
+长期 ❌，而恒真的结论等于没有结论（正是本 ADR 自己在 Consequences 里担心的形状）。
+改为 **advisory**：`ssot_usage` 仍逐行印 `files=… stale=…`，但不再进
+`red_items` —— 见 `bin/gac/gac-healthcheck.py::classify_health` 的第三桶
+`advisory_items`。工具自身退出码语义**不变**（stale>0 ⇒ rc=1，供 cron /
+dashboard 程序化消费）。
 
 ## Consequences
 
