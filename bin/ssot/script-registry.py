@@ -17,6 +17,7 @@ import argparse
 import ast
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -247,6 +248,106 @@ def find_duplicates(sources: dict) -> dict:
     return {sid: fs for sid, fs in sorted(sources.items()) if len(fs) > 1}
 
 
+INPUT_FLAG_RE = re.compile(r"--[A-Za-z][A-Za-z0-9-]*")
+
+
+def declared_input_flags(payload: dict) -> set[str]:
+    """登记条目 `inputs[].name` 里声明的 flag。
+
+    `name` 是给人读的, 常把 flag 和散文写在一起 (`"--dry-run (只打印不修改)"`),
+    所以按 token 抽, 不要求整串等于 flag。
+    """
+    flags: set[str] = set()
+    for item in payload.get("inputs") or []:
+        if isinstance(item, str):
+            text = item
+        elif isinstance(item, dict):
+            text = str(item.get("name") or "")
+        else:
+            continue
+        flags.update(INPUT_FLAG_RE.findall(text))
+    return flags
+
+
+def _py_flag_literals(text: str) -> set[str]:
+    """Python 源码里真实出现的 flag 字面量, 剔除模块/函数/类的文档串。
+
+    只认字面量: 动态拼接出来的 flag 无法静态判定, 显式留给人工。
+    剔除文档串是因为「用法: xxx --flag」这类散文会让检测器对只写在
+    docstring 里的 flag 恒绿 —— 那正是本判据要抓的形态。
+    """
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return set(INPUT_FLAG_RE.findall(text))
+    docstrings = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            body = getattr(node, "body", [])
+            if (
+                body
+                and isinstance(body[0], ast.Expr)
+                and isinstance(body[0].value, ast.Constant)
+                and isinstance(body[0].value.value, str)
+            ):
+                docstrings.add(id(body[0].value))
+    flags: set[str] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and id(node) not in docstrings
+        ):
+            flags.update(INPUT_FLAG_RE.findall(node.value))
+    return flags
+
+
+def _sh_flag_literals(text: str) -> set[str]:
+    """Shell 源码里真实出现的 flag, 剔除 `#` 注释。
+
+    与 Python 侧同一口径: 只认字面量。`#` 之后的内容不算 —— 否则注释里
+    提一句 `--foo` 就能让检测器放过一个未实现的 flag。
+    """
+    flags: set[str] = set()
+    for line in text.splitlines():
+        flags.update(INPUT_FLAG_RE.findall(line.split("#", 1)[0]))
+    return flags
+
+
+def script_flag_literals(script: Path) -> set[str]:
+    text = script.read_text(encoding="utf-8", errors="replace")
+    if script.suffix == ".py":
+        return _py_flag_literals(text)
+    if script.suffix == ".sh":
+        return _sh_flag_literals(text)
+    return set()
+
+
+def unknown_input_flags(registry_dir: Path = REGISTRY_DIR) -> list[str]:
+    """登记条目声明了、目标脚本里查无字面量的 flag。
+
+    2026-12-15: 首版检测器只认 argparse 的 `add_argument`, 于是 `sys.argv`
+    手工解析的脚本 (harness 一族 5 个) 被误报 15 条 —— 检测器自身的盲区比
+    它要抓的缺陷更显眼。改为「剔除注释/文档串后的字面量存在性」, 两种写法
+    都覆盖 (argparse 的 flag 是字面量, `"--gate" in args` 也是)。
+    """
+    unknown: list[str] = []
+    for f in sorted(registry_dir.rglob("*.yaml")):
+        try:
+            data = yaml.safe_load(f.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict) or not data.get("id"):
+            continue
+        script = REPO_ROOT / str(data["id"])
+        if not script.is_file() or script.suffix not in {".py", ".sh"}:
+            continue
+        literals = script_flag_literals(script)
+        for flag in sorted(declared_input_flags(data) - literals):
+            unknown.append(f"UNKNOWN_INPUT_FLAG: {data['id']} 声明 {flag}, 脚本里查无此字面量 ({f})")
+    return unknown
+
+
 def validate() -> None:
     errors = []
     registered, sources = collect_registrations(REGISTRY_DIR)
@@ -283,6 +384,12 @@ def validate() -> None:
         errors.append(f"Orphaned registrations: {len(extra)}")
         for e in sorted(extra)[:20]:
             errors.append(f"  - {e}")
+
+    unknown = unknown_input_flags()
+    if unknown:
+        errors.append(f"Unknown input flags: {len(unknown)}")
+        for u in unknown[:20]:
+            errors.append(f"  - {u}")
 
     if errors:
         print("VALIDATION FAILED")
