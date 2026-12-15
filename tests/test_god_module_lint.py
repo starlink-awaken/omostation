@@ -26,9 +26,14 @@ def _load_module():
     src = str(ROOT / "projects" / "omo" / "src")
     if src not in sys.path:
         sys.path.insert(0, src)
-    import omo.omo_lint as mod
-
-    return mod
+    # 子模块缺席（干净检出 / claim 快速路径）时如实 skip。用 importorskip 而不是
+    # 「查某个文件在不在」: 它真的去 import, 覆盖整条 import 链 (#6192 —— 守卫的
+    # 覆盖面必须 ≥ 被守卫的 import 链)。裸 import 会让 module 级 fixture 直接
+    # 抛 ModuleNotFoundError ⇒ 整个类 8 条 collection error。
+    return pytest.importorskip(
+        "omo.omo_lint",
+        reason="需 projects/omo 子模块（未 init / 干净检出）—— 缺席无可测",
+    )
 
 
 @pytest.fixture(scope="module")
