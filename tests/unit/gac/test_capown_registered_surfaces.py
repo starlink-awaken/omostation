@@ -52,7 +52,6 @@ def test_reverse_scan_counts_script_registry_as_registered(monkeypatch, capown, 
     """登记在 script-registry 的脚本不得被报成孤儿能力。"""
     monkeypatch.setattr(capown, "_collect_registered", lambda paths: [])
     monkeypatch.setattr(capown, "_collect_projects_capabilities", lambda: [])
-    monkeypatch.setattr(capown, "_collect_bos_services", lambda: [])
     monkeypatch.setattr(capown, "_scan_project_impls", lambda: {"bin/gac/registered.py"})
     monkeypatch.setattr(
         capown, "_collect_script_registry_paths", lambda: {"bin/gac/registered.py"}
@@ -67,7 +66,6 @@ def test_reverse_scan_still_reports_true_orphan(monkeypatch, capown, capsys):
     """反证：不在任何注册面的实现必须仍被点名，否则这道面会把真孤儿一起吞掉。"""
     monkeypatch.setattr(capown, "_collect_registered", lambda paths: [])
     monkeypatch.setattr(capown, "_collect_projects_capabilities", lambda: [])
-    monkeypatch.setattr(capown, "_collect_bos_services", lambda: [])
     monkeypatch.setattr(capown, "_scan_project_impls", lambda: {"bin/gac/orphan.py"})
     monkeypatch.setattr(capown, "_collect_script_registry_paths", lambda: set())
     monkeypatch.setattr(sys, "argv", ["check-capability-ownership.py"])

@@ -4,8 +4,10 @@
 `mof-capabilities.yaml` 13 条（全在 `bin/mof/`）⇒ 一次运行刷出 700+ 条
 `IMPL-REGISTERED` info，把**阻断档**门禁的输出整片淹掉。
 收口后：文本每组最多 `MAX_LISTED_FINDINGS` 条 info，全量仍在 `--json`。
+（补 script-registry 登记面后读数降到 24 条，但收口依然必要 —— 阻断档门禁的
+输出不能由 info 淹掉。）
 
-本文件直接驱动 `main()`，把四个采集函数换成受控输入 —— 不依赖真实注册表状态。
+本文件直接驱动 `main()`，把各采集函数换成受控输入 —— 不依赖真实注册表状态。
 """
 
 from __future__ import annotations
@@ -34,11 +36,10 @@ def capown():
     return _load("capown_out", "bin/gac/check-capability-ownership.py")
 
 
-def _install(monkeypatch, capown, entries=(), impls=(), bos=()):
+def _install(monkeypatch, capown, entries=(), impls=()):
     """把采集面换成受控输入；`_absence` 一律判「非输入缺席」（可测）。"""
     monkeypatch.setattr(capown, "_collect_registered", lambda paths: list(entries))
     monkeypatch.setattr(capown, "_collect_projects_capabilities", lambda: [])
-    monkeypatch.setattr(capown, "_collect_bos_services", lambda: list(bos))
     monkeypatch.setattr(capown, "_scan_project_impls", lambda: set(impls))
     monkeypatch.setattr(capown, "_absence", lambda rel, root: False)
 
