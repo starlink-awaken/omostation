@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -29,6 +29,15 @@ history:
   action: update_description
   note: Updated description (0 -> 1707 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:ef06cac3067d97477f8720123b7d95bb1f5776aa7d5ab162469a26432be63898).
+  actor: governance-agent
+- at: '2026-12-15T17:20:21.898405+00:00'
+  action: close
+  note: 剩余的一半已闭环：#6224 把 gen-architecture-diagrams.py --check 接进 doc-gov-check（定向取
+    agora，不用 recursive）；#6228 把索引面收窄到父仓自有文档。
+  actor: governance-agent
+- at: '2026-12-15T17:28:25.469675+00:00'
+  action: close
+  note: 已闭环（选项①）：#6228 把索引面收窄到父仓自有文档，产物不再随子模块是否检出而变（实测 5180 vs 5078 的漂移消失，cmp 逐字节相同）。
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -53,3 +62,6 @@ description: "【现象】`bin/ssot/generate-docs-index.py --check` 的**扫描�
   \ 触发，会把 CI 拖慢，并且父仓 CI 会开始因\n   **子仓**文档过期而红 —— 归属错位。\n③ **只把扫描面显式化**：给 `generate-docs-index`\
   \ 加一个 `--scope` / 输出里打印\n   「本次扫描是否含子模块」，让「没扫到」不再与「没问题」同形（最保守，照\n   「扫描结果计数非零才算跑过」的纪律）。\n\
   ④ 维持现状仅登记。\n\n【边界】本条只谈**扫描面/读数归属**，不主张去改子仓那些文档（它们在自己的仓里\n可能早有安排）。\n"
+closed_at: '2026-12-15T17:28:25.469531+00:00'
+close_reason: 已闭环（选项①）：#6228 把索引面收窄到父仓自有文档，产物不再随子模块是否检出而变（实测 5180 vs 5078 的漂移消失，cmp
+  逐字节相同）。
