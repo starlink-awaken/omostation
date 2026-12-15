@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -44,6 +44,10 @@ history:
 - at: '2026-12-12T18:39:55.810977+00:00'
   action: update_refs
   note: Updated refs (evidence=3, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-15T22:04:46.961533+00:00'
+  action: close
+  note: '债面已闭环: 嵌套 git 仓库剪枝已实现, 且有正反对照用例钉在 CI 白名单'
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -125,3 +129,12 @@ description: '【现象】canonical 检出上 `make check`（→ `ci-local-fast`
 
   **仍未做**: 选项 ② (清掉 `projects/knowledge/kairon-security` 这棵克隆 —— 机器动作, 需授权) 与选项 ③
   (把「同一文件多副本」的路径白名单改成按内容/规则)。'
+closed_at: '2026-12-15T22:04:46.961389+00:00'
+close_reason: '债面已闭环: 嵌套 git 仓库剪枝已实现, 且有正反对照用例钉在 CI 白名单'
+resolution_evidence: '2026-12-16 复核 (main 08d1ec2c8): bin/layer-dependency-check.py:246
+  已按 _inside_nested_git_repo 剪掉嵌套 git 仓库 (判据本体 :188-199, `.git` 可为目录或文件/worktree 形态);
+  tests/unit/test_layer_dependency_check.py 五条用例覆盖 剪枝后父项目自有源码照检 / 无 .git 时两份都报(牙齿)
+  / .git 为文件形态也剪 / project_path 自身带 .git 不剪 / 判据自证, 且该文件在 governance-check.yml:659
+  的 CI 白名单内。实测复现 (合成探针, 用后即删): 把 projects/knowledge/kairon-security/packages/forge/src/forge/market.py
+  复制成 projects/knowledge/stray-probe/... —— 有 .git 时 PROBE_HITS=0 (剪掉), 去掉 .git 时
+  PROBE_HITS=1 (照报)。债里 ''待裁路径 ① 已在 canonical 上实测有效 (violation 1→0)'' 的修法即现状。'
