@@ -305,6 +305,23 @@ def _submodule_unchecked(path_str: str) -> bool:
         return False
 
 
+def _submodule_paths() -> list[str]:
+    """`.gitmodules` 声明的子模块路径 (仓内相对)。
+
+    子仓的 `src/**` 由**子仓自己的**治理与门禁管; 父仓这条门禁扫它们, 只会把
+    一批「父仓注册表里当然没有」的实现报成孤儿能力 (实测全检出时 700+ 条 info,
+    把阻断档门禁的输出淹掉), 而它们并不是父仓的债。
+    """
+    gm = ROOT / ".gitmodules"
+    if not gm.exists():
+        return []
+    out = subprocess.run(
+        ["git", "config", "-f", str(gm), "--get-regexp", "path"],
+        capture_output=True, text=True, cwd=ROOT, check=False,
+    ).stdout
+    return [line.split(None, 1)[1].strip() for line in out.strip().splitlines() if line.strip()]
+
+
 def _scan_project_impls() -> set[str]:
     """扫描仓库内存在的实现入口 (bin/, projects/*/src/**/tools_*.py, mcp_server.py).
 
@@ -312,6 +329,7 @@ def _scan_project_impls() -> set[str]:
       - _archive / _archive-*: 归档语义 = 退役能力, 不参与反向断言
       - test_*.py / *_test.py: 测试不是能力
       - _lib.py / __init__.py: 库模块不是独立能力
+      - **子模块** (`projects/<sub>/`): 见 `_submodule_paths` —— 父仓判据不扫子仓
     """
     found: set[str] = set()
     bin_dir = ROOT / "bin"
@@ -325,7 +343,11 @@ def _scan_project_impls() -> set[str]:
                 rel = str(p.relative_to(ROOT))
                 if _is_impl_candidate(rel):
                     found.add(rel)
+    subs = [Path(s) for s in _submodule_paths()]
     for proj in (ROOT / "projects").iterdir():
+        rel_dir = proj.relative_to(ROOT)
+        if any(rel_dir == s or rel_dir.is_relative_to(s) for s in subs):
+            continue
         src = proj / "src"
         if not src.exists():
             continue
