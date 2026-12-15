@@ -557,9 +557,11 @@ jobs:
           # 2026-12-11 接线 4 件「未接线且无任何剔除记录」的顶层用例:
           # test_external_resource_catalog / test_external_resource_pack /
           # test_pipeline_supervisor / test_render_formats。
-          # 口径 = tests/AGENTS.md 的「不在清单 且 未被剔除记录点名」: 实测 51 个
-          # tests/**/*.py 未被白名单点名, 其中 24 个在 workflow 文本里**完全不出现**
-          # (另 27 个是已记录的剔除项)。
+          # 口径 = tests/AGENTS.md 的「不在清单 且 未被剔除记录点名」。机械面复算
+          # (2026-12-16, `git ls-files tests` 的 .py vs 本步 pytest 命令): 188 条不在
+          # 清单, 其中 54 条在 workflow 文本里**完全不出现**; 其余 134 条被别处点名
+          # (含下方剔除记录, 是否算「已判定」需人工判)。旧记的 51/24/27 是更早的读数,
+          # 已作废 —— 别把它当基线。
           #
           # 同批**试接后被全量复跑否掉**的 6 件 (独立跑与 10 件合跑都绿, 进了
           # 4000+ 用例的块就红 ⇒ 顺序/污染依赖, 需逐条定性后再决定接线或修测试):
@@ -615,7 +617,8 @@ jobs:
           if [ "${GOV_CHECKS_FAILED:-0}" = "1" ]; then FAILED=1; fi
           # 2026-12-16: 补登 #6223/#6226/#6227/#6228/#6229 新增的用例 —— 白名单是
           # **逐文件点名、不转 glob**(ADR-0379 E-2), 新写的用例不进来就等于 CI 看不见
-          # (本仓 pitfall「判据不被任何 CI 路径跑 = 不存在」)。这六个文件此前只在本机跑过。
+          # (本仓 pitfall「判据不被任何 CI 路径跑 = 不存在」)。这八个文件此前只在本机跑过
+          # (末两个是 capability-ownership 的面/输出收口用例, 同批接线)。
           uv run --with pytest-timeout pytest \
             tests/test_omo_ingress.py \
             tests/test_omo_gc.py \
@@ -1091,6 +1094,8 @@ jobs:
             ../../tests/unit/test_generate_docs_index_scope.py \
             ../../tests/unit/test_generate_docs_index_ssot_age.py \
             ../../tests/unit/gac/test_capown_scan_face.py \
+            ../../tests/unit/gac/test_capown_registered_surfaces.py \
+            ../../tests/unit/gac/test_capown_text_output_bounded.py \
             ../../tests/unit/test_workflow_run_continuation.py \
             -q || FAILED=1
           if [ $FAILED -ne 0 ]; then
