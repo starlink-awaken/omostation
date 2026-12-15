@@ -435,6 +435,10 @@ REQUIRED_COMMAND_FLAGS: dict[str, tuple[str, ...]] = {
     # PASS = 空绿, 等于「门禁永不失败」。带 --json 才能让它们自报 measured:false。
     "check-silent-loss": ("--json",),
     "check-adversarial-effectiveness": ("--json",),
+    # 它的两个子检查输入面不同命: collab-dualtrack.yaml 被跟踪(CI 在),
+    # brief 投影在 .omo/state/runtime/(gitignore) ⇒ CI 缺席。带 --json 才能把
+    # `partial: true` + `parts` 吐出来, 让「brief 那半边没跑」在报告里显形。
+    "check-dual-track-purity": ("--json",),
 }
 
 
@@ -1527,6 +1531,22 @@ def warn_if_unknown_reason(name: str, reason: str) -> None:
         )
 
 
+def _json_payload(item: dict[str, object]) -> dict | None:
+    """check 的 stdout 若是 JSON **对象**则返回, 否则 None。
+
+    坏 JSON / 非 JSON / 数组都返回 None —— 与 `_declared_not_measured` 同一条
+    「不猜」纪律 (纯文本报错不当作结构化读数)。
+    """
+    stdout = str(item.get("stdout") or "").lstrip()
+    if not stdout.startswith("{"):
+        return None
+    try:
+        payload = json.loads(stdout)
+    except json.JSONDecodeError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def _declared_not_measured(item: dict[str, object]) -> str | None:
     """check **自己**声明「我没测成」时返回原因, 否则 None。
 
@@ -1539,14 +1559,8 @@ def _declared_not_measured(item: dict[str, object]) -> str | None:
     输出 `{"measured": false, "reason": "missing_input"}` —— 这不是发现,
     是「这棵树没备齐输入」。见债条目 GATE-CLEAN-CHECKOUT-NOISE。
     """
-    stdout = str(item.get("stdout") or "").lstrip()
-    if not stdout.startswith("{"):
-        return None
-    try:
-        payload = json.loads(stdout)
-    except json.JSONDecodeError:
-        return None
-    if isinstance(payload, dict) and payload.get("measured") is False:
+    payload = _json_payload(item)
+    if payload is not None and payload.get("measured") is False:
         return str(payload.get("reason") or "unspecified")
     return None
 
@@ -1890,11 +1904,18 @@ def run_gate(
     preflight = preflight_report()
     unchecked = set(preflight.get("uninitialized_submodules") or [])
     not_measured: list[dict[str, object]] = []
+    partial_checks: list[dict[str, object]] = []
     for (name, command), result in zip(checks, results):
         if not isinstance(result, dict):
             continue
         reason = _declared_not_measured(result)
         detail: dict[str, object] = {}
+        # 部分未测成: 子检查级的覆盖缺口 (如 check-dual-track-purity 的 brief 半边
+        # 在 CI 按构造缺席)。不翻转总体红, 但必须显形 —— 否则读者会把
+        # 「只查了一半」读成「全查过了」。与 not_measured 互斥分支无关, 故放在 continue 之前。
+        payload = _json_payload(result)
+        if payload is not None and payload.get("partial"):
+            partial_checks.append({"name": name, "parts": payload.get("parts") or {}})
         if reason is None:
             entrypoint = _missing_entrypoint(name, command, result)
             if entrypoint is None:
@@ -1949,6 +1970,7 @@ def run_gate(
         "hard_fails": hard_fails,
         "soft_warns": soft_warns,
         "not_measured": not_measured,
+        "partial_checks": partial_checks,
         "scope": scope,
         "run_id": run_id or None,
         "change_lane_files": change_lane_files,
@@ -2086,6 +2108,10 @@ def print_human(
         else:
             tail = "ALL GREEN"
         print(f"GaC local gate: PASS ({checks_count} checks executed, {tail})")
+        partial_pass = report.get("partial_checks") or []
+        if partial_pass:
+            names = ", ".join(str(p.get("name")) for p in partial_pass)
+            print(f"   ℹ️ 部分未测成 (只查了一半, 不进总体): {names}")
         _print_broken_skips(checks_list)
         if emit_events:
             _emit_gate_events(is_ok, report.get("hard_fails"), report.get("soft_warns"))
@@ -2128,6 +2154,10 @@ def print_human(
     if soft_count:
         parts.append(f"{soft_count} SOFT WARN")
     print("GaC local gate: " + " | ".join(parts))
+    partial = report.get("partial_checks") or []
+    if partial:
+        names = ", ".join(str(p.get("name")) for p in partial)
+        print(f"   ℹ️ 部分未测成 (只查了一半, 不进总体): {names}")
     if emit_events:
         _emit_gate_events(is_ok, hard_raw, soft_raw)
 

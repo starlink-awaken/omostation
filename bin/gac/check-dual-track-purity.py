@@ -160,13 +160,31 @@ def main(argv: list[str] | None = None) -> int:
     if not brief_missing:
         findings.extend(_check_brief_throughput())
 
+    # 两个子检查的输入面不同命: collab-dualtrack.yaml 被 git 跟踪(CI 里在),
+    # brief 投影在 .omo/state/runtime/ —— gitignore(.gitignore:301), CI 干净检出
+    # 按构造缺席。只报一个总 `ok` 会让「brief 那半边没跑」在报告里消失。
+    parts = {
+        "dualtrack": {
+            "measured": DUALTRACK_YAML.is_file(),
+            "reason": None if DUALTRACK_YAML.is_file() else "missing_input",
+        },
+        "brief": {
+            "measured": not brief_missing,
+            "reason": None if not brief_missing else "missing_input",
+        },
+    }
+    partial = not all(p["measured"] for p in parts.values())
+
     if args.json:
         print(json.dumps({
             "ok": len(findings) == 0,
+            "measured": True,  # 阻断语义看被跟踪的那半; 缺输入另有 missing_file finding
             "complete": not brief_missing,
+            "partial": partial,
+            "parts": parts,
             "status": "skipped" if brief_missing else "fail" if findings else "pass",
             "findings": findings,
-        }))
+        }, ensure_ascii=False))
     else:
         if findings:
             for f in findings:
@@ -176,6 +194,8 @@ def main(argv: list[str] | None = None) -> int:
             print("check-dual-track-purity: SKIP (brief projection not generated)")
         else:
             print("check-dual-track-purity: PASS")
+        if partial:
+            print("  ℹ️ 部分未测成: brief (输入面缺席) —— 只有 dualtrack 那半边被检查")
 
     return 1 if findings else 0
 
