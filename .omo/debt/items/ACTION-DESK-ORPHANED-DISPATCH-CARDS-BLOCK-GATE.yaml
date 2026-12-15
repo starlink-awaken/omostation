@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: high
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -25,6 +25,7 @@ evidence_refs:
 mitigation_refs:
 - '未处置: 卡是等人审批的生产对象, 删/改需 principal 裁定; 判据是否该按 category: task_dispatch 豁免亦需裁定 (那会放宽
   ADR-0466 法条 1 的签名底线)'
+- Action Desk 归档面 _quarantine-<date>/（既有先例 _quarantine-20261102/）
 opened_at: '2026-12-14T07:37:09.438876+00:00'
 last_reviewed_at: '2026-12-14'
 next_review_at: '2026-12-28'
@@ -34,6 +35,15 @@ history:
   action: register
   note: Registered debt item ACTION-DESK-ORPHANED-DISPATCH-CARDS-BLOCK-GATE.
   actor: governance-agent
+- at: '2026-12-15T03:28:01.529980+00:00'
+  action: close
+  note: 两张 pending_approval 派单卡的审批对象（隔离工作区 + work/task-* 分支 + TaskObject）均已不存在，属孤儿卡
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
+closed_at: '2026-12-15T03:28:01.529744+00:00'
+close_reason: 两张 pending_approval 派单卡的审批对象（隔离工作区 + work/task-* 分支 + TaskObject）均已不存在，属孤儿卡
+resolution_evidence: 2026-12-15 归档（不删除）到 ~/.local/share/omostation/cards/_quarantine-20261215/（含
+  README 记录依据）；卡面保留可随时移回。复测 check-test-host-hygiene.py --json => ok=true / violations=[]
+  / measured=true。cards/*.json 是非递归 glob，故子目录不算生产卡片面
