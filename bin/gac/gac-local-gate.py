@@ -1505,6 +1505,9 @@ KNOWN_NOT_MEASURED_REASONS = frozenset(
 # 「测了有问题」, 所以不计入 hard_fails (报告仍单列 not_measured 并打印「没测成」)。
 # 唯一例外是 `entrypoint_missing`: 脚本本身缺席 = 幽灵登记 (命令/委派声明的目标不
 # 存在), 那是真缺陷, 继续阻断 —— 否则删掉在册脚本就等于静默关掉一道闸。
+# 但「脚本在**没检出的子模块**里」不是幽灵登记: 分类时先分流成 dependencies_unchecked
+# (见 `_inside_unchecked_submodule`), 所以这条例外只对真·仓库内的入口生效 ——
+# 否则干净检出会平白多 2 条硬红 (mof-schema-validate / mof-state-bridge)。
 NOT_MEASURED_STILL_BLOCKING = frozenset({"entrypoint_missing"})
 
 
@@ -1564,6 +1567,25 @@ def _missing_entrypoint(name: str, command: object, item: dict[str, object]) -> 
             continue
         if not (WORKSPACE / token).exists():
             return token
+    return None
+
+
+def _inside_unchecked_submodule(entrypoint: str, unchecked: set[str]) -> str | None:
+    """入口路径落在**未检出**子模块里 —— 那是输入没备齐, 不是幽灵登记。
+
+    与 `_missing_entrypoint` 分工: 那一类只看「入口在不在」, 分不出
+    「脚本被删了」(真缺陷) 与「脚本在没检出的子模块里」(输入缺席)。判据与
+    `bin/lib/input_absence.py::unchecked_submodule` 同形 (声明的子模块 + `.git` 不在位)。
+
+    实测 (2026-12-15, 真·干净检出 16 子模块未 init): `mof-schema-validate` /
+    `mof-state-bridge` 的入口在 `projects/ecos` 里, 旧分类把它们当
+    `entrypoint_missing` 保留阻断 ⇒ 干净检出平白多 2 条硬红。
+    """
+    rel = entrypoint.replace("\\", "/")
+    for sub in sorted(unchecked, key=len, reverse=True):
+        s = sub.replace("\\", "/").rstrip("/")
+        if rel == s or rel.startswith(s + "/"):
+            return sub
     return None
 
 
@@ -1872,8 +1894,14 @@ def run_gate(
             if entrypoint is None:
                 reason, detail = _dependencies_unchecked(name, unchecked)
             else:
-                reason = "entrypoint_missing"
-                detail = {"entrypoint": entrypoint}
+                sub = _inside_unchecked_submodule(entrypoint, unchecked)
+                if sub is not None:
+                    # 入口在没检出的子模块里 ⇒ 输入没备齐 (不是「在册脚本被删」)。
+                    reason = "dependencies_unchecked"
+                    detail = {"required_submodules": [sub], "entrypoint": entrypoint}
+                else:
+                    reason = "entrypoint_missing"
+                    detail = {"entrypoint": entrypoint}
         if reason is None:
             continue
         warn_if_unknown_reason(name, reason)
