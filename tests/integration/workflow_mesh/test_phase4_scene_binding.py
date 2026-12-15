@@ -18,13 +18,11 @@ _requires_submodules = pytest.mark.skipif(
 )
 
 
+@_requires_submodules
 def test_scene_binding_in_agent_workflow_event(tmp_path):
     """Agent workflow event with scene_binding should persist to Mesh store."""
-    try:
-        from omo.workflow.mesh_agent_events import emit_workflow_mesh_event
-        from omo.workflow_mesh import WorkflowMeshStore
-    except ImportError:
-        return
+    from omo.workflow.mesh_agent_events import emit_workflow_mesh_event
+    from omo.workflow_mesh import WorkflowMeshStore
 
     omo_dir = tmp_path / ".omo"
     omo_dir.mkdir()
@@ -50,13 +48,11 @@ def test_scene_binding_in_agent_workflow_event(tmp_path):
     assert events[-1]["payload"]["scene_binding"]["outcome_metric"] == "metric-test"
 
 
+@_requires_submodules
 def test_scene_binding_omitted_when_none(tmp_path):
     """Events without scene_binding should not have the field."""
-    try:
-        from omo.workflow.mesh_agent_events import emit_workflow_mesh_event
-        from omo.workflow_mesh import WorkflowMeshStore
-    except ImportError:
-        return
+    from omo.workflow.mesh_agent_events import emit_workflow_mesh_event
+    from omo.workflow_mesh import WorkflowMeshStore
 
     omo_dir = tmp_path / ".omo"
     omo_dir.mkdir()
