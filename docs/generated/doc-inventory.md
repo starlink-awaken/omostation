@@ -7,17 +7,17 @@ source: bin/ssot/generate-docs-index.py
 
 # 文档索引 (自动生成)
 
-> 总文档数: 5180
+> 总文档数: 5078
 > 本文件由 `bin/ssot/generate-docs-index.py` 自动维护，不要手动编辑。
 
 ## 统计
 
 | 类型 | 数量 |
 |------|------|
-| SSOT | 1784 |
-| derived | 28 |
-| ephemeral | 1258 |
-| untyped | 327 |
+| SSOT | 1695 |
+| derived | 19 |
+| ephemeral | 1255 |
+| untyped | 326 |
 
 ## SSOT 清单
 
@@ -1716,95 +1716,6 @@ source: bin/ssot/generate-docs-index.py
 | docs/superpowers/specs/templates/_TEMPLATE.md | @YOUR_NAME | 59 |
 | docs/templates/ssot-template.md | <team-or-role> | 44 |
 | projects/AGENTS.md | governance-team | 143 |
-| projects/aetherforge/ACKNOWLEDGMENTS.md | governance-team | 21 |
-| projects/aetherforge/AGENTS.md | governance-team | 63 |
-| projects/aetherforge/API.md | governance-team | 486 |
-| projects/aetherforge/ARCHITECTURE-GATEWAY.md | governance-team | 184 |
-| projects/aetherforge/ARCHITECTURE-SCHEDULING.md | governance-team | 303 |
-| projects/aetherforge/ARCHITECTURE-v2.md | governance-team | 371 |
-| projects/aetherforge/ARCHITECTURE.md | governance-team | 75 |
-| projects/aetherforge/AUDIT.md | governance-team | 183 |
-| projects/aetherforge/BOUNDARY.md | governance-team | 56 |
-| projects/aetherforge/CALLCHAIN.md | governance-team | 85 |
-| projects/aetherforge/CAPABILITY-MAP.md | governance-team | 61 |
-| projects/aetherforge/CHANGELOG.md | governance-team | 32 |
-| projects/aetherforge/CLAUDE.md | governance-team | 66 |
-| projects/aetherforge/CODE_OF_CONDUCT.md | governance-team | 71 |
-| projects/aetherforge/COMPARISON.md | governance-team | 212 |
-| projects/aetherforge/CONTRIBUTING.md | governance-team | 57 |
-| projects/aetherforge/CONTRIBUTORS.md | governance-team | 24 |
-| projects/aetherforge/GOVERNANCE.md | governance-team | 35 |
-| projects/aetherforge/MAINTAINERS.md | governance-team | 27 |
-| projects/aetherforge/OMO.md | governance-team | 112 |
-| projects/aetherforge/README.zh.md | governance-team | 82 |
-| projects/aetherforge/RELEASE.md | governance-team | 32 |
-| projects/aetherforge/RESEARCH.md | governance-team | 216 |
-| projects/aetherforge/ROADMAP-L0.md | governance-team | 246 |
-| projects/aetherforge/SECURITY.md | governance-team | 36 |
-| projects/aetherforge/SUPPORT.md | governance-team | 23 |
-| projects/aetherforge/docs/API.md | governance-team | 29 |
-| projects/aetherforge/docs/ARCHITECTURE.md | governance-team | 70 |
-| projects/aetherforge/docs/BEST_PRACTICES.md | governance-team | 35 |
-| projects/aetherforge/docs/DEVELOPMENT.md | governance-team | 53 |
-| projects/aetherforge/docs/FAQ.md | governance-team | 38 |
-| projects/aetherforge/docs/GOVERNANCE-DEADCODE.md | governance-team | 58 |
-| projects/aetherforge/docs/GOVERNANCE-V1.md | governance-team | 105 |
-| projects/aetherforge/docs/MIGRATION.md | governance-team | 26 |
-| projects/aetherforge/docs/S0-model-selection.md | governance-team | 132 |
-| projects/aetherforge/docs/TROUBLESHOOTING.md | governance-team | 30 |
-| projects/aetherforge/docs/guide/gateway.md | governance-team | 71 |
-| projects/aetherforge/docs/guide/mesh.md | governance-team | 50 |
-| projects/aetherforge/docs/guide/swarm.md | governance-team | 62 |
-| projects/aetherforge/docs/index.md | governance-team | 52 |
-| projects/aetherforge/docs/quickstart.md | governance-team | 81 |
-| projects/aetherforge/docs/superpowers/specs/2026-06-round1-design.md | governance-team | 260 |
-| projects/aetherforge/docs/tailscale-remote-setup.md | governance-team | 108 |
-| projects/aetherforge/packages/gateway/MERGE-CHECKLIST.md | governance-team | 54 |
-| projects/aetherforge/packages/gateway/src/llm_gateway/SCHEDULING.md | governance-team | 25 |
-| projects/agora/.omo/_delivery/bus-foundation-phase-c-defer-pointer.md | governance-team | 21 |
-| projects/agora/.omo/_delivery/phase-a0-completion-2026-06-12.md | governance-team | 69 |
-| projects/agora/.omo/_delivery/phase-a1-cross-repo-2026-06-12.md | governance-team | 81 |
-| projects/agora/.omo/_delivery/phase-a1-final-2026-06-12.md | governance-team | 166 |
-| projects/agora/.omo/_delivery/phase-a1-milestone-2026-06-12.md | governance-team | 68 |
-| projects/agora/.omo/_delivery/r63-monthly-evidence-2027-01-12.md | governance-team | 129 |
-| projects/agora/.omo/_delivery/r64-monthly-evidence-2027-02-12.md | governance-team | 96 |
-| projects/agora/.omo/_delivery/r65-monthly-evidence-2027-03-12.md | governance-team | 132 |
-| projects/agora/.omo/_delivery/r66-monthly-evidence-2027-04-12.md | governance-team | 83 |
-| projects/agora/.omo/_delivery/r67-monthly-evidence-2027-05-12.md | governance-team | 68 |
-| projects/agora/.omo/_delivery/r68-monthly-evidence-2027-06-12.md | governance-team | 54 |
-| projects/agora/.omo/_delivery/r69-monthly-evidence-2027-07-12.md | governance-team | 74 |
-| projects/agora/ACKNOWLEDGMENTS.md | governance-team | 22 |
-| projects/agora/AGENTS.md | governance-team | 75 |
-| projects/agora/ARCHITECTURE.md | governance-team | 79 |
-| projects/agora/BOUNDARY.md | governance-team | 57 |
-| projects/agora/CALLCHAIN.md | governance-team | 44 |
-| projects/agora/CAPABILITY-MAP.md | governance-team | 66 |
-| projects/agora/CHANGELOG.md | governance-team | 30 |
-| projects/agora/CLAUDE.md | governance-team | 57 |
-| projects/agora/CODE_OF_CONDUCT.md | governance-team | 72 |
-| projects/agora/CONTRIBUTING.md | governance-team | 58 |
-| projects/agora/CONTRIBUTORS.md | governance-team | 25 |
-| projects/agora/GOVERNANCE.md | governance-team | 34 |
-| projects/agora/MAINTAINERS.md | governance-team | 28 |
-| projects/agora/README.zh.md | governance-team | 83 |
-| projects/agora/RELEASE.md | governance-team | 33 |
-| projects/agora/SECURITY.md | governance-team | 37 |
-| projects/agora/SUPPORT.md | governance-team | 24 |
-| projects/agora/bin/ssot/PACKS/INDEX.md | governance-team | 49 |
-| projects/agora/bin/ssot/PACKS/dormant-adapter/INSTALL.md | governance-team | 92 |
-| projects/agora/bin/ssot/PACKS/dormant-adapter/VERIFY.md | governance-team | 75 |
-| projects/agora/docs/ADR-0008-bus-foundation-strategy.md | governance-team | 54 |
-| projects/agora/docs/API.md | governance-team | 29 |
-| projects/agora/docs/ARCHITECTURE.md | governance-team | 48 |
-| projects/agora/docs/BEST_PRACTICES.md | governance-team | 35 |
-| projects/agora/docs/DEVELOPMENT.md | governance-team | 53 |
-| projects/agora/docs/FAQ.md | governance-team | 38 |
-| projects/agora/docs/MIGRATION.md | governance-team | 26 |
-| projects/agora/docs/TROUBLESHOOTING.md | governance-team | 30 |
-| projects/agora/docs/bus-unification-plan.md | governance-team | 75 |
-| projects/agora/docs/god-module-split-plan.md | governance-team | 117 |
-| projects/agora/evidence/gap-closeout.md | governance-team | 41 |
-| projects/agora/src/agora/bus/RETRY-OWNERSHIP.md | governance-team | 35 |
 | projects/knowledge/AGENTS.md | governance-team | 46 |
 | spaces/BOUNDARY.md | governance-team | 39 |
 
@@ -1831,15 +1742,6 @@ source: bin/ssot/generate-docs-index.py
 | docs/generated/kos-ontology-graph.md | kos:default (KOS SQLite 本体引擎, EicosParser 提取; 一次性分析, 无生成器) | 2026-07-06 |
 | docs/generated/project-layer-index.md | docs/project-registry.yaml | - |
 | docs/templates/derived-template.md | <SSOT 路径> | - |
-| projects/aetherforge/.github/README.md | projects/aetherforge | 2026-09-03 |
-| projects/aetherforge/README.md | projects/aetherforge | 2026-09-03 |
-| projects/aetherforge/docs/README.md | projects/aetherforge | 2026-09-03 |
-| projects/aetherforge/examples/README.md | projects/aetherforge | 2026-09-03 |
-| projects/aetherforge/packages/mesh/README.md | projects/aetherforge | 2026-09-03 |
-| projects/agora/README.md | projects/agora | 2026-09-03 |
-| projects/agora/docs/README.md | projects/agora | 2026-09-03 |
-| projects/agora/examples/README.md | projects/agora | 2026-09-03 |
-| projects/agora/src/agora/bus/README.md | projects/agora | 2026-09-03 |
 
 ## 一次性文档
 
@@ -3100,15 +3002,9 @@ source: bin/ssot/generate-docs-index.py
 | docs/superpowers/specs/2026-09-28-summary-four-sections.md | accepted | - |
 | docs/superpowers/specs/2026-10-20-v34-lease-broker-memory-tombstone.md | accepted | - |
 | docs/templates/ephemeral-template.md | draft | - |
-| projects/aetherforge/docs/func-01-s0-s3-execution.md | - | 2026-07-30 |
-| projects/aetherforge/docs/j1-j4-sensitive-stream-binary-triage-conclusion.md | - | 2026-07-30 |
-| projects/aetherforge/docs/omlx-dead-models-registry.md | - | 2026-07-30 |
 
-## 合规问题 (330)
+## 合规问题 (326)
 
-- [EPHEMERAL-EXPIRED] projects/aetherforge/docs/func-01-s0-s3-execution.md: ephemeral 已过期 (>90天)
-- [EPHEMERAL-EXPIRED] projects/aetherforge/docs/j1-j4-sensitive-stream-binary-triage-conclusion.md: ephemeral 已过期 (>90天)
-- [EPHEMERAL-EXPIRED] projects/aetherforge/docs/omlx-dead-models-registry.md: ephemeral 已过期 (>90天)
 - [UNTYPED] .agents/skills/dashboard-component-evolution/SKILL.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .agents/skills/dashboard-governance-patrol/SKILL.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .githooks/AGENTS.md: 未声明 type (建议添加 frontmatter)
@@ -3406,7 +3302,6 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] ops/compute-i9-01/WORKER-ACCOUNTING.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] ops/compute-i9-01/lb-worker/README.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] ops/compute-i9-01/snapshots/README.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] projects/agora/bin/ssot/PACKS/dormant-adapter/SKILL.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] protocols/AGENTS.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] protocols/README.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] protocols/append-only-log-rollout.md: 未声明 type (建议添加 frontmatter)
@@ -3437,7 +3332,7 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] tools/AGENTS.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] tools/README.md: 未声明 type (建议添加 frontmatter)
 
-## 孤立文档 (327)
+## 孤立文档 (326)
 
 > 未声明 type，也不引用任何 SSOT。
 
@@ -3491,4 +3386,4 @@ source: bin/ssot/generate-docs-index.py
 - .omo/_truth/governance-evidence/waiver-2026-09-13-t10-165-workpacket-scope-repair.md
 - .omo/_truth/governance-evidence/waiver-2026-09-22-a4-clash-known-orphans.md
 - .omo/_truth/governance-evidence/waiver-2026-09-22-a9-cockpit-source-workspace-root-spec-bootstrap.md
-- ... 和另外 277 个文档
+- ... 和另外 276 个文档
