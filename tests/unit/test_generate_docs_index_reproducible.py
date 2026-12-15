@@ -75,6 +75,29 @@ def test_output_is_independent_of_checkout_mtime(tmp_path: Path, monkeypatch) ->
     assert outs[0] == outs[1], "检出时刻漏进了产物"
 
 
+def test_issue_and_orphan_lists_are_order_independent() -> None:
+    """`check_compliance` / `find_orphans` 的产出必须与入参顺序无关。
+
+    入参顺序来自 `ROOT.rglob`, 而 readdir 顺序是**文件系统相关**的 —— 不排序的话
+    同一份内容在 macOS 与 Linux 会产出不同的 `## 合规问题` 列表, 跟踪产物与 CI 的
+    「索引是否最新」永远对不上 (2026-12-15 实测: CI 报 327+/327-, 逐行文字相同)。
+    """
+    untyped_b = _doc("b.md")
+    untyped_b["type"] = "untyped"
+    untyped_b["owner"] = ""
+    untyped_a = _doc("a.md")
+    untyped_a["type"] = "untyped"
+    untyped_a["owner"] = ""
+    keep = _doc("keep.md")
+
+    forward = [untyped_b, keep, untyped_a]
+    backward = list(reversed(forward))
+    assert mod.check_compliance(forward) == mod.check_compliance(backward)
+    assert mod.find_orphans(forward) == mod.find_orphans(backward)
+    assert mod.find_orphans(forward) == sorted(mod.find_orphans(forward))
+    assert mod.check_compliance(forward) == sorted(mod.check_compliance(forward))
+
+
 def test_main_is_idempotent_within_a_tree(tmp_path: Path, monkeypatch) -> None:
     """真跑 main()（非 --check 分支会写盘）, 稳定后两次产出逐字节相同。
 

@@ -272,7 +272,11 @@ def check_compliance(files: list[dict]) -> list[str]:
         if f["type"] == "untyped":
             issues.append(f"[UNTYPED] {path}: 未声明 type (建议添加 frontmatter)")
 
-    return issues
+    # 排序: 入参顺序来自 `ROOT.rglob`, 而 readdir 顺序是**文件系统相关**的 ——
+    # 不排序的话同一份内容在 macOS 与 Linux 会产出不同的 `## 合规问题` 列表,
+    # 跟踪产物 `doc-inventory.md` 与 CI 的「索引是否最新」就永远对不上
+    # (2026-12-15 实测: CI 报 327+/327-, 逐行文字相同、只是顺序不同)。
+    return sorted(issues)
 
 
 def submodule_paths() -> list[str]:
@@ -334,7 +338,8 @@ def find_orphans(files: list[dict]) -> list[str]:
     for f in files:
         if f["type"] == "untyped" and f["path"] not in ssot_paths and f["path"] not in referenced:
             orphans.append(f["path"])
-    return orphans
+    # 同 `check_compliance`: 排序, 否则产出随 readdir 顺序漂移
+    return sorted(orphans)
 
 
 def generate_inventory(files: list[dict], issues: list[str], orphans: list[str]) -> str:
