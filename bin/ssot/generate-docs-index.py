@@ -295,24 +295,24 @@ def submodule_paths() -> list[str]:
     return [line.split(None, 1)[1].strip() for line in out.strip().splitlines() if line.strip()]
 
 
-def scan_surface(files: list[dict]) -> tuple[int, int, bool]:
-    """把扫描面拆成 (父仓自有份数, 子模块份数, 子模块是否检出)。
+def index_scope(files: list[dict]) -> tuple[list[dict], int]:
+    """本索引的面 = **父仓自有文档**; 返回 (入索引的, 因属子模块而排除的份数)。
 
-    扫描面**随子模块是否检出而漂移**: 子模块没 init 时, `projects/<sub>/**` 那些
-    文档在本次扫描里根本不存在, 而读数与「没问题」同形 —— CI 的 `doc-gov-check`
-    不检子模块, 于是子模块文档的过期在 CI 那一侧永远看不见 (债
-    DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT)。这里只把面显形, 不改判定。
+    `projects/<sub>/` 是子仓, 各有自己的治理与索引 (债
+    DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT 选项①)。更硬的一条理由:
+    子模块**是否检出是可选检出状态**, 而本产物是**跟踪**的 —— 把它放进来, 产物
+    内容就随检出形态变 (实测同一份代码 5180 份 vs 5078 份; CI 的 `doc-gov-check`
+    不检子模块 ⇒ 那条 `git status` 比对只是从「恒响」变成「看谁生成」)。
     """
     subs = submodule_paths()
-    in_sub = sum(
-        1
-        for f in files
-        if any(f["path"] == s or f["path"].startswith(s + "/") for s in subs)
-    )
-    # 判「子模块是否检出」要看 `.git` 条目, 不能只看目录在不在 ——
-    # `git worktree add` 会给未初始化的子模块留一个空目录。
-    checked_out = any((ROOT / s / ".git").exists() for s in subs)
-    return len(files) - in_sub, in_sub, checked_out
+    keep: list[dict] = []
+    dropped = 0
+    for f in files:
+        if any(f["path"] == s or f["path"].startswith(s + "/") for s in subs):
+            dropped += 1
+        else:
+            keep.append(f)
+    return keep, dropped
 
 
 def count_unmeasured_ephemeral(files: list[dict]) -> int:
@@ -441,7 +441,7 @@ def main():
         for key, n in sorted(stats.items(), key=lambda kv: -kv[1]):
             print(f"  {key}: {n}")
         # 分类后重扫验证: 硬阻塞应维持 0
-        files2 = scan_md_files()
+        files2, _ = index_scope(scan_md_files())
         hard_after = [i for i in check_compliance(files2) if not i.startswith("[UNTYPED]")]
         print(f"[doc-index --classify] 剩余硬阻塞 {len(hard_after)}")
         for i in hard_after[:10]:
@@ -454,7 +454,7 @@ def main():
         files = scan_md_files()
         fixed = fix_missing_metadata(files, args.owner, args.date)
         # 修复后重扫验证: 硬阻塞应归零 (仅统计本轮判定范围)
-        files2 = scan_md_files()
+        files2, _ = index_scope(scan_md_files())
         hard_after = [i for i in check_compliance(files2) if not i.startswith("[UNTYPED]")]
         print(f"[doc-index --fix] 修复 {fixed} 个文件; 剩余硬阻塞 {len(hard_after)}")
         for i in hard_after[:10]:
@@ -462,9 +462,9 @@ def main():
         return 0
 
     files = scan_md_files()
-    issues = check_compliance(files)
-    orphans = find_orphans(files)
-
+    indexed, sub_docs = index_scope(files)
+    issues = check_compliance(indexed)
+    orphans = find_orphans(indexed)
     # --check 是只读验证：不写产物、不建目录。否则本地跑一次 --check 就重写跟踪的
     # docs/generated/doc-inventory.md，把生成态扫进交付 commit (AGENTS.md §7
     # 「生成态会被交付动作扫进 commit」)。--json 同理 (它只是把同一份 issues 打印出来)。
@@ -473,7 +473,7 @@ def main():
 
     # 生成 Markdown 报告 (前置 date-free frontmatter, 满足 doc-lifecycle lint;
     # derived 类型必须带 source 以通过 check_compliance [DERIVED-NO-SOURCE])
-    report = generate_inventory(files, issues, orphans)
+    report = generate_inventory(indexed, issues, orphans)
     if not report.startswith("---"):
         report = (
             "---\n"
@@ -486,30 +486,23 @@ def main():
 
     if not args.check:
         OUTPUT_FILE.write_text(report, encoding="utf-8")
-        print(f"[doc-index] 扫描 {len(files)} 个 MD 文件 → {OUTPUT_FILE}")
+        print(f"[doc-index] 扫描 {len(indexed)} 个 MD 文件 → {OUTPUT_FILE}")
     else:
-        print(f"[doc-index] 扫描 {len(files)} 个 MD 文件 (只读检查, 未写产物)")
+        print(f"[doc-index] 扫描 {len(indexed)} 个 MD 文件 (只读检查, 未写产物)")
     print(
-        f"[doc-index] SSOT: {sum(1 for f in files if f['type'] == 'ssot')}, "
-        f"derived: {sum(1 for f in files if f['type'] == 'derived')}, "
-        f"ephemeral: {sum(1 for f in files if f['type'] == 'ephemeral')}, "
-        f"untyped: {sum(1 for f in files if f['type'] == 'untyped')}"
+        f"[doc-index] SSOT: {sum(1 for f in indexed if f['type'] == 'ssot')}, "
+        f"derived: {sum(1 for f in indexed if f['type'] == 'derived')}, "
+        f"ephemeral: {sum(1 for f in indexed if f['type'] == 'ephemeral')}, "
+        f"untyped: {sum(1 for f in indexed if f['type'] == 'untyped')}"
     )
     print(f"[doc-index] 合规问题: {len(issues)}, 孤立文档: {len(orphans)}")
-    parent_docs, sub_docs, subs_out = scan_surface(files)
-    if sub_docs:
-        print(f"[doc-index] 扫描面: 父仓 {parent_docs} 份 + 子模块 {sub_docs} 份")
-    elif not subs_out:
-        # 「没扫到」与「没问题」同形, 是这股判据最危险的读法: CI 的 doc-gov-check
-        # 不检子模块, 于是这条读数在 CI 里永远少掉子模块那一整块。
-        print(
-            f"[doc-index] 扫描面: 父仓 {parent_docs} 份 + 子模块 0 份 —— "
-            "**子模块未检出, 本次未扫描任何子模块文档** (不等于那边合规; "
-            "见债 DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT)"
-        )
-    else:
-        print(f"[doc-index] 扫描面: 父仓 {parent_docs} 份 + 子模块 0 份 (子模块已检出, 其下无 .md)")
-    unmeasured = count_unmeasured_ephemeral(files)
+    # 索引面 = 父仓自有文档 (子模块各自治理)。这句话必须打出来: 否则「总文档数」
+    # 少掉子模块那部分时, 读者无从判断是刻意还是漏扫。
+    print(
+        f"[doc-index] 索引面: 父仓 {len(indexed)} 份"
+        + (f" (另有子模块 {sub_docs} 份**不入本索引**, 由各子仓自管)" if sub_docs else "")
+    )
+    unmeasured = count_unmeasured_ephemeral(indexed)
     if unmeasured:
         # 与「计数含观察者」「缺输入 ⇒ PASS 的空绿」同族: 判不了的要说判不了,
         # 否则「合规问题: N」会被读成「其余都合规」。
