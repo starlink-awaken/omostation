@@ -435,6 +435,10 @@ REQUIRED_COMMAND_FLAGS: dict[str, tuple[str, ...]] = {
     # PASS = 空绿, 等于「门禁永不失败」。带 --json 才能让它们自报 measured:false。
     "check-silent-loss": ("--json",),
     "check-adversarial-effectiveness": ("--json",),
+    # doc-link-check 在 sgf-policy.yaml 里声明的是**不带 --json** 的命令, 而子模块
+    # 策略优先于 DEFAULT_POLICY ⇒ 生效命令没有 --json, 它自报的 measured 永远读不到
+    # (2026-12-15 实测: 生效命令 ['bin/ssot/doc-link-check.py'])。
+    "doc-link-check": ("--json",),
     # 它的两个子检查输入面不同命: collab-dualtrack.yaml 被跟踪(CI 在),
     # brief 投影在 .omo/state/runtime/(gitignore) ⇒ CI 缺席。带 --json 才能把
     # `partial: true` + `parts` 吐出来, 让「brief 那半边没跑」在报告里显形。

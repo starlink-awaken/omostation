@@ -128,3 +128,31 @@ def test_gate_wiring_passes_json_to_the_two_blocking_checks() -> None:
     for gate_id in ("check-silent-loss", "check-adversarial-effectiveness"):
         assert "--json" in flags.get(gate_id, ()), f"{gate_id} 未声明归一化旗标"
         assert "--json" in effective[gate_id], f"{gate_id} 生效命令里没有 --json ⇒ 自报读不到"
+
+
+def test_every_gate_that_emits_measured_gets_the_json_flag() -> None:
+    """接线不变量：**任何**会吐 `measured` 的生效门禁，其生效命令必须带 `--json`。
+
+    为什么要有这条：`REQUIRED_COMMAND_FLAGS` 少一条不会有任何反应 —— 2026-12-15
+    的 `doc-link-check` 就是这么漏的（DEFAULT_POLICY 写了 `--json`，但 sgf-policy
+    优先且没写，生效命令把自报洗成普通 PASS）。逐条点名挡不住新增, 所以按不变量扫。
+    """
+    spec = importlib.util.spec_from_file_location(
+        "gate_wiring_all", ROOT / "bin" / "gac" / "gac-local-gate.py"
+    )
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    missing = []
+    for gate in mod.GATES_LIST:
+        cmd = gate.get("command") or []
+        if not cmd:
+            continue
+        tool = ROOT / cmd[0]
+        if not tool.is_file():
+            continue
+        if '"measured"' not in tool.read_text(encoding="utf-8", errors="replace"):
+            continue
+        if "--json" not in cmd:
+            missing.append((gate["id"], cmd))
+    assert missing == [], f"这些门禁会吐 measured 但生效命令没有 --json: {missing}"
