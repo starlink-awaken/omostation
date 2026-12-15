@@ -105,8 +105,28 @@ def main(argv: list[str] | None = None) -> int:
     findings.extend(_check_dualtrack())
     findings.extend(_check_scenario_files())
 
+    # 两个输入面都被 gitignore 覆盖 (.omo/state/collab-dualtrack.yaml 与
+    # .omo/_delivery/collab-scenarios) ⇒ CI 干净检出上按构造双双缺席, 此时
+    # 打印 PASS 就是空绿。按门禁契约自报未测成, 由 gac-local-gate 归 not_measured。
+    measured = DUALTRACK_YAML.is_file() or SCENARIOS_DIR.is_dir()
+
     if args.json:
-        print(json.dumps({"ok": len(findings) == 0, "findings": findings}))
+        print(
+            json.dumps(
+                {
+                    "ok": len(findings) == 0,
+                    "measured": measured,
+                    "reason": None if measured else "missing_input",
+                    "findings": findings,
+                },
+                ensure_ascii=False,
+            )
+        )
+    elif not measured:
+        print(
+            "check-adversarial-effectiveness: 未测成 —— 输入面缺席 "
+            "(collab-dualtrack.yaml / collab-scenarios)"
+        )
     else:
         if findings:
             for f in findings:

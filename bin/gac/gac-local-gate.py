@@ -429,6 +429,12 @@ REQUIRED_COMMAND_FLAGS: dict[str, tuple[str, ...]] = {
     "debt-staleness": ("--json",),
     "service-config-drift": ("--json",),
     "service-config-validate": ("--json",),
+    # 2026-12-15 补 2 条: 两件都是 `gate: true` 的阻断档, 但输入面全在 gitignore 面
+    # (.omo/_delivery/agent-workflow/runs + .omo/state/collab-dualtrack.yaml,
+    # .omo/_delivery/collab-scenarios) ⇒ CI 干净检出上按构造双双缺席, 旧实现打印
+    # PASS = 空绿, 等于「门禁永不失败」。带 --json 才能让它们自报 measured:false。
+    "check-silent-loss": ("--json",),
+    "check-adversarial-effectiveness": ("--json",),
 }
 
 

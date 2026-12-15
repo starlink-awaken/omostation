@@ -231,12 +231,18 @@ surfaces:
   tool: bin/gac/check-delivery-value-gate.py
   workflow: gac-gate.yml
   gate: false
+  args:
+  - --json
   triggers:
   - manual
   - per_pr
   - push
   status: active
-  note: advisory 步 (CR-X3-DELIVERY-VALUE-GATE) 补登记 — E2 第二批重排 gac-gate.yml 时暴露 (2026-09-28)
+  note: >-
+    advisory 步 (CR-X3-DELIVERY-VALUE-GATE) 补登记 — E2 第二批重排 gac-gate.yml 时暴露
+    (2026-09-28)。2026-12-15 起带 `--json`: 它的输入面 `.omo/_delivery/` 是 gitignore
+    覆盖的, CI 干净检出上按构造缺席, 旧实现打印「OK 未发现交付目录」= 空绿; 现在自报
+    `measured: false / reason: missing_input`。工具恒 exit 0(advisory)不变。
 - id: bin-gac-check-delivery-cadence-py
   tool: bin/gac/check-delivery-cadence.py
   workflow: gac-gate.yml
