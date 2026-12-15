@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -33,6 +33,10 @@ history:
   note: Updated description (0 -> 972 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:759cf6a9f66da86d48256f679cb4771cfbcc77906212262c3b25103e20c9f3f5).
   actor: governance-agent
+- at: '2026-12-15T21:33:01.317377+00:00'
+  action: close
+  note: '裁定 (b): BOS 注册表面向运行时服务清单, 不参与 OWNER-REQUIRED —— 采集器与 BOS 分支已移除'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -47,3 +51,11 @@ description: "【实测补充 2026-12-16,  pin projects/agora@e2733845】原 evi
   \ 不是把 data.get('domains') 改成 data.get('services') 就能了事的(那只是把 0 条假绿换成 323 条真红)。\n\
   \n另: 修采集器对另外两条断言**无影响** —— IMPL-EXISTS 里 BOS 条目 path 为空会被 skip; IMPL-REGISTERED\
   \ 的 registered_paths 只由 MOF/projects-capabilities 与 script-registry 组成, 不含 bos。"
+closed_at: '2026-12-15T21:33:01.317202+00:00'
+close_reason: '裁定 (b): BOS 注册表面向运行时服务清单, 不参与 OWNER-REQUIRED —— 采集器与 BOS 分支已移除'
+resolution_evidence: '2026-12-16 实测 (pin projects/agora@e2733845): bos-services.yaml
+  顶层键 services (list, 323 条) 而非采集器读的 domains ⇒ _collect_bos_services 恒返回 0, 该断言从未生效
+  (假绿); 323 条字段覆盖实测无 owner/responsible/maintainer, 亦无 implements ⇒ OWNER-REQUIRED
+  与 IMPL-EXISTS 均无处可落。修好采集器只会把 0 条假绿换成 323 条真红 (无字段可填)。故整支移除 (bin/gac/check-capability-ownership.py),
+  改前/改后逐条对拍均 24 findings (IMPL-REGISTERED 24, 0 error) —— 行为保持。判据: tests/unit/gac/test_capown_scan_face.py::test_bos_services_are_not_owner_required;
+  变异对照: 重新注入 BOS OWNER-REQUIRED 分支 ⇒ 1 failed, 复原 sha256 一致。'

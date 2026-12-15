@@ -12,6 +12,7 @@ agora 的树上多报 **18 条**（agora 的 `src/agora/server/tools_*.py`），
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -72,3 +73,29 @@ def test_no_gitmodules_means_no_exclusion(workspace: Path) -> None:
     found = capown._scan_project_impls()
     assert "projects/agora/src/agora/server/tools_x.py" in found
     assert "projects/domain-cartridges/src/tools_y.py" in found
+
+
+def test_bos_services_are_not_owner_required(workspace: Path, monkeypatch, capsys) -> None:
+    """BOS 服务不参与 OWNER-REQUIRED —— 2026-12-16 裁定, 本用例钉住它。
+
+    债 `CAPABILITY-OWNERSHIP-BOS-COLLECTOR-READS-WRONG-KEY`: 旧采集器读
+    `data.get("domains")`, 而 `bos-services.yaml` 顶层键是 `services` (list, 323 条)
+    ⇒ 采集器恒返回 0, 这条断言**从未生效**(假绿)。而 323 条全无 owner 类字段、
+    也无 `implements` ⇒ 修好采集器只会把 0 条假绿换成 323 条真红(且无字段可填)。
+    故整支移除 (见 `main()` 内注释); 本用例确保 `bos://` 永不因缺 owner 被报。
+    """
+    bos = workspace / "projects" / "agora" / "etc" / "bos-services.yaml"
+    bos.parent.mkdir(parents=True, exist_ok=True)
+    bos.write_text(
+        "services:\n"
+        "  - uri: bos://governance/hitl/execute/x\n"
+        "    domain: governance\n"
+        "    action: hitl/execute/x\n"
+        "    status: active\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", ["prog", "--json", "--scope", "owner"])
+    rc = capown.main()
+    findings = json.loads(capsys.readouterr().out)["findings"]
+    assert not [f for f in findings if f["capability"].startswith("bos://")], findings
+    assert rc == 0

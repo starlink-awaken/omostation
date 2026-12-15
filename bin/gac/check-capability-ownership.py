@@ -9,6 +9,7 @@ capability-registry 能"记录" 600 tools 但不阻止删除 — 能力层缺少
 本检查实现三层断言:
   1. OWNER-REQUIRED : 注册表中的每个能力 (path 指向实现的工具) 必须声明 owner
                       (owner 缺失 → finding; 说明该能力无人负责, 删除无审批主体)
+                      BOS 服务不在此面 (2026-12-16 裁定, 见 main() 内注释)
   2. IMPL-EXISTS    : 注册表声明的能力 → 实现文件/CLI 必须存在
                       (registered-but-missing → 能力丢失/漂移, 阻断级)
   3. IMPL-REGISTERED: 存在实现但未在注册表 → 孤儿能力 (漂移告警, 引导补登)
@@ -18,8 +19,10 @@ capability-registry 能"记录" 600 tools 但不阻止删除 — 能力层缺少
   - CAP-OWN 保护能力删除 (实现缺失即注册表 active 能力失效 → gate FAIL)
 
 SSOT:  .omo/_truth/registry/mof-capabilities.yaml (注册表 + owner)
-投影:  docs/generated/capability-registry.yaml (能力规模投影, 只读)
-        projects/agora/etc/bos-services.yaml (BOS 服务注册)
+        (docs/generated/capability-registry.yaml 是 gen-capability-registry.py 的
+         生成投影, 读者在 cockpit 等 —— 本检查**不读**它, 故不列为本检查的面)
+        (projects/agora/etc/bos-services.yaml 是 BOS **运行时服务清单**, 无 owner 字段,
+         不参与本检查 —— 2026-12-16 裁定, 见 main() 内注释)
 登记面(第二): bin/_registry/scripts/** (script-registry 脚本清单)
         —— 反向断言 IMPL-REGISTERED 的「已注册」含此面, 否则扫描面(整个 bin/)
         里已登记在 script-registry 的脚本会被全报成孤儿能力。
@@ -61,10 +64,6 @@ def measured_flag(error_findings: list["Finding"]) -> tuple[bool, list[str]]:
 
 # 能力注册表 SSOT (owner 声明在这里)
 MOF_CAPABILITIES = ROOT / ".omo" / "_truth" / "registry" / "mof-capabilities.yaml"
-# 能力规模投影 (只读)
-CAPABILITY_REGISTRY = ROOT / "docs" / "generated" / "capability-registry.yaml"
-# BOS 服务注册 (agora)
-BOS_SERVICES = ROOT / "projects" / "agora" / "etc" / "bos-services.yaml"
 # 项目能力注册 (projects-capabilities.yaml)
 PROJECTS_CAPABILITIES = ROOT / ".omo" / "_truth" / "registry" / "projects-capabilities.yaml"
 # script-registry 登记面 (bin/ 与 scripts/ 的脚本清单, 见文件头「登记面(第二)」)
@@ -226,28 +225,6 @@ def _collect_script_registry_paths() -> set[str]:
     return paths
 
 
-def _collect_bos_services() -> list[dict]:
-    """从 bos-services.yaml 收集 BOS 服务 (agora 域)."""
-    data = _load_yaml(BOS_SERVICES)
-    entries: list[dict] = []
-    if not isinstance(data, dict):
-        return entries
-    for domain, services in (data.get("domains") or {}).items():
-        if isinstance(services, dict):
-            for svc, meta in services.items():
-                if isinstance(meta, dict):
-                    entries.append(
-                        {
-                            "capability": f"bos://{domain}/{svc}",
-                            "path": str(meta.get("implements") or ""),
-                            "owner": str(meta.get("owner") or DEFAULT_OWNER),
-                            "explicit_owner": bool(meta.get("owner")),
-                            "registered": True,
-                        }
-                    )
-    return entries
-
-
 def _resolve_impl(path_str: str) -> Path | None:
     """把注册表中的 path 解析为绝对路径 (root-relative or project-relative).
 
@@ -380,13 +357,21 @@ def main() -> int:
     args = ap.parse_args()
 
     entries = _collect_registered([MOF_CAPABILITIES]) + _collect_projects_capabilities()
-    bos = _collect_bos_services()
     findings: list[Finding] = []
     impls = _scan_project_impls()
 
-    # 1. OWNER-REQUIRED: 显式能力 (capability_ownership 段) + BOS 服务必须声明 owner
+    # 1. OWNER-REQUIRED: 显式能力 (capability_ownership 段) 必须声明 owner
     #    顶层 owner (governance-team) 是 tools/omo_tools/p74_tools 的有效继承默认,
-    #    不报; 只有"显式能力段/BOS 服务无 owner"才 warning (删除/变更无审批主体).
+    #    不报; 只有"显式能力段无 owner"才 warning (删除/变更无审批主体).
+    #
+    # BOS 服务 (projects/agora/etc/bos-services.yaml) 不在此面 —— 2026-12-16 裁定:
+    #   ① 该文件顶层键是 `services` (list, 323 条) 而非采集器读的 `domains`,
+    #      旧采集器恒返回 0 ⇒ 这条断言**从未生效**(假绿);
+    #   ② 323 条全无 owner 类字段 (字段覆盖实测无 owner/responsible/maintainer),
+    #      也没有 `implements` ⇒ OWNER-REQUIRED 与 IMPL-EXISTS 都无处可落;
+    #   ③ BOS 注册表面向**运行时服务清单**, 不是「需要审批主体的能力」。
+    #   ⇒ 修好采集器只会把 0 条假绿换成 323 条真红(且无字段可填), 故整支移除。
+    #   要恢复须先定「BOS 服务的 owner 是谁」的口径并在该文件增字段。
     if not args.scope or args.scope == "owner":
         explicit = [e for e in entries if e.get("explicit_owner") is False and e["owner"] == DEFAULT_OWNER]
         for e in explicit:
@@ -399,16 +384,6 @@ def main() -> int:
                     e["capability"],
                 )
             )
-        for e in bos:
-            if not e.get("explicit_owner"):
-                findings.append(
-                    Finding(
-                        "OWNER-REQUIRED",
-                        "warning",
-                        f"BOS 服务 {e['capability']} 无 owner (默认 {DEFAULT_OWNER})",
-                        e["capability"],
-                    )
-                )
 
     # 2. IMPL-EXISTS: 注册能力 → 实现必须存在 (删除防腐核心)
     if not args.scope or args.scope == "impl":
