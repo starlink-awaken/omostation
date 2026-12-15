@@ -1,0 +1,89 @@
+id: BIN-SCRIPT-FACE-TWO-DEFINITIONS
+title: 「bin 脚本」两套口径并存 —— script-registry 系只认 .py/.sh, capability-ownership 把无扩展名可执行文件也算实现
+  ⇒ 38 个无扩展名脚本两边都不管, 24 条孤儿无法经登记通道消除
+dimension: governance
+subdimension: gate
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/ssot/script-registry.py:217 actual_scripts 只收 .py/.sh
+- bin/gac/check-capability-ownership.py:_scan_project_impls 收 *.py + 无扩展名 + .sh
+- '2026-12-16 实测(origin/main): git ls-tree -r origin/main -- bin 里无扩展名跟踪文件 38 个, 在
+  bin/_registry/scripts/** 里注册数 0'
+- '2026-12-16 实测(origin/main): check-capability-ownership --json 报 IMPL-REGISTERED
+  孤儿 24 条(含 bin/arcnode/* bin/cockpit bin/gac/{git-shim,kos,managed-python,omo-manage,omo-validate,swarm-git}
+  bin/mof/ecos-link bin/omo-status bin/omo-top bin/resident-ctl bin/ssot/{arcnode-validate,bus-dlq,git-safe,mypy-baseline-gate,workspace-audit}
+  bin/um-run bin/workspace)'
+mitigation_refs: []
+opened_at: '2026-12-15T23:05:23.315880+00:00'
+last_reviewed_at: '2026-12-15'
+next_review_at: '2026-12-29'
+gate_level: none
+history:
+- at: '2026-12-15T23:05:23.315880+00:00'
+  action: register
+  note: Registered debt item BIN-SCRIPT-FACE-TWO-DEFINITIONS.
+  actor: governance-agent
+- at: '2026-12-15T23:05:52.806521+00:00'
+  action: update_description
+  note: Updated description (0 -> 1816 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:caa7acda7dfb7f10f92afb2cf42ad8c6ea779d75d5005b675236506f7456f2bc).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: Principle
+description: '【单位口径】脚本 = bin/ 下被跟踪的可执行入口。两条判据各自定义了一次, 没有共享实现。
+
+
+  【两套口径】
+
+  - script-registry 系: `bin/ssot/script-registry.py:217` 的 `actual_scripts` 从 `git
+  ls-tree -r HEAD -- bin` 里只收 `.py` / `.sh`; 同口径复制在 `bin/ops/registry_drift_monitor.py`(每
+  6h 的登记遗漏监控, 直接调 validate) 与 `Makefile:216 script-registry-validate`。
+
+  - capability-ownership: `bin/gac/check-capability-ownership.py::_scan_project_impls`
+  收 `bin/**/*.py` + **无扩展名** + `*.sh`。
+
+
+  ⇒ 差集就是**无扩展名可执行文件**。
+
+
+  【实测(origin/main, 2026-12-16)】
+
+  - `git ls-tree -r origin/main -- bin` 里无扩展名跟踪文件 **38 个**, 在 `bin/_registry/scripts/**`
+  里注册数 **0**;
+
+  - `check-capability-ownership --json` 报 IMPL-REGISTERED 孤儿 **24 条**, 全部是这类: bin/arcnode/{calibrate,drift-check,evolve,rechain,validate}
+  / bin/cockpit / bin/gac/{git-shim,kos,managed-python,omo-manage,omo-validate,swarm-git}
+  / bin/mof/ecos-link / bin/omo-status / bin/omo-top / bin/resident-ctl / bin/ssot/{arcnode-validate,bus-dlq,git-safe,mypy-baseline-gate,workspace-audit}
+  / bin/um-run / bin/workspace。
+
+  - 抽样确认它们是真脚本不是符号链接: 均有 shebang(`bin/cockpit` `#!/usr/bin/env python3`、`bin/workspace`
+  `#!/bin/bash`、`bin/mof/mof-io` `#!/usr/bin/env python3` …)。
+
+
+  【为什么是缺陷而不是设计差异】
+
+  - 对 capability-ownership 而言, 这 24 条是**永远无法经 sanctioned 通道消除**的孤儿: 它被命名为「阻断档」门禁,
+  输出里的它们既不是真问题(脚本在、也能用), 又不能靠 `script-registry register` 之外的手段清掉 —— 而 `register` 之后
+  `validate` 仍不会要求它们(口径不含无扩展名), 于是「登记了但口径不认」与「没登记」同形。
+
+  - 对 script-registry 而言, 38 个真脚本**不在被管面内** ⇒ 删掉/改坏它们的实现不会触发任何登记面告警。
+
+  - 与 AGENTS.md §7「检查的扫描面要等于被管面」同源: 两个面各按各的定义, 两边都不完整。
+
+
+  【待裁(不代决)】① 把「bin 脚本面」抽成单一实现(建议落 `bin/lib/`), 两侧共用, 口径取**宽**集(.py/.sh/无扩展名) ⇒ validate
+  会立刻报 38 条 missing, 需同批登记(约 38 条 shallow 条目 + `governance-checks.yaml:183 script_baseline`
+  752 → 790); ② 口径取**窄**集 ⇒ capability-ownership 少 24 条噪声, 但 38 个真脚本彻底不被任何登记面覆盖; ③
+  维持现状, 但把「无扩展名脚本」单列为第三个登记面并写进 registry 文档。
+
+
+  【边界】本条不主张改判据语义; 三条路都会改变既有读数, 属口径, 须 owner 裁。'
