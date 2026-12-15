@@ -3,7 +3,7 @@ schema: md/v1
 status: ACCEPTED
 lifecycle: spec
 owner: governance-team
-last-reviewed: 2026-09-25
+last-reviewed: 2026-12-15
 type: ssot
 id: ADR-0385
 title: CI Pruner + SSOT Usage — scheduled prune-ci-runs cron + SSOT freshness monitor
