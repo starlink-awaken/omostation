@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: gac-team
 affected_roots:
 - .omo
@@ -21,6 +21,7 @@ mitigation_refs:
   含 tool in cron_tools)。当日读数不变 (surfaces=203 wired=159 unwired=40 orphan=29, 无 live
   假阳), 两条合成样本各自钉住形状 (变异对照摘掉任一处 ⇒ 恰好 1 条红)。盲点③ (unwired 计数含 workflow:(none)) 经复核**不是缺陷**:
   输出标签已分列 ''声明无 CI 平面=N / 声明了但没接=M''。'
+- 'bin/gac/check-ci-surfaces.py: orphan 不进 false-wiring + cron_tools 算执行面'
 opened_at: '2026-12-06T15:12:12.995892+00:00'
 last_reviewed_at: '2026-12-06'
 next_review_at: '2026-12-20'
@@ -109,6 +110,10 @@ history:
   action: update_refs
   note: Updated refs (evidence=4, mitigation=1).
   actor: governance-agent
+- at: '2026-12-15T00:43:26.758135+00:00'
+  action: close
+  note: '两个盲点已修 (#6194): status:orphan 不进 false-wiring 判定; cron 登记算执行面'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -144,3 +149,8 @@ description: "`bin/gac/check-ci-surfaces.py` 的 `false-wiring` 判定（:300-33
   \ 既有不变量 `declared_none + declared_missing == unwired_count` 保持。判据 `tests/unit/gac/test_ci_surfaces_undetermined.py`\
   \ (分类器正反面 + 真实登记面独立复算), 变异对照把分类器改恒 False ⇒ 2 条当场红。\n\n**仍未做**: 盲点一 (false-wiring\
   \ 跳过 status:orphan) 与盲点二 (cron 登记作为豁免) —— 前者无触发条件, 后者属裁决。\n"
+closed_at: '2026-12-15T00:43:26.757970+00:00'
+close_reason: '两个盲点已修 (#6194): status:orphan 不进 false-wiring 判定; cron 登记算执行面'
+resolution_evidence: '2026-12-15 实测 check-ci-surfaces.py --check: surfaces=203 wired=163/203
+  unwired=40 (声明无 CI 平面=40, 声明了但没接=0) orphan_registered=29 —— false-wiring 命中为 0,
+  输出 ✅ CI 平面干净。盲点③ (unwired 计数含 workflow:(none)) 已经复核确认为输出标签设计而非缺陷'
