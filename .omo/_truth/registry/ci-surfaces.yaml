@@ -1384,6 +1384,14 @@ surfaces:
   - pull_request
   status: active
   note: 文档索引生成 (并行新增补登, 2026-09-03)
+- id: bin-ssot-gen-architecture-diagrams-py
+  tool: bin/ssot/gen-architecture-diagrams.py
+  workflow: doc-gov-check.yml
+  gate: true
+  triggers:
+  - pull_request
+  status: active
+  note: 架构块图漂移门 (2026-12-15 补接线; 此前生成器不接任何 CI, 产物静默漂移)
 - id: bin-gac-check-diff-lifecycle-py
   tool: bin/gac/check-diff-lifecycle.py
   workflow: diff-governance.yml
@@ -1992,6 +2000,7 @@ workflow_triggers:
   paths:
   - "**.md"
   - bin/ssot/generate-docs-index.py
+  - bin/ssot/gen-architecture-diagrams.py
   - docs/**
 - workflow: ecos-ci.yml
   triggers:
