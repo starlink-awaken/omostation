@@ -13,10 +13,20 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 for source in (ROOT / "projects" / "ecos" / "src",):
     if str(source) not in sys.path:
         sys.path.insert(0, str(source))
+
+# 子模块缺席（干净检出 / claim 快速路径）时如实 skip。用 importorskip 而不是
+# 「查某个文件在不在」: 它真的去 import, 覆盖整条 import 链 (#6192 —— 守卫的
+# 覆盖面必须 ≥ 被守卫的 import 链, 否则部分检出下整个平面会 collection 中断)。
+pytest.importorskip(
+    "ecos.workflow.mesh_gate",
+    reason="需 projects/ecos 子模块（未 init / 干净检出）—— 缺席无可测",
+)
 
 
 def test_mesh_gate_importable():
