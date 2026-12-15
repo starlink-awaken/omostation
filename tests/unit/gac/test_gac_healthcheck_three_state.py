@@ -46,7 +46,7 @@ def _report(**overrides):
         "registry_drift": {"ok": True},
         "bootstrap": {"ok": True},
         "ci_plane": {"ok": True},
-        "ssot_usage": {"ok": True},
+        "ssot_usage": {"ok": True, "stale_count": 0, "files_count": 68},
         "files": {"missing": []},
         "m2_type": {"ok": True},
         "legacy_drift": {"ok": True, "retired": False},
@@ -58,21 +58,21 @@ def _report(**overrides):
 
 
 def test_all_measurable_green_yields_no_red_and_no_unmeasured() -> None:
-    red, not_measured = _load().classify_health(_report())
+    red, not_measured, advisory = _load().classify_health(_report())
     assert red == []
     assert not_measured == []
 
 
 def test_genuine_red_is_reported_as_red() -> None:
     """反证一：真红必须落在 red_items 里，且不是未判定。"""
-    red, not_measured = _load().classify_health(_report(doc_links={"ok": False}))
+    red, not_measured, advisory = _load().classify_health(_report(doc_links={"ok": False}))
     assert red == ["doc_links"]
     assert not_measured == []
 
 
 def test_retired_item_is_not_counted_as_red() -> None:
     """退役待裁（工具被归档）不算红 —— 这是本改动的主对象。"""
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(legacy_drift={"ok": False, "retired": True})
     )
     assert red == [], "退役项被算成了红"
@@ -81,7 +81,7 @@ def test_retired_item_is_not_counted_as_red() -> None:
 
 def test_unavailable_reading_is_not_counted_as_red() -> None:
     """工具没跑起来（非 JSON 输出）⇒ 读数不可用，不是测出红。"""
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(m1_instance_drift={"ok": False, "unavailable": True})
     )
     assert red == []
@@ -90,7 +90,7 @@ def test_unavailable_reading_is_not_counted_as_red() -> None:
 
 def test_executors_under_unchecked_submodules_are_not_missing() -> None:
     """候选全在未检出的子模块里 ⇒ 没测成，不算 executor 缺失（#5525 的同类）。"""
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(executor_drift={"ok": False, "unchecked_only": True})
     )
     assert red == []
@@ -99,7 +99,7 @@ def test_executors_under_unchecked_submodules_are_not_missing() -> None:
 
 def test_core_files_missing_only_in_absent_submodules_are_unavailable() -> None:
     """核心文件全部因未检出子模块而缺席 ⇒ 输入没备齐，不是文件缺失。"""
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(files={"missing": ["projects/omo/src/omo/cli.py"], "unavailable": True})
     )
     assert red == []
@@ -108,7 +108,7 @@ def test_core_files_missing_only_in_absent_submodules_are_unavailable() -> None:
 
 def test_partial_absence_is_still_a_real_red() -> None:
     """反证二：只要有一个缺席不属于「输入没备齐」，就必须仍算红。"""
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(files={"missing": ["README.md"], "unavailable": False})
     )
     assert red == ["core_files"]
@@ -116,7 +116,7 @@ def test_partial_absence_is_still_a_real_red() -> None:
 
 
 def test_m2_absent_only_because_submodule_unchecked_is_unavailable() -> None:
-    red, not_measured = _load().classify_health(_report(m2_type={"ok": False, "unavailable": True}))
+    red, not_measured, advisory = _load().classify_health(_report(m2_type={"ok": False, "unavailable": True}))
     assert red == []
     assert not_measured == ["m2_type"]
 
@@ -125,7 +125,7 @@ def test_healthy_flag_follows_red_items_only() -> None:
     """`healthy` 只由 red_items 决定 —— 未判定项不得让它变 ❌。"""
     module = _load()
     report = _report(legacy_drift={"ok": False, "retired": True})
-    red, not_measured = module.classify_health(report)
+    red, not_measured, advisory = module.classify_health(report)
     assert not red and not_measured == ["legacy_drift"]
 
 
@@ -136,7 +136,7 @@ def test_healthy_flag_follows_red_items_only() -> None:
 
 
 def test_doc_links_all_targets_absent_is_unavailable() -> None:
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(doc_links={"ok": False, "unavailable": True})
     )
     assert red == []
@@ -145,7 +145,7 @@ def test_doc_links_all_targets_absent_is_unavailable() -> None:
 
 def test_doc_links_with_a_real_target_is_still_red() -> None:
     """反证三：只要有一个断链目标不属于「输入没备齐」，就必须仍算红。"""
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(doc_links={"ok": False, "unavailable": False})
     )
     assert red == ["doc_links"]
@@ -153,7 +153,7 @@ def test_doc_links_with_a_real_target_is_still_red() -> None:
 
 
 def test_doc_ssot_all_conflict_sources_absent_is_unavailable() -> None:
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(doc_ssot={"ok": False, "conflicts": 1, "unavailable": True})
     )
     assert red == []
@@ -161,11 +161,35 @@ def test_doc_ssot_all_conflict_sources_absent_is_unavailable() -> None:
 
 
 def test_doc_ssot_with_one_real_source_is_still_red() -> None:
-    red, not_measured = _load().classify_health(
+    red, not_measured, advisory = _load().classify_health(
         _report(doc_ssot={"ok": False, "conflicts": 1, "unavailable": False})
     )
     assert red == ["doc_ssot"]
     assert not_measured == []
+
+
+# --- ssot_usage：读数可用但按口径只提示，不翻转总体 (ADR-0385 D2 订正) ---
+#
+# 它量的是 registry 文件的 mtime 年龄（名字却叫「使用率」），30d 阈值与本仓登记面的
+# 维护节奏不匹配 ⇒ 恒红。恒真的结论等于没有结论 —— 与 not_measured 同一条理由。
+
+
+def test_ssot_usage_stale_is_advisory_not_red() -> None:
+    """stale>0 ⇒ 提示项，不进 red_items（总体因此不被一条恒红绑架）。"""
+    red, not_measured, advisory = _load().classify_health(
+        _report(ssot_usage={"ok": False, "stale_count": 44, "files_count": 68})
+    )
+    assert red == [], "advisory 项被算成了红"
+    assert not_measured == []
+    assert advisory == ["ssot_usage"]
+
+
+def test_ssot_usage_clean_is_not_advisory() -> None:
+    """反证：stale=0 时连提示都不该有 —— 否则 advisory 也变成恒真。"""
+    red, not_measured, advisory = _load().classify_health(
+        _report(ssot_usage={"ok": True, "stale_count": 0, "files_count": 68})
+    )
+    assert red == [] and not_measured == [] and advisory == []
 
 
 # --- 判据本体：抽成 helper 是为了让「折态」这件事本身可被变异对照 ---
