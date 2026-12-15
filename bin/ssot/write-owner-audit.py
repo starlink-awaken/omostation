@@ -151,6 +151,18 @@ def _candidate_receipt_logs() -> list[Path]:
                 candidates.append(repo_root.canonical_root() / ".omo" / "_delivery" / "omo-debt-writes.jsonl")
             except RuntimeError:
                 pass
+            # 安装根: `omo_debt_cli` 常从 `~/.local/opt/omostation/projects/omo` 跑, 而它
+            # import 到的 `repo_root` 解析到**安装根** ⇒ 回执落在那里。实测本机正是如此
+            # (2026-12-16): 在 worktree 里销两条债, 回执去了
+            # `~/.local/opt/omostation/.omo/_delivery/…`, 钩子三个候选里没有它 ⇒ 推送被
+            # write-owner-audit 拦死。install_root() 未落位时返回 None (CI 上也成立)。
+            #
+            # 刻意**不**再加一条 `WORKSPACE/...`: worktree 里 `code_root()` 就等于本检出,
+            # 上面那条 `repo_root.code_root()/…` 已经覆盖 —— 多加一条只是给这份「按出现
+            # 次数计」的冻结基线(+1)添乱, 而基线的纪律是只减不增。
+            install = repo_root.install_root()
+            if install is not None:
+                candidates.append(install / ".omo" / "_delivery" / "omo-debt-writes.jsonl")
         except Exception:
             pass
     return _dedupe_paths(candidates)
