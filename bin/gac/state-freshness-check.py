@@ -272,6 +272,11 @@ def run_check(
         if opts.get("optional") and not r.get("exists"):
             r["optional"] = True
             r["ok"] = True  # optional 缺失 = OK (runtime 文件, fresh checkout 无)
+    # 聚合层诚实: STATE_FILES 的目标**全部**是 optional(runtime/生成态), 于是
+    # 「逐个缺失=OK」在 CI 干净检出上会聚合成「一个都没测成却报 PASS」——
+    # 那正是「门禁永不失败等于没有门禁」。逐个的取舍是刻意的(见 STATE_FILES 注释),
+    # 但聚合必须自报未测成, 由 gac-local-gate 归 not_measured。
+    measured = any(r.get("exists") for r in results)
     scores = [r.get("score", 0) for r in results if r.get("exists")]
     avg_score = sum(scores) / len(scores) if scores else 0
     # stale/expired/missing 只计非 optional 文件
@@ -287,6 +292,8 @@ def run_check(
         "files_expired": expired_count,
         "avg_score": round(avg_score, 1),
         "ok": expired_count == 0,
+        "measured": measured,
+        "reason": None if measured else "missing_input",
         "results": results,
     }
 
@@ -294,6 +301,11 @@ def run_check(
 def print_human(report: dict) -> None:
     print("═══ State freshness check ═══")
     print(f"now: {report['now']}")
+    if not report.get("measured", True):
+        print(
+            "未测成 —— 状态面全缺席 (runtime/生成态目标, CI 干净检出按构造没有); "
+            "下面的 PASS 不是「测了没问题」"
+        )
     print(
         f"files checked: {report['files_checked']} (missing={report['files_missing']}, stale={report['files_stale']}, expired={report['files_expired']})"
     )
