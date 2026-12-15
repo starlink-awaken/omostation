@@ -36,6 +36,10 @@ jobs:
         run: |
           if [ -n "$(git status --porcelain docs/generated/doc-inventory.md)" ]; then
             echo "::warning::doc-inventory.md 需要更新，请运行: python3 bin/ssot/generate-docs-index.py"
+            # 报警要给出「问题行」本身, 否则读者无法判断是真漂移还是装置伪影
+            # (本仓纪律: 报警先 print 原始行再定性)。
+            git diff --stat docs/generated/doc-inventory.md
+            git diff docs/generated/doc-inventory.md | head -40
           fi
 
       # 架构块图 (docs/architecture/ecos-overview.html + ecos-architecture.md) 是跟踪产物，
