@@ -272,7 +272,11 @@ def check_compliance(files: list[dict]) -> list[str]:
         if f["type"] == "untyped":
             issues.append(f"[UNTYPED] {path}: 未声明 type (建议添加 frontmatter)")
 
-    return issues
+    # 排序: 入参顺序来自 `ROOT.rglob`, 而 readdir 顺序是**文件系统相关**的 ——
+    # 不排序的话同一份内容在 macOS 与 Linux 会产出不同的 `## 合规问题` 列表,
+    # 跟踪产物 `doc-inventory.md` 与 CI 的「索引是否最新」就永远对不上
+    # (2026-12-15 实测: CI 报 327+/327-, 逐行文字相同、只是顺序不同)。
+    return sorted(issues)
 
 
 def submodule_paths() -> list[str]:
@@ -334,12 +338,21 @@ def find_orphans(files: list[dict]) -> list[str]:
     for f in files:
         if f["type"] == "untyped" and f["path"] not in ssot_paths and f["path"] not in referenced:
             orphans.append(f["path"])
-    return orphans
+    # 同 `check_compliance`: 排序, 否则产出随 readdir 顺序漂移
+    return sorted(orphans)
 
 
 def generate_inventory(files: list[dict], issues: list[str], orphans: list[str]) -> str:
-    """生成 doc-inventory.md"""
-    now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    """生成 doc-inventory.md
+
+    输出必须是**可复现**的: 不写运行时刻, 也不写检出时刻 (mtime), **也不写 git
+    提交日** —— 前两者每次运行/检出都变; 提交日则会在「任何一次提交碰到被索引的
+    文件」时变(本仓 1695 份 SSOT, 几乎必然), 二者都让 `doc-gov-check.yml` 那个
+    `git status --porcelain` 型比对永远报警 (2026-12-15 实测: 提交版停在
+    2026-09-24, 每次重生成差 2232+/2799-), 真漂移被噪声淹掉。
+    文档自身的日期在各自 frontmatter (`last_updated` / `last-reviewed`) 里, 索引
+    不再复制一份会漂移的副本。
+    """
     ssots = [f for f in files if f["type"] == "ssot"]
     deriveds = [f for f in files if f["type"] == "derived"]
     ephemerals = [f for f in files if f["type"] == "ephemeral"]
@@ -348,7 +361,6 @@ def generate_inventory(files: list[dict], issues: list[str], orphans: list[str])
     lines = [
         "# 文档索引 (自动生成)",
         "",
-        f"> 生成时间: {now}",
         f"> 总文档数: {len(files)}",
         "> 本文件由 `bin/ssot/generate-docs-index.py` 自动维护，不要手动编辑。",
         "",
@@ -363,11 +375,11 @@ def generate_inventory(files: list[dict], issues: list[str], orphans: list[str])
         "",
         "## SSOT 清单",
         "",
-        "| 路径 | Owner | 最后更新 | 行数 |",
-        "|------|-------|----------|------|",
+        "| 路径 | Owner | 行数 |",
+        "|------|-------|------|",
     ]
     for f in sorted(ssots, key=lambda x: x["path"]):
-        lines.append(f"| {f['path']} | {f['owner'] or '-'} | {f['mtime']} | {f['lines']} |")
+        lines.append(f"| {f['path']} | {f['owner'] or '-'} | {f['lines']} |")
 
     lines += ["", "## 派生文档", "", "| 路径 | Source | 同步时间 |", "|------|--------|----------|"]
     for f in sorted(deriveds, key=lambda x: x["path"]):
