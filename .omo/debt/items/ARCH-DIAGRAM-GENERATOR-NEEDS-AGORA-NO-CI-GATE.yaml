@@ -40,6 +40,11 @@ history:
   note: 已闭环：#6224 把 gen-architecture-diagrams.py --check 接进 doc-gov-check（定向取 agora，不用
     recursive），跟踪产物从此不再能静默漂移。
   actor: governance-agent
+- at: '2026-12-15T17:54:53.682151+00:00'
+  action: close
+  note: 已闭环：#6224 把 gen-architecture-diagrams.py --check 接进 doc-gov-check（定向取 agora，不用
+    recursive），跟踪产物从此不再能静默漂移。
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -112,6 +117,6 @@ description: '【现象】`bin/ssot/gen-architecture-diagrams.py --check` 报
   【边界】本条不主张改 `docs/architecture/ecos-architecture.md` 的本体（实测未变）。
 
   '
-closed_at: '2026-12-15T17:28:25.424191+00:00'
+closed_at: '2026-12-15T17:54:53.682008+00:00'
 close_reason: 已闭环：#6224 把 gen-architecture-diagrams.py --check 接进 doc-gov-check（定向取
   agora，不用 recursive），跟踪产物从此不再能静默漂移。
