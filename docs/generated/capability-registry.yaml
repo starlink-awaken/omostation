@@ -1326,7 +1326,7 @@ bos_services:
       transport: stdio
       status: active
     - uri: bos://cockpit/spine/sign
-      description: Cockpit/Spine Principal署名 Diff 经纪人录入与经验回放自适应进化
+      description: Cockpit/Spine 夏明星署名 Diff 经纪人录入与经验回放自适应进化
       transport: stdio
       status: active
     - uri: bos://cockpit/spine/diff
