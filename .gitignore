@@ -477,3 +477,7 @@ live-server.pid
 #   personal-retrieval-domains.yaml + ~/Documents/@公共/_control/L4-DOMAIN-REGISTRY.yaml
 #   ⇒ ⇒ 生成物不进仓 (重建只需一条命令)
 runtime/personal-view/
+
+# 人类签名者真实公钥白名单（含个人公钥/邮箱，不入库；模板见同名 .example）
+/docs/operations/human-attestation-allowed-signers
+/.omo/_archive/operations-2026H1/human-attestation-allowed-signers
