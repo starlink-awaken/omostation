@@ -14,7 +14,7 @@ description: "Attach an external AI agent (Claude Code, Codex, Cursor, custom MC
 
 Thin skill for **non-workspace-native** agents. Canonical one-pager:
 
-→ [`docs/operations/external-agent-attach-card.md`](../../../docs/operations/external-agent-attach-card.md)
+→ [`docs/operations/external-agent-attach-card.md`](https://github.com/starlink-awaken/omostation/blob/main/../docs/operations/external-agent-attach-card.md)
 
 ## When To Use
 
