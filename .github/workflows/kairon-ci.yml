@@ -1,5 +1,8 @@
 name: kairon-ci
 # kairon monorepo (16 包). make test 循环 pytest + make typecheck-gate mypy 回归门.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]

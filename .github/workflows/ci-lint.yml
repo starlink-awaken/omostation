@@ -6,6 +6,10 @@ name: CI Lint (workflows + shell)
 # 失败即 fail-fast, 保护 L0/CI 质量不漂移
 # 注: 根 scripts/ 已退役 (ADR-0394), shellcheck 仅扫描 projects/*/scripts/*.sh
 
+permissions:
+  contents: read
+  pull-requests: write
+
 on:
   push:
     branches: [main]

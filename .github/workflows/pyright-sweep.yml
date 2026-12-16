@@ -5,6 +5,9 @@ name: pyright-sweep
 #   - sweep-index drift gate (C5: CI 阻断 INDEX.md 与 <date>.json 漂移)
 #   - per-package strict suppression gate (A4: 任一项目 file_suppressions>0 → exit 1)
 # 产出: .omo/_knowledge/sweeps/<date>.json + INDEX.md 自动维护
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:

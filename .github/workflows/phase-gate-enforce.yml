@@ -1,6 +1,9 @@
 name: phase-gate-enforce
 # ADR-0223: hard-block PRs that touch locked phase paths without unlock verdict.
 # Minimal deps (stdlib + PyYAML) — no m1-closeout-report import (anti self-blind, ADR-0202 D1).
+permissions:
+  contents: read
+
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]

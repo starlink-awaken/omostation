@@ -1,4 +1,7 @@
 name: Config Check
+permissions:
+  contents: read
+
 on:
   push:
     paths: ["projects/agora", "projects/knowledge/kairon", "projects/agora/src/agora-services.json"]

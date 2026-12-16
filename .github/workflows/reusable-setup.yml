@@ -1,6 +1,9 @@
 name: reusable-setup
 
 # 中距 25%: 抽公共 checkout + uv cache 供 workflow_call 复用（渐进接入）
+permissions:
+  contents: read
+
 on:
   workflow_call:
     inputs:

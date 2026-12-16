@@ -1,6 +1,9 @@
 name: observability-ci
 # P47 E: observability 是 docker-compose (Langfuse + webhook-bridge → omo).
 # CI = compose config 语法校验 + webhook-bridge.py 语法检查.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]

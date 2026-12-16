@@ -1,4 +1,7 @@
 name: GAC Maintenance
+permissions:
+  contents: read
+
 on:
   schedule:
     - cron: '0 2 * * *'
