@@ -22,7 +22,7 @@ last_updated: 2026-09-06
 我们全面核查了 OMOStation 既有工程与知识库中与“场景”、“流程”、“约束”相关的历史沉淀，发现了极其深厚但目前存在“断层”的四大既有资产基石：
 
 ### 1. 既有核心资产一：场景卡生命周期标准（Scene Card Lifecycle Standard v1/v2）
-- **SSOT 位置**：[`.omo/standards/scene-card-lifecycle.yaml`](file://~/Workspace/.omo/standards/scene-card-lifecycle.yaml) 与 `bin/ssot/scene-card-lifecycle.py`；
+- **SSOT 位置**：`.omo/standards/scene-card-lifecycle.yaml` 与 `bin/ssot/scene-card-lifecycle.py`；
 - **核心定义**：规定了场景卡严格的 5 档生命周期跃迁机制：
   ```
   draft (设计中, can_execute=false)
@@ -40,7 +40,7 @@ last_updated: 2026-09-06
   - `falsifier`: 证伪判据（若无实际价值则回退）。
 
 ### 2. 既有核心资产二：价值循环标准（Value Loop Standard v1）
-- **SSOT 位置**：[`.omo/standards/value-loop-standard.yaml`](file://~/Workspace/.omo/standards/value-loop-standard.yaml)；
+- **SSOT 位置**：`.omo/standards/value-loop-standard.yaml`；
 - **核心定义**：严格定义了业务闭环的 5 阶段状态机：
   ```
   signal (信号感知) → perception (意图分类) → journey (旅程执行) → value (价值记录) → evolution (自进化微调)

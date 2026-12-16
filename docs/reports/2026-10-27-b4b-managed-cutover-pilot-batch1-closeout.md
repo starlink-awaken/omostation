@@ -7,9 +7,9 @@ last-reviewed: 2026-10-27
 
 # B4b 真实物理切道试点（Pilot Batch 1）验收收据与证据链
 
-> **战役来源**: [BET-Y2Q4-T1-05](file://~/Workspace/docs/plans/3y-bet-ledger.yaml) / [BET-Y2Q4-T10-272](file://~/Workspace/docs/plans/3y-bet-ledger.yaml)  
+> **战役来源**: BET-Y2Q4-T1-05 / BET-Y2Q4-T10-272  
 > **服务对象**: `com.omostation.agent-brief-materialize`  
-> **规范依据**: [ADR-0456](file://~/Workspace/.omo/_knowledge/decisions/0456-dev-runtime-profile-root.md) (双根隔离与独立运行时安装位契约)  
+> **规范依据**: ADR-0456 (双根隔离与独立运行时安装位契约)  
 > **执行日期**: 2026-10-27
 
 ---
