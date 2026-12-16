@@ -14,7 +14,7 @@ description: "Diagnose & fix omostation CI red via 6-layer recursive triage (P75
 
 Diagnose & fix omostation CI red. CI red is a **recursive onion** — fixing one layer exposes the next; one CI run only shows the top fail (set -e hides later ones). Must iterate push→CI→diagnose→fix.
 
-**Pattern**: [.omo/_knowledge/patterns/p75-ci-red-triage-pattern.md](../../../.omo/_knowledge/patterns/p75-ci-red-triage-pattern.md)
+**Pattern**: [.omo/_knowledge/patterns/p75-ci-red-triage-pattern.md](https://github.com/starlink-awaken/omostation/blob/main/../.omo/_knowledge/patterns/p75-ci-red-triage-pattern.md)
 
 ## When To Use
 
