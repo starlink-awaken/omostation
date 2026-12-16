@@ -18,8 +18,8 @@ owner: governance-team
 last-reviewed: 2026-07-09
 related:
   - TELOS.md#beliefs (B1: dormant code is dead code)
-  - ../../gac-local-gate.py (the bus-usage-report gate)
-  - ../../../CLAUDE.md
+  - https://github.com/starlink-awaken/omostation/blob/main/gac-local-gate.py (the bus-usage-report gate)
+  - https://github.com/starlink-awaken/omostation/blob/main/CLAUDE.md
 type: ssot
 ---
 
@@ -86,4 +86,4 @@ See `../src/dormant_adapter.py` for the canonical implementation.
 - [PAI/LifeOS dormant-adapter pattern](https://github.com/danielmiessler/LifeOS)
   — adapted from PAI's "do not declare unused dependencies" principle
 - `TELOS.md` §B1 — "Dormant code is dead code"
-- `../../../CLAUDE.md` — how this Pack fits into the workspace
+- `https://github.com/starlink-awaken/omostation/blob/main/CLAUDE.md` — how this Pack fits into the workspace

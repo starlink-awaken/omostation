@@ -28,7 +28,7 @@ CI 的两个条件**，否则会漏检：
 
 | 条件 | CI 实际值 | 本地复跑写法 |
 |------|-----------|--------------|
-| cwd | `projects/omo`（该 step 在 `cd projects/omo` 之后执行，路径才写成 `../../tests/...`） | `cd projects/omo && pytest ../../tests/<files>` |
+| cwd | `projects/omo`（该 step 在 `cd projects/omo` 之后执行，路径才写成 `https://github.com/starlink-awaken/omostation/blob/main/tests/...`） | `cd projects/omo && pytest https://github.com/starlink-awaken/omostation/blob/main/tests/<files>` |
 | 依赖面 | `uv run --with pytest-timeout pytest` + `pip install pyyaml`（**不含** pytest-asyncio / rich） | `uv run --no-project --with pytest --with pytest-timeout --with pyyaml python -m pytest ...` |
 
 **反例**：#5824 首跑用「空 HOME + 无 `OMOSTATION_*` + 工作树根 cwd」跑 342 件全绿，CI 却

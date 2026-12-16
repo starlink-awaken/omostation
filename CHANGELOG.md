@@ -15,7 +15,7 @@ last_updated: 2026-09-04
 ### Fixed (文档 SSOT 深度收敛 + 子项目全覆盖)
 - **v5→v6 全量清理** (workspace): 80+ 文件跨 bin/ + projects/ecos/ (scripts/services/ssot/M1/M2/M3) + cockpit + agora + runtime + aetherforge + kairon + family-hub + omo + cockpit-ui. 历史节点 (ARCH-ECOS-V5.yaml, MODEL-EVOLUTION.yaml) 保留.
 - **5+3+1→5+4+1+1** (source code): cockpit/cli.py (2处) + agora/discovery.py + 兼容性检查. doc-ssot-lint 仅扫描 .md, 源码需手动 batch sed.
-- **../docs/→../../docs/ 路径修正** (16 子项目): BOUNDARY/ARCHITECTURE/CALLCHAIN/README/AGENTS/CLAUDE ~70 文件. 归档文件引用 (ARCHITECTURE-EVOLUTION/DIAGRAM) → ../../docs/PANORAMA.md.
+- **../docs/→https://github.com/starlink-awaken/omostation/blob/main/docs/ 路径修正** (16 子项目): BOUNDARY/ARCHITECTURE/CALLCHAIN/README/AGENTS/CLAUDE ~70 文件. 归档文件引用 (ARCHITECTURE-EVOLUTION/DIAGRAM) → https://github.com/starlink-awaken/omostation/blob/main/docs/PANORAMA.md.
 - **硬编码数字→SSOT 指针** (docs + projects): FUNCTIONAL-CAPABILITY-MAP.md (~20处), ARCHITECTURE-DETAILED-MAP.md (~25处), I0-AGORA-CALLCHAIN.md, PANORAMA.md 端口号→port-registry, metaos/omo/l4-kernel/agora/cockpit/gbrain/model-driven/runtime 项目文档.
 - **GaC rules_count** (registry): project-registry.yaml 9→89 (实际 grep count).
 - **.env.example** (workspace): 6→21 env vars (+Ollama/Langfuse/C2G/OTEL/Azure/DeepSeek/Google). WORKSPACE_ROOT→WORKSPACE (匹配源码). port 9100 注册到 port-registry.
