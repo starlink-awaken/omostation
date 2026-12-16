@@ -48,8 +48,8 @@ flowchart LR
 | 凭据 | TOML 中的 Keychain 引用；不保存明文密钥 |
 | 在线状态、容量、作业、路由与指标 | `omlxcd` API；持久状态由 daemon 自己管理 |
 | 对 Workspace / MOF 的模型投影 | `omlxc` API 或显式只读导出 |
-| 服务生命周期 | [服务注册表](../../.omo/_truth/registry/services.yaml) |
-| 引擎与模型语义 | [eCOS MOF](../../projects/ecos/src/ecos/ssot/mof/m1/) |
+| 服务生命周期 | [服务注册表](https://github.com/starlink-awaken/omostation/blob/main/.omo/_truth/registry/services.yaml) |
+| 引擎与模型语义 | [eCOS MOF](https://github.com/starlink-awaken/omostation/blob/main/projects/ecos/src/ecos/ssot/mof/m1/) |
 
 旧跨仓模型 JSON、独立模型端口和 CLI 子进程调用不是 v3 的事实源。旧配置只允许通过
 `omlxc config migrate` 进入 schema v1；迁移默认只生成计划，显式确认后才原子写入。

@@ -97,8 +97,8 @@ physical placement
 | AetherForge 认证、别名、云策略 | AetherForge 配置与策略代码 |
 | 本地节点、backend、placement 与策略 | `omlxc` schema v1 TOML |
 | 本地运行时健康、容量、Job、路由、指标 | `omlxcd` API |
-| Workspace 服务生命周期 | [服务注册表](../../.omo/_truth/registry/services.yaml) |
-| ComputeEngine / ModelDefinition | [eCOS MOF](../../projects/ecos/src/ecos/ssot/mof/m1/) |
+| Workspace 服务生命周期 | [服务注册表](https://github.com/starlink-awaken/omostation/blob/main/.omo/_truth/registry/services.yaml) |
+| ComputeEngine / ModelDefinition | [eCOS MOF](https://github.com/starlink-awaken/omostation/blob/main/projects/ecos/src/ecos/ssot/mof/m1/) |
 | BOS 入口 | Agora service registry 中的 `bos://compute/aetherforge/infer` |
 
 以下实现不再是正式路径：

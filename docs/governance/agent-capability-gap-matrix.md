@@ -14,7 +14,7 @@ last_updated: 2026-09-03
 > owner: governance-team
 > trigger: 能力项状态变更、新 BET 认领、AGT GA 发布
 > method: 人工维护，Y1Q4 各能力 BET 反向引用本文
-> upstream: [ADR-0415](../../.omo/_knowledge/decisions/0415-reject-agt-integration-adopt-capability-parity.md)
+> upstream: [ADR-0415](https://github.com/starlink-awaken/omostation/blob/main/.omo/_knowledge/decisions/0415-reject-agt-integration-adopt-capability-parity.md)
 > created_at: 2026-08-18
 
 对照基线：[Microsoft Agent Governance Toolkit](https://github.com/microsoft/agent-governance-toolkit)（MIT，公开预览，评估于 2026-08-18）。
@@ -56,5 +56,5 @@ last_updated: 2026-09-03
 
 ## 关联
 
-- [ADR-0415: 拒绝 AGT 整体接入，确立能力对齐路线](../../.omo/_knowledge/decisions/0415-reject-agt-integration-adopt-capability-parity.md)
+- [ADR-0415: 拒绝 AGT 整体接入，确立能力对齐路线](https://github.com/starlink-awaken/omostation/blob/main/.omo/_knowledge/decisions/0415-reject-agt-integration-adopt-capability-parity.md)
 - Y1Q4 BET 认领：`uv run --with pyyaml python bin/plan/bet-ledger.py claim-check <BET-ID>`（各能力 BET 立项时补链）

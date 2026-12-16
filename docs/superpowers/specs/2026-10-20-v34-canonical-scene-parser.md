@@ -11,7 +11,7 @@ last-reviewed: 2026-10-20
 
 # 场景卡解析口径收敛合同
 
-用户已接受本合同的草案范围；接受原话、草案SHA与本次协调者分配记录见[接受记录](../../decisions/accepted/BET-Y2Q4-T10-340401.md)。实现尚未开始，Harness envelope 不替代原生 start/claim。
+用户已接受本合同的草案范围；接受原话、草案SHA与本次协调者分配记录见[接受记录](https://github.com/starlink-awaken/omostation/blob/main/decisions/accepted/BET-Y2Q4-T10-340401.md)。实现尚未开始，Harness envelope 不替代原生 start/claim。
 
 ## 目标与写面
 
