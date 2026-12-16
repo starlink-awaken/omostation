@@ -1,8 +1,8 @@
 ---
 type: ssot
 owner: governance-team
-last_updated: 2026-12-08
-last-reviewed: 2026-11-24
+last_updated: 2026-12-16
+last-reviewed: 2026-12-16
 lifecycle: entry
 status: active
 ---
@@ -11,6 +11,10 @@ status: active
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/starlink-awaken/omostation/actions/workflows/gac-gate.yml/badge.svg)](https://github.com/starlink-awaken/omostation/actions)
+[![Contributing](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Security](https://img.shields.io/badge/security-policy-blue.svg)](SECURITY.md)
+[![Python](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/)
+[![uv](https://img.shields.io/badge/uv-package%20manager-purple.svg)](https://docs.astral.sh/uv/)
 
 > 知识工程与 AI 操作系统工作区 — 多项目、多语言、多层次。
 
@@ -105,6 +109,11 @@ cd projects/knowledge/gbrain && bun test
 
 Project status is a runtime fact — run `uv run --with pyyaml python bin/plan/bet-ledger.py status` for the current state.
 
+### Project Governance
+
+- [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+- [License](LICENSE) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Governance Map](GOVERNANCE.md)
+
 ### License
 
 MIT © [starlink-awaken](https://github.com/starlink-awaken)
@@ -179,6 +188,11 @@ cd projects/knowledge/gbrain && bun test
 ### 项目状态
 
 项目状态为运行时事实 — 运行 `uv run --with pyyaml python bin/plan/bet-ledger.py status` 查看当前状态。
+
+### 治理
+
+- [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [变更记录](CHANGELOG.md)
+- [许可证](LICENSE) · [行为准则](CODE_OF_CONDUCT.md) · [治理地图](GOVERNANCE.md)
 
 ### 文档导航
 
