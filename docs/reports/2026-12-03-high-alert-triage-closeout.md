@@ -129,5 +129,5 @@ sed -n '364p' .github/workflows/gac-gate.yml                  # compgen -G '.omo
 - 逐条结论与证据索引：见
   [`docs/reports/2026-12-03-high-alert-triage.md`](./2026-12-03-high-alert-triage.md)。
 - 复盘：见
-  [`.omo/_knowledge/retros/BET-Y2Q4-T10-391.md`](../../.omo/_knowledge/retros/BET-Y2Q4-T10-391.md)。
+  [`.omo/_knowledge/retros/BET-Y2Q4-T10-391.md`](https://github.com/starlink-awaken/omostation/blob/main/.omo/_knowledge/retros/BET-Y2Q4-T10-391.md)。
 - 延后清单（10 条，含原因、延后到的面、为什么现在不能动）：见报告 §6。

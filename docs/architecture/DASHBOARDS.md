@@ -72,5 +72,5 @@ type: ssot
 
 - [`docs/superpowers/specs/2026-09-25-dashboard-ssot-documentation-convergence.md`](../superpowers/specs/2026-09-25-dashboard-ssot-documentation-convergence.md)（accepted，BET-Y2Q2-T10-166）
 - [`docs/PANORAMA-DASHBOARD.md`](../PANORAMA-DASHBOARD.md)
-- [`protocols/port-registry.yaml`](../../protocols/port-registry.yaml)
+- [`protocols/port-registry.yaml`](https://github.com/starlink-awaken/omostation/blob/main/protocols/port-registry.yaml)
 - 统一平台收敛执行计划（计划文件未落地, 链接除名 2026-11-03）

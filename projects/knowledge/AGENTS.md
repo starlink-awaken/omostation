@@ -16,7 +16,7 @@ last_updated: 2026-09-06
 
 ## 前置要求
 
-1. 阅读根仓 [`../../AGENTS.md`](../../AGENTS.md) 与 [`../../CLAUDE.md`](../../CLAUDE.md)。
+1. 阅读根仓 [`../../AGENTS.md`](https://github.com/starlink-awaken/omostation/blob/main/AGENTS.md) 与 [`../../CLAUDE.md`](https://github.com/starlink-awaken/omostation/blob/main/CLAUDE.md)。
 2. 阅读本项目 `README.md`。
 3. 检查 `git status --short`（根仓与本项目）。
 4. 涉及治理/SSOT 变更按 ADR-0203 走 `agent-workflow`。

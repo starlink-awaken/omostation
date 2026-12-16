@@ -10,7 +10,7 @@ bet_id: BET-Y2Q4-T4-01
 
 # 真实业务首单候选盘点
 
-本文件是 [BET-Y2Q4-T4-01](./3y-bet-ledger.yaml) 的**决策输入**，不构成对首单的选择、正式新 BET、真实业务运行或价值证明。盘点时间为 2026-09-26 UTC。评估依据是 [三年战略](../STRATEGY-3YEAR-PLAN-2026H2-2029.md)、[场景优先愿景](../VISION-ROADMAP.md)、[三年全景](../STRATEGY-3YEAR-PANORAMA.md)、[组合视图](./3Y-BET-PORTFOLIO.md)、[首场景路线](./scenario-phase1-roadmap.md)、当前 Ledger、4 张下述场景 YAML 及 [当前 goals](../../.omo/goals/current.yaml)。`current.yaml` 自称 `entry_gate: deprecated-use-bet-ledger`，本次仅作历史需求线索，进度和授权以 Ledger/OMO 为准。
+本文件是 [BET-Y2Q4-T4-01](./3y-bet-ledger.yaml) 的**决策输入**，不构成对首单的选择、正式新 BET、真实业务运行或价值证明。盘点时间为 2026-09-26 UTC。评估依据是 [三年战略](../STRATEGY-3YEAR-PLAN-2026H2-2029.md)、[场景优先愿景](../VISION-ROADMAP.md)、[三年全景](../STRATEGY-3YEAR-PANORAMA.md)、[组合视图](./3Y-BET-PORTFOLIO.md)、[首场景路线](./scenario-phase1-roadmap.md)、当前 Ledger、4 张下述场景 YAML 及 [当前 goals](https://github.com/starlink-awaken/omostation/blob/main/.omo/goals/current.yaml)。`current.yaml` 自称 `entry_gate: deprecated-use-bet-ledger`，本次仅作历史需求线索，进度和授权以 Ledger/OMO 为准。
 
 ## 首单选择原则
 
@@ -29,6 +29,6 @@ bet_id: BET-Y2Q4-T4-01
 
 [场景路线](./scenario-phase1-roadmap.md) 仍把持续真实输入、稳定标注集和生产启用决策列为缺口；4 张场景卡的 `sample_refs` 使用 `vault://redacted/...`，本次无法独立验证其内容或主人可使用权。Ledger 中已有会议、收件箱、公文与信号处理能力 BET 标记 `done`；这些是**工程状态**，不能替代本次真实输入→人类裁决→实际消费。首单应复用能力，只补结果链，不重建解析器、Dashboard、Mesh 或第二任务队列。
 
-主人在 [决策卡](../../.omo/tasks/planned/BET-Y2Q4-T4-01-DECISION.yaml) 选择后，另由合法流程起正式交付 BET。选择前只读收集：真实输入的存在/权限、纯人工耗时、期望产物与签发者、允许的输出渠道、可观察消费事件、停机/撤回办法。未取得这些事实时，不将任一候选标为已可执行或已证明正净值。
+主人在 [决策卡](https://github.com/starlink-awaken/omostation/blob/main/.omo/tasks/planned/BET-Y2Q4-T4-01-DECISION.yaml) 选择后，另由合法流程起正式交付 BET。选择前只读收集：真实输入的存在/权限、纯人工耗时、期望产物与签发者、允许的输出渠道、可观察消费事件、停机/撤回办法。未取得这些事实时，不将任一候选标为已可执行或已证明正净值。
 
 **复核方法**：`python3 bin/plan/bet-ledger.py show BET-Y2Q4-T4-01`、`python3 bin/plan/bet-ledger.py claim-check BET-Y2Q4-T4-01`、逐张读取 `docs/scene-cards/{meeting-supervision,periodic-reporting,project-supervision,research-pipeline}.yaml`、核对 `docs/VISION-ROADMAP.md` 与 `docs/plans/scenario-phase1-roadmap.md`。本次未调用外部系统或查看任何真实私有样本。

@@ -127,7 +127,7 @@ trace_path(project=<workspace>, function_name="cmd_import", direction="both", de
 
 | 文档 | 角色 |
 |------|------|
-| [`AGENTS.md`](../../AGENTS.md) | 操作总则（含本能力指针） |
-| [`CLAUDE.md`](../../CLAUDE.md) | 会话启动路由 |
+| [`AGENTS.md`](https://github.com/starlink-awaken/omostation/blob/main/AGENTS.md) | 操作总则（含本能力指针） |
+| [`CLAUDE.md`](https://github.com/starlink-awaken/omostation/blob/main/CLAUDE.md) | 会话启动路由 |
 | [`docs/SYSTEM-INDEX.md`](../SYSTEM-INDEX.md) | 导航枢纽 |
 | Skill `codebase-memory` | 工具决策矩阵与 Cypher 示例 |
