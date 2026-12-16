@@ -5,6 +5,9 @@ name: Diff Governance (lifecycle + debt + growth)
 # - debt: 代码变更历史债务报告（可见但不阻断）
 # - growth: 单 PR 代码膨胀阻断（超阈值 fail）
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]

@@ -1,5 +1,8 @@
 name: Harness Lifecycle
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     paths:

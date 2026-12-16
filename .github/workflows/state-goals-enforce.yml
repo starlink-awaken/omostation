@@ -4,6 +4,9 @@ name: state-goals-enforce
 # 功能由 current-state-coherence.py 覆盖.)
 # 脚本只读主仓 .omo/ (state/goals/tasks), 不依赖 projects/ 子模块 — 所以不拉
 # submodules: recursive (会撞 private 子模块导致 checkout 失败). 只 init scripts.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]

@@ -1,6 +1,9 @@
 name: evidence-smoke-gate
 # BOS 声明/执行鸿沟 gate (Meadows 层7规则 + 层8回路固化)
 # 防"声明驱动开发"复发: 新 BOS 声明必须 resolve, score<95 或 real_gap>0 则 fail
+permissions:
+  contents: read
+
 on:
   push:
     branches:

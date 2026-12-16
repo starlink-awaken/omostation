@@ -1,5 +1,8 @@
 name: omlxc CI (Compute Fabric & Data Plane)
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]

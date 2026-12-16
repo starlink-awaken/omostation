@@ -1,5 +1,8 @@
 name: AetherForge CI (Local Compute Gateway & Swarm)
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
