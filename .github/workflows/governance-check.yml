@@ -481,6 +481,12 @@ jobs:
           #   追加 2 件 (计时 rc≠0, CI 口径实测绿): test_task_ownership / test_fix_submodule_drift。
           #   剔除: test_scene_outcome_episode_bridge (需 pydantic) /
           #   test_pipeline_supervisor (需 omo src) / test_makefile_uv_resolution (PATH 宿主态)。
+          #   2026-12-16 补记: test_external_connection_runtime 同属**依赖面**剔除 ——
+          #   它模块级 import agora.external_connections, collection 期依次报
+          #   ModuleNotFoundError: pydantic -> fastmcp …, 而本块依赖面只有
+          #   pytest / pytest-timeout / pyyaml (tests/AGENTS.md 明写不含 pydantic/rich)。
+          #   它的守卫本身早已修好 (#5915 修 executor 路径 / #6192 扩到整条 import 链),
+          #   卡点只在依赖面; 同批销债 TESTS-EXTERNAL-CONNECTION-RUNTIME-GUARD-ALWAYS-SKIPS。
           #   (12 项), 实测 5 passed / 9.4s。
           #   (CI 递归检出); 本机 init ecos 后 23 passed / 24.3s。
           #   断言 max_load == cpu_count, 本机 18 核 / runner 4 核 ⇒ 宿主态。
