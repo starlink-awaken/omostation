@@ -133,11 +133,16 @@ def _get_risk_engine():
 
 # ── GLM cloud fallback (proven working, from _llm_helper.py) ───────────────
 
-_GLM_API_KEY = "[REDACTED]"
+# Key is supplied at runtime via the GLM_API_KEY environment variable; never
+# commit a live key here.
+_GLM_API_KEY = os.environ.get("GLM_API_KEY", "")
 
 
 def _glm_fallback(prompt: str, timeout: int = 30) -> str | None:
     """GLM cloud direct call — used when ModelGateway has no available model."""
+    if not _GLM_API_KEY:
+        _log.warning("[IntelligentAgent] GLM_API_KEY not set; GLM fallback disabled")
+        return None
     try:
         body = json.dumps(
             {

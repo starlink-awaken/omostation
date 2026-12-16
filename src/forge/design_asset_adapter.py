@@ -31,9 +31,9 @@ def find_awesome_design_repo(start_path: str | Path | None = None) -> Path:
         [
             current,
             current.parent,
-            Path("~/Workspace"),
-            Path("~"),
-            Path("~/ToolBox"),
+            Path.home() / "Workspace",
+            Path.home(),
+            Path.home() / "ToolBox",
         ]
     )
 
@@ -64,7 +64,7 @@ def find_awesome_design_repo(start_path: str | Path | None = None) -> Path:
             return candidate
         if candidate.name == "awesome-design-md" and candidate.is_dir():
             return candidate
-    return Path("~/ToolBox/awesome-design-md").expanduser()
+    return Path.home() / "ToolBox" / "awesome-design-md"
 
 
 def _clean_scalar(raw: str) -> str | list[str]:

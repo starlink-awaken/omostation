@@ -6,6 +6,7 @@ Usage:
     python bin/ssot/incremental-check.py --base HEAD~1
 """
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -63,7 +64,7 @@ def check_file(filepath: str) -> list:
                     violations.append(f"{filepath}: invalid YAML in frontmatter: {e}")
 
     # Check for hardcoded absolute paths
-    if "~/" in content:
+    if re.search(r"/Users/[A-Za-z0-9._-]+/", content):
         violations.append(f"{filepath}: contains hardcoded absolute path")
 
     return violations

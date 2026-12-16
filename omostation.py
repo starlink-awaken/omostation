@@ -98,23 +98,23 @@ def main():
 
     # status
     p_status = sub.add_parser("status", help="查看全域状态")
-    p_status.add_argument("--base", default="~/Documents/@工作文档")
+    p_status.add_argument("--base", default=str(Path.home() / "Documents/@工作文档"))
     p_status.set_defaults(func=cmd_status)
 
     # health
     p_health = sub.add_parser("health", help="健康检查")
-    p_health.add_argument("--base", default="~/Documents/@工作文档")
+    p_health.add_argument("--base", default=str(Path.home() / "Documents/@工作文档"))
     p_health.set_defaults(func=cmd_health)
 
     # ocr
     p_ocr = sub.add_parser("ocr", help="运行 OCR 流水线")
     p_ocr.add_argument("--domain", required=True)
-    p_ocr.add_argument("--base", default="~/Documents/@工作文档")
+    p_ocr.add_argument("--base", default=str(Path.home() / "Documents/@工作文档"))
     p_ocr.set_defaults(func=cmd_ocr)
 
     # discover
     p_discover = sub.add_parser("discover", help="发现域")
-    p_discover.add_argument("--base", default="~/Documents/@工作文档")
+    p_discover.add_argument("--base", default=str(Path.home() / "Documents/@工作文档"))
     p_discover.set_defaults(func=cmd_discover)
 
     args = parser.parse_args()
