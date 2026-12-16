@@ -40,7 +40,7 @@
       <key>PATH</key>
       <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
       <key>WORKSPACE</key>
-      <string>~/Workspace</string>
+      <string>__WS_ROOT__</string>
     </dict>
 
     <!--
@@ -93,8 +93,8 @@
     <!-- StandardOutPath / StandardErrorPath: 直接捕获 (替代 shell redirect).
          若用 shell redirect (如我们写的 > $LOG), 可不设. -->
     <key>StandardOutPath</key>
-    <string>~/.local/state/omostation/foundry.out.log</string>
+    <string>__HOME__/.local/state/omostation/foundry.out.log</string>
     <key>StandardErrorPath</key>
-    <string>~/.local/state/omostation/foundry.err.log</string>
+    <string>__HOME__/.local/state/omostation/foundry.err.log</string>
   </dict>
 </plist>

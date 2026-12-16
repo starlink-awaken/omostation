@@ -18,7 +18,9 @@ case "${1:-install}" in
       python3 -c "
 import sys, pathlib
 src = pathlib.Path(sys.argv[1]).read_text()
-dst = pathlib.Path(sys.argv[2]).write_text(src.replace('~/Workspace', sys.argv[3]))
+dst = pathlib.Path(sys.argv[2]).write_text(
+    src.replace('__WS_ROOT__', sys.argv[3]).replace('__HOME__', str(pathlib.Path.home()))
+)
 " "$PLIST_SRC" "$PLIST_DST" "$WS_ROOT"
       launchctl unload "$PLIST_DST" 2>/dev/null || true
       launchctl load "$PLIST_DST"
@@ -32,7 +34,9 @@ dst = pathlib.Path(sys.argv[2]).write_text(src.replace('~/Workspace', sys.argv[3
       python3 -c "
 import sys, pathlib
 src = pathlib.Path(sys.argv[1]).read_text()
-dst = pathlib.Path(sys.argv[2]).write_text(src.replace('~/Workspace', sys.argv[3]))
+dst = pathlib.Path(sys.argv[2]).write_text(
+    src.replace('__WS_ROOT__', sys.argv[3]).replace('__HOME__', str(pathlib.Path.home()))
+)
 " "$SVC_SRC" "$SVC_DST" "$WS_ROOT"
       cp "$TMR_SRC" "$TMR_DST"
       systemctl daemon-reload
