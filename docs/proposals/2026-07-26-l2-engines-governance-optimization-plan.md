@@ -53,7 +53,7 @@ L2 引擎层五个项目分析完毕，呈现**鲜明的两极**：
 
 ### 2.3 关键实证摘录
 
-- **kairon CI 永红根因**：`packages/kairon-pipeline/pyproject.toml:35` `bus-foundation = {path = "../../../bus-foundation"}` 跨仓 path 依赖，独立 checkout `uv sync` 必挂；test-codeanalyze 矩阵含 py3.10-3.12 但根 `requires-python>=3.13`。
+- **kairon CI 永红根因**：`packages/kairon-pipeline/pyproject.toml:35` `bus-foundation = {path = "https://github.com/starlink-awaken/omostation/blob/main/bus-foundation"}` 跨仓 path 依赖，独立 checkout `uv sync` 必挂；test-codeanalyze 矩阵含 py3.10-3.12 但根 `requires-python>=3.13`。
 - **gbrain 稳定红灯**：`test/source-id-tx-regression.test.ts` 的 `delete_page handler scopes to ctx.sourceId` 稳定复现失败。
 - **omo 死命令**：`cli.py:561,663` import 不存在的 `omo.bridge_utils`，`omo predict`/`omo cache` 必然 ImportError。
 - **gbrain 边界现状**：与 kairon/kos 的检索重叠靠"分层叙事 + GbrainBridge 同步桥 + agora 记忆脊聚合搜索"三支柱维持，自洽但本质冗余——本方案不动这个架构，只要求把三支柱声明对齐到代码。
@@ -161,7 +161,7 @@ L2 引擎层五个项目分析完毕，呈现**鲜明的两极**：
 
 | 风险 | 等级 | 缓解 / 回滚 |
 |---|---|---|
-| P0-1 kairon CI 修复牵出更多跨仓 path 依赖 | 高 | 先全仓 grep `path = "../../../"` 摸底再动手；每修一处独立 PR；回滚=revert |
+| P0-1 kairon CI 修复牵出更多跨仓 path 依赖 | 高 | 先全仓 grep `path = "https://github.com/starlink-awaken/omostation/blob/main/"` 摸底再动手；每修一处独立 PR；回滚=revert |
 | P2-1 omo god-package 拆分破坏 bin/ 同进程 import（agent-workflow.py sys.path 注入是最硬耦合） | 高 | 拆分前先建 import 契约测试（23 个 bin 脚本 + cockpit adapter 的 import 面快照）；纯移动+re-export 兼容层；分目录分批 PR |
 | X4 债务核销误关真实债务 | 中 | triage 逐项留证据；关闭需 owner 确认；批量核销先 dry-run 清单评审 |
 | D2 选 B 后 god-module 双巨头继续膨胀 | 中 | god-module check strict 守新增；拆分排入下一 Round |

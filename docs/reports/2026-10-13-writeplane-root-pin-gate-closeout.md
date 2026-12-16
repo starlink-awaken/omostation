@@ -38,7 +38,7 @@ Retro：`.omo/_knowledge/retros/BET-Y2Q4-T10-250.md`
 | 3 反过宽 | 三条不该命中，且读面「可见但不计」 | `test_detector_does_not_fire_on_seam_or_read_plane`：经 `state_root()` 取根不进集合；`.omo/_truth` 与 `.omo/_knowledge` 由**同一次扫描**分类出来（`{s[2]} == {".omo/_truth", ".omo/_knowledge"}`）但 `gated_pairs() == frozenset()` |
 | 4 shrink_only | 基线与实测**双向相等** | `test_gated_pairs_are_exactly_the_reviewed_baseline` + `test_new_pinned_site_breaks_the_baseline_equality`；另 `test_marker_table_is_load_bearing` 钉 marker 表承重 |
 | 5 零运行时效应 | 在账 95 文件不得出现 | `git diff --name-only origin/main...HEAD`（三点）= 5 个文件，`grep -E "^bin/"` 计数 **0** |
-| 6 CI 可见 | 进显式白名单 | CI `interface-check` job 的日志**打印了实际执行的 pytest 命令行**，其中第 471 行为 `../../tests/unit/test_writeplane_root_pin.py`；同一步以 `382 passed, 9 skipped in 121.76s` 收口 —— 本门禁的 8 件在其中 |
+| 6 CI 可见 | 进显式白名单 | CI `interface-check` job 的日志**打印了实际执行的 pytest 命令行**，其中第 471 行为 `https://github.com/starlink-awaken/omostation/blob/main/tests/unit/test_writeplane_root_pin.py`；同一步以 `382 passed, 9 skipped in 121.76s` 收口 —— 本门禁的 8 件在其中 |
 
 本地/装置面：**8 passed**；hermetic 复跑（`HOME=<空目录>` + `env -u OMOSTATION_ROOT -u OMOSTATION_STATE_ROOT -u OMO_EVENT_LEDGER_DB -u OMO_PATH_ACL_PROFILE`，依赖由最小 venv 供给）**8 passed**。
 `bet-ledger.py lint` → `OK -- 547 bets, 16 tracks, no errors`（27 warning，`not ancestor` 计数 27 / 其余 0 —— 全为 squash-merge 语义）。

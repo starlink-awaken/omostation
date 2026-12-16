@@ -3147,7 +3147,7 @@ uv run python -m family_hub.dashboard_phase_b plan-runtime \
   --documents-root ~/Documents/@家庭生活 \
   --legacy-app-root ~/Documents/@家庭生活/family-dashboard-app \
   --state-root ~/Workspace/runtime/family-hub/dashboard \
-  --json | tee "../../.omo/evidence/$RUN_ID/family-dashboard-runtime-plan.json"
+  --json | tee "https://github.com/starlink-awaken/omostation/blob/main/.omo/evidence/$RUN_ID/family-dashboard-runtime-plan.json"
 ```
 
 Expected: `schema=family-dashboard-runtime-plan/v1`, six manifests, the exact
@@ -3171,7 +3171,7 @@ uv run python -m family_hub.dashboard_phase_b apply-runtime \
   --state-root ~/Workspace/runtime/family-hub/dashboard \
   --app-root "$OWNED_ROOT/projects/family-hub/apps/dashboard" \
   --expected-fingerprint "$EXPECTED_FINGERPRINT" \
-  --json | tee "../../.omo/evidence/$RUN_ID/family-dashboard-runtime-apply.json"
+  --json | tee "https://github.com/starlink-awaken/omostation/blob/main/.omo/evidence/$RUN_ID/family-dashboard-runtime-apply.json"
 ```
 
 Expected: both builder runs complete, the input-closure digest is observed three
@@ -3190,7 +3190,7 @@ uv run python -m family_hub.dashboard_phase_b verify-runtime \
   --documents-root ~/Documents/@家庭生活 \
   --state-root ~/Workspace/runtime/family-hub/dashboard \
   --expected-fingerprint "$EXPECTED_FINGERPRINT" \
-  --json | tee "../../.omo/evidence/$RUN_ID/family-dashboard-runtime-verify.json"
+  --json | tee "https://github.com/starlink-awaken/omostation/blob/main/.omo/evidence/$RUN_ID/family-dashboard-runtime-verify.json"
 ```
 
 Expected receipt fields:

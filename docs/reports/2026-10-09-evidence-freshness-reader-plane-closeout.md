@@ -82,7 +82,7 @@ CI 侧的独立证据：`interface-check` 日志 `320 passed, 9 skipped in 126.1
 
 `interface-check` 的读数从 #4689 的 `320 passed` 变成 **`321 passed, 9 skipped in 121.31s`**。
 这条差分正是「CI 跑了我的用例」的正面证据：本分支相对 #4689 只新增 1 条用例（钉时钟的那条），
-`320 + 1 = 321`，且 argv 里逐字点名 `../../tests/unit/test_evidence_freshness_reader_plane.py`，
+`320 + 1 = 321`，且 argv 里逐字点名 `https://github.com/starlink-awaken/omostation/blob/main/tests/unit/test_evidence_freshness_reader_plane.py`，
 工作树该文件 `grep -c "^def test_"` = 10。`-q` 不打印用例名，所以**计数差分**是唯一不靠肉眼读日志的手段。
 
 ⚠️ 取这条读数时又撞了 AGENTS.md §7⑤ 那个别名坑：Bash 工具里 `grep -E` 命中的是 `rg`，报
