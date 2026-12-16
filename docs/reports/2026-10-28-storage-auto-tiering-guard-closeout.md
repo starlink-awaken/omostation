@@ -23,7 +23,7 @@ lifecycle: history
 
 | 验收项 (AC) | 判据与断言 | 验证命令与实测读数 | 结果 |
 | :--- | :--- | :--- | :---: |
-| **AC-01** | 实现存储水位巡检脚本 | [`scripts/tools/storage-auto-tiering.py`](file://~/Workspace/scripts/tools/storage-auto-tiering.py) 支持 `--dry-run` 与 `--json` | **PASS** |
+| **AC-01** | 实现存储水位巡检脚本 | `scripts/tools/storage-auto-tiering.py` 支持 `--dry-run` 与 `--json` | **PASS** |
 | **AC-02** | 正常水位下静默判决 | 实测 SSD 剩余 320.6GB (≥300GB)，输出 `IDLE_ABOVE_THRESHOLD`，零物理移动 | **PASS** |
 | **AC-03** | 告警演练下自动计划冷分流 | `--min-ssd-free-gb 350.0` 注入告警，计划迁移 4 个 HuggingFace 缓存 blob (10.53GB) 至 `/Volumes/Model` 并软链接替换 | **PASS** |
 | **AC-04** | 零破坏性保护 | 支持迁移后校验 SHA-256，损坏则原子回滚 | **PASS** |

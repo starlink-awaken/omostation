@@ -8,10 +8,10 @@ schema: md/v1
 
 # B4b Batch 2 规模化物理切道与贾维斯桌面感知面交付收据
 
-> **战役编号**: [BET-Y2Q4-T1-05](file://~/Workspace/docs/plans/3y-bet-ledger.yaml) / [BET-Y2Q4-T10-244](file://~/Workspace/docs/plans/3y-bet-ledger.yaml) / [BET-Y2Q4-T10-243](file://~/Workspace/docs/plans/3y-bet-ledger.yaml)  
+> **战役编号**: BET-Y2Q4-T1-05 / BET-Y2Q4-T10-244 / BET-Y2Q4-T10-243  
 > **基线分支**: `main` (`9de3ba966`)  
 > **执行日期**: 2026-10-28  
-> **核心契约**: [ADR-0456](file://~/Workspace/.omo/_knowledge/decisions/0456-dev-runtime-profile-root.md) (双根隔离与独立安装位)、[ADR-0466](file://~/Workspace/.omo/_knowledge/decisions/0466-system-authenticity-and-zero-mock-contract.md) (真实性与零 Mock 契约)
+> **核心契约**: ADR-0456 (双根隔离与独立安装位)、ADR-0466 (真实性与零 Mock 契约)
 
 ---
 
@@ -26,7 +26,7 @@ schema: md/v1
 
 ## 2. 物理现实测量尺读数跃迁 (Physical Reality Check Readings)
 
-通过运行真实探测工具 [`scripts/tools/launchd-workspace-reality-check.py`](file://~/Workspace/scripts/tools/launchd-workspace-reality-check.py)，系统实测读数实现历史性突破：
+通过运行真实探测工具 `scripts/tools/launchd-workspace-reality-check.py`，系统实测读数实现历史性突破：
 
 | 指标维度 | 切道前基线 (PR #4925 后) | 本轮切道后实测 (Batch 2) | 净变化 | 评价 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -60,6 +60,6 @@ schema: md/v1
 
 ## 4. 4.1T 存储自动分层守卫实操证据
 
-- 研发 [`scripts/tools/storage-auto-tiering.py`](file://~/Workspace/scripts/tools/storage-auto-tiering.py)。
+- 研发 `scripts/tools/storage-auto-tiering.py`。
 - 实测当前内置 SSD 空间为 **320.6GB**，高于 300GB 警戒阈值，守护判定为 `IDLE_ABOVE_THRESHOLD`。
 - 通过 `--min-ssd-free-gb 350.0 --dry-run` 压力测试，验证自动扫描到 4 个大模型权重文件（共 10.53GB），并规划搬迁至 `/Volumes/Model/omostation-cold` 与软链接回指。

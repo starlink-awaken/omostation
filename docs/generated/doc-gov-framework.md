@@ -75,7 +75,7 @@ last_synced: <date>
 
 # <标题>
 
-> 本文件从 [SSOT](source) 派生
+> 本文件从 SSOT 派生
 ```
 
 ## 3. 自动化检查

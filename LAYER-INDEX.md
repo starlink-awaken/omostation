@@ -15,7 +15,7 @@ status: active
 
 | Need | Read |
 |------|------|
-| Current phase, health, active tasks | [`.omo/state/system.yaml`](.omo/state/system.yaml) (untracked generated file — materialize with `python3 bin/gac/materialize-system-state.py` on a clean checkout) |
+| Current phase, health, active tasks | `.omo/state/system.yaml` (untracked generated file — materialize with `python3 bin/gac/materialize-system-state.py` on a clean checkout) |
 | Project metadata and counts | [`docs/project-registry.yaml`](docs/project-registry.yaml) |
 | Full architecture contracts | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | BOS routes | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) |
