@@ -339,7 +339,7 @@ shasum -a 256 docs/reports/2026-10-07-system-yaml-materializer-closeout.md \
 所以「CI 绿」对这类交付**结构性不构成证据**（与 §7 里 `:118-127` 那条同一事实）。
 
 固化 = 新增类守卫 `tests/unit/test_bin_syspath_resolution.py` + 把**两件**点名进白名单
-（`../../tests/unit/test_bin_syspath_resolution.py`、`../../tests/unit/test_system_yaml_write_plane.py`）。
+（`https://github.com/starlink-awaken/omostation/blob/main/tests/unit/test_bin_syspath_resolution.py`、`https://github.com/starlink-awaken/omostation/blob/main/tests/unit/test_system_yaml_write_plane.py`）。
 守卫的实测读数与牙齿：
 
 - 扫描面**不收窄**：`rglob("*.py")` 会 descend 进 `.git`/`node_modules`/`.venv`/`__pycache__`，

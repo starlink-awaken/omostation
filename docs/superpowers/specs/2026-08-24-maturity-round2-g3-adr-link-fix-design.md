@@ -26,7 +26,7 @@ last_updated: 2026-09-03
 当前 20 条 broken ADR links（9 个 ADR 文件），traceable = 6。
 
 根因：ADR 文件位于 `.omo/_knowledge/decisions/`，多数相对链接少写一层 `../`
-（从 decisions 到 workspace root 需 3 层 `../../../`，写成 2 层 `../../`）；
+（从 decisions 到 workspace root 需 3 层 `https://github.com/starlink-awaken/omostation/blob/main/`，写成 2 层 `https://github.com/starlink-awaken/omostation/blob/main/`）；
 部分目标文件已迁移（adr-process.md → .omo/standards/、check-submodule-hygiene.py → bin/ssot/）；
 个别目标已不存在（runtime/matrix.yaml、scheduler_state.json 是运行时/已删文件）。
 
@@ -35,7 +35,7 @@ last_updated: 2026-09-03
 逐条修正相对路径层数 + 指向迁移后真实位置；对真不存在的目标（matrix.yaml、
 scheduler_state.json）改为纯文本反引号引用（保留历史描述，不保留 broken 链接）。
 
-- 路径层数修正：`../../X` → `../../../X`（workspace root 目标）
+- 路径层数修正：`https://github.com/starlink-awaken/omostation/blob/main/X` → `https://github.com/starlink-awaken/omostation/blob/main/X`（workspace root 目标）
 - 迁移文件：指向新位置（.omo/standards/adr-process.md、bin/ssot/check-submodule-hygiene.py、projects/omo/src/omo/omo_state.py）
 - 死链接：改纯文本
 

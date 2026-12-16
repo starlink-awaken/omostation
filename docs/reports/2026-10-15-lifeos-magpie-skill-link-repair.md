@@ -20,7 +20,7 @@
 | Entry | Original target | Current target | Verified evidence |
 |---|---|---|---|
 | `~/.config/magpie/library/skills/Browser` | `~/dotfiles/sharedconf/Skills-Common/Browser` | `Utilities/Browser` | `SKILL.md` SHA-256 `04492322519bae60b6be361e9c59144458848603b21a39ff459fcedd2e55160e` |
-| `~/.config/magpie/library/skills/browser/SKILL.md` | missing | `../../recovered/Utilities/Browser/SKILL.md` | Same verified Browser source hash; lowercase alias serves the existing Droid mapping |
+| `~/.config/magpie/library/skills/browser/SKILL.md` | missing | `https://github.com/starlink-awaken/omostation/blob/main/recovered/Utilities/Browser/SKILL.md` | Same verified Browser source hash; lowercase alias serves the existing Droid mapping |
 | `~/.config/magpie/library/skills/Utilities` | `~/.agents/skills/Utilities` | `../recovered/Utilities` | `SKILL.md` SHA-256 `8385d545baca4b7ca4cafaf9f38a374dc16ea391328e1cc168123cffc64cac84` |
 | `~/.config/magpie/library/skills/Investigation` | cyclic link through `~/.agents/skills/Investigation` | `../recovered/Investigation` | Root `SKILL.md` SHA-256 matches the prior healthy audit |
 | `~/.config/magpie/library/skills/Media` | cyclic link through `~/.agents/skills/Media` | `../recovered/Media` | Root `SKILL.md` SHA-256 matches the prior healthy audit |

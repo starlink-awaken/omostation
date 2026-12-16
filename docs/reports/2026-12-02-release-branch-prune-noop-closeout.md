@@ -52,7 +52,7 @@ workflow 的顶层判据白名单里点名一件，用例本身在仓内已存�
 ```
 # CI 的实际调用方式（从 projects/omo，uv 隔离环境）
 cd projects/omo && uv run --with pytest-timeout pytest \
-  ../../tests/test_gac_worktree_release_prune.py -q
+  https://github.com/starlink-awaken/omostation/blob/main/tests/test_gac_worktree_release_prune.py -q
 → 4 passed in 2.59s
 ```
 

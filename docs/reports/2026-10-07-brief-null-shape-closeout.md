@@ -23,7 +23,7 @@ title: BET-Y2Q4-T10-236 closeout receipt — system.yaml 空形的消费侧折�
 | 文件 | 动作 | 实测 |
 |---|---|---|
 | `tests/unit/test_brief_null_shape.py` | 新建（14,151 B，`sha256:28287fe844b11b3a…9baf41`） | 交付树 **10 passed in 2.50s**；接线白名单前同一文件 **9 passed + 1 failed**（失败的正是 CI 可见性件），顺序即证据 |
-| `.github/workflows/governance-check.yml` | 白名单第六件点名 + 读数注释 | `git grep -n test_brief_null_shape -- .github/workflows/` → `:144`（注释首行）+ `:181`（`../../tests/unit/test_brief_null_shape.py \`），rc=0 |
+| `.github/workflows/governance-check.yml` | 白名单第六件点名 + 读数注释 | `git grep -n test_brief_null_shape -- .github/workflows/` → `:144`（注释首行）+ `:181`（`https://github.com/starlink-awaken/omostation/blob/main/tests/unit/test_brief_null_shape.py \`），rc=0 |
 | `docs/plans/3y-bet-ledger.yaml` | 本条目 `status` / `done_at` / `completion_evidence` 由 `bet-ledger.py complete` 写入 | 读数见 §7 |
 | `docs/superpowers/specs/2026-10-07-brief-null-shape-consumer.md` | **未改动，绑定 digest 仍有效** | 实测 `sha256:83d1af8d4e322745b63fe9526b8e2c6c7755d4239c59b27fb31c17bb84b88b11` = 台账 `content_digest` 逐字节相等 |
 | `bin/mof/generate-brief.py` | **本轮未改动** | 折叠已由 #4687 → `b85ed694f` 落在 main；本轮补的是它的判据（见 §3），blob 对拍见抬头 |
@@ -37,7 +37,7 @@ title: BET-Y2Q4-T10-236 closeout receipt — system.yaml 空形的消费侧折�
 | 3 | 用例全绿 | 复刻树 **9 passed + 1 deselected**（唯一被摘的是 CI 点名件，白名单尚未接线）；交付树 **10 passed in 2.50s**；`HOME=<空目录>` + `env -u OMOSTATION_*` + 最小 venv 供给依赖时同样 10 passed（不读 host profile） |
 | 4 | 反基线（I5）：把折叠改回 `data.get(key, default)` → 等价性用例 FAILED 且含 NoneType | 变异在 `git archive` 复刻树里做，**交付树逐字节未动**：单处折叠回退 → **3 failed / 7 passed**，三条分别命中 I1（`rc=1` 崩在 `generate-brief.py:513 if health_score >= 90`，消息 `TypeError: '>=' not supported between instances of 'NoneType' and 'int'`）、I4 集合相等、以及 generate-brief 零站点件；两处都回退 → 4 failed / 6 passed。改回后复跑回到 10 passed，且 blob 与 `origin/main` 一致 |
 | 5 | 检测器不自证为空：合成站点被点名 | 注入 `bin/gac/synthetic-consumer.py` 的 `data.get("health_score", 0)` → 扫描读数恰为 `{("bin/gac/synthetic-consumer.py", "health_score"): 1}` 且该站点**不在**清单内；反向对照件（单参 `.get` / 外来键 / `default=` 关键字）读数 `{}` |
-| 6 | CI 点名 | `governance-check.yml:181` 白名单项（`git grep` rc=0）；CI `interface-check` 的「Run governance checks」步骤 26 个点名文件合计读数 **392 passed, 9 skipped in 128.33s**（11:51:23Z），日志 shell trace 内含 `../../tests/unit/test_brief_null_shape.py \` 一行 ⇒ 本件的绿自此由 CI 而非本地承担 |
+| 6 | CI 点名 | `governance-check.yml:181` 白名单项（`git grep` rc=0）；CI `interface-check` 的「Run governance checks」步骤 26 个点名文件合计读数 **392 passed, 9 skipped in 128.33s**（11:51:23Z），日志 shell trace 内含 `https://github.com/starlink-awaken/omostation/blob/main/tests/unit/test_brief_null_shape.py \` 一行 ⇒ 本件的绿自此由 CI 而非本地承担 |
 | 7 | 空形语义未动：`key_set_equals_declared=True` / `empty_shape_keys=13` / ownership 三类 0 | 主区实测 `key_count=23 declared=23 undeclared=[] ghost=[]`，guard rc=0；worktree 侧 `python3 bin/gac/omo-state-write-guard.py --json` **rc=0**，`ownership` 三计数（undeclared / ghost / unresolvable-owner）在物化 `projects/runtime` 后归零 |
 | 8 | 摘库未撤：`git ls-files` 空 + check-ignore 命中 `.gitignore:297` | 实测 `tracked=0`，命中 `.gitignore:297:.omo/state/system.yaml` |
 | 9 | 门禁不瞎 | T10-235 四件（materializer / projection_reader_resolution / write_plane / consumer_inputs）交付树 **81 passed in 1.82s**，与主区基线 81 逐条不减；worktree `make gac-local-gate` 读数 **FAIL / 3 项**，三项均已归因（见 §6），主区同门禁 PASS（evidence score=94.0），交付 PR 的 CI `gac-gate` job PASS ⇒ 三项为环境/既有裁定类，非本轮引入 |

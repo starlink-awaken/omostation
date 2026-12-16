@@ -35,7 +35,7 @@ workflow 状态类操作时**才存在（`ensure_delivery_anchor()` 建 symlink�
 | 装置 | 命令形状 | 读数 |
 |---|---|---|
 | 生产调用（bare `python3`，`omo` **不在** `sys.path`） | `python3 bin/plan/bet-ledger.py complete <BET>` 同解释器 | 3 个无桥检出 **改前 0 个 run → 改后 331 个**，全部解析到 `~/Workspace/.omo/_delivery/agent-workflows/runs`；`import omo.workflow.delivery_anchor` 当场 `ModuleNotFoundError` |
-| CI 装置（`cd projects/omo` + 项目 venv，`omo` 可 import） | `uv run --with pytest-timeout pytest ../../tests/unit/test_chain_bind_runs_anchor_seam.py -q` | **8 passed** |
+| CI 装置（`cd projects/omo` + 项目 venv，`omo` 可 import） | `uv run --with pytest-timeout pytest https://github.com/starlink-awaken/omostation/blob/main/tests/unit/test_chain_bind_runs_anchor_seam.py -q` | **8 passed** |
 | hermetic 装置（`HOME=<空>` + `env -u OMOSTATION_ROOT -u OMOSTATION_STATE_ROOT -u OMO_EVENT_LEDGER_DB`，依赖由最小 venv 供给） | `uv run --no-project --with pytest --with pytest-timeout --with pyyaml python -m pytest` 四文件 | 新文件 **8 passed**；四文件合跑 **36 passed**；`ruff check` All checks passed（rc 0） |
 
 **变异对照（防装置凑绿）**：把 `bin/plan/chain_bind.py` 换成 `git show HEAD:` 的改前版本 ⇒
