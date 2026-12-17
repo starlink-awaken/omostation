@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-CHECKOUT_LITERAL = "~/Workspace"
+CHECKOUT_LITERAL = "/Users/someone/Workspace"
 SEAM_ASSIGNMENTS = ("_SELF_DIR=", "_REPO_ROOT=")
 WRAPPERS = ("lib/agora-daemon.sh", "lib/agora-sse.sh", "lib/bet-claim-gc.sh")
 
@@ -44,7 +44,7 @@ PRE_FIX_WRAPPERS: dict[str, str] = {
 # (ws-t1-12-agora-launchd-deploy) + 裸 python3 无依赖环境。
 # 正确形态: uv run (装齐 agora 依赖) + 绝对路径 cd 后跑 daemon.py。
 set -euo pipefail
-cd ~/Workspace/projects/agora
+cd /Users/someone/Workspace/projects/agora
 exec /opt/homebrew/bin/uv run python src/agora/daemon.py
 """,
     "lib/agora-sse.sh": """\
@@ -53,7 +53,7 @@ exec /opt/homebrew/bin/uv run python src/agora/daemon.py
 # 坏形态: uv <agora-dir> agora-mcp --sse (缺 run 动词, exit 2 死循环).
 # 正确形态: uv run --project <agora> agora-mcp --sse
 set -euo pipefail
-exec /opt/homebrew/bin/uv run --project ~/Workspace/projects/agora --frozen \\
+exec /opt/homebrew/bin/uv run --project /Users/someone/Workspace/projects/agora --frozen \\
   agora-mcp --sse
 """,
     "lib/bet-claim-gc.sh": """\
@@ -65,7 +65,7 @@ exec /opt/homebrew/bin/uv run --project ~/Workspace/projects/agora --frozen \\
 # bet-ledger.py 需要 pyyaml, 走 uv (ADR-0435: uv-run 形态一律 wrapper)。
 set -euo pipefail
 exec /opt/homebrew/bin/uv run --with pyyaml \\
-  python ~/Workspace/bin/plan/bet-ledger.py claim-gc
+  python /Users/someone/Workspace/bin/plan/bet-ledger.py claim-gc
 """,
 }
 

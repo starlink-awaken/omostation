@@ -32,14 +32,14 @@ def test_circuit_breaker_sanitization() -> None:
     """Verify that credentials, phones, and local usernames are scrubbed."""
     raw_text = (
         "发件人：13912345678, 密钥：sk-abcdef1234567890abcdef1234567890, "
-        "路径：~/confidential.md, 邮箱：admin@example.com"
+        "路径：/Users/someone/confidential.md, 邮箱：admin@example.com"
     )
     cleaned = circuit_breaker_sanitize(raw_text)
     assert "13912345678" not in cleaned
     assert "<REDACTED_PHONE>" in cleaned
     assert "sk-abcdef1234567890abcdef1234567890" not in cleaned
     assert "<REDACTED_SECRET>" in cleaned
-    assert "~/" not in cleaned
+    assert "/Users/someone" not in cleaned
     assert "/Users/<REDACTED_USER>/" in cleaned
     assert "admin@example.com" not in cleaned
     assert "<REDACTED_EMAIL>" in cleaned

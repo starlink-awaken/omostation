@@ -50,26 +50,27 @@ def test_host_literals_are_confined_to_declared_legitimate_sites():
 
 
 def test_legitimate_sites_still_present_and_in_the_right_shape():
-    """反向钉住：删掉这些脱敏 canary ⇒ 当场红，挡住「顺手清理」把脱敏用例的前提一起扫掉。
+    """反向钉住：删掉这些 canary ⇒ 当场红，挡住「顺手清理」把用例前提一起扫掉。
 
-    脱敏后这些位点从本机主目录绝对路径改成 `~` 派生；canary 用 `~` 形式钉住，
-    这样「把 canary 改回写字面量」会同时被 test_mirror_tests_... 与本用例的
+    这些位点统一用外来主目录 `/Users/someone/...`，不写本机用户名；
+    「把 canary 换回本机主目录」会被 test_mirror_tests_... 与
     `HOST_LITERAL not in source` 一侧挡下。
     """
     spine = (TESTS_UNIT / "test_spine_diff_adaptation.py").read_text(encoding="utf-8")
-    assert "~/confidential.md" in spine
-    assert 'assert "~/" not in cleaned' in spine
+    assert "/Users/someone/confidential.md" in spine
+    assert 'assert "/Users/someone" not in cleaned' in spine
     assert "/Users/<REDACTED_USER>/" in spine
     stability = (TESTS_UNIT / "test_service_interpreter_stability.py").read_text(encoding="utf-8")
     assert "~/.cache/uv/builds-v0/" in stability
     # BET-Y2Q4-T10-275 的「改前基线」：47/56/68 是三份 wrapper 的逐字节内容
     # (PRE_FIX_WRAPPERS)，21 是把自推根变量归一回字面量的期望值。这四处不是被检对象的锚点，
     # 而是**基线夹具**；删掉它们会让 C-3「命令语义逐行等值」无从对拍。
+    # 脱敏后基线统一用外来主目录 `/Users/someone/...`，不写本机用户名。
     wrapper = (TESTS_UNIT / "test_lib_wrapper_root_self_resolution.py").read_text(encoding="utf-8")
-    assert 'CHECKOUT_LITERAL = "~/Workspace"' in wrapper
-    assert "cd ~/Workspace/projects/agora" in wrapper
-    assert "--project ~/Workspace/projects/agora" in wrapper
-    assert "python ~/Workspace/bin/plan/bet-ledger.py claim-gc" in wrapper
+    assert 'CHECKOUT_LITERAL = "/Users/someone/Workspace"' in wrapper
+    assert "cd /Users/someone/Workspace/projects/agora" in wrapper
+    assert "--project /Users/someone/Workspace/projects/agora" in wrapper
+    assert "python /Users/someone/Workspace/bin/plan/bet-ledger.py claim-gc" in wrapper
     registry_root = (TESTS_UNIT / "test_scheduler_collector_registry_root.py").read_text(
         encoding="utf-8"
     )
