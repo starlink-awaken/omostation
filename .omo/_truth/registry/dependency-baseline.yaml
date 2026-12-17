@@ -174,7 +174,7 @@ rules:
       consumers:
         - kos
     - name: lancedb
-      baseline: '>=0.21'
+      baseline: '>=0.33.0'
       reason: 'Consumed by 1 project(s)'
       consumers:
         - minerva
