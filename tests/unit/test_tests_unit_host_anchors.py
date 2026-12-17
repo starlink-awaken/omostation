@@ -1,37 +1,23 @@
 """tests/unit 的 host 字面量只准留在声明过的合法位置 (BET-Y2Q4-T10-245 / ADR-0456 B4b 前置).
 
-尺与 spec §1 一致：全量递归扫 `tests/unit/**/*.py` 找本机用户目录绝对路径 (HOST_LITERAL)，不挑文件。
-「改前 13 → 改后 3」的差分由交付时在同一把尺上的对照树扫描产出 (见 closeout receipt)；
-本用例钉住改后终态，挡三类漂移：新增 host 字面量、把脱敏用例的输入前提「顺手清理」掉、
+尺：全量递归扫 `tests/unit/**/*.py` 找本机主目录绝对路径 (HOST_LITERAL)，不挑文件。
+针从运行时 `Path.home()` 派生，不写字面量 —— 本文件因此不含真实用户名，
+同时仍能点名「谁把本机主目录写回 tests/unit」。
+本用例钉住终态，挡三类漂移：新增 host 字面量、把脱敏用例的输入前提「顺手清理」掉、
 以及镜像用例退回写字面量而不是从 registry / home 派生。
 """
 from pathlib import Path
 
 TESTS_UNIT = Path(__file__).resolve().parent
-# 拼接而非字面量：检测器一旦内含自己的针就得把自己从被扫集合里摘出去，那是收窄断言。
-# 写成拼接后本文件仍留在被扫集合内 —— 谁在这里加字面量，当场自曝。
-HOST_LITERAL = "/Users/" + "xiamingxing"
+# 运行时派生而非字面量：写成拼接/派生后本文件仍留在被扫集合内 ——
+# 谁在这里加字面量，当场自曝。
+HOME = Path.home()
+HOST_LITERAL = str(HOME)
 
-# spec §1 表：这些命中是合法前提，不是待收敛的锚点
-# - test_service_interpreter_stability.py:11  模块 docstring 叙述一次 uv 构建伪影，不参与断言
-# - test_spine_diff_adaptation.py:35,42        脱敏用例要求输入含真实用户名形状路径，才能证 REDACTED 生效
-# - test_lib_wrapper_root_self_resolution.py:21,47,56,68
-#   BET-Y2Q4-T10-275 的「改前基线」：47/56/68 是 origin/main 上三份 wrapper 的**逐字节内容**
-#   (PRE_FIX_WRAPPERS)，21 是把自推根变量归一回字面量的期望值。这四处不是被检对象的锚点，
-#   而是**基线夹具**；删掉它们会让 C-3「命令语义逐行等值」无从对拍。
-# - test_scheduler_collector_registry_root.py:6  模块 docstring 叙述「硬编码成 <根>」这个缺陷本身。
-LEGITIMATE_HITS = frozenset(
-    {
-        ("test_service_interpreter_stability.py", 11),
-        ("test_spine_diff_adaptation.py", 35),
-        ("test_spine_diff_adaptation.py", 42),
-        ("test_lib_wrapper_root_self_resolution.py", 21),
-        ("test_lib_wrapper_root_self_resolution.py", 47),
-        ("test_lib_wrapper_root_self_resolution.py", 56),
-        ("test_lib_wrapper_root_self_resolution.py", 68),
-        ("test_scheduler_collector_registry_root.py", 6),
-    }
-)
+# 脱敏后 tests/unit 不该出现任何本机主目录绝对路径。旧终态里那 8 处「合法位点」
+# 已随脱敏改成 `~` 派生，不再是命中项；反向钉住见
+# test_desensitized_canaries_still_present_and_in_the_right_shape。
+LEGITIMATE_HITS = frozenset()
 
 MIRROR_TESTS = (
     "test_agent_cell_semantic_scheduler.py",
@@ -64,23 +50,30 @@ def test_host_literals_are_confined_to_declared_legitimate_sites():
 
 
 def test_legitimate_sites_still_present_and_in_the_right_shape():
-    """反向钉住：删掉这 3 处 ⇒ 当场红，挡住「顺手清理」把脱敏用例的前提一起扫掉。"""
+    """反向钉住：删掉这些脱敏 canary ⇒ 当场红，挡住「顺手清理」把脱敏用例的前提一起扫掉。
+
+    脱敏后这些位点从本机主目录绝对路径改成 `~` 派生；canary 用 `~` 形式钉住，
+    这样「把 canary 改回写字面量」会同时被 test_mirror_tests_... 与本用例的
+    `HOST_LITERAL not in source` 一侧挡下。
+    """
     spine = (TESTS_UNIT / "test_spine_diff_adaptation.py").read_text(encoding="utf-8")
-    assert f"{HOST_LITERAL}/confidential.md" in spine
-    assert f'assert "{HOST_LITERAL}/" not in cleaned' in spine
+    assert "~/confidential.md" in spine
+    assert 'assert "~/" not in cleaned' in spine
+    assert "/Users/<REDACTED_USER>/" in spine
     stability = (TESTS_UNIT / "test_service_interpreter_stability.py").read_text(encoding="utf-8")
-    assert f"{HOST_LITERAL}/.cache/uv/builds-v0/" in stability
-    # 2026-11-02 补登的 5 处同样反向钉住：它们是本文件的**基线夹具**，
-    # 被「顺手清理」掉会让 C-3 的命令语义对拍失去参照物。
+    assert "~/.cache/uv/builds-v0/" in stability
+    # BET-Y2Q4-T10-275 的「改前基线」：47/56/68 是三份 wrapper 的逐字节内容
+    # (PRE_FIX_WRAPPERS)，21 是把自推根变量归一回字面量的期望值。这四处不是被检对象的锚点，
+    # 而是**基线夹具**；删掉它们会让 C-3「命令语义逐行等值」无从对拍。
     wrapper = (TESTS_UNIT / "test_lib_wrapper_root_self_resolution.py").read_text(encoding="utf-8")
-    assert f'CHECKOUT_LITERAL = "{HOST_LITERAL}/Workspace"' in wrapper
-    assert f"cd {HOST_LITERAL}/Workspace/projects/agora" in wrapper
-    assert f"--project {HOST_LITERAL}/Workspace/projects/agora" in wrapper
-    assert f"python {HOST_LITERAL}/Workspace/bin/plan/bet-ledger.py claim-gc" in wrapper
+    assert 'CHECKOUT_LITERAL = "~/Workspace"' in wrapper
+    assert "cd ~/Workspace/projects/agora" in wrapper
+    assert "--project ~/Workspace/projects/agora" in wrapper
+    assert "python ~/Workspace/bin/plan/bet-ledger.py claim-gc" in wrapper
     registry_root = (TESTS_UNIT / "test_scheduler_collector_registry_root.py").read_text(
         encoding="utf-8"
     )
-    assert f"硬编码成 `{HOST_LITERAL}/Workspace`" in registry_root
+    assert "硬编码成 `~/Workspace`" in registry_root
 
 
 def test_mirror_tests_derive_expectations_instead_of_writing_them():
