@@ -405,7 +405,7 @@ cockpit completion fish | source    # Fish
 |----------|-----------|--------|
 | `cockpit omo` | `omo` | 24 |
 | `cockpit kairon` | `kos/iris/sophia/kronos/minerva/codeanalyze/forge/ontoderive` | 123 |
-| `cockpit gbrain` | `gbrain` | 0 |
+| `cockpit gbrain` | `gbrain` | 75 |
 | `cockpit model-driven` | `model-driven` | 28 |
 | `cockpit agora` | `agora` | 112 |
 | `cockpit family-hub` | `family-hub` | 6 |
