@@ -16,6 +16,8 @@ last_updated: 2026-09-03
 
 ## 治理入口
 
+- 体系白皮书：[`../WHITEPAPER.md`](../WHITEPAPER.md)
+- 引导与使用手册：[`GUIDE.md`](GUIDE.md)
 - 根仓治理总控：[`../AGENTS.md`](../AGENTS.md)
 - 代码库结构与入口：[`../ARCHITECTURE.md`](../ARCHITECTURE.md)
 - 项目元数据：[`../docs/project-registry.yaml`](project-registry.yaml)
