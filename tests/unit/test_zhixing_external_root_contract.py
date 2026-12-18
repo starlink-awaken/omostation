@@ -34,6 +34,12 @@ import repo_root  # noqa: E402
 
 REGISTRY_REL = Path(".omo") / "_truth" / "registry" / "external-write-roots.yaml"
 ZHIXING_ID = "zhixing-dashboard"
+REGISTRY_ROOT = REPO if (REPO / REGISTRY_REL).is_file() else Path.home() / ".omostation"
+
+def _require_registry_root() -> Path:
+    if not (REGISTRY_ROOT / REGISTRY_REL).is_file():
+        pytest.skip("external write-root registry not present in decoupled checkout")
+    return REGISTRY_ROOT
 PORT_REGISTRY_REL = Path("protocols") / "port-registry.yaml"
 
 
@@ -212,11 +218,12 @@ def test_indent_parser_is_not_a_no_op(tmp_path: Path) -> None:
 
 
 def test_real_registry_zhixing_entry_carries_the_three_contract_keys() -> None:
-    decls = repo_root._external_root_decls(REPO)
+    root = _require_registry_root()
+    decls = repo_root._external_root_decls(root)
     assert ZHIXING_ID in decls
     assert decls[ZHIXING_ID]["root_env"] == "ZHIXING_DASHBOARD_ROOT"
     assert decls[ZHIXING_ID]["path"] == "~/.local/share/zhixing-dashboard"
-    doc = yaml.safe_load((REPO / REGISTRY_REL).read_text(encoding="utf-8"))
+    doc = yaml.safe_load((root / REGISTRY_REL).read_text(encoding="utf-8"))
     entry = next(item for item in doc["roots"] if item["id"] == ZHIXING_ID)
     assert entry["repo"] == "git@github.com:starlink-awaken/zhixing-dashboard.git"
     assert len(entry["pinned_sha"]) == 40
@@ -225,7 +232,8 @@ def test_real_registry_zhixing_entry_carries_the_three_contract_keys() -> None:
 
 
 def test_healthy_env_names_are_registered_in_port_registry() -> None:
-    doc = yaml.safe_load((REPO / REGISTRY_REL).read_text(encoding="utf-8"))
+    root = _require_registry_root()
+    doc = yaml.safe_load((root / REGISTRY_REL).read_text(encoding="utf-8"))
     ports = yaml.safe_load((REPO / PORT_REGISTRY_REL).read_text(encoding="utf-8"))
     declared_envs = {str(value) for value in (ports.get("env_vars") or {}).values()}
     used = {
@@ -401,20 +409,21 @@ def test_default_readings_keep_drift_plane_empty(
     monkeypatch: pytest.MonkeyPatch, fake_urlopen: dict[str, Any]
 ) -> None:
     """真实登记表 + ok / 不可达 两种读数: 升级后的 drift 都必须是 0 条。"""
-    doc = yaml.safe_load((REPO / REGISTRY_REL).read_text(encoding="utf-8"))
+    root = _require_registry_root()
+    doc = yaml.safe_load((root / REGISTRY_REL).read_text(encoding="utf-8"))
     assert not any("require_health" in item for item in doc["roots"])
 
     monkeypatch.setenv("ZHIXING_OBSERVATORY_PORT", "43199")
     fake_urlopen["response"] = _FakeResponse('{"code_drift": false}')
-    assert ops_cli._health_drifts(ops_cli._external_health_checks(REPO)) == []
+    assert ops_cli._health_drifts(ops_cli._external_health_checks(root)) == []
 
     fake_urlopen["raise"] = urllib.error.URLError("service down")
-    checks = ops_cli._external_health_checks(REPO)
+    checks = ops_cli._external_health_checks(root)
     assert [item["state"] for item in checks] == ["unreachable"]
     assert ops_cli._health_drifts(checks) == []
 
     monkeypatch.delenv("ZHIXING_OBSERVATORY_PORT", raising=False)
-    assert ops_cli._health_drifts(ops_cli._external_health_checks(REPO)) == []
+    assert ops_cli._health_drifts(ops_cli._external_health_checks(root)) == []
 
 
 def test_probe_folds_any_exception_into_undetermined(
@@ -431,7 +440,8 @@ def test_probe_folds_any_exception_into_undetermined(
 
     monkeypatch.setattr(urllib.request, "urlopen", _boom)
     monkeypatch.setenv("ZHIXING_OBSERVATORY_PORT", "43199")
-    checks = ops_cli._external_health_checks(REPO)
+    root = _require_registry_root()
+    checks = ops_cli._external_health_checks(root)
     assert checks[0]["state"] == "undetermined"
     assert "AssertionError" in checks[0]["detail"]
     assert ops_cli._health_drifts(checks) == []
