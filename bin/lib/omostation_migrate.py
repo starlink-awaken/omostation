@@ -154,9 +154,16 @@ def apply_plan(plan: dict[str, Any], *, backup: bool = True) -> dict[str, Any]:
             else:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
+            src_sha = _hash_file(src) if src.is_file() and not src.is_symlink() else None
+            dst_sha = _hash_file(dst) if dst.is_file() and not dst.is_symlink() else None
+            if src_sha and dst_sha and src_sha != dst_sha:
+                errors.append(f"hash mismatch after copy: {src} -> {dst}")
+                manifest_entries.append({**entry, "result": "hash_mismatch",
+                                         "source_sha256": src_sha, "sha256": dst_sha})
+                continue
             copied += 1
             manifest_entries.append({**entry, "result": "copied",
-                                     "sha256": _hash_file(dst) if dst.is_file() else None})
+                                     "source_sha256": src_sha, "sha256": dst_sha})
         except Exception as exc:
             errors.append(f"{src} -> {dst}: {exc}")
             manifest_entries.append({**entry, "result": "error", "error": str(exc)})
@@ -176,3 +183,32 @@ def apply_plan(plan: dict[str, Any], *, backup: bool = True) -> dict[str, Any]:
     return {"ok": not errors, "copied": copied, "skipped": skipped, "errors": errors,
             "manifest": str(manifest_path) if manifest_path else None,
             "source_untouched": True}
+
+
+def verify_plan(plan: dict[str, Any]) -> dict[str, Any]:
+    """Read-only source/target consistency check for a migration plan."""
+    checked = 0
+    missing: list[str] = []
+    mismatched: list[dict[str, str]] = []
+    for entry in plan.get("files", []):
+        src = Path(entry["source"])
+        dst = Path(entry["target"])
+        checked += 1
+        if not dst.exists():
+            missing.append(str(dst))
+            continue
+        if not src.exists():
+            continue
+        if src.is_symlink() or dst.is_symlink():
+            if os.readlink(src) != os.readlink(dst) if src.is_symlink() and dst.is_symlink() else True:
+                mismatched.append({"source": str(src), "target": str(dst), "reason": "symlink"})
+            continue
+        if src.is_file() and dst.is_file():
+            s_sha = _hash_file(src)
+            d_sha = _hash_file(dst)
+            if s_sha != d_sha:
+                mismatched.append({"source": str(src), "target": str(dst),
+                                   "source_sha256": s_sha, "target_sha256": d_sha})
+    return {"ok": not missing and not mismatched, "checked": checked,
+            "missing_count": len(missing), "mismatched_count": len(mismatched),
+            "missing_sample": missing[:20], "mismatched": mismatched[:20]}
