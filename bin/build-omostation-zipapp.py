@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "bin" / "lib"
-MODULES = ("omostation_cli.py", "omostation_home.py", "omostation_migrate.py", "omostation_projects.py")
+MODULES = ("omostation_cli.py", "omostation_home.py", "omostation_migrate.py", "omostation_projects.py", "omostation_audit.py")
 
 
 def build(output: Path) -> Path:

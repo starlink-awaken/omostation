@@ -250,3 +250,22 @@ def test_legacy_workspace_detection_and_doctor_warning(tmp_path, monkeypatch):
     mod.init_home()
     out = mod.doctor()
     assert any(w["code"] == "LEGACY_WORKSPACE_PRESENT" for w in out["warnings"])
+
+
+def test_audit_code_root_read_only(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_audit
+    root = tmp_path / "repo"
+    (root / ".omo/tasks/planned").mkdir(parents=True)
+    (root / ".omo/tasks/planned/x.yaml").write_text("x")
+    (root / "docs").mkdir()
+    (root / "docs/a.md").write_text("doc")
+    (root / ".gitmodules").write_text("[submodule \"x\"]\n  path = projects/omo\n  url = x\n")
+    out = omostation_audit.audit_code_root(root)
+    by = {i["name"]: i for i in out["items"]}
+    assert by[".omo"]["files"] == 1 and by[".omo"]["exists"] is True
+    assert by["docs"]["files"] == 1
+    assert out["gitmodules_entries"] == 1
+    assert out["ok"] is False
+    assert out["recommendations"]

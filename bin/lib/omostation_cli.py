@@ -10,6 +10,7 @@ from pathlib import Path
 import omostation_home  # noqa: E402
 import omostation_migrate  # noqa: E402
 import omostation_projects  # noqa: E402
+import omostation_audit  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -19,6 +20,9 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("--home", help="override OMOSTATION_HOME for this call")
         p.add_argument("--json", action="store_true", help="emit JSON")
+    pa = sub.add_parser("audit")
+    pa.add_argument("--code-root", default=str(Path(__file__).resolve().parents[1]))
+    pa.add_argument("--json", action="store_true", help="emit JSON")
     pm = sub.add_parser("migrate")
     pm.add_argument("--from", dest="source", required=True)
     pm.add_argument("--to", dest="target_home", default=None)
@@ -51,6 +55,13 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "doctor":
         result = omostation_home.doctor(home=home, code_root=Path(__file__).resolve().parents[1])
         rc = 0 if result.get("ok") else 1
+    elif args.command == "audit":
+        try:
+            result = {"ok": True, "operation": "audit", **omostation_audit.audit_code_root(args.code_root)}
+            rc = 0
+        except Exception as exc:
+            result = {"ok": False, "operation": "audit", "error": str(exc)}
+            rc = 2
     elif args.command == "migrate":
         target = args.target_home or str(omostation_home.home_root())
         try:
@@ -102,6 +113,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "paths":
             for k, v in result["paths"].items():
                 print(f"{k}: {v}")
+        elif args.command == "audit":
+            if result.get("ok"):
+                print(f"code_root: {result['code_root']} submodules={result['gitmodules_entries']}")
+                for item in result["items"]:
+                    print(f"  {item['name']}: exists={item['exists']} files={item['files']} bytes={item['bytes']}")
+            else:
+                print(result.get("error"))
         elif args.command == "migrate":
             if result.get("ok"):
                 pl = result.get("plan", {})
