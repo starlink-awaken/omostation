@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--home", help="override OMOSTATION_HOME for this call")
         p.add_argument("--json", action="store_true", help="emit JSON")
     pa = sub.add_parser("audit")
-    pa.add_argument("--code-root", default=str(Path(__file__).resolve().parents[1]))
+    pa.add_argument("--code-root", default=str(Path(__file__).resolve().parents[2]))
     pa.add_argument("--json", action="store_true", help="emit JSON")
     pm = sub.add_parser("migrate")
     pm.add_argument("--from", dest="source", required=True)
@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         result = omostation_home.init_home(home=home)
         rc = 0
     elif args.command == "doctor":
-        result = omostation_home.doctor(home=home, code_root=Path(__file__).resolve().parents[1])
+        result = omostation_home.doctor(home=home, code_root=Path(__file__).resolve().parents[2])
         rc = 0 if result.get("ok") else 1
     elif args.command == "env":
         exports = omostation_home.env_exports(home=home)

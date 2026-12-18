@@ -63,7 +63,10 @@ def _ledger_path_joins(path: Path) -> list[int]:
 # ── 未声明 profile 时必须逐字节复现历史路径 ──────────────
 
 
-def test_unset_profile_reproduces_checkout_layout() -> None:
+def test_unset_profile_reproduces_checkout_layout(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
     assert repo_root.state_root() == repo_root.code_root()
     assert repo_root.event_ledger_path() == (
         repo_root.code_root() / "runtime" / "omo" / LEDGER_BASENAME
