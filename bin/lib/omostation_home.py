@@ -160,17 +160,39 @@ def init_home(env: dict[str, str] | None = None, *, home: str | None = None) -> 
             "paths": paths(e)}
 
 
-def doctor(env: dict[str, str] | None = None, *, home: str | None = None) -> dict[str, Any]:
-    """Read-only check of user-home layout; never creates/modifies files."""
+def doctor(env: dict[str, str] | None = None, *, home: str | None = None,
+           code_root: str | Path | None = None) -> dict[str, Any]:
+    """Read-only check of user-home layout and legacy-state warnings."""
     p = paths(env, home=home)
     checks: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
     required = [p["home_root"], p["workspace_root"], f"{p['workspace_root']}/.omo",
-                p["runtime_root"], f"{p['runtime_root']}/omo", p["config_root"]]
+                p["runtime_root"], f"{p['runtime_root']}/omo", p["config_root"],
+                f"{p['workspace_root']}/backups"]
     for item in required:
         path = Path(item)
         checks.append({"name": "exists:" + item, "path": item,
                        "ok": path.is_dir(), "kind": "dir"})
-    home = Path(p["home_root"])
-    writable = home.exists() and os.access(home, os.W_OK)
-    checks.append({"name": "writable_home", "path": str(home), "ok": bool(writable), "kind": "perm"})
-    return {"ok": all(c["ok"] for c in checks), "paths": p, "checks": checks}
+    home_path = Path(p["home_root"])
+    writable = home_path.exists() and os.access(home_path, os.W_OK)
+    checks.append({"name": "writable_home", "path": str(home_path), "ok": bool(writable), "kind": "perm"})
+    docs = Path(p["docs_root"])
+    if not docs.is_dir():
+        warnings.append({"code": "DOCS_ROOT_MISSING", "path": str(docs),
+                         "detail": "external docs root does not exist yet"})
+    reg = Path(p["projects_registry"])
+    if not reg.exists():
+        warnings.append({"code": "PROJECTS_REGISTRY_MISSING", "path": str(reg),
+                         "detail": "registry template missing; run omostation init"})
+    elif not reg.is_file():
+        warnings.append({"code": "PROJECTS_REGISTRY_NOT_FILE", "path": str(reg)})
+    if code_root is not None:
+        cr = Path(code_root).expanduser().absolute()
+        for rel in (".omo", "runtime"):
+            legacy = cr / rel
+            if legacy.exists():
+                warnings.append({"code": "CODE_ROOT_HAS_" + rel.replace(".", "").upper(),
+                                 "path": str(legacy),
+                                 "detail": "runtime state still under code root"})
+    return {"ok": all(c["ok"] for c in checks), "paths": p, "checks": checks,
+            "warnings": warnings, "code_root": str(Path(code_root).expanduser().absolute()) if code_root else None}
