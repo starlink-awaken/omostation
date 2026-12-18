@@ -423,6 +423,9 @@ runtime/release-manifest.json
 
 # Runtime cache
 LADS/
+
+# cockpit observatory 事件总线运行时缓存 (event_bus.py 写 WORKSPACE_ROOT/.cockpit/cache/)
+.cockpit/cache/
 scripts/projects/
 scripts/scripts/
 .omo/_attic/
