@@ -60,6 +60,7 @@ MARKER = Path("docs") / "project-registry.yaml"
 
 STATE_ROOT_ENV = "OMOSTATION_STATE_ROOT"
 HOME_ROOT_ENV = "OMOSTATION_HOME"
+DOCS_ROOT_ENV = "L4_DOCUMENTS_ROOT"
 LEDGER_DB_ENV = "OMO_EVENT_LEDGER_DB"
 LEDGER_RELATIVE = Path("runtime") / "omo" / "event-ledger.sqlite3"
 # KOS 知识库根 —— 摄入产物 (运行态, gitignored), 与 ledger 同类。
@@ -124,6 +125,27 @@ def state_root() -> Path:
     if (user_home / ".omo").is_dir():
         return user_home
     return code_root()
+
+
+def workspace_root() -> Path:
+    """用户工作区根（默认已初始化的 ~/.omostation；兼容旧 code_root 回退）。"""
+    return state_root()
+
+
+def runtime_root() -> Path:
+    """机器运行态根：<workspace>/runtime（ledger 位于 runtime/omo 下）。"""
+    return state_root() / "runtime"
+
+
+def docs_root() -> Path:
+    """用户文档根：L4_DOCUMENTS_ROOT 或 ~/Documents。"""
+    raw = os.environ.get(DOCS_ROOT_ENV)
+    return Path(raw).expanduser().absolute() if raw else Path.home() / "Documents"
+
+
+def projects_registry_path() -> Path:
+    """外部项目登记表：<workspace>/.omo/_truth/registry/external-write-roots.yaml。"""
+    return state_root() / ".omo" / "_truth" / "registry" / "external-write-roots.yaml"
 
 
 def event_ledger_path() -> Path:
