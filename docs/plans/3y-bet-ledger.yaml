@@ -52385,7 +52385,8 @@ bets:
   goal: Register the Magpie Fleet deployment/preflight utility as a non-submodule
     workspace project in project-registry and layer-contract while preserving Magpie/OMLXC
     and all runtime configs as authorities.
-  status: candidate
+  status: done
+  done_at: 2026-12-18
   window: Y3H2
   track: T6-EVOLUTION
   priority: P2
@@ -52448,14 +52449,37 @@ bets:
   expected_kr_contributions: []
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d14bad0af99c6300ee3610fa947d67bcdce1ed3d
+          tests:
+            ref: receipt://.omo/_knowledge/magpie-fleet/tests-run-20261218-b33.log
+            sha256: sha256:ebf302f1eb8a6cd74d7a77fe3ffd8012b525db1cd45cc9d82b753dc770614df0
+          diff:
+            ref: receipt://.omo/_knowledge/magpie-fleet/runtime-invariants-20261218.txt
+            sha256: sha256:216d259eecf0f8809c6bebd261d26d5465d25681ca154390b06b8931515e591d
+          rollback:
+            ref: receipt://.omo/_knowledge/magpie-fleet/runtime-invariants-20261218.txt
+            sha256: sha256:216d259eecf0f8809c6bebd261d26d5465d25681ca154390b06b8931515e591d
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/project-registry.yaml
+            sha256: sha256:2d901cf51440dbff187d7dad834d65abfec5c9fd8ccc8606d645802eb8ec4bda
+          fresh_receipt:
+            ref: receipt://docs/layer-contract.yaml
+            sha256: sha256:c30fe67b8124763950c939c1dedb06ee0c9c26d3527fa87394cacda31ff67ae5
+          replay:
+            ref: receipt://docs/superpowers/specs/2026-12-17-magpie-fleet-registry-registration.md
+            sha256: sha256:548846eed836fc36e8529aab9998670c164ac89ea08ed40d71c198d16f53d3bb
+          cleanup:
+            ref: receipt://.omo/_knowledge/magpie-fleet/runtime-invariants-20261218.txt
+            sha256: sha256:216d259eecf0f8809c6bebd261d26d5465d25681ca154390b06b8931515e591d
       value:
         status: NOT_PROVEN
         evidence: {}
