@@ -1,3 +1,12 @@
+---
+schema: md/v1
+status: active
+lifecycle: entry
+owner: governance-team
+last-reviewed: 2026-12-17
+type: ssot
+---
+
 # omostation 引导与使用手册
 
 > eCOS v6 根工作区的使用入口：先读这份，再读 [`../WHITEPAPER.md`](../WHITEPAPER.md) 与 [`../ARCHITECTURE.md`](../ARCHITECTURE.md)。
