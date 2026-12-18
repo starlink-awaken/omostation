@@ -490,3 +490,8 @@ runtime/personal-view/
 # 人类签名者真实公钥白名单（含个人公钥/邮箱，不入库；模板见同名 .example）
 /docs/operations/human-attestation-allowed-signers
 /.omo/_archive/operations-2026H1/human-attestation-allowed-signers
+
+/projects
+/runtime
+/.omo
+/docs
