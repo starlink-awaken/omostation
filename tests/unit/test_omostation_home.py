@@ -91,3 +91,34 @@ def test_repo_root_uses_initialized_user_home_marker(tmp_path, monkeypatch):
     monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
     (tmp_path / ".omostation" / ".omo").mkdir(parents=True)
     assert repo_root.state_root() == tmp_path / ".omostation"
+
+
+def test_migrate_dry_run_and_apply_copy_only(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_migrate
+    src = tmp_path / "legacy"
+    (src / ".omo/tasks/planned").mkdir(parents=True)
+    (src / ".omo/tasks/planned/T1.yaml").write_text("id: T1\n")
+    (src / "runtime/omo").mkdir(parents=True)
+    (src / "runtime/omo/event-ledger.sqlite3").write_bytes(b"ledger")
+    (src / "projects/p1").mkdir(parents=True)
+    (src / "projects/p1/readme.md").write_text("proj")
+    target = tmp_path / "home"
+    plan = omostation_migrate.build_plan(src, target)
+    assert plan["dry_run"] is True
+    assert plan["conflicts_count"] == 0
+    assert any(i["name"] == ".omo" and i["file_count"] == 1 for i in plan["items"])
+    assert "p1" in plan["projects_detected"]
+    assert not target.exists()
+    applied = omostation_migrate.apply_plan(plan)
+    assert applied["ok"] and applied["copied"] == 2
+    assert (target / ".omo/tasks/planned/T1.yaml").read_text() == "id: T1\n"
+    assert (target / "runtime/omo/event-ledger.sqlite3").read_bytes() == b"ledger"
+    assert (src / ".omo/tasks/planned/T1.yaml").exists()
+    assert applied["manifest"] and Path(applied["manifest"]).is_file()
+    # second apply must skip existing without overwrite
+    (src / ".omo/tasks/planned/T1.yaml").write_text("id: T1-new\n")
+    again = omostation_migrate.apply_plan(plan)
+    assert again["ok"] and again["skipped"] >= 1
+    assert (target / ".omo/tasks/planned/T1.yaml").read_text() == "id: T1\n"

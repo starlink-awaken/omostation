@@ -137,6 +137,12 @@ def init_home(env: dict[str, str] | None = None, *, home: str | None = None) -> 
             target.chmod(0o700)
         except OSError:
             pass
+    reg = root / ".omo/_truth/registry/external-write-roots.yaml"
+    if not reg.exists():
+        reg.write_text("schema: external-write-root-registry/v1\nroots: []\n", encoding="utf-8")
+        created.append(str(reg))
+    else:
+        existing.append(str(reg))
     cfg = root / "config" / "omostation.yaml"
     if not cfg.exists():
         cfg.write_text(

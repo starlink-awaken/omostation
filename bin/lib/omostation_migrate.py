@@ -1,0 +1,173 @@
+"""Safe migration inventory/copy for decoupling runtime state from omostation repo.
+
+Source repo/workspace -> user home:
+  .omo       -> <home>/.omo
+  runtime    -> <home>/runtime
+  docs       -> optional --include-docs -> <home>/docs
+  projects   -> never copied; reported for external-write-roots registry
+
+Dry-run is default. Apply is copy-only, never deletes source, never overwrites
+existing target files, and writes a manifest with counts and hashes.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from omostation_home import init_home
+
+MIGRATION_SOURCES = {
+    ".omo": ".omo",
+    "runtime": "runtime",
+}
+OPTIONAL_SOURCES = {
+    "docs": "docs",
+}
+
+
+def _dir_stats(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {"exists": False, "files": 0, "dirs": 0, "bytes": 0}
+    files = 0
+    dirs = 0
+    total = 0
+    for root, dirnames, filenames in os.walk(path, followlinks=False):
+        dirs += len(dirnames)
+        for name in filenames:
+            fp = Path(root) / name
+            try:
+                if fp.is_symlink():
+                    continue
+                total += fp.stat().st_size
+                files += 1
+            except OSError:
+                continue
+    return {"exists": True, "files": files, "dirs": dirs, "bytes": total}
+
+
+def _hash_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _file_entries(src: Path) -> list[tuple[str, Path]]:
+    out: list[tuple[str, Path]] = []
+    if not src.exists():
+        return out
+    for root, dirnames, filenames in os.walk(src, followlinks=False):
+        dirnames.sort()
+        for name in sorted(filenames):
+            fp = Path(root) / name
+            rel = str(fp.relative_to(src))
+            out.append((rel, fp))
+    return out
+
+
+def build_plan(source: str | Path, target_home: str | Path, *, include_docs: bool = False,
+               hash_files: bool = False) -> dict[str, Any]:
+    src = Path(source).expanduser().absolute()
+    home = Path(target_home).expanduser().absolute()
+    if not src.is_dir():
+        raise RuntimeError(f"migration source is not a directory: {src}")
+    sources: dict[str, str] = dict(MIGRATION_SOURCES)
+    if include_docs:
+        sources.update(OPTIONAL_SOURCES)
+    items: list[dict[str, Any]] = []
+    conflicts: list[str] = []
+    files_manifest: list[dict[str, Any]] = []
+    for src_rel, dst_rel in sources.items():
+        src_path = src / src_rel
+        dst_path = home / dst_rel
+        stats = _dir_stats(src_path)
+        entries = _file_entries(src_path)
+        for rel, fp in entries:
+            target_file = dst_path / rel
+            exists = target_file.exists()
+            if exists:
+                conflicts.append(str(target_file))
+            entry: dict[str, Any] = {
+                "source": str(fp), "target": str(target_file),
+                "relative": f"{dst_rel}/{rel}", "size": fp.stat().st_size if fp.exists() and not fp.is_symlink() else 0,
+                "is_symlink": fp.is_symlink(),
+                "exists": exists,
+            }
+            if hash_files and fp.is_file() and not fp.is_symlink():
+                entry["sha256"] = _hash_file(fp)
+            files_manifest.append(entry)
+        items.append({
+            "name": src_rel, "source": str(src_path), "target": str(dst_path),
+            "stats": stats, "file_count": len(entries),
+        })
+    projects_path = src / "projects"
+    projects = []
+    if projects_path.is_dir():
+        for child in sorted(projects_path.iterdir())[:200]:
+            if child.is_dir() and not child.name.startswith("."):
+                projects.append(child.name)
+    return {
+        "schema": "omostation-migration-plan/v1",
+        "source": str(src),
+        "target_home": str(home),
+        "include_docs": include_docs,
+        "items": items,
+        "conflicts_count": len(conflicts),
+        "conflicts_sample": conflicts[:100],
+        "files": files_manifest,
+        "projects_detected": projects,
+        "projects_policy": "not copied; register external project roots in external-write-roots.yaml",
+        "dry_run": True,
+    }
+
+
+def apply_plan(plan: dict[str, Any], *, backup: bool = True) -> dict[str, Any]:
+    home = Path(plan["target_home"])
+    init_home(home=str(home))
+    copied = 0
+    skipped = 0
+    errors: list[str] = []
+    manifest_entries: list[dict[str, Any]] = []
+    for entry in plan.get("files", []):
+        src = Path(entry["source"])
+        dst = Path(entry["target"])
+        if dst.exists():
+            skipped += 1
+            manifest_entries.append({**entry, "result": "skipped_exists"})
+            continue
+        try:
+            if src.is_symlink():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                if not dst.exists():
+                    os.symlink(os.readlink(src), dst)
+            else:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+            copied += 1
+            manifest_entries.append({**entry, "result": "copied",
+                                     "sha256": _hash_file(dst) if dst.is_file() else None})
+        except Exception as exc:
+            errors.append(f"{src} -> {dst}: {exc}")
+            manifest_entries.append({**entry, "result": "error", "error": str(exc)})
+    manifest_path = None
+    if backup:
+        bdir = home / "backups"
+        bdir.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        manifest_path = bdir / f"migration-{ts}.json"
+        manifest_path.write_text(json.dumps({
+            "schema": "omostation-migration-manifest/v1",
+            "source": plan.get("source"),
+            "target_home": str(home),
+            "copied": copied, "skipped": skipped, "errors": errors,
+            "entries": manifest_entries,
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": not errors, "copied": copied, "skipped": skipped, "errors": errors,
+            "manifest": str(manifest_path) if manifest_path else None,
+            "source_untouched": True}
