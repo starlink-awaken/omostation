@@ -11,9 +11,15 @@ import re
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from omostation_home import projects_registry_path
+
+
+def _yaml():
+    try:
+        import yaml
+    except Exception as exc:  # pragma: no cover
+        raise RuntimeError("PyYAML is required for projects commands") from exc
+    return yaml
 
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 SCHEMA = "external-write-root-registry/v1"
@@ -30,7 +36,7 @@ def load_registry(env: dict[str, str] | None = None, home: str | None = None) ->
     path = _registry_path(env, home)
     if not path.exists():
         return {"schema": SCHEMA, "roots": [], "_path": str(path)}
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = _yaml().safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise RuntimeError(f"invalid registry file: {path}")
     roots = data.get("roots")
@@ -93,7 +99,7 @@ def register_project(
     roots.append(entry)
     payload = {"schema": reg.get("schema", SCHEMA), "roots": roots}
     tmp = pathobj.with_suffix(pathobj.suffix + ".tmp")
-    tmp.write_text(yaml.safe_dump(payload, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    tmp.write_text(_yaml().safe_dump(payload, allow_unicode=True, sort_keys=False), encoding="utf-8")
     os.replace(tmp, pathobj)
     return {"ok": True, "dry_run": False, "registry": str(pathobj), "entry": entry}
 

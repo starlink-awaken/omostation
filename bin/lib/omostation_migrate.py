@@ -15,7 +15,7 @@ import hashlib
 import json
 import os
 import shutil
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -173,7 +173,7 @@ def apply_plan(plan: dict[str, Any], *, backup: bool = True) -> dict[str, Any]:
     if backup:
         bdir = home / "backups"
         bdir.mkdir(parents=True, exist_ok=True)
-        ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         manifest_path = bdir / f"migration-{ts}.json"
         manifest_path.write_text(json.dumps({
             "schema": "omostation-migration-manifest/v1",
@@ -230,7 +230,7 @@ def cutover(plan: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "stage": "verify", "verified": verified, "applied": applied}
     src = Path(plan["source"]).expanduser().absolute()
     home = Path(plan["target_home"]).expanduser().absolute()
-    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     backup_dir = home / "backups" / f"legacy-source-{ts}"
     backup_dir.mkdir(parents=True, exist_ok=True)
     names = [".omo", "runtime"] + (["docs"] if plan.get("include_docs") else [])

@@ -13,7 +13,7 @@ External project roots are registered in .omo/_truth/registry/external-write-roo
 from __future__ import annotations
 
 import os
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
