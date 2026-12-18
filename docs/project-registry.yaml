@@ -236,6 +236,18 @@ projects:
     repository: "https://github.com/starlink-awaken/omostation-model-driven.git"
 
 
+  magpie-fleet:
+    layer: "X"
+    stack: "Python (stdlib-first, pytest)"
+    python: ">=3.13"
+    build_backend: "uv_build"
+    version: "0.1.0"
+    role: "Magpie multi-host deployment metadata, secret-free preflight, and rollback-aware local planning; does not own Magpie or OMLXC runtime state."
+    src_dir: "src/magpie_fleet/"
+    submodule: false
+    repository: null
+    physical_location: "projects/magpie-fleet/"
+
   bus-foundation:
     layer: "X"
     stack: "Python (uv, pytest)"
