@@ -23,6 +23,7 @@ STATE_ENV = "OMOSTATION_STATE_ROOT"
 RUNTIME_ENV = "OMOSTATION_RUNTIME_ROOT"
 DOCS_ENV = "L4_DOCUMENTS_ROOT"
 CONFIG_ENV = "OMOSTATION_CONFIG_ROOT"
+LEGACY_WORKSPACE_ENV = "OMOSTATION_LEGACY_WORKSPACE_ROOT"
 PROJECTS_REGISTRY_ENV = "OMOSTATION_PROJECTS_REGISTRY"
 DEFAULT_HOME_NAME = ".omostation"
 
@@ -86,6 +87,14 @@ def config_root(env: dict[str, str] | None = None) -> Path:
     e = _env(env)
     raw = e.get(CONFIG_ENV)
     return _abs(raw) if raw else home_root(e) / "config"
+
+
+def legacy_workspace_root(env: dict[str, str] | None = None) -> Path | None:
+    """Optional legacy workspace (~/Workspace or explicit env) for compatibility."""
+    e = _env(env)
+    raw = e.get(LEGACY_WORKSPACE_ENV)
+    candidate = _abs(raw) if raw else Path.home() / "Workspace"
+    return candidate if (candidate / ".omo").is_dir() else None
 
 
 def projects_registry_path(env: dict[str, str] | None = None) -> Path:
@@ -186,6 +195,10 @@ def doctor(env: dict[str, str] | None = None, *, home: str | None = None,
                          "detail": "registry template missing; run omostation init"})
     elif not reg.is_file():
         warnings.append({"code": "PROJECTS_REGISTRY_NOT_FILE", "path": str(reg)})
+    legacy = legacy_workspace_root(env)
+    if legacy is not None and legacy != Path(p["workspace_root"]):
+        warnings.append({"code": "LEGACY_WORKSPACE_PRESENT", "path": str(legacy),
+                         "detail": "legacy workspace found; use --workspace or OMOSTATION_WORKSPACE_ROOT explicitly"})
     if code_root is not None:
         cr = Path(code_root).expanduser().absolute()
         for rel in (".omo", "runtime"):
