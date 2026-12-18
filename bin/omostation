@@ -37,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     pps = pp.add_subparsers(dest="projects_command", required=True)
     pl = pps.add_parser("list")
     pl.add_argument("--json", action="store_true")
+    pc = pps.add_parser("check")
+    pc.add_argument("--json", action="store_true")
     pr = pps.add_parser("register")
     pr.add_argument("--json", action="store_true")
     pr.add_argument("--id", required=True)
@@ -50,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         result = omostation_home.init_home(home=home)
         rc = 0
     elif args.command == "doctor":
-        result = omostation_home.doctor(home=home)
+        result = omostation_home.doctor(home=home, code_root=Path(__file__).resolve().parents[1])
         rc = 0 if result.get("ok") else 1
     elif args.command == "migrate":
         target = args.target_home or str(omostation_home.home_root())
@@ -76,6 +78,10 @@ def main(argv: list[str] | None = None) -> int:
                 result = {"ok": True, "operation": "projects.list",
                           **omostation_projects.list_projects(home=home)}
                 rc = 0
+            elif args.projects_command == "check":
+                result = {"operation": "projects.check",
+                          **omostation_projects.check_projects(home=home)}
+                rc = 0 if result.get("ok") else 1
             else:
                 result = {"operation": "projects.register",
                           **omostation_projects.register_project(
@@ -111,6 +117,10 @@ def main(argv: list[str] | None = None) -> int:
             elif args.projects_command == "list":
                 for item in result.get("roots", []):
                     print(f"{item.get('id')}: {item.get('resolved_path')} exists={item.get('exists')}")
+            elif args.projects_command == "check":
+                print(f"ok={result.get('ok')} count={result.get('count')} issues={len(result.get('issues', []))}")
+                for issue in result.get("issues", []):
+                    print(f"  {issue.get('code')}: {issue.get('detail')}")
             else:
                 print(json.dumps(result, ensure_ascii=False, indent=2))
         else:

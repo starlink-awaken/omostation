@@ -184,3 +184,37 @@ def test_repo_root_user_plane_wrappers(tmp_path, monkeypatch):
     assert repo_root.projects_registry_path() == (
         tmp_path / ".omostation" / ".omo" / "_truth" / "registry" / "external-write-roots.yaml"
     )
+
+
+def test_doctor_warns_when_code_root_still_has_runtime(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    mod.init_home()
+    code_root = tmp_path / "code-repo"
+    (code_root / ".omo").mkdir(parents=True)
+    (code_root / "runtime").mkdir(parents=True)
+    out = mod.doctor(code_root=code_root)
+    codes = {w["code"] for w in out.get("warnings", [])}
+    assert "CODE_ROOT_HAS_OMO" in codes
+    assert "CODE_ROOT_HAS_RUNTIME" in codes
+    assert out["ok"] is True  # warnings do not fail required home checks
+
+
+def test_projects_check_detects_missing_and_duplicates(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_projects
+    home = tmp_path / "oh"
+    p1 = tmp_path / "p1"
+    p1.mkdir()
+    omostation_projects.register_project("a", str(p1), apply=True, home=str(home))
+    reg = home / ".omo/_truth/registry/external-write-roots.yaml"
+    data = __import__("yaml").safe_load(reg.read_text())
+    data["roots"].append({"id": "a", "path": str(tmp_path / "missing"), "kind": "project", "status": "admitted"})
+    reg.write_text(__import__("yaml").safe_dump(data, sort_keys=False))
+    out = omostation_projects.check_projects(home=str(home))
+    assert out["ok"] is False
+    codes = {i["code"] for i in out["issues"]}
+    assert "DUPLICATE_ID" in codes
+    assert "PATH_MISSING" in codes

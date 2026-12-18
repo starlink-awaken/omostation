@@ -105,3 +105,33 @@ def resolve_project(project_id: str, env: dict[str, str] | None = None,
         if item.get("id") == project_id:
             return item
     raise KeyError(f"project not registered: {project_id}")
+
+
+def check_projects(env: dict[str, str] | None = None, home: str | None = None) -> dict[str, Any]:
+    issues: list[dict[str, str]] = []
+    try:
+        data = list_projects(env, home)
+    except Exception as exc:
+        return {"ok": False, "registry": None, "count": 0, "issues": [
+            {"code": "REGISTRY_INVALID", "detail": str(exc)}], "roots": []}
+    seen_ids: set[str] = set()
+    seen_paths: set[str] = set()
+    for item in data.get("roots", []):
+        rid = str(item.get("id") or "")
+        if not ID_RE.fullmatch(rid):
+            issues.append({"code": "INVALID_ID", "detail": rid})
+        if rid in seen_ids:
+            issues.append({"code": "DUPLICATE_ID", "detail": rid})
+        seen_ids.add(rid)
+        resolved = item.get("resolved_path") or ""
+        if resolved in seen_paths:
+            issues.append({"code": "DUPLICATE_PATH", "detail": resolved})
+        seen_paths.add(resolved)
+        if not item.get("exists"):
+            issues.append({"code": "PATH_MISSING", "detail": f"{rid}:{resolved}"})
+        if "root_env" in item and item.get("root_env"):
+            import re as _re
+            if not _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(item["root_env"])):
+                issues.append({"code": "INVALID_ROOT_ENV", "detail": f"{rid}:{item['root_env']}"})
+    return {"ok": not issues, "registry": data.get("path"), "count": len(data.get("roots", [])),
+            "issues": issues, "roots": data.get("roots", [])}
