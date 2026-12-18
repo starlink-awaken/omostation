@@ -308,3 +308,13 @@ def test_migrate_cutover_moves_source_after_verify(tmp_path):
     assert not (src / "runtime").exists()
     assert (Path(out["backup_dir"]) / ".omo/tasks/planned/T1.yaml").exists()
     assert Path(out["manifest"]).is_file()
+
+
+def test_env_exports_match_paths(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    exports = mod.env_exports()
+    assert exports["OMOSTATION_HOME"] == str(tmp_path / ".omostation")
+    assert exports["OMOSTATION_RUNTIME_ROOT"] == str(tmp_path / ".omostation" / "runtime")
+    assert exports["L4_DOCUMENTS_ROOT"] == str(tmp_path / "Documents")

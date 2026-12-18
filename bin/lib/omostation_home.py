@@ -118,6 +118,19 @@ def paths(env: dict[str, str] | None = None, *, home: str | None = None) -> dict
     }
 
 
+def env_exports(env: dict[str, str] | None = None, *, home: str | None = None) -> dict[str, str]:
+    """Environment variables that point legacy tools at the user home."""
+    p = paths(env, home=home)
+    return {
+        "OMOSTATION_HOME": p["home_root"],
+        "OMOSTATION_WORKSPACE_ROOT": p["workspace_root"],
+        "OMOSTATION_STATE_ROOT": p["state_root"],
+        "OMOSTATION_RUNTIME_ROOT": p["runtime_root"],
+        "L4_DOCUMENTS_ROOT": p["docs_root"],
+        "OMOSTATION_PROJECTS_REGISTRY": p["projects_registry"],
+    }
+
+
 def init_home(env: dict[str, str] | None = None, *, home: str | None = None) -> dict[str, Any]:
     """Create user-home directories idempotently; never touches the code repo."""
     e = dict(_env(env))

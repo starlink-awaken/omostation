@@ -48,6 +48,10 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--root-env", default=None)
     pr.add_argument("--kind", default="project")
     pr.add_argument("--apply", action="store_true")
+    pe = sub.add_parser("env")
+    pe.add_argument("--home", help="override OMOSTATION_HOME for this call")
+    pe.add_argument("--json", action="store_true", help="emit JSON")
+    pe.add_argument("--shell", action="store_true", help="emit shell export lines")
     args = ap.parse_args(argv)
     home = getattr(args, "home", None)
     if args.command == "init":
@@ -56,6 +60,10 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "doctor":
         result = omostation_home.doctor(home=home, code_root=Path(__file__).resolve().parents[1])
         rc = 0 if result.get("ok") else 1
+    elif args.command == "env":
+        exports = omostation_home.env_exports(home=home)
+        result = {"ok": True, "exports": exports}
+        rc = 0
     elif args.command == "audit":
         try:
             result = {"ok": True, "operation": "audit", **omostation_audit.audit_code_root(args.code_root)}
@@ -119,6 +127,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "paths":
             for k, v in result["paths"].items():
                 print(f"{k}: {v}")
+        elif args.command == "env":
+            if getattr(args, "shell", False):
+                for k, v in result["exports"].items():
+                    print(f'export {k}="{v}"')
+            else:
+                print(json.dumps(result["exports"], ensure_ascii=False, indent=2))
         elif args.command == "audit":
             if result.get("ok"):
                 print(f"code_root: {result['code_root']} submodules={result['gitmodules_entries']}")
