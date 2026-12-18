@@ -214,3 +214,42 @@ def verify_plan(plan: dict[str, Any]) -> dict[str, Any]:
     return {"ok": not missing and not mismatched, "checked": checked,
             "missing_count": len(missing), "mismatched_count": len(mismatched),
             "missing_sample": missing[:20], "mismatched": mismatched[:20]}
+
+
+def cutover(plan: dict[str, Any]) -> dict[str, Any]:
+    """Copy + verify, then move legacy source dirs into user-home backup.
+
+    Destructive source removal happens only after apply and verify succeed.
+    Projects are never copied or moved; docs only when include_docs was set.
+    """
+    applied = apply_plan(plan, backup=True)
+    if not applied.get("ok"):
+        return {"ok": False, "stage": "apply", "applied": applied}
+    verified = verify_plan(plan)
+    if not verified.get("ok"):
+        return {"ok": False, "stage": "verify", "verified": verified, "applied": applied}
+    src = Path(plan["source"]).expanduser().absolute()
+    home = Path(plan["target_home"]).expanduser().absolute()
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    backup_dir = home / "backups" / f"legacy-source-{ts}"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    names = [".omo", "runtime"] + (["docs"] if plan.get("include_docs") else [])
+    moved: list[dict[str, str]] = []
+    for name in names:
+        src_path = src / name
+        if not src_path.exists():
+            continue
+        dst_path = backup_dir / name
+        dst_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src_path), str(dst_path))
+        moved.append({"name": name, "from": str(src_path), "backup": str(dst_path)})
+    manifest = home / "backups" / f"cutover-{ts}.json"
+    manifest.write_text(json.dumps({
+        "schema": "omostation-cutover-manifest/v1",
+        "source": str(src), "target_home": str(home),
+        "verified": verified, "applied": applied, "moved": moved,
+        "backup_dir": str(backup_dir),
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True, "stage": "cutover", "moved": moved,
+            "backup_dir": str(backup_dir), "manifest": str(manifest),
+            "applied": applied, "verified": verified}

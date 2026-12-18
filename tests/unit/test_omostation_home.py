@@ -287,3 +287,24 @@ def test_migrate_apply_does_not_block_source_registry_with_init_template(tmp_pat
     assert target.read_text() == reg.read_text()
     verified = omostation_migrate.verify_plan(omostation_migrate.build_plan(src, home, hash_files=True))
     assert verified["ok"] is True
+
+
+def test_migrate_cutover_moves_source_after_verify(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_migrate
+    src = tmp_path / "legacy"
+    (src / ".omo/tasks/planned").mkdir(parents=True)
+    (src / ".omo/tasks/planned/T1.yaml").write_text("id: T1\n")
+    (src / "runtime/omo").mkdir(parents=True)
+    (src / "runtime/omo/event-ledger.sqlite3").write_bytes(b"ledger")
+    home = tmp_path / "home"
+    plan = omostation_migrate.build_plan(src, home)
+    out = omostation_migrate.cutover(plan)
+    assert out["ok"] is True
+    assert (home / ".omo/tasks/planned/T1.yaml").read_text() == "id: T1\n"
+    assert (home / "runtime/omo/event-ledger.sqlite3").read_bytes() == b"ledger"
+    assert not (src / ".omo").exists()
+    assert not (src / "runtime").exists()
+    assert (Path(out["backup_dir"]) / ".omo/tasks/planned/T1.yaml").exists()
+    assert Path(out["manifest"]).is_file()
