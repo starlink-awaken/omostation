@@ -216,7 +216,7 @@ def verify_plan(plan: dict[str, Any]) -> dict[str, Any]:
             "missing_sample": missing[:20], "mismatched": mismatched[:20]}
 
 
-def cutover(plan: dict[str, Any]) -> dict[str, Any]:
+def cutover(plan: dict[str, Any], *, legacy_symlink: bool = False) -> dict[str, Any]:
     """Copy + verify, then move legacy source dirs into user-home backup.
 
     Destructive source removal happens only after apply and verify succeed.
@@ -242,13 +242,19 @@ def cutover(plan: dict[str, Any]) -> dict[str, Any]:
         dst_path = backup_dir / name
         dst_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(src_path), str(dst_path))
-        moved.append({"name": name, "from": str(src_path), "backup": str(dst_path)})
+        entry = {"name": name, "from": str(src_path), "backup": str(dst_path)}
+        if legacy_symlink:
+            target = home / name
+            if target.exists():
+                os.symlink(str(target), str(src_path))
+                entry["symlink"] = str(target)
+        moved.append(entry)
     manifest = home / "backups" / f"cutover-{ts}.json"
     manifest.write_text(json.dumps({
         "schema": "omostation-cutover-manifest/v1",
         "source": str(src), "target_home": str(home),
         "verified": verified, "applied": applied, "moved": moved,
-        "backup_dir": str(backup_dir),
+        "backup_dir": str(backup_dir), "legacy_symlink": legacy_symlink,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"ok": True, "stage": "cutover", "moved": moved,
             "backup_dir": str(backup_dir), "manifest": str(manifest),
