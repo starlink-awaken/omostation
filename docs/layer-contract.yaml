@@ -45,8 +45,8 @@ layers:
 
   X:
     name: "横切扩展"
-    projects: ["aetherforge", "c2g", "bus-foundation", "observability"]
-    description: "能力与算力框架、战略需求引擎、总线等"
+    projects: ["aetherforge", "c2g", "bus-foundation", "observability", "magpie-fleet"]
+    description: "能力与算力框架、战略需求引擎、总线及部署编排工具等"
     special: true  # 可以调用任何层
 
 # 允许的依赖方向

@@ -52263,6 +52263,175 @@ bets:
     spec_version: 1.1.0
     content_digest: sha256:7019149f33094d125b5da470b47b15760d49cc2080ec58d6e7880181eee9ebad
     decision_ref: decision://accepted/BET-Y2Q4-T10-394
+- id: BET-Y3H2-T6-32
+  title: Magpie Fleet 多机部署设计与脱敏预检项目初始化
+  goal: 创建一个脱敏、可复现的 Magpie Fleet 项目骨架，定义 portable baseline/host overlay、安全密钥边界、只读 preflight、回滚契约与后续单机试点计划；本
+    BET 不部署服务、不改 Magpie/OMLXC 运行配置。
+  status: candidate
+  window: Y3H2
+  track: T6-EVOLUTION
+  priority: P2
+  appetite: 1 day
+  risk_level: L1
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: project-doc-change
+  underlying_workflow: project-doc-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-17-magpie-fleet-deployment-design.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-17-magpie-fleet-deployment-design.md
+    spec_version: 1.0.0
+    content_digest: sha256:598705855e9f523155837953844b0219ceb956742cca13e60442fc5414074389
+    decision_ref: decision://accepted/BET-Y3H2-T6-32
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/operations/workflow-waiver-2026-12-17-magpie-fleet-registration.md
+  - docs/superpowers/specs/2026-12-17-magpie-fleet-deployment-design.md
+  - projects/magpie-fleet/**
+  non_goals:
+  - 不发布、不部署到其他主机、不修改 provider、MCP、gateway key、订阅或 OMLXC 运行配置。
+  - 不同步、复制、轮换或记录任何密钥、登录态、usage、raw logs、邮箱或私有 host path。
+  - 不授权远端节点、不加载或卸载推理模型、不开放公网入口。
+  - 不承诺 Magpie library sync 已跨客户端收敛；各客户端 runtime 配置必须分层验证。
+  - 不创建第二个 provider router；Magpie 和 OMLXC 继续各自拥有调度权威。
+  done_when:
+  - projects/magpie-fleet/ 包含无密钥的项目入口、版本化部署 manifest schema、host overlay 示例、preflight/plan
+    设计与分阶段验收计划。
+  - 文档与示例通过确定性 schema/lint 校验；配置仅含 allowlisted 非秘密字段。
+  - 正向、负向测试证明 secret scanner 对安全占位符通过、对合成测试密钥拒绝。
+  - 只读 doctor/plan 测试证明 stale、unauthorized、catalog mismatch backend 不会被标为可调度或自动修复。
+  - 快照前后 Magpie production providers/MCP/agent runtime config 与 OMLXC config 字节哈希不变。
+  - 测试在不含任何真实 secret 的干净环境可复现；试点/生产部署仍需后续 BET 单独授权。
+  verify:
+  - cmd: python3 -m pytest projects/magpie-fleet/tests -q
+    expect: 所有 schema、secret redaction、read-only plan 与 fail-closed negative controls
+      通过
+  - cmd: uv run --project projects/magpie-fleet magpie-fleet doctor --manifest projects/magpie-fleet/fleet.yaml
+      --providers /Users/xiamingxing/.config/magpie/providers.json --json
+    expect: 输出脱敏且逐项区分 source/applied/runtime/backend freshness；authorization unknown remains unschedulable
+  - cmd: uv run --project projects/magpie-fleet magpie-fleet plan --manifest projects/magpie-fleet/fleet.yaml
+      --providers /Users/xiamingxing/.config/magpie/providers.json --json
+    expect: 只打印规范化 diff；write_set remains empty
+  - cmd: git diff --exit-code -- /Users/xiamingxing/.config/magpie/providers.json /Users/xiamingxing/.config/magpie/library.json
+      /Users/xiamingxing/.config/omlxc/config.toml
+    expect: 无运行态配置变更
+  - cmd: python3 -m pytest projects/omo/tests/test_orchestration_contract.py -q
+    expect: planned-task schema remains valid
+  - cmd: uv run --with pyyaml bin/plan/bet-ledger.py lint
+    expect: BET-Y3H2-T6-32/33 add no new validation errors beyond pre-existing baseline debt
+  - cmd: uv run --with pyyaml bin/agent-workflow.py verify RUN_ID --from-diff --execute
+    expect: declared write surfaces and all done_when evidence verify
+  - cmd: make agent-workflow-closeout RUN_ID=RUN_ID
+    expect: workflow closeout has required evidence and D2 surface accounting
+  - cmd: uv run --with pyyaml bin/plan/bet-ledger.py surface
+    expect: test_loc protected; all net surface changes are explicitly accounted
+  - cmd: git diff --check
+    expect: no whitespace errors
+  circuit_breaker: 若 runner health/compliance 失败、存在未 claim 的写面、credential/secret 扫描命中真实格式、MCP/APPLIED
+    事实不明、backend inventory 未授权或回滚 dry-run 无法保证可逆，停止，不执行 apply/deploy；保持 candidate 或
+    blocked 并仅输出脱敏 blocker。
+  depends_on: []
+  agent_profile_hint: governance-agent
+  track_owner: governance-team
+  feature_keys:
+  - magpie-fleet-bootstrap
+  objective_refs: []
+  objective_contributes: []
+  expected_kr_contributions: []
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y3H2-T6-33
+  title: Magpie Fleet workspace project registration and layer contract
+  goal: Register the Magpie Fleet deployment/preflight utility as a non-submodule workspace
+    project in project-registry and layer-contract while preserving Magpie/OMLXC and
+    all runtime configs as authorities.
+  status: candidate
+  window: Y3H2
+  track: T6-EVOLUTION
+  priority: P2
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: project-code-change
+  underlying_workflow: governance-state-mutation
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-17-magpie-fleet-registry-registration.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-17-magpie-fleet-registry-registration.md
+    spec_version: 1.0.0
+    content_digest: sha256:548846eed836fc36e8529aab9998670c164ac89ea08ed40d71c198d16f53d3bb
+    decision_ref: decision://accepted/BET-Y3H2-T6-33
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-17-magpie-fleet-registry-registration.md
+  - docs/project-registry.yaml
+  - docs/layer-contract.yaml
+  non_goals:
+  - no Magpie providers/MCP/agent/gateway key changes
+  - no OMLXC backend/placement/config mutation
+  - no deployment to a second machine
+  - no secrets, sign-ins, usage history, private hostnames, or local absolute paths
+  - no changes outside the four declared write surfaces
+  done_when:
+  - Magpie Fleet is registered in project-registry as a Python 3.13+, stdlib-first non-submodule
+    project owned by governance-agent.
+  - Magpie Fleet is registered in layer-contract layer X with no new dependency exception
+    or rule changes.
+  - Existing Magpie and OMLXC runtime ownership remains unchanged.
+  - Ledger lint and registry schema checks accept the new candidate.
+  - Secret scan reports no secret-like values or host-private paths in the new spec
+    and registry entry.
+  verify:
+  - cmd: uv run --with pyyaml bin/plan/bet-ledger.py lint
+    expect: New entry adds no BET validation errors beyond documented baseline governance
+      debt.
+  - cmd: python3 bin/gac/affected-graph.py --changed-projects workspace-root --json
+    expect: Receipt is deterministic and includes workspace-root.
+  - cmd: rg -n 'magpie-fleet' docs/project-registry.yaml docs/layer-contract.yaml
+    expect: Both registries contain the project with no Magpie/OMLXC runtime ownership.
+  - cmd: rg -n -i 'sk-[a-z0-9]{12,}|api.?key\s*[:=]\s*[^<]|/Users/[^/]+/' docs/superpowers/specs/2026-12-17-magpie-fleet-registry-registration.md
+    expect: No matches.
+  - cmd: git diff --check
+    expect: No whitespace errors.
+  circuit_breaker: If any runtime config, secret, provider, gateway key, remote node,
+    or model placement would need modification, stop and request a separate BET/authorization.
+  depends_on:
+  - BET-Y3H2-T6-32
+  agent_profile_hint: governance-agent
+  track_owner: governance-team
+  feature_keys:
+  - magpie-fleet-workspace-registration
+  objective_refs: []
+  objective_contributes: []
+  expected_kr_contributions: []
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -52401,7 +52570,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 640
+  total_bets: 642
   windows:
   - Y1Q1
   - Y1Q2
