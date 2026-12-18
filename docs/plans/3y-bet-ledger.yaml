@@ -594,8 +594,8 @@ bets:
   underlying_workflow: project-code-change
   value_indicator_policy: false
   verify:
-  - cmd: git -C ~/Workspace status --short && git -C ~/Workspace
-      submodule status --recursive
+  - cmd: git -C ~/Workspace status --short && git -C ~/Workspace submodule status
+      --recursive
     expect: 输出可归因，不使用 destructive cleanup
   - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
     expect: candidate BET 结构合法
@@ -823,8 +823,8 @@ bets:
   done_when:
   - 每次署名提交自动产出结构化 Diff 报告（包含语义增删意图分类）
   - 提炼的负样本硬规则在后续初稿生成时通过 MOF 动态约束引擎实行 100% 拦截
-  goal: 深入解析Principal对初稿修改的每处 Diff（删除、替换、补充），反向提炼“避坑原则”（如禁止的空洞套话、特定行文修辞偏好、格式习惯），沉淀为 SEMA
-    信念库与 MOS 规则。
+  goal: 深入解析Principal对初稿修改的每处 Diff（删除、替换、补充），反向提炼“避坑原则”（如禁止的空洞套话、特定行文修辞偏好、格式习惯），沉淀为
+    SEMA 信念库与 MOS 规则。
   human_gate: true
   id: BET-Y1Q3-T10-115
   non_goals:
@@ -4620,8 +4620,8 @@ bets:
   retro: required
   risk_level: L2
   status: done
-  title: Principal数字化 Persona 心智镜像微调与主权分身共生体系 (Xia Mingxing Digital Persona Mirror Fine-tuning
-    & Sovereign Symbiosis)
+  title: Principal数字化 Persona 心智镜像微调与主权分身共生体系 (Xia Mingxing Digital Persona Mirror
+    Fine-tuning & Sovereign Symbiosis)
   track: T6-EVOLUTION
   underlying_workflow: project-code-change
   value_indicator_policy: false
@@ -4818,8 +4818,8 @@ bets:
       legacy delta, unchanged source, and complete migration receipt
   - cmd: uv run --project projects/l4-kernel python bin/gac/documents-domain-owner-job.py
       consumer-audit --documents-root ~/Documents --registry .omo/_truth/registry/documents-content-plane-migrations.yaml
-      --launch-agents-root ~/Library/LaunchAgents --scheduled-root
-      ~/Documents/Claude/Scheduled --workspace-root "$PWD" --json
+      --launch-agents-root ~/Library/LaunchAgents --scheduled-root ~/Documents/Claude/Scheduled
+      --workspace-root "$PWD" --json
     expect: exit 0 with forbidden_executors=0 and no unmatched family-dashboard consumer
   - cmd: uv run --with pyyaml python bin/gac/documents-content-plane-migration-check.py
       --json && make gac-local-gate
@@ -5081,8 +5081,8 @@ bets:
       non-target fingerprint equal, rollback available, permanent deletion false
   - cmd: uv run --project projects/l4-kernel python bin/gac/documents-domain-owner-job.py
       consumer-audit --documents-root ~/Documents --registry .omo/_truth/registry/documents-content-plane-migrations.yaml
-      --launch-agents-root ~/Library/LaunchAgents --scheduled-root
-      ~/Documents/Claude/Scheduled --workspace-root "$PWD" --json
+      --launch-agents-root ~/Library/LaunchAgents --scheduled-root ~/Documents/Claude/Scheduled
+      --workspace-root "$PWD" --json
     expect: exit 0 with status ok, forbidden_executors=0, unmatched=0
   - cmd: uv run --with pyyaml python bin/gac/documents-content-plane-migration-check.py
       --json
@@ -5306,17 +5306,16 @@ bets:
   - cmd: receipt="$(mktemp)" && trap 'rm -f "$receipt"' EXIT && uv run --project projects/l4-kernel
       python bin/gac/documents-domain-owner-job.py consumer-audit --documents-root
       ~/Documents --registry .omo/_truth/registry/documents-content-plane-migrations.yaml
-      --launch-agents-root ~/Library/LaunchAgents --scheduled-root
-      ~/Documents/Claude/Scheduled --workspace-root "$PWD" --json
-      > "$receipt" && /usr/bin/python3 bin/gac/documents-domain-owner-job.py client-recovery
-      verify --documents-root ~/Documents --target-root "~/Library/Application
+      --launch-agents-root ~/Library/LaunchAgents --scheduled-root ~/Documents/Claude/Scheduled
+      --workspace-root "$PWD" --json > "$receipt" && /usr/bin/python3 bin/gac/documents-domain-owner-job.py
+      client-recovery verify --documents-root ~/Documents --target-root "~/Library/Application
       Support/CC_Switch Recovery/2026-08-30" --consumer-receipt "$receipt" --json
     expect: exit 0 with exact manifest parity, source roots absent, six SQLite checks
       ok, one current.db corrupt-preserved check unchanged, and rollback available
   - cmd: uv run --project projects/l4-kernel python bin/gac/documents-domain-owner-job.py
       consumer-audit --documents-root ~/Documents --registry .omo/_truth/registry/documents-content-plane-migrations.yaml
-      --launch-agents-root ~/Library/LaunchAgents --scheduled-root
-      ~/Documents/Claude/Scheduled --workspace-root "$PWD" --json
+      --launch-agents-root ~/Library/LaunchAgents --scheduled-root ~/Documents/Claude/Scheduled
+      --workspace-root "$PWD" --json
     expect: exit 0 with status ok, forbidden_executors=0, unmatched=0
   - cmd: uv run --with pyyaml python bin/gac/documents-content-plane-migration-check.py
       --json
@@ -5524,16 +5523,15 @@ bets:
       -q
     expect: exit 0
   - cmd: /usr/bin/python3 bin/gac/documents-zcode-config.py state-verify --source-base
-      ~/Documents/ZCode --target-base "~/Library/Application
-      Support/ZCode Data" --state-settings ~/.zcode/v2/setting.json
-      --manifest "~/Library/Application Support/ZCode Recovery/2026-08-30/durable-recovery-manifest.json"
+      ~/Documents/ZCode --target-base "~/Library/Application Support/ZCode Data" --state-settings
+      ~/.zcode/v2/setting.json --manifest "~/Library/Application Support/ZCode Recovery/2026-08-30/durable-recovery-manifest.json"
       --json
     expect: exit 0 with status relocated, source absent, target complete, configured
       target exact, no Documents handles
   - cmd: uv run --project projects/l4-kernel python bin/gac/documents-domain-owner-job.py
       consumer-audit --documents-root ~/Documents --registry .omo/_truth/registry/documents-content-plane-migrations.yaml
-      --launch-agents-root ~/Library/LaunchAgents --scheduled-root
-      ~/Documents/Claude/Scheduled --workspace-root "$PWD" --json
+      --launch-agents-root ~/Library/LaunchAgents --scheduled-root ~/Documents/Claude/Scheduled
+      --workspace-root "$PWD" --json
     expect: exit 0 with status ok, forbidden_executors=0, unmatched=0
   - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
     expect: exit 0
@@ -5639,8 +5637,8 @@ bets:
     expect: exit 0
   - cmd: uv run --project projects/l4-kernel python bin/gac/documents-domain-owner-job.py
       consumer-audit --documents-root ~/Documents --registry .omo/_truth/registry/documents-content-plane-migrations.yaml
-      --launch-agents-root ~/Library/LaunchAgents --scheduled-root
-      ~/Documents/Claude/Scheduled --workspace-root "$PWD" --json
+      --launch-agents-root ~/Library/LaunchAgents --scheduled-root ~/Documents/Claude/Scheduled
+      --workspace-root "$PWD" --json
     expect: exit 0 with status ok, forbidden_executors=0, unmatched=0
   - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
     expect: exit 0
@@ -6996,12 +6994,12 @@ bets:
   value_indicator_policy: false
   verify:
   - cmd: uv run --with pyyaml python bin/gac/documents-zcode-config.py check --project-registry
-      ~/Workspace/.omo/_truth/registry/documents-domain-projects.yaml
-      --domain-registry ~/Documents/@公共/_control/L4-DOMAIN-REGISTRY.yaml
+      ~/Workspace/.omo/_truth/registry/documents-domain-projects.yaml --domain-registry
+      ~/Documents/@公共/_control/L4-DOMAIN-REGISTRY.yaml
     expect: exit 0 with status ok
   - cmd: uv run --with pyyaml python bin/gac/documents-domain-project-check.py --domain-registry
-      ~/Documents/@公共/_control/L4-DOMAIN-REGISTRY.yaml --project-registry
-      .omo/_truth/registry/documents-domain-projects.yaml --json
+      ~/Documents/@公共/_control/L4-DOMAIN-REGISTRY.yaml --project-registry .omo/_truth/registry/documents-domain-projects.yaml
+      --json
     expect: exit 0
   - cmd: uv run --with pyyaml python bin/plan/bet-ledger.py lint
     expect: no new error beyond known T10-71 baseline
@@ -18717,9 +18715,8 @@ bets:
   underlying_workflow: governance-state-mutation
   value_indicator_policy: false
   verify:
-  - cmd: test -d ~/.local/share/omostation/accepted-20260908 && test
-      -z "$(git -C ~/.local/share/omostation/accepted-20260908 status
-      --porcelain)"
+  - cmd: test -d ~/.local/share/omostation/accepted-20260908 && test -z "$(git -C
+      ~/.local/share/omostation/accepted-20260908 status --porcelain)"
     expect: exit 0
   - cmd: python3 bin/gac/documents-domain-owner-job.py consumer-audit --help
     expect: exit 0
@@ -27616,8 +27613,8 @@ bets:
   value_indicator_policy: false
   verify:
   - cmd: uv run --with pyyaml python bin/gac/documents-domain-project-check.py --domain-registry
-      ~/Documents/@公共/_control/L4-DOMAIN-REGISTRY.yaml --project-registry
-      .omo/_truth/registry/documents-domain-projects.yaml --json
+      ~/Documents/@公共/_control/L4-DOMAIN-REGISTRY.yaml --project-registry .omo/_truth/registry/documents-domain-projects.yaml
+      --json
     expect: exit 0 with ok=true and errors=[]
   - cmd: uv run pytest tests/test_documents_domain_project_check.py -q
     expect: exit 0
@@ -28875,8 +28872,8 @@ bets:
   - 确认这三个服务当前是否有其他 agent/进程正在处理（检查最近 commit/PR）
   - 若确认无人处理，三个 plist 路径改回正确的 ~/Workspace， launchctl 验证服务正常启动
   goal: 2026-09-11 A4/A5 收口过程中发现：com.omostation.resident-daemon、 com.omostation.pipeline-morning、com.omostation.tailscale-heartbeat
-    三个 launchd 服务的 ProgramArguments/WorkingDirectory 指向 ~/ws-t1069（该目录存在但不是
-    git 仓库、无 .venv，是 空壳），resident-daemon 因此持续 exit 78。当时判断"疑似有别的工作在 处理"未插手，需要先确认真实归属再决定是否本
+    三个 launchd 服务的 ProgramArguments/WorkingDirectory 指向 ~/ws-t1069（该目录存在但不是 git 仓库、无
+    .venv，是 空壳），resident-daemon 因此持续 exit 78。当时判断"疑似有别的工作在 处理"未插手，需要先确认真实归属再决定是否本
     BET 修复。
   human_gate: true
   id: BET-Y1Q4-T10-152
@@ -36583,28 +36580,28 @@ bets:
     installed, so that B4 (relocating the runtime to a second install root) can use
     "registry == installed" as its detector for a plist that silently keeps running
     old code. Measured 2026-09-27 on this host and in this checkout: ~/Library/LaunchAgents
-    holds 56 plists, 43 of which literally reference ~/Workspace,
-    while .omo/_truth/registry/services.yaml (340 service entries, multi-document
-    YAML) declares labels for only 34 services and 19 of those are installed. That
-    leaves 37 installed but undeclared jobs. Requiring equality over the whole set
-    is a category error, because the undeclared set contains third-party jobs (com.amazon.codewhisperer.launcher,
-    com.macpaw.CleanMyMac5.Updater); scoping equality to this repository''s own namespaces
-    gives the number the gate must actually drive to zero: 30 (49 owned installed
-    minus 19 owned already declared). The existing checker bin/mof/gen-service-configs.py
-    --check reports drift_count 0 and cannot see this class at all, because it compares
-    registry to plist bytes in one direction only. A second blind spot is the enumerator:
-    2 of the 56 plists (com.omostation.expiry-radar, com.omostation.zhixing-host-drift)
-    fail plistlib/expat because their comment blocks contain "--", yet plutil -lint
-    says OK and launchd has both loaded and running; bin/gac/meta-doctor.py:364-367
-    swallows that exception with continue, so two live jobs silently do not exist
-    in its launchd reality check. This bet fixes the enumeration contract, states
-    the ownership predicate as three explicit tables (owned 49 / unclassified 4 /
-    external 3), adds E2/E3/E4 as a read-only --reality-check mode of the existing
-    generator (bin/ has a net-new script quota, so no new script and no quota-baseline
-    edit), backfills the 30 as observe-only entries with generate false plus per-plist
-    content digests, and converges gen-service-configs.py:26-43 onto repo_root.canonical_root()
-    instead of its own duplicated three-tier resolution whose third tier falls back
-    to __file__. It starts, stops, bootstraps and writes nothing outside the repository.'
+    holds 56 plists, 43 of which literally reference ~/Workspace, while .omo/_truth/registry/services.yaml
+    (340 service entries, multi-document YAML) declares labels for only 34 services
+    and 19 of those are installed. That leaves 37 installed but undeclared jobs. Requiring
+    equality over the whole set is a category error, because the undeclared set contains
+    third-party jobs (com.amazon.codewhisperer.launcher, com.macpaw.CleanMyMac5.Updater);
+    scoping equality to this repository''s own namespaces gives the number the gate
+    must actually drive to zero: 30 (49 owned installed minus 19 owned already declared).
+    The existing checker bin/mof/gen-service-configs.py --check reports drift_count
+    0 and cannot see this class at all, because it compares registry to plist bytes
+    in one direction only. A second blind spot is the enumerator: 2 of the 56 plists
+    (com.omostation.expiry-radar, com.omostation.zhixing-host-drift) fail plistlib/expat
+    because their comment blocks contain "--", yet plutil -lint says OK and launchd
+    has both loaded and running; bin/gac/meta-doctor.py:364-367 swallows that exception
+    with continue, so two live jobs silently do not exist in its launchd reality check.
+    This bet fixes the enumeration contract, states the ownership predicate as three
+    explicit tables (owned 49 / unclassified 4 / external 3), adds E2/E3/E4 as a read-only
+    --reality-check mode of the existing generator (bin/ has a net-new script quota,
+    so no new script and no quota-baseline edit), backfills the 30 as observe-only
+    entries with generate false plus per-plist content digests, and converges gen-service-configs.py:26-43
+    onto repo_root.canonical_root() instead of its own duplicated three-tier resolution
+    whose third tier falls back to __file__. It starts, stops, bootstraps and writes
+    nothing outside the repository.'
   status: done
   done_at: 2026-09-27
   window: Y2Q4
@@ -36820,12 +36817,12 @@ bets:
   goal: 'Give the runtime a second place to live without moving anything that is currently
     running. ADR-0456 B1 parameterized the root but there is still exactly one root
     to point at, so development, the running system and every machine-level-config
-    writer share ~/Workspace. This bet lands the code install root
-    as an independent clone (its own .git, not a worktree, detached at a recorded
-    origin/main SHA) at ~/.local/opt/omostation and adds the locator that lets a tool
-    ask which root it is in: repo_root.install_root() plus a --json root report (repo_root.py
-    has no CLI at all on origin/main, measured: no __main__/argparse). It deliberately
-    does NOT change what canonical_root(), code_root(), state_root() or event_ledger_path()
+    writer share ~/Workspace. This bet lands the code install root as an independent
+    clone (its own .git, not a worktree, detached at a recorded origin/main SHA) at
+    ~/.local/opt/omostation and adds the locator that lets a tool ask which root it
+    is in: repo_root.install_root() plus a --json root report (repo_root.py has no
+    CLI at all on origin/main, measured: no __main__/argparse). It deliberately does
+    NOT change what canonical_root(), code_root(), state_root() or event_ledger_path()
     resolve to, because 43 of 56 launchd plists point at Workspace and are running:
     retargeting the resolver in the same commit that creates a directory would silently
     redirect every machine-level writer, which is the B4b cutover and not this bet.
@@ -39926,11 +39923,11 @@ bets:
     声明 reality=installed 而实测未加载未装机（高报，是唯一一条 I2 违规）；panorama-dashboard 声明 pending 而
     services.yaml:5813 记着它已退役（sunset-redirector 接管 :43910），于是 test_panorama_runtime_scheduler.py:25
     断言它 status=active 属用例错。三条若按"谁能让 pytest 绿" 收敛，第一条会把不存在的安装写进 SSOT、第三条会把退役服务说成待装。另一半是同两个文件里
-    13 处 "~" 字面量（panorama 8 / agent-cell 5），它们今天绿的原因正是逐字复述 plist
-    里的 host 根（green-by-literal），只在改道那天准时变红。本 BET 交付：registry 逐条向实测纠偏（含退役事实 经 reality=declared_only
-    + reconciliation_note 表达，不扩 status/reality 枚举）、两条文件内部一致性 不变式 I1/I2、13 处字面量换成从
-    plist 自身 WorkingDirectory 派生的根 + registry↔plist 跨源字符串逐字 相等、以及混合根与假 installed 两个变异对照用例（自证检测器非空转）+
-    两测试文件自锁断言自身源码不含 "/Users/"。
+    13 处 "~" 字面量（panorama 8 / agent-cell 5），它们今天绿的原因正是逐字复述 plist 里的 host 根（green-by-literal），只在改道那天准时变红。本
+    BET 交付：registry 逐条向实测纠偏（含退役事实 经 reality=declared_only + reconciliation_note 表达，不扩
+    status/reality 枚举）、两条文件内部一致性 不变式 I1/I2、13 处字面量换成从 plist 自身 WorkingDirectory 派生的根
+    + registry↔plist 跨源字符串逐字 相等、以及混合根与假 installed 两个变异对照用例（自证检测器非空转）+ 两测试文件自锁断言自身源码不含
+    "/Users/"。
   status: done
   done_at: 2026-10-04
   window: Y2Q4
@@ -39971,8 +39968,7 @@ bets:
     expect: 全部 passed、0 failed（基线实测为 2 failed, 5 passed）
   - cmd: python3 -m pytest tests/unit/test_cron_registry_reality_invariants.py -q
     expect: passed，含 I1/I2 归零与两个变异对照各自独立用例
-  - cmd: /usr/bin/grep -c '~' tests/unit/test_panorama_runtime_scheduler.py
-      tests/unit/test_agent_cell_scheduler.py
+  - cmd: /usr/bin/grep -c '~' tests/unit/test_panorama_runtime_scheduler.py tests/unit/test_agent_cell_scheduler.py
     expect: 两个文件计数均为 0（基线实测 8 与 5）
   - cmd: python3 -c "import yaml;jc=yaml.safe_load(open('.omo/cron/registry.yaml'))['jobs'];print(sum(1
       for j in jc if j.get('reality') in ('installed','crontab_installed') and j.get('status')!='active'))"
@@ -41935,8 +41931,7 @@ bets:
   - data.json 内 gates[*] 与 runtime.scheduler 不再出现来自不同代码副本的互斥数值
   - 修复方案由 principal 从决策矩阵 (A/B/C/D) 裁定并落地追踪
   verify:
-  - cmd: git -C ~/.local/share/zhixing-dashboard/code-main rev-list
-      --count HEAD..refs/remotes/origin/main
+  - cmd: git -C ~/.local/share/zhixing-dashboard/code-main rev-list --count HEAD..refs/remotes/origin/main
     expect: fetch 后返回大于 0（实测 279），不再因 remote-tracking ref 是克隆快照而恒为 0
   - cmd: python3 -c "import json;d=json.load(open('runtime/dashboard/data.json'));h=d.get('code_root_health',{});print(h.get('verdict'),h.get('behind_origin_main'))"
     expect: 修复后 code_root_health.verdict 不再是陈旧自比产生的假 PASS，且 behind_origin_main 反映真实差距
@@ -42621,8 +42616,8 @@ bets:
         evidence: {}
 - id: BET-Y2Q4-T10-245
   title: ADR-0456 B4b 前置 — tests/unit 残留 13 处 host 字面量按 registry/home 派生
-  goal: '去 host 化测试面 (B4b 改道批次的前置, 2026-10-12 实测立项): tests/unit 尚余 13 处 ~
-    字面量分布在 3 个文件 (test_meta_doctor / test_agent_cell_semantic_scheduler / test_reference_cell_direct_local_schedule)。plist
+  goal: '去 host 化测试面 (B4b 改道批次的前置, 2026-10-12 实测立项): tests/unit 尚余 13 处 ~ 字面量分布在 3
+    个文件 (test_meta_doctor / test_agent_cell_semantic_scheduler / test_reference_cell_direct_local_schedule)。plist
     镜像断言的期望值改由 .omo/_truth/registry/services.yaml 声明值与 Path.home() 组合给出 (非同源)，检出根锚定改由
     repo_root.code_root() 给出；另 3 处命中属脱敏用例 与 docstring 叙述 (合法)，新增反向钉住断言挡住「顺手清理」。'
   status: done
@@ -45379,9 +45374,9 @@ bets:
   goal: 'ADR-0456 B4b 每批切换的判据是「指向 Workspace 的 plist 由 43 → 0」，但六桶里没有任何一桶读 EnvironmentVariables：E1
     比 plist 文本与注册表渲染（argv），E6 比入口脚本内容钉的根，两者都是码面轴； runtime_root 字段的语义覆盖 entrypoint/watch_paths/outputs（gen-service-configs.py:183），env
     面不在其中。 2026-10-26 本机实测 81 份 plist：执行根=检出 30、执行根=安装位 8，而后者 8 条的 EnvironmentVariables
-    全部仍把根钉回检出（com.l4.resident.execute.plist 的 OMOSTATION_STATE_ROOT=~/Workspace
-    是代表样本）—— 码在安装位、写在检出， 正是 §Context 要切断的耦合，而「E1 保持 0」对这一轴没有任何含义，B4b 批次 2+ 至今靠人手工数
-    plist。 本轮在 reality_check 增加 E7：从 enumerate_launchd_plists 已有的 row["blob"] 解出 EnvironmentVariables，对声明
+    全部仍把根钉回检出（com.l4.resident.execute.plist 的 OMOSTATION_STATE_ROOT=~/Workspace 是代表样本）——
+    码在安装位、写在检出， 正是 §Context 要切断的耦合，而「E1 保持 0」对这一轴没有任何含义，B4b 批次 2+ 至今靠人手工数 plist。 本轮在
+    reality_check 增加 E7：从 enumerate_launchd_plists 已有的 row["blob"] 解出 EnvironmentVariables，对声明
     runtime_root 的 launchd 服务把写根分类为 profile|checkout|install|undeclared|undetermined；
     缺省只观测不进 findings（今日注册表声明面 6 条 checkout 命中，host 扫描面 8 条，差额属 B4b 批次 2+ 注册表回填；计入即翻红而无授权修复），条目声明
     require_state_root_partitioned: true 才升级成 finding。 本轮不把任何服务改道、不动任何 plist、不推进安装位。'
@@ -45724,10 +45719,9 @@ bets:
   goal: T10-266 的判据是「入口改到安装位 ≠ 码面改到安装位」，而 E1 对这件事结构性失明。 resident-role-tick.sh:27-29
     已按 BASH_SOURCE 自推根，所以 --reality-check 的 e6_non_ok = 0；同一口径下另有三条因未声明 runtime_root
     而不在 E6/E7 覆盖面内，且把检出的绝对路径烤进了脚本： lib/agora-daemon.sh:7 `cd ~/Workspace/projects/agora`、lib/agora-sse.sh:6
-    `--project ~/Workspace/projects/agora`、lib/bet-claim-gc.sh:9
-    `python ~/Workspace/bin/plan/bet-ledger.py claim-gc`。后果可测：安装位那份与检出那份逐字节相同，
-    从安装位启动的 daemon 实际 cd 进检出树并跑检出的码面。本轮把这三处的根折进脚本自身位置派生（与 resident-role-tick.sh 同一形态），语义逐字不变，并给该禁令配一条有反基线
-    + 自证 + 反面的用例。
+    `--project ~/Workspace/projects/agora`、lib/bet-claim-gc.sh:9 `python ~/Workspace/bin/plan/bet-ledger.py
+    claim-gc`。后果可测：安装位那份与检出那份逐字节相同， 从安装位启动的 daemon 实际 cd 进检出树并跑检出的码面。本轮把这三处的根折进脚本自身位置派生（与
+    resident-role-tick.sh 同一形态），语义逐字不变，并给该禁令配一条有反基线 + 自证 + 反面的用例。
   status: done
   done_at: 2026-10-28
   window: Y2Q4
@@ -46803,16 +46797,15 @@ bets:
     0b67fac45, registry a361bd09c3eb): e7_checkout=0、workspace_scoped=2、其一条是本 label
     com.omostation.test-archive-purge-7d, 另一条 ai.hermes.gateway 是 #194 登记的尺假阳 (整 blob
     子串命中, 非真写检出根)。 本条把这条真实残差改道: plist 的 ProgramArguments cd 目标与 WorkingDirectory 从
-    ~/Workspace 改到安装位 ~/.local/opt/omostation, 删掉 argv 内的 shell 重定向
-    (改由 launchd StandardOut/ErrorPath 承接到 ~/.local/log/), 新增 OMOSTATION_STATE_ROOT,
-    并声明 runtime_root: install。 改道的正当性来自否证旧理由: 初版 (2026-10-28) 写作「派发归档 .omo/tasks/archived/dispatches_test_archive/
-    是主仓数据面, 安装位那份是 独立 clone 副本, 删错地方等于没删」—— ADR-0466 复核段 :76 记录该目录在 main 上从未存在 (仅见于未合并
-    分支 chore/closeout-20261022), 2026-11-05 实测该目录在检出根/安装位/prod state 根三处全部不存在, 全仓唯一引用是常量定义本身
-    (bin/ops/purge-test-archive-7d.py:31, 无任何写者); 故范围 2 在任何根下都是 永久 no-op, 范围 1 (cards_archive)
-    是机器级路径与根无关, 两者都不构成选根依据, 而旧 argv 的重定向与 WorkingDirectory 本身在往检出根写日志 (检出根不是运行时根,
-    ADR-0456 决策 1)。 行为无差实证: 改道前后 各跑一次无参只读 status(), 两态均 cards=0 / dispatches=0 / due=0;
-    全程未跑 --auto/--purge。 三面对齐判据不变: 仓内源 == 本机安装副本 == content_digest 逐字节同源 (镜像仍 generate:
-    false)。'
+    ~/Workspace 改到安装位 ~/.local/opt/omostation, 删掉 argv 内的 shell 重定向 (改由 launchd StandardOut/ErrorPath
+    承接到 ~/.local/log/), 新增 OMOSTATION_STATE_ROOT, 并声明 runtime_root: install。 改道的正当性来自否证旧理由:
+    初版 (2026-10-28) 写作「派发归档 .omo/tasks/archived/dispatches_test_archive/ 是主仓数据面, 安装位那份是
+    独立 clone 副本, 删错地方等于没删」—— ADR-0466 复核段 :76 记录该目录在 main 上从未存在 (仅见于未合并 分支 chore/closeout-20261022),
+    2026-11-05 实测该目录在检出根/安装位/prod state 根三处全部不存在, 全仓唯一引用是常量定义本身 (bin/ops/purge-test-archive-7d.py:31,
+    无任何写者); 故范围 2 在任何根下都是 永久 no-op, 范围 1 (cards_archive) 是机器级路径与根无关, 两者都不构成选根依据, 而旧
+    argv 的重定向与 WorkingDirectory 本身在往检出根写日志 (检出根不是运行时根, ADR-0456 决策 1)。 行为无差实证: 改道前后
+    各跑一次无参只读 status(), 两态均 cards=0 / dispatches=0 / due=0; 全程未跑 --auto/--purge。 三面对齐判据不变:
+    仓内源 == 本机安装副本 == content_digest 逐字节同源 (镜像仍 generate: false)。'
   status: done
   done_at: 2026-11-05
   window: Y2Q4
@@ -52244,17 +52237,25 @@ bets:
       engineering:
         status: VERIFIED
         evidence:
-          merged_reachable_commit: {ref: 'git://origin/main@1f70ead8b6d7fbd13c3e9dd37b307474da66b44e'}
-          tests: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
-          diff: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
-          rollback: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
+          merged_reachable_commit:
+            ref: git://origin/main@1f70ead8b6d7fbd13c3e9dd37b307474da66b44e
+          tests:
+            ref: receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md
+          diff:
+            ref: receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md
+          rollback:
+            ref: receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md
       operational:
         status: PROVEN
         evidence:
-          live_canary: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md#verify'}
-          fresh_receipt: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
-          replay: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md#replay'}
-          cleanup: {ref: 'receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md'}
+          live_canary:
+            ref: receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md#verify
+          fresh_receipt:
+            ref: receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md
+          replay:
+            ref: receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md#replay
+          cleanup:
+            ref: receipt://docs/reports/2026-12-07-t394-zhixing-release-receipt.md
       value:
         status: NOT_PROVEN
         evidence: {}
@@ -52265,9 +52266,10 @@ bets:
     decision_ref: decision://accepted/BET-Y2Q4-T10-394
 - id: BET-Y3H2-T6-32
   title: Magpie Fleet 多机部署设计与脱敏预检项目初始化
-  goal: 创建一个脱敏、可复现的 Magpie Fleet 项目骨架，定义 portable baseline/host overlay、安全密钥边界、只读 preflight、回滚契约与后续单机试点计划；本
-    BET 不部署服务、不改 Magpie/OMLXC 运行配置。
-  status: candidate
+  goal: 创建一个脱敏、可复现的 Magpie Fleet 项目骨架，定义 portable baseline/host overlay、安全密钥边界、只读
+    preflight、回滚契约与后续单机试点计划；本 BET 不部署服务、不改 Magpie/OMLXC 运行配置。
+  status: done
+  done_at: 2026-12-18
   window: Y3H2
   track: T6-EVOLUTION
   priority: P2
@@ -52310,17 +52312,19 @@ bets:
       通过
   - cmd: uv run --project projects/magpie-fleet magpie-fleet doctor --manifest projects/magpie-fleet/fleet.yaml
       --providers /Users/xiamingxing/.config/magpie/providers.json --json
-    expect: 输出脱敏且逐项区分 source/applied/runtime/backend freshness；authorization unknown remains unschedulable
+    expect: 输出脱敏且逐项区分 source/applied/runtime/backend freshness；authorization unknown
+      remains unschedulable
   - cmd: uv run --project projects/magpie-fleet magpie-fleet plan --manifest projects/magpie-fleet/fleet.yaml
       --providers /Users/xiamingxing/.config/magpie/providers.json --json
     expect: 只打印规范化 diff；write_set remains empty
-  - cmd: git diff --exit-code -- /Users/xiamingxing/.config/magpie/providers.json /Users/xiamingxing/.config/magpie/library.json
-      /Users/xiamingxing/.config/omlxc/config.toml
+  - cmd: git diff --exit-code -- /Users/xiamingxing/.config/magpie/providers.json
+      /Users/xiamingxing/.config/magpie/library.json /Users/xiamingxing/.config/omlxc/config.toml
     expect: 无运行态配置变更
   - cmd: python3 -m pytest projects/omo/tests/test_orchestration_contract.py -q
     expect: planned-task schema remains valid
   - cmd: uv run --with pyyaml bin/plan/bet-ledger.py lint
-    expect: BET-Y3H2-T6-32/33 add no new validation errors beyond pre-existing baseline debt
+    expect: BET-Y3H2-T6-32/33 add no new validation errors beyond pre-existing baseline
+      debt
   - cmd: uv run --with pyyaml bin/agent-workflow.py verify RUN_ID --from-diff --execute
     expect: declared write surfaces and all done_when evidence verify
   - cmd: make agent-workflow-closeout RUN_ID=RUN_ID
@@ -52330,8 +52334,8 @@ bets:
   - cmd: git diff --check
     expect: no whitespace errors
   circuit_breaker: 若 runner health/compliance 失败、存在未 claim 的写面、credential/secret 扫描命中真实格式、MCP/APPLIED
-    事实不明、backend inventory 未授权或回滚 dry-run 无法保证可逆，停止，不执行 apply/deploy；保持 candidate 或
-    blocked 并仅输出脱敏 blocker。
+    事实不明、backend inventory 未授权或回滚 dry-run 无法保证可逆，停止，不执行 apply/deploy；保持 candidate
+    或 blocked 并仅输出脱敏 blocker。
   depends_on: []
   agent_profile_hint: governance-agent
   track_owner: governance-team
@@ -52342,22 +52346,45 @@ bets:
   expected_kr_contributions: []
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
+    overall_state: delivery_accepted
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@782f89f91097792a2f6c9b9d1beb5aa94caf3d88
+          tests:
+            ref: receipt://.omo/_knowledge/magpie-fleet/tests-run-20261218.log
+            sha256: sha256:1eb2bcdb934506265e620578e28717b7247a2c406495ac607f3a064a36e855df
+          diff:
+            ref: receipt://.omo/_knowledge/magpie-fleet/runtime-invariants-20261218.txt
+            sha256: sha256:216d259eecf0f8809c6bebd261d26d5465d25681ca154390b06b8931515e591d
+          rollback:
+            ref: receipt://.omo/_knowledge/magpie-fleet/runtime-invariants-20261218.txt
+            sha256: sha256:216d259eecf0f8809c6bebd261d26d5465d25681ca154390b06b8931515e591d
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://.omo/_knowledge/magpie-fleet/doctor-run-20261218.json
+            sha256: sha256:44ce043687c2aa3d342a50579e2bac9160300d4ef7e0cb4edaf6d1f79539870f
+          fresh_receipt:
+            ref: receipt://.omo/_knowledge/magpie-fleet/verify-run-20261218.json
+            sha256: sha256:b046acd0b1990e683aff21b8c858e3a9f1d0bf47a2974a12e62da768a7b7d7a5
+          replay:
+            ref: receipt://.omo/_knowledge/magpie-fleet/plan-run-20261218.json
+            sha256: sha256:f27f3c60d5bf114439e4e8f703cf23f299968222296859cc968cccac656d7802
+          cleanup:
+            ref: receipt://.omo/_knowledge/magpie-fleet/runtime-invariants-20261218.txt
+            sha256: sha256:216d259eecf0f8809c6bebd261d26d5465d25681ca154390b06b8931515e591d
       value:
         status: NOT_PROVEN
         evidence: {}
 - id: BET-Y3H2-T6-33
   title: Magpie Fleet workspace project registration and layer contract
-  goal: Register the Magpie Fleet deployment/preflight utility as a non-submodule workspace
-    project in project-registry and layer-contract while preserving Magpie/OMLXC and
-    all runtime configs as authorities.
+  goal: Register the Magpie Fleet deployment/preflight utility as a non-submodule
+    workspace project in project-registry and layer-contract while preserving Magpie/OMLXC
+    and all runtime configs as authorities.
   status: candidate
   window: Y3H2
   track: T6-EVOLUTION
@@ -52388,8 +52415,8 @@ bets:
   - no secrets, sign-ins, usage history, private hostnames, or local absolute paths
   - no changes outside the four declared write surfaces
   done_when:
-  - Magpie Fleet is registered in project-registry as a Python 3.13+, stdlib-first non-submodule
-    project owned by governance-agent.
+  - Magpie Fleet is registered in project-registry as a Python 3.13+, stdlib-first
+    non-submodule project owned by governance-agent.
   - Magpie Fleet is registered in layer-contract layer X with no new dependency exception
     or rule changes.
   - Existing Magpie and OMLXC runtime ownership remains unchanged.
