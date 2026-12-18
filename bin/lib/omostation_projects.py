@@ -141,3 +141,23 @@ def check_projects(env: dict[str, str] | None = None, home: str | None = None) -
                 issues.append({"code": "INVALID_ROOT_ENV", "detail": f"{rid}:{item['root_env']}"})
     return {"ok": not issues, "registry": data.get("path"), "count": len(data.get("roots", [])),
             "issues": issues, "roots": data.get("roots", [])}
+
+
+def scan_legacy_projects(code_root: str | Path, env: dict[str, str] | None = None,
+                         home: str | None = None) -> dict[str, Any]:
+    root = Path(code_root).expanduser().absolute()
+    projects_dir = root / "projects"
+    found: list[dict[str, Any]] = []
+    if projects_dir.is_dir():
+        for child in sorted(projects_dir.iterdir()):
+            if not child.is_dir() or child.name.startswith("."):
+                continue
+            is_git = (child / ".git").exists()
+            found.append({"id": child.name, "path": str(child), "is_git": is_git,
+                          "kind": "project", "status": "legacy_pending_move"})
+    existing = {r.get("id") for r in list_projects(env, home).get("roots", [])}
+    for item in found:
+        item["registered"] = item["id"] in existing
+    return {"ok": True, "code_root": str(root), "projects_dir": str(projects_dir),
+            "count": len(found), "projects": found,
+            "registered_count": sum(1 for x in found if x["registered"])}
