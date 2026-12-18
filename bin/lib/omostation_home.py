@@ -216,9 +216,19 @@ def doctor(env: dict[str, str] | None = None, *, home: str | None = None,
         cr = Path(code_root).expanduser().absolute()
         for rel in (".omo", "runtime"):
             legacy = cr / rel
-            if legacy.exists():
-                warnings.append({"code": "CODE_ROOT_HAS_" + rel.replace(".", "").upper(),
-                                 "path": str(legacy),
-                                 "detail": "runtime state still under code root"})
+            if not legacy.exists() and not legacy.is_symlink():
+                continue
+            if legacy.is_symlink():
+                target = Path(os.path.realpath(legacy))
+                expected = (Path(p["workspace_root"]) / rel).resolve()
+                if target == expected:
+                    continue  # acceptable transitional legacy symlink
+                warnings.append({"code": "CODE_ROOT_SYMLINK_MISMATCH_" + rel.replace(".", "").upper(),
+                                 "path": str(legacy), "target": str(target),
+                                 "detail": f"symlink does not point to {expected}"})
+                continue
+            warnings.append({"code": "CODE_ROOT_HAS_" + rel.replace(".", "").upper(),
+                             "path": str(legacy),
+                             "detail": "runtime state still under code root"})
     return {"ok": all(c["ok"] for c in checks), "paths": p, "checks": checks,
             "warnings": warnings, "code_root": str(Path(code_root).expanduser().absolute()) if code_root else None}
