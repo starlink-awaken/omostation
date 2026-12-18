@@ -269,3 +269,21 @@ def test_audit_code_root_read_only(tmp_path):
     assert out["gitmodules_entries"] == 1
     assert out["ok"] is False
     assert out["recommendations"]
+
+
+def test_migrate_apply_does_not_block_source_registry_with_init_template(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_migrate
+    src = tmp_path / "legacy"
+    (src / ".omo/_truth/registry").mkdir(parents=True)
+    reg = src / ".omo/_truth/registry/external-write-roots.yaml"
+    reg.write_text("schema: external-write-root-registry/v1\nroots:\n  - id: p\n    path: /tmp\n")
+    home = tmp_path / "home"
+    plan = omostation_migrate.build_plan(src, home)
+    applied = omostation_migrate.apply_plan(plan)
+    assert applied["ok"] and applied["copied"] == 1
+    target = home / ".omo/_truth/registry/external-write-roots.yaml"
+    assert target.read_text() == reg.read_text()
+    verified = omostation_migrate.verify_plan(omostation_migrate.build_plan(src, home, hash_files=True))
+    assert verified["ok"] is True
