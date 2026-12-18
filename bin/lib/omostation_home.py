@@ -1,0 +1,170 @@
+"""User-home path contract for omostation 0.x decoupling.
+
+Repository = code + static config/templates + authored docs.
+Runtime/user data = $OMOSTATION_HOME (default ~/.omostation):
+  .omo/        tasks, workers, registry, state, goals, delivery
+  runtime/omo/ event ledger, logs, locks, caches
+  config/      per-machine configuration
+  backups/     migration/upgrade backups
+
+Documents default to $L4_DOCUMENTS_ROOT or ~/Documents (existing contract).
+External project roots are registered in .omo/_truth/registry/external-write-roots.yaml.
+"""
+from __future__ import annotations
+
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+HOME_ENV = "OMOSTATION_HOME"
+WORKSPACE_ENV = "OMOSTATION_WORKSPACE_ROOT"
+STATE_ENV = "OMOSTATION_STATE_ROOT"
+RUNTIME_ENV = "OMOSTATION_RUNTIME_ROOT"
+DOCS_ENV = "L4_DOCUMENTS_ROOT"
+CONFIG_ENV = "OMOSTATION_CONFIG_ROOT"
+PROJECTS_REGISTRY_ENV = "OMOSTATION_PROJECTS_REGISTRY"
+DEFAULT_HOME_NAME = ".omostation"
+
+INIT_DIRS = (
+    ".omo/tasks/planned",
+    ".omo/tasks/active",
+    ".omo/tasks/done",
+    ".omo/workers/runs",
+    ".omo/state",
+    ".omo/goals",
+    ".omo/_delivery/ingress/tasks",
+    ".omo/_truth/registry",
+    "runtime/omo",
+    "config",
+    "backups",
+)
+
+
+def _env(env: dict[str, str] | None = None) -> dict[str, str]:
+    return os.environ if env is None else env
+
+
+def _abs(raw: str) -> Path:
+    return Path(raw).expanduser().absolute()
+
+
+def home_root(env: dict[str, str] | None = None) -> Path:
+    e = _env(env)
+    raw = e.get(HOME_ENV)
+    if raw:
+        return _abs(raw)
+    return Path.home() / DEFAULT_HOME_NAME
+
+
+def workspace_root(env: dict[str, str] | None = None) -> Path:
+    e = _env(env)
+    for key in (WORKSPACE_ENV, STATE_ENV, HOME_ENV):
+        raw = e.get(key)
+        if raw:
+            return _abs(raw)
+    return home_root(e)
+
+
+def state_root(env: dict[str, str] | None = None) -> Path:
+    return workspace_root(env)
+
+
+def runtime_root(env: dict[str, str] | None = None) -> Path:
+    e = _env(env)
+    raw = e.get(RUNTIME_ENV)
+    return _abs(raw) if raw else workspace_root(e) / "runtime"
+
+
+def docs_root(env: dict[str, str] | None = None) -> Path:
+    e = _env(env)
+    raw = e.get(DOCS_ENV)
+    return _abs(raw) if raw else Path.home() / "Documents"
+
+
+def config_root(env: dict[str, str] | None = None) -> Path:
+    e = _env(env)
+    raw = e.get(CONFIG_ENV)
+    return _abs(raw) if raw else home_root(e) / "config"
+
+
+def projects_registry_path(env: dict[str, str] | None = None) -> Path:
+    e = _env(env)
+    raw = e.get(PROJECTS_REGISTRY_ENV)
+    return _abs(raw) if raw else workspace_root(e) / ".omo/_truth/registry/external-write-roots.yaml"
+
+
+def paths(env: dict[str, str] | None = None, *, home: str | None = None) -> dict[str, str]:
+    e = dict(_env(env))
+    if home:
+        e[HOME_ENV] = str(Path(home).expanduser().absolute())
+    return {
+        "home_root": str(home_root(e)),
+        "workspace_root": str(workspace_root(e)),
+        "state_root": str(state_root(e)),
+        "runtime_root": str(runtime_root(e)),
+        "docs_root": str(docs_root(e)),
+        "config_root": str(config_root(e)),
+        "projects_registry": str(projects_registry_path(e)),
+    }
+
+
+def init_home(env: dict[str, str] | None = None, *, home: str | None = None) -> dict[str, Any]:
+    """Create user-home directories idempotently; never touches the code repo."""
+    e = dict(_env(env))
+    if home:
+        e[HOME_ENV] = str(Path(home).expanduser().absolute())
+    root = home_root(e)
+    if root.exists() and not root.is_dir():
+        raise RuntimeError(f"OMOSTATION_HOME is not a directory: {root}")
+    created: list[str] = []
+    existing: list[str] = []
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        root.chmod(0o700)
+    except OSError:
+        pass
+    for rel in INIT_DIRS:
+        target = root / rel
+        if target.exists():
+            if not target.is_dir():
+                raise RuntimeError(f"expected directory, found file: {target}")
+            existing.append(str(target))
+            continue
+        target.mkdir(parents=True, exist_ok=True)
+        created.append(str(target))
+        try:
+            target.chmod(0o700)
+        except OSError:
+            pass
+    cfg = root / "config" / "omostation.yaml"
+    if not cfg.exists():
+        cfg.write_text(
+            "schema: omostation-home/v1\n"
+            f"home: {root}\n"
+            "workspace_relative: .\n"
+            "runtime_relative: runtime/omo\n"
+            "docs_policy: external_or_L4_DOCUMENTS_ROOT\n",
+            encoding="utf-8",
+        )
+        created.append(str(cfg))
+    else:
+        existing.append(str(cfg))
+    return {"ok": True, "home_root": str(root), "created": created, "existing": existing,
+            "paths": paths(e)}
+
+
+def doctor(env: dict[str, str] | None = None, *, home: str | None = None) -> dict[str, Any]:
+    """Read-only check of user-home layout; never creates/modifies files."""
+    p = paths(env, home=home)
+    checks: list[dict[str, Any]] = []
+    required = [p["home_root"], p["workspace_root"], f"{p['workspace_root']}/.omo",
+                p["runtime_root"], f"{p['runtime_root']}/omo", p["config_root"]]
+    for item in required:
+        path = Path(item)
+        checks.append({"name": "exists:" + item, "path": item,
+                       "ok": path.is_dir(), "kind": "dir"})
+    home = Path(p["home_root"])
+    writable = home.exists() and os.access(home, os.W_OK)
+    checks.append({"name": "writable_home", "path": str(home), "ok": bool(writable), "kind": "perm"})
+    return {"ok": all(c["ok"] for c in checks), "paths": p, "checks": checks}

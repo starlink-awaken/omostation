@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+import importlib.util
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = ROOT / "bin" / "lib" / "omostation_home.py"
+spec = importlib.util.spec_from_file_location("omostation_home", SPEC)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+
+def test_paths_default_to_user_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_WORKSPACE_ROOT", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    monkeypatch.delenv("OMOSTATION_RUNTIME_ROOT", raising=False)
+    monkeypatch.delenv("L4_DOCUMENTS_ROOT", raising=False)
+    p = mod.paths()
+    assert p["home_root"] == str(tmp_path / ".omostation")
+    assert p["workspace_root"] == str(tmp_path / ".omostation")
+    assert p["runtime_root"] == str(tmp_path / ".omostation" / "runtime")
+    assert p["docs_root"] == str(tmp_path / "Documents")
+
+
+def test_init_creates_user_layout_idempotently(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    first = mod.init_home()
+    assert first["ok"] and first["created"]
+    home = tmp_path / ".omostation"
+    for rel in (".omo/tasks/planned", ".omo/workers/runs", "runtime/omo", "config"):
+        assert (home / rel).is_dir()
+    second = mod.init_home()
+    assert second["created"] == []
+    assert "config/omostation.yaml" in [str(Path(x).relative_to(home)) for x in second["existing"]]
+
+
+def test_init_respects_explicit_home_and_no_overwrite(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    target = tmp_path / "custom-home"
+    out = mod.init_home(home=str(target))
+    assert out["home_root"] == str(target.resolve())
+    cfg = target / "config" / "omostation.yaml"
+    cfg.write_text("sentinel\n", encoding="utf-8")
+    mod.init_home(home=str(target))
+    assert cfg.read_text() == "sentinel\n"
+
+
+def test_docs_and_runtime_env_overrides(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("OMOSTATION_HOME", str(tmp_path / "oh"))
+    monkeypatch.setenv("L4_DOCUMENTS_ROOT", str(tmp_path / "docs-ext"))
+    monkeypatch.setenv("OMOSTATION_RUNTIME_ROOT", str(tmp_path / "runtime-ext"))
+    p = mod.paths()
+    assert p["home_root"] == str((tmp_path / "oh").resolve())
+    assert p["docs_root"] == str((tmp_path / "docs-ext").resolve())
+    assert p["runtime_root"] == str((tmp_path / "runtime-ext").resolve())
+
+
+def test_doctor_is_read_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    bad = mod.doctor()
+    assert bad["ok"] is False
+    assert not (tmp_path / ".omostation").exists()
+    mod.init_home()
+    good = mod.doctor()
+    assert good["ok"] is True
+
+
+def test_repo_root_uses_omostation_home_env(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import repo_root
+    monkeypatch.setenv("OMOSTATION_HOME", str(tmp_path / "oh"))
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    assert repo_root.state_root() == (tmp_path / "oh").resolve()
+    assert repo_root.event_ledger_path() == (tmp_path / "oh").resolve() / "runtime" / "omo" / "event-ledger.sqlite3"
+
+
+def test_repo_root_uses_initialized_user_home_marker(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import repo_root
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    (tmp_path / ".omostation" / ".omo").mkdir(parents=True)
+    assert repo_root.state_root() == tmp_path / ".omostation"
