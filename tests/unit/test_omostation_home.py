@@ -333,3 +333,16 @@ def test_migrate_cutover_can_leave_legacy_symlink(tmp_path):
     assert out["ok"]
     assert (src / ".omo").is_symlink()
     assert (src / ".omo/tasks/planned/T1.yaml").read_text() == "id: T1\n"
+
+
+def test_doctor_accepts_matching_legacy_symlink(tmp_path, monkeypatch):
+    import os
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    mod.init_home()
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    os.symlink(tmp_path / ".omostation" / ".omo", repo / ".omo")
+    out = mod.doctor(code_root=repo)
+    assert not any(w["code"].startswith("CODE_ROOT_HAS") for w in out["warnings"])
