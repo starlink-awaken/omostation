@@ -426,6 +426,11 @@ LADS/
 
 # cockpit observatory 事件总线运行时缓存 (event_bus.py 写 WORKSPACE_ROOT/.cockpit/cache/)
 .cockpit/cache/
+
+# 遗留工作树残留目录 (非 gac-worktree 注册面; gac 用 .agents/worktrees/ 与 .subtrees/)。
+# 未注册 + 含未提交改动的目录一律人工处理, 不入库也不显示为未跟踪噪声。
+/worktrees/
+/fleet-ops-worktrees/
 scripts/projects/
 scripts/scripts/
 .omo/_attic/
