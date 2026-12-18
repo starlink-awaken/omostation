@@ -134,7 +134,6 @@ def build_plan(source: str | Path, target_home: str | Path, *, include_docs: boo
 
 def apply_plan(plan: dict[str, Any], *, backup: bool = True) -> dict[str, Any]:
     home = Path(plan["target_home"])
-    init_home(home=str(home))
     copied = 0
     skipped = 0
     errors: list[str] = []
@@ -167,6 +166,9 @@ def apply_plan(plan: dict[str, Any], *, backup: bool = True) -> dict[str, Any]:
         except Exception as exc:
             errors.append(f"{src} -> {dst}: {exc}")
             manifest_entries.append({**entry, "result": "error", "error": str(exc)})
+    # Seed missing home dirs/templates after copying so a source registry file
+    # is not blocked by the empty init template.
+    init_home(home=str(home))
     manifest_path = None
     if backup:
         bdir = home / "backups"
