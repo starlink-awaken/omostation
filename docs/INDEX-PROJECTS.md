@@ -2,7 +2,7 @@
 status: active
 lifecycle: generated
 owner: governance-team
-last-reviewed: 2026-12-08
+last-reviewed: 2026-12-18
 ---
 
 # INDEX-PROJECTS.md — 项目索引
@@ -14,7 +14,7 @@ last-reviewed: 2026-12-08
 > - validation: 与 project-registry.yaml 项目数一致
 > - status: active
 > - created_at: 2026-07-14
-> - generated_at: 2026-12-08T15:41:47.553824+00:00
+> - generated_at: 2026-12-18T06:31:55.680227+00:00
 
 ---
 
@@ -30,7 +30,7 @@ last-reviewed: 2026-12-08
 | L3 | cockpit, cockpit-ui | Python (uv, pytest) + TypeScript (Vite, React) | 各项目 `AGENTS.md` |
 | L4 | l4-kernel | Python (uv, pytest) | 各项目 `AGENTS.md` |
 | M0 | model-driven | Python (uv, pytest) | 各项目 `AGENTS.md` |
-| X | aetherforge, bus-foundation, observability | Docker + Python (uv, pytest) | 各项目 `AGENTS.md` |
+| X | aetherforge, bus-foundation, magpie-fleet, observability | Docker + Python (stdlib-first, pytest) + Python (uv, pytest) | 各项目 `AGENTS.md` |
 
 ---
 
@@ -44,6 +44,7 @@ last-reviewed: 2026-12-08
 | Python (>=3.13) | spine |
 | Python (FastMCP) | family-hub |
 | Python (stdlib only) | domain-cartridges |
+| Python (stdlib-first, pytest) | magpie-fleet |
 | Python (uv, pytest) | aetherforge, agora, bus-foundation, cockpit, ecos, l4-kernel, metaos, model-driven, omo, runtime |
 | Python (uv, pytest, Textual) | omlxc |
 | Rust | surface |
@@ -65,6 +66,7 @@ last-reviewed: 2026-12-08
 | ecos | L0 | SSB 签名链 + MOF 元模型 + L0 约束 | ✅ |
 | family-hub | L2 | 家庭数字枢纽 | ✅ |
 | l4-kernel | L4 | 自我层管理面 · 域统一注册 · KEMS | ✅ |
+| magpie-fleet | X | Magpie multi-host deployment metadata, secret-free preflight, and rollback-aware local planning; does not own Magpie or OMLXC runtime state. | ✅ |
 | metaos | L2 | 编排引擎 · 决策门控/免疫/路由 | ✅ |
 | model-driven | M0 | 生命周期横切框架 · M3→M2→M1 桥接 | ✅ |
 | omlxc | L1 | 本地算力运行时 · omlxcd 守护进程、物理放置与算力驾驶舱 | ✅ |
