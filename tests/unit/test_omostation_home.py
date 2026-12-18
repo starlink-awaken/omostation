@@ -122,3 +122,30 @@ def test_migrate_dry_run_and_apply_copy_only(tmp_path, monkeypatch):
     again = omostation_migrate.apply_plan(plan)
     assert again["ok"] and again["skipped"] >= 1
     assert (target / ".omo/tasks/planned/T1.yaml").read_text() == "id: T1\n"
+
+
+def test_projects_registry_register_dry_run_apply_and_list(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_projects
+    home = tmp_path / "oh"
+    proj = tmp_path / "proj-a"
+    proj.mkdir()
+    dry = omostation_projects.register_project("proj-a", str(proj), apply=False, home=str(home))
+    assert dry["ok"] and dry["dry_run"] is True
+    reg = home / ".omo/_truth/registry/external-write-roots.yaml"
+    assert not reg.exists()
+    applied = omostation_projects.register_project("proj-a", str(proj), root_env="PROJ_A_ROOT",
+                                                    apply=True, home=str(home))
+    assert applied["ok"] and applied["dry_run"] is False
+    assert reg.is_file()
+    listed = omostation_projects.list_projects(home=str(home))
+    assert len(listed["roots"]) == 1
+    item = omostation_projects.resolve_project("proj-a", home=str(home))
+    assert item["exists"] is True
+    try:
+        omostation_projects.register_project("proj-a", str(proj), apply=True, home=str(home))
+    except ValueError as exc:
+        assert "already registered" in str(exc)
+    else:
+        raise AssertionError("duplicate id must fail")
