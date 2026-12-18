@@ -20,9 +20,15 @@ write_owners:
     owner: "script:runtime-scan"
   - path: ".omo/state/runtime/system_health.yaml"
     owner: "script:runtime-scan"
-  - path: ".omo/debt/*"
+  # 只保护 canonical 债务登记 (items/ 与 registry.yaml) —— .gitignore 已把
+  # dashboard/dispatch/action-packet/review-queue/owner-routing/reviews/
+  # campaign/reporting 定为「派生产物, 由 items/ + metrics 重建」, 它们不是
+  # 债务记录, 不该被「只能走 CLI」的规则罩住 (那条规则的本意是防手改记录)。
+  - path: ".omo/debt/items/*"
     owner: "script:omo-debt"
-  - path: ".omo/debt/**"
+  - path: ".omo/debt/items/**"
+    owner: "script:omo-debt"
+  - path: ".omo/debt/registry.yaml"
     owner: "script:omo-debt"
 
 # fields: 段 — system.yaml 的字段级归属 (ADR-0456 B5 / BET-Y2Q4-T10-219)
