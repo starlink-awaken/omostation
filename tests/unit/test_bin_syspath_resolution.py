@@ -193,7 +193,8 @@ def test_syspath_arith_is_correct_at_every_site():
     # 新 worktree 跑本文件都会红这一条, 而 CI 递归检出子模块所以绿。
     # 文件**在**而没测到 ⇒ 照旧红 (那才是真回归)。
     measured = {(b[0], b[1], b[2], b[3]) for b in owned}
-    expected = {
+    # 外置 projects symlink 不在本检出扫描面内; 仅当 projects 仍是仓内实体时校验 gitlink 名单
+    expected = set() if (ROOT / "projects").is_symlink() else {
         entry for entry in GITLINK_OWNED_ARITH_BUGS if (ROOT / entry[0]).is_file()
     }
     assert measured == expected, (
