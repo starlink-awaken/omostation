@@ -149,3 +149,19 @@ def test_projects_registry_register_dry_run_apply_and_list(tmp_path, monkeypatch
         assert "already registered" in str(exc)
     else:
         raise AssertionError("duplicate id must fail")
+
+
+def test_migrate_docs_goes_to_external_docs_target(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_migrate
+    src = tmp_path / "legacy"
+    (src / "docs").mkdir(parents=True)
+    (src / "docs/readme.md").write_text("doc")
+    home = tmp_path / "home"
+    docs_target = tmp_path / "Documents" / "omostation"
+    plan = omostation_migrate.build_plan(src, home, include_docs=True, docs_target=docs_target)
+    doc_items = [i for i in plan["items"] if i["name"] == "docs"]
+    assert doc_items and doc_items[0]["target"] == str(docs_target)
+    applied = omostation_migrate.apply_plan(plan)
+    assert applied["ok"] and (docs_target / "readme.md").read_text() == "doc"

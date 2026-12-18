@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from omostation_home import init_home
+from omostation_home import docs_root as default_docs_root, init_home
 
 MIGRATION_SOURCES = {
     ".omo": ".omo",
@@ -72,20 +72,24 @@ def _file_entries(src: Path) -> list[tuple[str, Path]]:
 
 
 def build_plan(source: str | Path, target_home: str | Path, *, include_docs: bool = False,
+               docs_target: str | Path | None = None,
                hash_files: bool = False) -> dict[str, Any]:
     src = Path(source).expanduser().absolute()
     home = Path(target_home).expanduser().absolute()
     if not src.is_dir():
         raise RuntimeError(f"migration source is not a directory: {src}")
     sources: dict[str, str] = dict(MIGRATION_SOURCES)
+    docs_dst_abs: Path | None = None
     if include_docs:
         sources.update(OPTIONAL_SOURCES)
+        base_docs = Path(docs_target).expanduser().absolute() if docs_target else default_docs_root() / "omostation"
+        docs_dst_abs = base_docs
     items: list[dict[str, Any]] = []
     conflicts: list[str] = []
     files_manifest: list[dict[str, Any]] = []
     for src_rel, dst_rel in sources.items():
         src_path = src / src_rel
-        dst_path = home / dst_rel
+        dst_path = docs_dst_abs if (src_rel == "docs" and docs_dst_abs is not None) else home / dst_rel
         stats = _dir_stats(src_path)
         entries = _file_entries(src_path)
         for rel, fp in entries:
@@ -117,6 +121,7 @@ def build_plan(source: str | Path, target_home: str | Path, *, include_docs: boo
         "source": str(src),
         "target_home": str(home),
         "include_docs": include_docs,
+        "docs_target": str(docs_dst_abs) if docs_dst_abs else None,
         "items": items,
         "conflicts_count": len(conflicts),
         "conflicts_sample": conflicts[:100],
