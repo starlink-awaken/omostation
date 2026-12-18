@@ -218,3 +218,22 @@ def test_projects_check_detects_missing_and_duplicates(tmp_path):
     codes = {i["code"] for i in out["issues"]}
     assert "DUPLICATE_ID" in codes
     assert "PATH_MISSING" in codes
+
+
+def test_migrate_verify_detects_ok_and_tamper(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_migrate
+    src = tmp_path / "legacy"
+    (src / ".omo/tasks/planned").mkdir(parents=True)
+    (src / ".omo/tasks/planned/T1.yaml").write_text("id: T1\n")
+    home = tmp_path / "home"
+    plan = omostation_migrate.build_plan(src, home)
+    applied = omostation_migrate.apply_plan(plan)
+    assert applied["ok"]
+    plan_hash = omostation_migrate.build_plan(src, home, hash_files=True)
+    ok = omostation_migrate.verify_plan(plan_hash)
+    assert ok["ok"] is True and ok["checked"] == 1
+    (home / ".omo/tasks/planned/T1.yaml").write_text("tampered\n")
+    bad = omostation_migrate.verify_plan(plan_hash)
+    assert bad["ok"] is False and bad["mismatched_count"] == 1
