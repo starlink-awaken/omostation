@@ -237,3 +237,16 @@ def test_migrate_verify_detects_ok_and_tamper(tmp_path):
     (home / ".omo/tasks/planned/T1.yaml").write_text("tampered\n")
     bad = omostation_migrate.verify_plan(plan_hash)
     assert bad["ok"] is False and bad["mismatched_count"] == 1
+
+
+def test_legacy_workspace_detection_and_doctor_warning(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    monkeypatch.delenv("OMOSTATION_LEGACY_WORKSPACE_ROOT", raising=False)
+    assert mod.legacy_workspace_root() is None
+    (tmp_path / "Workspace" / ".omo").mkdir(parents=True)
+    assert mod.legacy_workspace_root() == tmp_path / "Workspace"
+    mod.init_home()
+    out = mod.doctor()
+    assert any(w["code"] == "LEGACY_WORKSPACE_PRESENT" for w in out["warnings"])
