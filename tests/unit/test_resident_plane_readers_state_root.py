@@ -102,12 +102,13 @@ def test_accessor_follows_declared_state_root(tmp_path: Path, monkeypatch) -> No
         assert got == tmp_path / tail, f"{rel}::{fn_name} 没跟着 profile 根走: {got}"
 
 
-def test_accessor_reproduces_checkout_path_when_profile_undeclared(tmp_path: Path) -> None:
+def test_accessor_reproduces_checkout_path_when_profile_undeclared(tmp_path: Path, monkeypatch) -> None:
     """未声明 profile 时必须逐字节复现改造前的检出落点 (ADR-0456 那条不变量)。
 
     参照对象是**各模块自己的检出根常量** (改造前的表达式就是它拼出来的), 不是再去调一次
     code_root() —— 否则断言与实现同源, 「同值所以恒绿」。
     """
+    monkeypatch.setenv("HOME", str(tmp_path / "empty-home"))
     for rel, fn_name, args, tail, const in ACCESSORS:
         module = _load(rel)
         expected = getattr(module, const) / tail

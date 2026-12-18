@@ -223,19 +223,22 @@ def _external_root_decls(
     table: dict[str, dict[str, str]] = {}
     in_block = False
     current: str | None = None
+    item_indent: int | None = None
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.split("#", 1)[0].rstrip()
         text = line.strip()
         if not text:
             continue
         indent = len(line) - len(line.lstrip())
-        if indent == 0:
+        if indent == 0 and not text.startswith("- "):
             in_block = text.partition(":")[0] == "roots"
             current = None
+            item_indent = None
             continue
         if not in_block:
             continue
-        if indent == 2 and text.startswith("- "):
+        if text.startswith("- "):
+            item_indent = indent
             key, sep, value = text[2:].partition(":")
             if key.strip() == "id" and sep:
                 current = value.strip().strip('"').strip("'")
@@ -243,7 +246,7 @@ def _external_root_decls(
             else:
                 current = None
             continue
-        if indent == 4 and current is not None:
+        if current is not None and item_indent is not None and indent == item_indent + 2:
             key, sep, value = text.partition(":")
             name = key.strip()
             if sep and name in ("path", "root_env"):
