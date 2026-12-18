@@ -26,6 +26,8 @@ import repo_root  # noqa: E402
 
 LEDGER_BASENAME = "event-ledger.sqlite3"
 OMO_PATHS_SRC = REPO / "projects" / "omo" / "src" / "omo" / "omo_paths.py"
+# decoupled projects may be a symlink to an external workspace; read plane follows real checkout
+CHECKOUT_ROOT = OMO_PATHS_SRC.resolve().parents[4]
 RUNTIME_PROJECTIONS_SRC = (
     REPO / ".omo" / "_truth" / "registry" / "runtime-projections.yaml"
 )
@@ -189,8 +191,8 @@ def test_kernel_read_plane_stays_on_checkout(tmp_path: Path) -> None:
     assert state == str(state_root)
     assert runtime_omo == str(state_root / "runtime" / "omo")
     assert health == str(state_root / ".omo" / "state" / "runtime" / "health.yaml")
-    assert omo_root == str(REPO / ".omo")
-    assert truth_dir == str(REPO / ".omo" / "_truth")
+    assert omo_root == str(CHECKOUT_ROOT / ".omo")
+    assert truth_dir == str(CHECKOUT_ROOT / ".omo" / "_truth")
 
 
 @pytest.mark.skipif(
