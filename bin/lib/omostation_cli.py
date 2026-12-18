@@ -32,6 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     pm.add_argument("--hash", action="store_true")
     pm.add_argument("--verify", action="store_true")
     pm.add_argument("--cutover", action="store_true")
+    pm.add_argument("--legacy-symlink", action="store_true")
     pm.add_argument("--json", action="store_true")
     pp = sub.add_parser("projects")
     pp.add_argument("--home", help="override OMOSTATION_HOME for this call")
@@ -77,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             plan = omostation_migrate.build_plan(args.source, target, include_docs=args.include_docs,
                                                  docs_target=args.docs_target, hash_files=args.hash or args.verify)
             if args.cutover:
-                cut = omostation_migrate.cutover(plan)
+                cut = omostation_migrate.cutover(plan, legacy_symlink=getattr(args, "legacy_symlink", False))
                 result = {"ok": cut.get("ok"), "operation": "migrate.cutover", "cutover": cut,
                           "plan": {k: v for k, v in plan.items() if k != "files"}}
                 rc = 0 if cut.get("ok") else 1

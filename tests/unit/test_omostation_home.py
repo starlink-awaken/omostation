@@ -318,3 +318,18 @@ def test_env_exports_match_paths(tmp_path, monkeypatch):
     assert exports["OMOSTATION_HOME"] == str(tmp_path / ".omostation")
     assert exports["OMOSTATION_RUNTIME_ROOT"] == str(tmp_path / ".omostation" / "runtime")
     assert exports["L4_DOCUMENTS_ROOT"] == str(tmp_path / "Documents")
+
+
+def test_migrate_cutover_can_leave_legacy_symlink(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_migrate
+    src = tmp_path / "legacy"
+    (src / ".omo/tasks/planned").mkdir(parents=True)
+    (src / ".omo/tasks/planned/T1.yaml").write_text("id: T1\n")
+    home = tmp_path / "home"
+    plan = omostation_migrate.build_plan(src, home)
+    out = omostation_migrate.cutover(plan, legacy_symlink=True)
+    assert out["ok"]
+    assert (src / ".omo").is_symlink()
+    assert (src / ".omo/tasks/planned/T1.yaml").read_text() == "id: T1\n"
