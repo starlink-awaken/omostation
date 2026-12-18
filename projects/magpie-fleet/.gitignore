@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.py[cod]
+hosts/*.yaml
+!hosts/*.example.yaml
+logs/
+state/
+backups/
