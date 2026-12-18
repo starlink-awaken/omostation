@@ -346,3 +346,16 @@ def test_doctor_accepts_matching_legacy_symlink(tmp_path, monkeypatch):
     os.symlink(tmp_path / ".omostation" / ".omo", repo / ".omo")
     out = mod.doctor(code_root=repo)
     assert not any(w["code"].startswith("CODE_ROOT_HAS") for w in out["warnings"])
+
+
+def test_projects_scan_legacy_projects(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import omostation_projects
+    root = tmp_path / "repo"
+    (root / "projects/p1/.git").mkdir(parents=True)
+    (root / "projects/p2").mkdir(parents=True)
+    out = omostation_projects.scan_legacy_projects(root, home=str(tmp_path / "home"))
+    assert out["count"] == 2
+    assert {x["id"] for x in out["projects"]} == {"p1", "p2"}
+    assert all(x["kind"] == "project" for x in out["projects"])

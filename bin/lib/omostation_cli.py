@@ -42,12 +42,16 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("--json", action="store_true")
     pc = pps.add_parser("check")
     pc.add_argument("--json", action="store_true")
+    ps = pps.add_parser("scan")
+    ps.add_argument("--code-root", default=str(Path(__file__).resolve().parents[2]))
+    ps.add_argument("--json", action="store_true")
     pr = pps.add_parser("register")
     pr.add_argument("--json", action="store_true")
     pr.add_argument("--id", required=True)
     pr.add_argument("--path", required=True)
     pr.add_argument("--root-env", default=None)
     pr.add_argument("--kind", default="project")
+    pr.add_argument("--status", default="admitted")
     pr.add_argument("--apply", action="store_true")
     pe = sub.add_parser("env")
     pe.add_argument("--home", help="override OMOSTATION_HOME for this call")
@@ -110,11 +114,15 @@ def main(argv: list[str] | None = None) -> int:
                 result = {"operation": "projects.check",
                           **omostation_projects.check_projects(home=home)}
                 rc = 0 if result.get("ok") else 1
+            elif args.projects_command == "scan":
+                result = {"operation": "projects.scan",
+                          **omostation_projects.scan_legacy_projects(args.code_root, home=home)}
+                rc = 0
             else:
                 result = {"operation": "projects.register",
                           **omostation_projects.register_project(
                               args.id, args.path, root_env=args.root_env,
-                              kind=args.kind, apply=args.apply, home=home)}
+                              kind=args.kind, status=args.status, apply=args.apply, home=home)}
                 rc = 0 if result.get("ok") else 1
         except Exception as exc:
             result = {"ok": False, "operation": "projects", "error": str(exc)}
@@ -162,6 +170,10 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"ok={result.get('ok')} count={result.get('count')} issues={len(result.get('issues', []))}")
                 for issue in result.get("issues", []):
                     print(f"  {issue.get('code')}: {issue.get('detail')}")
+            elif args.projects_command == "scan":
+                print(f"projects={result.get('count')} registered={result.get('registered_count')}")
+                for item in result.get("projects", []):
+                    print(f"  {item['id']}: git={item['is_git']} registered={item['registered']} {item['path']}")
             else:
                 print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
