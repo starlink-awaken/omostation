@@ -165,3 +165,22 @@ def test_migrate_docs_goes_to_external_docs_target(tmp_path):
     assert doc_items and doc_items[0]["target"] == str(docs_target)
     applied = omostation_migrate.apply_plan(plan)
     assert applied["ok"] and (docs_target / "readme.md").read_text() == "doc"
+
+
+def test_repo_root_user_plane_wrappers(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "bin" / "lib"))
+    import repo_root
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    monkeypatch.delenv("L4_DOCUMENTS_ROOT", raising=False)
+    (tmp_path / ".omostation" / ".omo").mkdir(parents=True)
+    assert repo_root.workspace_root() == tmp_path / ".omostation"
+    assert repo_root.runtime_root() == tmp_path / ".omostation" / "runtime"
+    assert repo_root.docs_root() == tmp_path / "Documents"
+    monkeypatch.setenv("L4_DOCUMENTS_ROOT", str(tmp_path / "docs-ext"))
+    assert repo_root.docs_root() == (tmp_path / "docs-ext").resolve()
+    assert repo_root.projects_registry_path() == (
+        tmp_path / ".omostation" / ".omo" / "_truth" / "registry" / "external-write-roots.yaml"
+    )
