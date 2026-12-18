@@ -70,9 +70,10 @@ def test_resolution_priority_override_then_env_then_profile(pr, tmp_path, monkey
     assert pr.state_dir() == tmp_path / "profile" / REL_DIR
 
 
-def test_state_dir_matches_historical_layout_without_profile(pr, rr, monkeypatch):
+def test_state_dir_matches_historical_layout_without_profile(pr, rr, monkeypatch, tmp_path):
     """I2: 未声明 profile 时与历史布局逐字节相同 (state_root()==code_root())."""
     _no_redirect(monkeypatch, pr)
+    monkeypatch.setenv("HOME", str(tmp_path / "empty-home"))
     assert rr.state_root() == rr.code_root()
     assert pr.state_dir() == rr.code_root() / REL_DIR
 
@@ -122,8 +123,9 @@ def test_artifacts_are_untracked_and_the_face_is_ignored():
         check=True,
     ).stdout.split()
     assert tracked == [], f"生成态重新进跟踪: {tracked}"
+    probe_path = ".omo" if (ROOT / ".omo").is_symlink() else ".omo/state/policy-radar/cache.json"
     probe = subprocess.run(
-        ["git", "-C", str(ROOT), "check-ignore", "-q", ".omo/state/policy-radar/cache.json"],
+        ["git", "-C", str(ROOT), "check-ignore", "-q", probe_path],
         capture_output=True,
         text=True,
     )
