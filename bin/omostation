@@ -13,6 +13,7 @@ if str(_LIB) not in sys.path:
 
 import omostation_home  # noqa: E402
 import omostation_migrate  # noqa: E402
+import omostation_projects  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,6 +30,19 @@ def main(argv: list[str] | None = None) -> int:
     pm.add_argument("--include-docs", action="store_true")
     pm.add_argument("--hash", action="store_true")
     pm.add_argument("--json", action="store_true")
+    pp = sub.add_parser("projects")
+    pp.add_argument("--home", help="override OMOSTATION_HOME for this call")
+    pp.add_argument("--json", action="store_true", help="emit JSON")
+    pps = pp.add_subparsers(dest="projects_command", required=True)
+    pl = pps.add_parser("list")
+    pl.add_argument("--json", action="store_true")
+    pr = pps.add_parser("register")
+    pr.add_argument("--json", action="store_true")
+    pr.add_argument("--id", required=True)
+    pr.add_argument("--path", required=True)
+    pr.add_argument("--root-env", default=None)
+    pr.add_argument("--kind", default="project")
+    pr.add_argument("--apply", action="store_true")
     args = ap.parse_args(argv)
     home = getattr(args, "home", None)
     if args.command == "init":
@@ -55,6 +69,21 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             result = {"ok": False, "operation": "migrate", "error": str(exc)}
             rc = 2
+    elif args.command == "projects":
+        try:
+            if args.projects_command == "list":
+                result = {"ok": True, "operation": "projects.list",
+                          **omostation_projects.list_projects(home=home)}
+                rc = 0
+            else:
+                result = {"operation": "projects.register",
+                          **omostation_projects.register_project(
+                              args.id, args.path, root_env=args.root_env,
+                              kind=args.kind, apply=args.apply, home=home)}
+                rc = 0 if result.get("ok") else 1
+        except Exception as exc:
+            result = {"ok": False, "operation": "projects", "error": str(exc)}
+            rc = 2
     else:
         result = {"ok": True, "paths": omostation_home.paths(home=home)}
         rc = 0
@@ -75,6 +104,14 @@ def main(argv: list[str] | None = None) -> int:
                 print(result.get("error") or result.get("applied", {}).get("errors"))
         elif args.command == "init":
             print(f"home: {result['home_root']} (created {len(result['created'])} paths)")
+        elif args.command == "projects":
+            if not result.get("ok"):
+                print(result.get("error"))
+            elif args.projects_command == "list":
+                for item in result.get("roots", []):
+                    print(f"{item.get('id')}: {item.get('resolved_path')} exists={item.get('exists')}")
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
             for check in result["checks"]:
                 print(("OK " if check["ok"] else "FAIL ") + check["name"])
