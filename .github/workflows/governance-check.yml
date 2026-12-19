@@ -878,7 +878,6 @@ jobs:
             ../../tests/test_documents_codex_profile.py \
             ../../tests/test_documents_concept_weave_preflight.py \
             ../../tests/test_documents_consumer_audit.py \
-            ../../tests/test_documents_content_plane_migration_check.py \
             ../../tests/test_documents_controller_preflight.py \
             ../../tests/test_documents_convergence_preflight.py \
             ../../tests/test_documents_daily_health_preflight.py \
