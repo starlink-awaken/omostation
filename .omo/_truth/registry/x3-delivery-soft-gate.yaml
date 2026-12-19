@@ -11,9 +11,7 @@ deprecation_reason: >
   BRIEF.md now shows "未接入真实数据源" for the delivery row.
 related:
   - ../x3-value-stack.yaml
-# [死引用 2026-12-10] 原列表项 ../../../plans/strat-p80-agent-execution-brief.md
-# 该文档全仓已不存在（历史计划）。本 registry status: deprecated / enabled: false,
-# 指针降为注释以免被「相对引用必须可解析」判据命中; 不要去找该文件。
+  - ../../../plans/strat-p80-agent-execution-brief.md
 ---
 # X3 工作交付月度软门禁 — DEPRECATED (BET-Y1Q1-T1-01)
 #
