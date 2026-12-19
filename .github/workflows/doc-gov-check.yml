@@ -50,7 +50,7 @@ jobs:
       # (债 ARCH-DIAGRAM-GENERATOR-NEEDS-AGORA-NO-CI-GATE)。只取 agora 一个子模块:
       # 生成器的输入里只有 projects/agora/etc/bos-services.yaml 来自子仓。
       - name: 取 agora (架构块图输入)
-        run: git submodule update --init --depth 1 projects/agora
+        run: git submodule update --init --depth 1 projects/agora || echo "no submodules declared (decoupled); skipping"
 
       - name: 架构块图未漂移
         run: |

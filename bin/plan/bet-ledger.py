@@ -1556,6 +1556,16 @@ def _ledger_base_statuses(ref: str, *, workspace: Path = WS) -> dict[str, str] |
         check=False,
     )
     if result.returncode != 0:
+        # base revision 根本没有台账文件 (例如 .omo/docs 剥离后 main 上已无此文件) ——
+        # 这是「无 baseline 可比」, 不是「声明了却读不出」, 不应 fail closed。
+        exists = subprocess.run(
+            ["git", "-C", str(workspace), "cat-file", "-e", f"{ref}:{LEDGER_RELATIVE_PATH}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if exists.returncode != 0:
+            return {}
         return None
     bets = _yaml_mapping(result.stdout).get("bets")
     if not isinstance(bets, list):

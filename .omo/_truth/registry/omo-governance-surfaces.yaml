@@ -1,0 +1,986 @@
+---
+status: active
+lifecycle: ssot
+owner: governance-team
+last-reviewed: 2026-11-29
+---
+
+# 2026-11-29 复审 (governance-team):
+#   雷达 14d SLA 预先复审: X4-C01 (44 assets), CR-OMO-SURFACE-01 (36 顶层资产全部登记),
+#   CR-OMO-SURFACE-02 (state_plane + governance_kernel) 保持通过, 资产登记与文件系统一致。
+#
+# 2026-11-24 复审 (governance-team):
+#   `check-l0-constraints.py` 实测: X4-C01 (44 assets), CR-OMO-SURFACE-01 (36 顶层资产全部登记),
+#   CR-OMO-SURFACE-02 (state_plane + governance_kernel), X3-C03 (3 layers) 全部通过;
+#   无新增未登记顶层资产, 既有 runtime/遗留声明与 2026-11-09 审计一致。
+
+# 2026-11-09 复审 + X2-C05 拆墙决策 (governance-team)。
+#   前四次到期 (2026-09-21 / 10-06 / 10-21 / 11-05) 都只靠再提交一次戳记续命, 每轮都写下
+#   「不代 owner 拆这道墙」。本轮 owner 授权下拆墙, 决策与证据固化如下。
+#
+#   病根 (前轮已诊断, 本轮确认): X2-C05 是 required `gac-gate` (pull_request 事件) 上的
+#   墙钟硬失败项 —— `bin/gac/check-l0-constraints.py` 的 `check_x2_c05()` 在 age > 14 时
+#   return False ⇒ `main()` exit 1 ⇒ **每个 PR** 变红, 且红与 PR 内容无关 (main 的定时
+#   governance-check 不跑它 ⇒ main 恒绿、PR 恒红)。而本文件的复核是**逐条核对 46 项声明
+#   ref × 文件系统实况 × 写入方 × 消费者**的深度工作, 14 天周期 << 实际复核间隔, 于是
+#   日历到点就把计划内工作变成紧急红灯。引入当天 (12d53d4b5, 2026-08-22) 就得先盖一次戳
+#   才让新检查通过 —— 校准错误从第一天就在。
+#
+#   决策: **降级为 advisory (非阻塞)**。保留 14 天信号节奏, 但 `check_x2_c05()` 超期时
+#   打印 WARNING 行并返回 True, 不再参与 `all_pass` 判定。早期预警改由
+#   `bin/gac/check-expiry-radar.py` 承担 —— 它已把本文件列为 X2-C05 目标, 前瞻窗口默认
+#   7d, `--strict` 供 cron 报警, 是「何时该复审」的正确仪器。
+#
+#   **不涉及**注册表的内容正确性: CR-OMO-SURFACE-01 (顶层资产登记) 与 CR-OMO-SURFACE-02
+#   (.omo 角色标签) 仍是阻塞项, 本决策只拆「日历」这一条腿。
+#
+#   顺带修仪器缺陷: 原实现用 `datetime.now()` (本地时钟) 减 `str(lr)[:10]` 解析的当日 00:00
+#   再取 `.days`, 跨时区机器判定不一致; 已改为 UTC 日期相减。阈值边界 (age > 14) 未动。
+#
+#   回归守卫: `tests/test_l0_x2_c05_advisory.py` (5 条, 含端到端 exit 0 断言)。
+#   变异对照: 把 `check_x2_c05` 换回 return False 的旧实现 ⇒ 该文件 2 failed / exit 1。
+#
+#   前轮遗留 (本轮**未**处理, 仍待 owner): 3 条无写者声明 (LOCKS/TESTS/ingress_plane) 摘除
+#   还是改指; compass_radar 提示串指向未注册子模块 (两处); 4 条迁移遗留声明。
+
+# 2026-11-05 复审 (X2-C05 ≤14d; 上次 2026-10-21 => 今天 15d)。第四次到期: 2026-09-21
+#   (f035d1cfd/#4109) -> 2026-10-06 (#4652) -> 2026-10-21 (#4844 戳记 + #4848 写者读数收回) -> 今天。
+#   四次都只靠再提交一次戳记续命 —— 本轮**仍**不代 owner 拆这道墙 (文末)。
+# 复审方法: 同前三轮 —— 逐条核对 46 项声明 ref 与文件系统实况 + 写入方 + 消费者; 沿用纪律 a/b/c/d
+#   (见 2026-10-06 与 2026-10-21 两节), 本轮新增第五条, 它是第一条订正的来源:
+#     e) 「git 跟踪」不能只用「该前缀下有无树条目」判定 —— 目录前缀判据对 **symlink blob** 恒假阴:
+#        symlink 在树里是 mode 120000 的单个 blob, 名下没有子条目 (反例见下面 OMO-GOALS)。
+#        同族的仪器失效本轮另抓到一处(与结论无关但同形): 在**根层** `git ls-tree <rev> | grep -c commit`
+#        数 gitlink 得 2, 那两条其实是 `.pre-commit-config*.yaml` 的**文件名**命中, 不是 mode 160000;
+#        要数 gitlink 得 `git ls-tree -r <rev> | rg 160000` (main 实测 16)。
+#   - 声明项 46 = governance_stack 3 + assets 43 (YAML 结构抽取, 与前三轮一致)。
+#   - 实况 (origin/main 337a64202 + 其 pin 的子模块 b22152e77 + 本机盘):
+#       存在 41 (git 跟踪 **32** / 未跟踪但存在的运行时面 **9**, 这 9 条全部命中 .gitignore), 不存在 5。
+#       不存在的 5 条 (ingress_plane · OMO-LOCKS · OMO-WORKERS · OMO-TESTS · OMO-CAPABILITIES)
+#       全部命中 .gitignore; 不存在且未忽略 = 0。
+#   - ⚠️ 订正 1 (聚合读数, 上轮 31/10 错): OMO-GOALS (.omo/goals/) 上轮归入「未跟踪但存在的运行时面」——
+#       **错**。它在 main 树里是 `120000 blob` 的 symlink (→ `_truth/goals`), 属 git 跟踪。
+#       ⇒ 存在项拆分应为 **32 跟踪 / 9 运行时面**, 与 2026-10-06 那轮 (32/9) 一致; 两轮之间并没有发生
+#       任何「摘库/入册」变化, 差的是仪器。误因即纪律 e)。
+#   - ⚠️ 订正 2 (措辞, 结论不变): OMO-TESTS (.omo/tests/) 上轮记「代码面零命中 => 无写者」——
+#       「零命中」**不成立**。今日 origin/main 代码面有 2 个活引用者:
+#         bin/ssot/verify-omo.sh:51-54      存在则 `pytest .omo/tests -q`, 不存在则打印 skip [5/5];
+#         bin/ops/cold-backup-drill.sh:100  `':!:.omo/tests'` 备份排除 pathspec。
+#       ⇒ 正确措辞是「**有读者、无写者**」; 无写者结论经复核仍成立 (两条都不是写入构造)。
+#   - 精度补注 (数字对、文件名缺): OMO-CAPABILITIES 上轮写「omo_capability.py:317 调
+#       write_capability_registry_bundle, 后者 :80 write_yaml_atomic(...), capabilities_dir (:60)」——
+#       :60/:80 在 pin b22152e77 逐字成立, 但它们属 **src/omo/omo_ingress_registry_writes.py**
+#       (def 在 :43), 不在 omo_capability.py; 该模块经 omo_ingress.py:227 的映射表再导出。
+#       连读像同一文件, 后续按文件名定位会落空。
+#   - 再确认 (不订正, 行号一律现测):
+#       OMO-WORKERS 写者成立: src/omo/omo_rollout.py:67 拼 `f".omo/workers/runs/{stem}-acceptance.yaml"`,
+#         :100 `write_yaml_atomic(root / acceptance_ref, acceptance_record)` (跨行回溯, 纪律 d))。
+#       OMO-LOCKS 无写者成立: 唯一候选 bin/gac/ci-local-fast.py:595 写的仍是调用方参数
+#         `Path(args.failures_json).write_text(...)`; 其余命中 check-runtime-artifacts.py:32 ·
+#         ci-local-fast.py:383 · cold-backup-drill.sh:97 全是黑名单或 `:!:` 排除。
+#       ingress_plane 无写者成立, 但**该缺陷现在有两份**: `git submodule update --init projects/c2g`
+#         提示串同时在 bin/compass_radar.py:712 与 bin/meta/compass_radar.py:503 (helper
+#         `_write_text_if_changed` :908/:668, `_health_history_dir` :925/:685, 目标均由调用方传入)。
+#       c2g 两处都不在: main `.gitmodules` **16 段** · main 树 gitlink **16 个**, 均不含 projects/c2g。
+#   - 引文漂移 (正文旧行号已失效; 本轮只登记, 不改写历史段): 上两轮引 `projects/c2g/` 在 main
+#       `.gitignore` 第 343 行、`.omo/locks/` 第 364 行; 今日实测 **372** / **396** —— .gitignore 只增不删,
+#       这类行号引文每轮都会失效。**后续轮次不要再抄历史行号**, 现测现写。
+#   - 判据自身的两点 (供 owner 拆墙时参考, 本轮不改代码):
+#       1) bin/gac/check-l0-constraints.py:236 用 `datetime.now()` (**本地时钟, 非 UTC**) 减去
+#          `str(lr)[:10]` 解析出的**当日 00:00** 取 `.days` (向下取整), 阈值 `>14`; 故戳记有效期 =
+#          含当日在内 15 个本地日 (第 15 天仍绿、第 16 天红), 且跨时区机器判定不一致。
+#       2) 该规则只在 required `gac-gate` (pull_request 事件) 上评估; main 的定时 governance-check
+#          不跑它 ⇒ main 恒绿、每个 PR 恒红, 红与本 PR 的内容无关。本轮 CI 实测: #5045 同形;
+#          #5044 只跑到 `check` 一项, 真实阻碍是 `CONFLICTING`, **不要**把它算进本规则的受害面。
+#   - 本轮不代 owner 决策: 3 条无写者声明 (LOCKS/TESTS/ingress_plane) 摘除还是改指、compass_radar
+#       提示串指向未注册子模块的可修缺陷 (**现两处**)、以及 X2-C05 该到期降 warning 还是把戳刷新纳入
+#       排程 (与 debt-dashboard 镜像同一范式: bin/ssot/debt-dashboard-mirror-sync.py), 均留给 governance-team。
+#   - 若第五次到期 (按上面口径约 2026-11-20) 前无人拆墙, 它将再次对所有 PR 失败。
+
+# 2026-10-21 复审 (X2-C05 ≤14d; 上次 2026-10-06 => 今天 15d)。第三次到期: 2026-09-21
+#   (f035d1cfd/#4109) -> 2026-10-06 (#4652) -> 今天。前两次都只动本文件的复核戳,
+#   14 天周期与人工刷新间隔决定了它必然复发 —— 本轮**同样**不代 owner 拆这道墙
+#   (把 X2-C05 改成过期降 warning / 纳入 expiry-radar 是 governance-team 决策, 见文末)。
+# 复审方法: 同 2026-10-06 —— 逐条核对声明 ref 与文件系统实况 + 写入方 + 消费者。
+#   本轮新增第四条测量纪律(前三条见 2026-10-06 那节), 它是本轮两条订正的来源:
+#     d) 「写入方」不能只在**含路径字面量的行**上找写入构造 —— 写入目标常常在**另一行**
+#        算出。反例(2026-10-06 因此漏判): `accept_rollout_envelope` 的写入是
+#        `write_yaml_atomic(root / acceptance_ref, ...)`(:100), 而 acceptance_ref 在 :67
+#        才由 f-string 拼出。只扫字面量行 => 命中 0 => 误判「零写者」。
+#        本轮改为: 先取提及该路径的文件集合, 再看这些文件里**所有**写入调用的目标表达式,
+#        并把变量赋值回溯到该路径。这条纪律同样是「把读数推向看着更干净」的一类。
+#   - 声明项 46 = governance_stack 3 + assets 43 (与上轮一致)。
+#   - 实况: 存在 41 (git 跟踪 31 / 未跟踪但存在的运行时面 10), 不存在 5。
+#     不存在的 5 条全部命中 .gitignore; 不存在且未忽略 = 0。
+#   - ⚠️ 两条**订正**上轮读数 (原文保留以便追溯, 以今天的树为准):
+#       1 OMO-WORKERS (.omo/workers/) 上轮记「零写者, 引用清一色是排除名单/迁移注记」——
+#         **错**。它有活跃写入方: projects/omo/src/omo/omo_rollout.py:100
+#         `write_yaml_atomic(root / acceptance_ref, acceptance_record)`, acceptance_ref 由
+#         :67 的 `f".omo/workers/runs/{stem}-acceptance.yaml"` 拼出; 调用链
+#         projects/omo/src/omo/omo_worker_cmd_worker.py:115 (worker 命令处理器) 可达。
+#         声明合法 (运行时面, 有写者), 非迁移遗留。
+#       2 OMO-CAPABILITIES (.omo/capabilities/) 上轮记「bin/change-lane-check.py:96 只是
+#         lane 映射里的遗留别名」——**不完整**。它有活跃写入方:
+#         projects/omo/src/omo/omo_capability.py:317 调 write_capability_registry_bundle,
+#         后者 :80 `write_yaml_atomic(capabilities_dir / filename, payload)`,
+#         capabilities_dir = omo_dir / "capabilities" (:60); broker 注册为
+#         `omo-capability capability scan --write` (mutation_target 即 .omo/capabilities/*)。
+#   - 仍无写入方的 3 条 (本轮逐条复核, 含「写入在另一行」视角):
+#       OMO-LOCKS   .omo/locks/        唯一候选 bin/gac/ci-local-fast.py:595 写的是
+#                                 `args.failures_json`(调用方参数), 非本路径 => 无写者。
+#       OMO-TESTS   .omo/tests/        代码面零命中 => 无写者。
+#       ingress_plane projects/c2g/    唯一写构造在 bin/compass_radar.py 的**通用** helper
+#                                 (_write_text_if_changed:908 / _health_history_dir:925),
+#                                 目标是调用方传入的健康历史目录; :712 只是给用户的
+#                                 `git submodule update --init projects/c2g` 提示串。
+#                                 该目录不在 origin/main `.gitmodules`(16 段)也不是 gitlink
+#                                 => 外部工具的本地检出, 本仓无写者。
+#   - 本轮不代 owner 决策: 3 条无写者声明 (LOCKS/TESTS/ingress_plane) 该摘除还是改指,
+#     以及上轮已提出的 compass_radar 提示串指向未注册子模块的可修缺陷, 均留给 governance-team。
+#   - 遗留(同前轮, 本轮**未**处理): X2-C05 是 required `gac-gate` 上的墙钟硬失败项。
+#     本轮是**在案第三次复发**, 且三次都只靠再提交一次戳记 —— 建议 owner 另开 BET 决定
+#     (a) 到期降 warning + 全景可见, 或 (b) 把戳刷新纳入排程 (与 debt-dashboard 镜像
+#     同一范式: bin/ssot/debt-dashboard-mirror-sync.py)。
+
+# 2026-09-21 复审 (X2-C05 ≤14d; 上次 2026-09-06 已 15d → 该 L0 检查今日对所有 PR 失败)
+# 复审方法: 逐项核对 47 项 assets 的 `ref` 与文件系统实况 + 各自写入方 + 消费者。
+#   - 37/47 ref 存在 ✓
+#   - 5 项不存在但**有活跃写入方** (运行时按需创建, 且均被 .gitignore 忽略):
+#       OMO-LOCKS (.omo/locks/) · OMO-WORKERS · OMO-TESTS · OMO-CAPABILITIES ·
+#       OMO-RUN-CONTINUATION → 声明合法 (运行时面), 保留。
+#   - ⚠️ 5 项**既无写入方也无消费者 (0 处引用)** —— 声明了、执行层为空:
+#       OMO-GENERATED (.omo/_generated/)   ← 已于 2026-09-27 摘除 (principal 批准 ADR-0456 减法; OMO-SURFACES-ZOMBIE-ASSETS 关单)
+#       OMO-PITCHES (.omo/pitches/)        ← 同上
+#       OMO-REPORTS-RUNTIME (.omo/reports/)
+#       OMO-BETS-INDEX (.omo/bets.json)
+#       OMO-TASKS-INDEX-JSON (.omo/tasks.json)
+#     本次**不删除**这些条目: 静默改 SSOT 注册表会让缺口继续不可见。
+#     已登记为债务项 .omo/debt/items/OMO-SURFACES-ZOMBIE-ASSETS.yaml, 待 owner
+#     决策 (补齐写入方 vs 正式摘除声明)。
+# 2026-10-06 复审 (X2-C05 <=14d; 上次 2026-09-21 => 今天 15d)。该检查是 required `gac-gate` 的一条,
+#   它把人工维护的 `last-reviewed` 与 `datetime.now()` 比较, 因此每 14 天对**所有** PR 失败,
+#   包括 main 自己的树 —— 判据实测: 用 origin/main 的 bin/gac/check-l0-constraints.py + 本文件
+#   blob 执行 check_x2_c05() => ok=False ("last-reviewed 15d ago")。在案的上一轮同类拆弹是
+#   2026-09-21 的 f035d1cfd(#4109) 与 4be3baea8(#4111) —— 同一次复发的两个 PR, 都只动本文件;
+#   本轮是**在案第二次复发**(14 天周期与复核戳的实际间隔决定了它必然再次发生)。
+# 复审方法: 逐条核对声明 ref 与文件系统实况 + 引用者**语义**(写者 / 排除名单 / 迁移注记)。
+#   三条测量纪律(每条都是本轮自查出来的盲点, 都会把读数推向"看着更干净"):
+#     a) 内容搜索用**去尾斜杠**字面量 —— 按带斜杠形式 grep 会漏掉脚本里 `.omo/tests`(无斜杠)的引用者,
+#        bin/ssot/verify-omo.sh 就是这么漏的;
+#     b) gitignore 判定用**原样声明路径**传 `git check-ignore` —— 传去斜杠路径则目录专用模式
+#        `.omo/tests/` 不命中, 会误报"未忽略";
+#     c) 行号一律取自 **origin/main blob**(`git show origin/main:<path>` / `git grep -n <lit> origin/main`),
+#        引用者同理不用本机工作树(并发 agent 会脏它)。实测本机 `.gitignore` 与 main 差 1 行:
+#        `projects/c2g/` 本机 342 / main **343**, `.omo/locks/` 本机 363 / main **364**; CI 读 main。
+#   - 声明项 46 = governance_stack 3 + assets 43 (自证: YAML 结构抽取 46 == 正则抽取 46)。
+#   - 实况: 存在 41 (git 跟踪 32 / gitignored 运行时面 9), 不存在 5; 存在项零活引用者 = 0。
+#   - 不存在的 5 条**全部命中 .gitignore**, 且**没有一条有写入方** —— "零写者"不复用引用计数
+#     (那把 registry 声明/任务归档等纯提及也算进来), 而是另用只扫**代码面**(bin/**、
+#     projects/omo/src/**、projects/ecos/src/**)的探针取引用行原文逐行分类, 命中 3/4/3/4/3 行,
+#     构造类(mkdir/write_text/makedirs/touch/open) = **0 处**, 余下全是排除名单/skip/注记:
+#       ingress_plane  projects/c2g/  .gitignore:343; 不在 origin/main `.gitmodules`(16 段)也不是
+#                               main 树 gitlink(14 个) => 外部工具的本地检出。另记一个可修缺陷:
+#                               bin/compass_radar.py:712(副本 bin/meta/compass_radar.py:503)在目录缺失时
+#                               打印 `git submodule update --init projects/c2g`, 而 c2g **未注册为子模块**
+#                               => 该修复提示在干净检出上不可能成功。引用面另有 5 份 agent-workflows
+#                               (实测 `git grep -l projects/c2g origin/main` 限该目录) 与多份 registry(纯声明)。
+#       OMO-LOCKS        .omo/locks/        .gitignore:364; 代码侧引用全是**排除名单**:
+#                               bin/gac/check-runtime-artifacts.py:32(黑名单) ·
+#                               bin/gac/ci-local-fast.py:383(同) · bin/ops/cold-backup-drill.sh:96(`:!:` 排除)
+#       OMO-WORKERS      .omo/workers/      .gitignore:44;  bin/ssot/check-cross-refs.py:94 明写
+#                               "已迁移到 .omo/tasks/, 旧路径在 standards 中残留"; 备份演练:102 排除;
+#                               bin/_archive/migrated_low_value/omo-state-cleanup.py:66 属归档面非写者
+#       OMO-TESTS        .omo/tests/        .gitignore:43;  bin/ssot/verify-omo.sh:45-48 显式 skip
+#                               并注明 "legacy tests 迁移到 projects/omo/tests"; 备份演练:99 排除
+#       OMO-CAPABILITIES .omo/capabilities/ .gitignore:29;  bin/change-lane-check.py:96 只是 lane
+#                               映射里的遗留别名(同集合已含新路径 .omo/_truth/registry/agent-clis.yaml);
+#                               备份演练:103 排除; 归档 cleanup:45
+#   - 对上一条(2026-09-21)记录的三处订正 —— 原文保留以便追溯, 以今天的树为准:
+#       1 "5 项不存在但**有活跃写入方**" => 今天这 5 项零写者, 引用清一色是排除名单/迁移注记;
+#          且其中 OMO-RUN-CONTINUATION (.omo/run-continuation/) 今天**存在**(gitignored 运行时面)。
+#       2 "本次**不删除**这些条目" => OMO-REPORTS-RUNTIME / OMO-BETS-INDEX / OMO-TASKS-INDEX-JSON
+#          今天已不在 assets 列表内(OMO-GENERATED / OMO-PITCHES 于 2026-09-27 摘除)。
+#       3 债务项 .omo/debt/items/OMO-SURFACES-ZOMBIE-ASSETS.yaml 已 lifecycle_state=resolved,
+#          closed_at=2026-09-27 —— 不再是"待 owner 决策"的开口。
+#   - 本轮不代 owner 决策: 4 条迁移遗留声明(LOCKS/WORKERS/TESTS/CAPABILITIES)与 ingress_plane
+#     该摘除还是改指新路径, 留给 governance-team; 本轮只刷新复核戳并把实况与指认证据写在案上。
+#   - 遗留(本轮**未**处理, 避免把复核夹带成门禁改造): X2-C05 本身是 required `gac-gate` 上的
+#     墙钟硬失败项 —— 复核戳一旦隔了 >14 天, 它就在**每一个** PR(含 main 的树)上失败, 且拆弹
+#     本身只能靠再提交一次戳记。把它改成"过期降为 warning + 全景可见"或纳入 expiry-radar
+#     是 owner 决策, 应另开 BET, 不在本戳记 PR 里顺手做。
+# 2026-10-21 复审 (X2-C05 <=14d; 上次 2026-10-06 => 今天 15d; 在案**第三次**复发: 09-21 → 10-06 → 10-21)。
+#   拆弹判据复现: 用 origin/main 的 bin/gac/check-l0-constraints.py + 本文件 blob 跑 check_x2_c05()
+#   => age=15 > 14, FAIL ("last-reviewed 15d ago")。本轮只刷新复核戳: 不摘除任何条目, 不动门禁本体。
+# 复审方法(同上一轮): 声明项取自 origin/main blob(`git show`), 结构抽取 vs 正则抽取 vs 文件系统/git 实况三面对拍。
+#   - 声明项 46 = governance_stack 3 + assets 43 (自证: YAML 结构抽取 46 == 正则 `^\s*ref:` 抽取 46;
+#     dup-aware MappingNode 全档扫描 = 0 处重复键)。
+#   - 实况: 存在 41 (origin/main 跟踪 32 / 本机检出存在但 gitignored 9), 不存在 5 —— 与上一轮同一批 5 条
+#     (ingress_plane projects/c2g/ · OMO-LOCKS · OMO-WORKERS · OMO-TESTS · OMO-CAPABILITIES), 全部命中 .gitignore。
+#   - ⚠️ 订正本块上一条读数(原文保留以便追溯): 「5 条零写者」**错**, 实为 **3 条**。
+#       有活跃写入方的 2 条:
+#         OMO-WORKERS `.omo/workers/` —— projects/omo/src/omo/omo_rollout.py:100
+#           `write_yaml_atomic(root / acceptance_ref, acceptance_record)`, acceptance_ref 由 :67 的
+#           `f".omo/workers/runs/{stem}-acceptance.yaml"` 拼出; 调用链 omo_worker_cmd_worker.py:115 可达。
+#         OMO-CAPABILITIES `.omo/capabilities/` —— omo_capability.py:317 调 write_capability_registry_bundle,
+#           该函数在 omo_ingress_registry_writes.py:`:60 capabilities_dir = omo_dir / "capabilities"` ·
+#           `:74 mkdir` · `:75 write_text_atomic(capabilities_dir / "INDEX.md", …)` ·
+#           `:80 write_yaml_atomic(capabilities_dir / filename, payload)`; broker 为
+#           `omo-capability capability scan --write`。
+#       仍无写者的 3 条: OMO-LOCKS · OMO-TESTS · ingress_plane `projects/c2g/`。两个易误判的候选已排除:
+#       `bin/gac/ci-local-fast.py:595` 写的是 `args.failures_json`(调用方传入参数, 非本路径);
+#       `bin/compass_radar.py` 的通用 helper `_write_text_if_changed:908` / `_health_history_dir:925`
+#       目标锚在 `.omo/state/history`, 而 `:712` 只是给用户的提示串。
+#       **尺缺陷**(为何上轮判成 0): 构造关键词表只列了 `mkdir/write_text/makedirs/touch/open`, **漏了本仓
+#       自己的原子写 helper `write_yaml_atomic` / `write_text_atomic`**(projects/omo/src/omo/omo_io.py:108 /
+#       :71), 且未把写调用的**目标表达式**回推到声明路径 —— 上述两处的目标都由另一行的 f-string / 变量 /
+#       函数返回值拼出, 只在含字面量的行上找构造按构造看不见它们。
+#       本轮以同面重测的引用行数为 c2g/locks/workers/tests/capabilities = **9/4/40/4/20**, 与旧记 3/4/3/4/3
+#       **不可比**(旧读数面未含 `omo_governance_surfaces_snapshots.py` 的声明性字符串; 本轮 omo 检出对齐
+#       pin 36c64babc893f76afaa8a4d9b0ac7d6cf3946315)。
+#       同日另有独立复核(#4844 块)给出同一结论与相同行号; 本条是**对我自己块内错误读数的撤回**, 不是新发现。
+#   - ingress_plane 仍未注册: `projects/c2g` 不在 origin/main `.gitmodules`(16 段), 也不是 main 树 gitlink(16 个),
+#     而 bin/compass_radar.py:712(副本 bin/meta/compass_radar.py:503) 照旧打印
+#     `git submodule update --init projects/c2g` => 该修复提示在干净检出上不可能成功(在案缺陷, 本轮未处理)。
+#     引用面另有 5 份 agent-workflows(实测复现) 与多份 registry(纯声明)。
+#   - 写明"存在 41"的测量基座: 那 9 条只在**本机检出**存在(gitignored 生成/运行时面), fresh clone 与 CI 只见 32;
+#     命中规则 6 条来自通配 `.gitignore:35 .omo/debt/*`(dashboard/review-queue/reviews/action-packet/owner-routing/
+#     reporting), 3 条来自项特定规则(`:20 .omo/_log/` · `:40 .omo/evidence` · `:42 .omo/run-continuation/`)。
+#   - 订正一(行号随 main 漂移, 一律以今天 main blob 为准): `projects/c2g/` 343→**346**, `.omo/locks/` 364→**370**
+#     (且该模式在 main 出现 3 次: `:27`/`:31`/`:370`); bin/ops/cold-backup-drill.sh 排除项 96/99/102/103 →
+#     **97/100/103/104**; bin/ssot/verify-omo.sh skip 段 45-48 → **51-54**。逐条复核未变:
+#     check-runtime-artifacts.py:32 · ci-local-fast.py:383 · check-cross-refs.py:94 · change-lane-check.py:96 ·
+#     omo-state-cleanup.py:45/:66。
+#   - 订正二(数字): main 树 gitlink 上一轮记 14, 今天实测 **16**。
+#   - 订正三(**判据本身**): 上一轮"存在项零活引用者 = 0"用的是全库引用计数, 而该计数把**本 registry 自己的声明行**
+#     也算进去 => 对 46 项恒真, 是无判别力的尺。换成自斥量尺(排除本文件 + 排除 registry/knowledge/docs 声明面)后:
+#     **7 条存在项没有任何可执行消费者** —— 3 条除本声明外零引用(OMO-CONSTITUTION `.omo/constitution.yaml` ·
+#     OMO-AFFECTED-RECEIPT-MOS-FIX `.omo/affected-mos-fix.json` · OMO-START-WORK `.omo/start-work/`), 4 条只被
+#     registry/knowledge/docs 提及(OMO-DRAFTS · OMO-PATTERNS · OMO-README · OMO-AFFECTED-GRAPH); 7 条在 main 全部
+#     git 跟踪。token 级复核排除了同名词误判: `patterns`/`drafts`/`README` 在代码面的命中是正则变量名与无关 README,
+#     不是这三条路径的消费者。
+#   - 本轮同样不代 owner 决策: 上述 7 条 + 上一轮 4 条迁移遗留声明 + ingress_plane 该摘除还是补写者, 留
+#     governance-team; 静默删声明会让"声明/执行鸿沟"重新不可见, 故只把实况与指认证据写在案上。
+#   - 遗留未处理(与上一轮同): X2-C05 仍是 required `gac-gate` 上的墙钟硬失败项, 复核戳隔了 >14 天就在**每一个** PR
+#     (含 main 的树)上失败, 且拆弹本身只能靠再提交一次戳记。改成"过期降为 warning + 全景可见"或纳入 expiry-radar
+#     属 owner 决策, 应另开 BET。
+
+version: "1.1"
+status: active
+updated_at: "2026-06-17T00:00:00Z"
+owner: governance
+scope:
+  workspace_root: /Users/xiamingxing/Workspace
+  applies_to:
+    - .omo
+    - projects/omo
+    - projects/c2g
+standards_ref:
+  - .omo/standards/omo-governance-surfaces.md
+ssot_refs:
+  x1_policy: .omo/_truth/x1-governance-policies.yaml
+  x2_freshness: .omo/_truth/x2-freshness-rules.yaml
+  x3_value: .omo/_truth/x3-value-stack.yaml
+  x4_consistency: .omo/_truth/x4-consistency-rules.yaml
+  l0_constraints: projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml
+documentation_contract:
+  ssot_role: authoritative_governance_surface_registry
+  derived_consumers:
+    - AGENTS.md
+    - .omo/INDEX.md
+    - docs/PANORAMA.md
+    - .omo/standards/omo-governance-surfaces.md
+governance_stack:
+  - id: state_plane
+    ref: .omo/
+    role: governance_state_plane
+    write_via:
+      - projects/omo
+      - projects/c2g
+    notes: carries workspace governance state and evidence
+  - id: kernel_plane
+    ref: projects/omo/
+    role: governance_kernel
+    write_targets:
+      - .omo/_truth/
+      - .omo/_control/
+      - .omo/tasks/
+      - .omo/workers/
+      - .omo/debt/
+      - .omo/plans/
+    notes: executes task schema, governance overlay, truth mutation, sync, audit
+  - id: ingress_plane
+    ref: projects/c2g/
+    role: strategic_ingress
+    write_targets:
+      - .omo/tasks/planned/
+      - .omo/_truth/goals/current.yaml
+    notes: materializes pitch, openspec and fast-track into governed tasks
+assets:
+  - id: OMO-TRUTH
+    ref: .omo/_truth/
+    plane: state_plane
+    asset_type: authority
+    persistence_mode: authoritative
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - projects/omo/omo_governance.py
+      - human_review
+    consumed_by:
+      - projects/omo
+      - projects/ecos
+      - projects/c2g
+    status: active
+  - id: OMO-CONTROL
+    ref: .omo/_control/
+    plane: state_plane
+    asset_type: control_state
+    persistence_mode: operational
+    retention_mode: rolling_window
+    truth_owner: governance
+    write_via:
+      - projects/omo
+      - approved_automation
+    consumed_by:
+      - projects/omo
+      - cockpit
+    status: active
+  - id: OMO-KNOWLEDGE
+    ref: .omo/_knowledge/
+    plane: state_plane
+    asset_type: knowledge_state
+    persistence_mode: durable
+    retention_mode: manual_cleanup
+    truth_owner: mixed
+    write_via:
+      - agents
+      - humans
+    consumed_by:
+      - agents
+      - projects/ecos
+      - projects/omo
+    status: active
+  - id: OMO-CONFIG
+    ref: .omo/_config/
+    plane: state_plane
+    asset_type: config_state
+    persistence_mode: operational
+    retention_mode: manual_archive
+    truth_owner: governance
+    write_via:
+      - projects/omo
+      - approved_automation
+    consumed_by:
+      - projects/omo
+      - cockpit
+    status: active
+  - id: OMO-DELIVERY
+    ref: .omo/_delivery/
+    plane: state_plane
+    asset_type: delivery_state
+    persistence_mode: append_only
+    retention_mode: manual_archive
+    truth_owner: governance
+    write_via:
+      - projects/omo
+      - agents
+    consumed_by:
+      - reviewers
+    status: active
+  - id: OMO-OBSERVATIONS
+    ref: .omo/observations/
+    plane: state_plane
+    asset_type: governance_state
+    persistence_mode: durable
+    retention_mode: manual_cleanup
+    truth_owner: governance
+    write_via:
+      - bin/gac/check-expiry-radar.py
+      - agents
+    consumed_by:
+      - bin/gac/check-expiry-radar.py
+    note: >
+      结构化观察项清单 (2026-12-06): 治理挂账「等外部条件」项的前瞻收割源,
+      expiry-radar scan_observations 消费, cron-weekly 定期回看
+    status: active
+      - cockpit
+      - projects/ecos
+    status: active
+    runtime: true
+  - id: OMO-DRAFTS
+    ref: .omo/drafts/
+    plane: state_plane
+    asset_type: workspace_drafts
+    persistence_mode: operational
+    retention_mode: manual_archive
+    truth_owner: governance
+    write_via:
+      - agents
+      - humans
+    consumed_by:
+      - cockpit
+    status: active
+  - id: OMO-ARCHIVE
+    ref: .omo/_archive/
+    plane: state_plane
+    asset_type: archived_state
+    persistence_mode: archival
+    retention_mode: manual_archive
+    truth_owner: governance
+    write_via:
+      - humans
+      - approved_gc
+    consumed_by:
+      - auditors
+    status: active
+  - id: OMO-LOCKS
+    ref: .omo/locks/
+    plane: state_plane
+    asset_type: runtime_locks
+    persistence_mode: operational
+    retention_mode: session_only
+    truth_owner: governance
+    write_via:
+      - clone_guard
+      - hook_scripts
+    consumed_by:
+      - clone_guard
+      - git_hooks
+    status: active
+    runtime: true
+  - id: OMO-TASKS
+    ref: .omo/tasks/
+    plane: state_plane
+    asset_type: workflow_state
+    persistence_mode: operational
+    retention_mode: manual_archive
+    truth_owner: governance
+    write_via:
+      - projects/omo
+      - projects/c2g
+    consumed_by:
+      - cockpit
+      - projects/omo
+      - projects/c2g
+      - projects/ecos
+    status: active
+  - id: OMO-PLANS
+    ref: .omo/plans/
+    plane: state_plane
+    asset_type: strategic_plan
+    persistence_mode: durable
+    retention_mode: manual_cleanup
+    truth_owner: mixed
+    write_via:
+      - humans
+      - agents
+    consumed_by:
+      - agents
+      - projects/omo
+      - projects/c2g
+    status: active
+
+  - id: OMO-STATE
+    ref: .omo/state/
+    plane: state_plane
+    asset_type: runtime_ssot
+    persistence_mode: operational
+    retention_mode: until_replaced
+    truth_owner: aggregator
+    write_via:
+      - projects/omo
+      - approved_sync
+    consumed_by:
+      - cockpit
+      - projects/c2g
+      - projects/ecos
+    status: active
+  - id: OMO-DEBT
+    ref: .omo/debt/
+    plane: state_plane
+    asset_type: governance_program
+    persistence_mode: durable
+    retention_mode: manual_archive
+    truth_owner: governance
+    write_via:
+      - projects/omo
+      - debt_pipeline
+    consumed_by:
+      - reviewers
+      - cockpit
+    status: active
+  - id: OMO-DEBT-DASHBOARD
+    ref: .omo/debt/dashboard/
+    plane: state_plane
+    asset_type: governance_review_surface
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: projects/omo
+    write_via:
+      - debt_pipeline
+      - projects/omo
+    consumed_by:
+      - reviewers
+      - cockpit
+    status: active
+  - id: OMO-DEBT-REVIEW-QUEUE
+    ref: .omo/debt/review-queue/
+    plane: state_plane
+    asset_type: governance_review_surface
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: projects/omo
+    write_via:
+      - debt_pipeline
+      - projects/omo
+    consumed_by:
+      - reviewers
+      - cockpit
+    status: active
+  - id: OMO-DEBT-REVIEWS
+    ref: .omo/debt/reviews/
+    plane: state_plane
+    asset_type: governance_review_surface
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: projects/omo
+    write_via:
+      - debt_pipeline
+      - projects/omo
+    consumed_by:
+      - reviewers
+      - auditors
+    status: active
+  - id: OMO-DEBT-ACTION-PACKET
+    ref: .omo/debt/action-packet/
+    plane: state_plane
+    asset_type: governance_routing_surface
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: projects/omo
+    write_via:
+      - debt_pipeline
+      - projects/omo
+    consumed_by:
+      - reviewers
+      - operators
+    status: active
+  - id: OMO-DEBT-OWNER-ROUTING
+    ref: .omo/debt/owner-routing/
+    plane: state_plane
+    asset_type: governance_routing_surface
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: projects/omo
+    write_via:
+      - debt_pipeline
+      - projects/omo
+    consumed_by:
+      - reviewers
+      - operators
+    status: active
+  - id: OMO-DEBT-DISPATCH
+    ref: .omo/debt/dispatch/
+    plane: state_plane
+    asset_type: governance_dispatch_surface
+    persistence_mode: durable
+    retention_mode: manual_archive
+    truth_owner: projects/omo
+    write_via:
+      - debt_pipeline
+      - projects/omo
+    consumed_by:
+      - operators
+      - auditors
+    status: active
+  - id: OMO-DEBT-CAMPAIGN
+    ref: .omo/debt/campaign/
+    plane: state_plane
+    asset_type: governance_campaign_surface
+    persistence_mode: durable
+    retention_mode: manual_archive
+    truth_owner: projects/omo
+    write_via:
+      - debt_pipeline
+      - projects/omo
+    consumed_by:
+      - reviewers
+      - operators
+    status: active
+  - id: OMO-DEBT-REPORTING
+    ref: .omo/debt/reporting/
+    plane: state_plane
+    asset_type: governance_reporting_surface
+    persistence_mode: durable
+    retention_mode: manual_archive
+    truth_owner: projects/omo
+    write_via:
+      - debt_pipeline
+      - projects/omo
+    consumed_by:
+      - reviewers
+      - auditors
+    status: active
+  - id: OMO-WORKERS
+    ref: .omo/workers/
+    plane: state_plane
+    asset_type: execution_runtime
+    persistence_mode: operational
+    retention_mode: rolling_window
+    truth_owner: projects/omo
+    write_via:
+      - projects/omo
+    consumed_by:
+      - workers
+      - reviewers
+    status: active
+    runtime: true
+  - id: OMO-STANDARDS
+    ref: .omo/standards/
+    plane: state_plane
+    asset_type: rule_docs
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - humans
+      - governance
+    consumed_by:
+      - projects/omo
+      - projects/c2g
+      - agents
+    status: active
+  - id: OMO-PATTERNS
+    ref: .omo/patterns/
+    plane: state_plane
+    asset_type: rule_docs
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - humans
+      - governance
+    consumed_by:
+      - agents
+      - projects/omo
+    status: active
+    note: "as_of / anti-drift 操作原则 (redlines as_of_principle_ref); P84 W3 wave4 注册消 interface-check unregistered patterns"
+  - id: OMO-CRON
+    ref: .omo/cron/
+    plane: state_plane
+    asset_type: control_contract
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - governance
+      - humans
+    consumed_by:
+      - operators
+      - automation
+    status: active
+  - id: OMO-LOG
+    ref: .omo/_log/
+    plane: state_plane
+    asset_type: runtime_logs
+    persistence_mode: append_only
+    retention_mode: rolling_window
+    truth_owner: automation
+    write_via:
+      - automation
+      - projects/omo
+    consumed_by:
+      - auditors
+      - operators
+    status: active
+    runtime: true
+  - id: OMO-GOALS
+    ref: .omo/goals/
+    plane: state_plane
+    asset_type: goal_state
+    persistence_mode: authoritative
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - governance
+      - projects/c2g
+    consumed_by:
+      - projects/omo
+      - projects/c2g
+      - agents
+    status: active
+  - id: OMO-TESTS
+    ref: .omo/tests/
+    plane: state_plane
+    asset_type: governance_test_surface
+    persistence_mode: durable
+    retention_mode: manual_cleanup
+    truth_owner: governance
+    write_via:
+      - test_agents
+      - humans
+    consumed_by:
+      - projects/omo
+      - CI
+    status: active
+    runtime: true
+  - id: OMO-CAPABILITIES
+    ref: .omo/capabilities/
+    plane: state_plane
+    asset_type: capability_market
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - projects/omo
+      - governance
+    consumed_by:
+      - agents
+      - cockpit
+    notes: canonical capability registry lives under .omo/capabilities/*.yaml; legacy .omo/registry/*.yaml is read-only compatibility
+    status: active
+    runtime: true
+  - id: OMO-CHANGE-LOG
+    ref: .omo/change-log/
+    plane: state_plane
+    asset_type: change_history
+    persistence_mode: append_only
+    retention_mode: manual_archive
+    truth_owner: governance
+    write_via:
+      - governance
+      - automation
+    consumed_by:
+      - auditors
+      - reviewers
+    notes: append-only mutation ledger lives at runtime/omo/change-log/mutations.jsonl and must be written by brokered governance mutations
+    status: active
+  - id: OMO-PROJECTS-REGISTRY
+    ref: .omo/PROJECTS.yaml
+    plane: state_plane
+    asset_type: root_registry
+    persistence_mode: authoritative
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - governance
+    consumed_by:
+      - agents
+      - projects/omo
+    status: active
+  - id: OMO-ROOT-INDEX
+    ref: .omo/INDEX.md
+    plane: state_plane
+    asset_type: root_index
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - governance
+    consumed_by:
+      - humans
+      - agents
+    status: active
+  - id: OMO-DOC-LIFECYCLE
+    ref: .omo/DOC-LIFECYCLE.md
+    plane: state_plane
+    asset_type: root_doc
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - governance
+    consumed_by:
+      - humans
+      - agents
+    status: active
+  - id: OMO-AGENTS
+    ref: .omo/AGENTS.md
+    plane: state_plane
+    asset_type: root_doc
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - governance
+    consumed_by:
+      - humans
+      - agents
+    status: active
+  - id: OMO-README
+    ref: .omo/README.md
+    plane: state_plane
+    asset_type: root_doc
+    persistence_mode: durable
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - governance
+    consumed_by:
+      - humans
+      - agents
+    status: active
+  - id: OMO-CONSTITUTION
+    ref: .omo/constitution.yaml
+    plane: state_plane
+    asset_type: principal_constitution
+    persistence_mode: authoritative
+    retention_mode: until_replaced
+    truth_owner: human-principal
+    write_via:
+      - human_review
+      - governance
+    consumed_by:
+      - agents
+      - cockpit
+      - projects/omo
+    notes: personal governance constitution for principal identity, roles, decision preferences, and value-measurement boundaries
+    status: active
+  - id: OMO-EVIDENCE-LEGACY
+    ref: .omo/evidence/
+    plane: state_plane
+    asset_type: compatibility_alias
+    persistence_mode: compatibility_alias
+    retention_mode: alias_only
+    truth_owner: governance
+    write_via:
+      - humans
+      - agents
+    consumed_by:
+      - auditors
+      - legacy_readers
+    status: active
+    alias_target: .omo/_delivery/evidence-legacy/
+    note: compatibility alias only; real storage must live under .omo/_delivery/
+    runtime: true
+  - id: OMO-AUTOPILOT
+    ref: .omo/autopilot/
+    plane: state_plane
+    asset_type: ephemeral_runtime
+    persistence_mode: ephemeral
+    retention_mode: session_only
+    truth_owner: agents
+    write_via:
+      - agents
+      - cron
+    consumed_by:
+      - agents
+    notes: "P3 work 真治本: 2026-06 新加, 之前未在 SSOT 注册"
+    status: active
+  - id: OMO-AFFECTED-GRAPH
+    ref: .omo/affected.json
+    plane: state_plane
+    asset_type: runtime_receipt
+    persistence_mode: operational
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - bin/gac/affected-graph.py
+    consumed_by:
+      - cascading-test.yml
+      - agents
+    notes: "affected-graph receipt (schema affected-graph-receipt/v1): 拓扑受影响项目计算的可验证收据; bin/gac/affected-graph.py 生成, .github/workflows/cascading-test.yml 消费; 曾因误提交 git 树导致 governance surfaces 报 unregistered top-level asset, 补注册"
+    status: active
+    runtime: true
+  - id: OMO-RECEIPTS
+    ref: .omo/receipts/
+    plane: state_plane
+    asset_type: runtime_receipt
+    persistence_mode: operational
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - bin/gac/affected-graph.py
+    consumed_by:
+      - cascading-test.yml
+      - agents
+    notes: "receipts 目录 (如 affected-graph-receipt.json): 一次性运行产物的落地目录; 2026-11-05 接管主工作区他人未提交改动时随 stash 进入, 补注册"
+    status: active
+    runtime: true
+  - id: OMO-AFFECTED-RECEIPT-MOS-FIX
+    ref: .omo/affected-mos-fix.json
+    plane: state_plane
+    asset_type: runtime_receipt
+    persistence_mode: operational
+    retention_mode: until_replaced
+    truth_owner: governance
+    write_via:
+      - agents
+    consumed_by:
+      - agents
+    notes: "MOS-fix session affected-graph receipt (schema affected-graph-receipt/v1, receipt_ref 记录于 run yaml 20260930T003228Z-project-code-change-bac82ed0, closeout verify 消费); 仿 OMO-AFFECTED-GRAPH 先例补注册以消除 governance surfaces unregistered top-level asset"
+    status: active
+    runtime: true
+  - id: OMO-RUN-CONTINUATION
+    ref: .omo/run-continuation/
+    plane: state_plane
+    asset_type: session_state
+    persistence_mode: operational
+    retention_mode: rolling_window
+    truth_owner: agents
+    write_via:
+      - agents
+      - scripts
+    consumed_by:
+      - agents
+    notes: "session 连续性状态产物 (ses_*.json, gitignored); governance surfaces 补注册以消除本地 unregistered top-level asset 报错"
+    status: active
+    runtime: true
+  - id: OMO-SSOT-AUDIT-LOG
+    ref: .omo/ssot-audit-log.jsonl
+    plane: state_plane
+    asset_type: audit_log
+    persistence_mode: operational
+    retention_mode: rolling_window
+    truth_owner: governance
+    write_via:
+      - agents
+      - scripts
+      - bin/ssot
+    consumed_by:
+      - auditors
+      - agents
+    notes: "append-only SSOT audit trail; often gitignored runtime file"
+    status: active
+    runtime: true
+  - id: OMO-NOTEPADS
+    ref: .omo/notepads/
+    plane: state_plane
+    asset_type: team_knowledge
+    persistence_mode: operational
+    retention_mode: rolling_window
+    truth_owner: agents
+    write_via:
+      - agents
+    consumed_by:
+      - agents
+      - delegation
+    notes: "跨会话团队学习笔记 (delegation-guardrails / omni-bus-phased-program 等); #1137 引入, 补注册"
+    status: active
+  - id: OMO-START-WORK
+    ref: .omo/start-work/
+    plane: state_plane
+    asset_type: session_ledger
+    persistence_mode: operational
+    retention_mode: rolling_window
+    truth_owner: agents
+    write_via:
+      - agents
+      - skills
+    consumed_by:
+      - agents
+      - onboarding
+    notes: "会话启动台账 (ledger.jsonl 记录 plan-completed 事件); #1130 引入, 补注册"
+    status: active
+policies:
+  top_level_asset_registration_required: true
+  nested_omo_forbidden_for_new_writes: true
+  c2g_write_scope:
+    allowed:
+      - .omo/tasks/planned/
+      - .omo/_truth/goals/current.yaml
+  omo_kernel_expected_consumers:
+    - standards_registry
+    - task_schema
+    - truth_mutation
+    - governance_overlay

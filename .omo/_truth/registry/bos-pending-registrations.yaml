@@ -1,0 +1,31 @@
+# BOS Pending Registrations — 代码里引用、但 agora SSOT (projects/agora/etc/bos-services.yaml) 尚未登记的 URI
+# 用途: bin/ssot/check-cross-repo-consistency.py 的已知积压基线 —— 列在这里的单列计数不阻断,
+#       新增的未登记引用会让 governance-check 失败。登记完成或引用消失后应从本清单删除。
+# 本清单不是合法域来源: 历史/遗留域见 .omo/standards/bos-uri-domain-standard.md「遗留域」一节。
+#
+# 2026-09-28 清理 (70 → 2):
+#   - 46 条早已登记; 代码旧名 → 规范名由 agora _LEGACY_BOS_URI_ALIASES 覆盖 (agora#106)
+#   - 注释 / docstring / help 示例被当成引用的假阳性: 检查器改为只计整字面量 (#4491)
+#   - 其余不再被代码引用
+# 剩余均为非服务标识, 登记前需先决定是否真有对应 BOS 服务。
+
+pending_registrations:
+  - uri: bos://compute/aetherforge/embed
+    source: cockpit observatory/topology_engine.py 拓扑节点的 bos_uri 标签 (带 ?model= 参数); 向量检索实际经网关 /v1/embeddings, 无对应 BOS 服务
+    kind: ui-label
+
+  - uri: bos://compute/aetherforge/rerank
+    source: cockpit observatory/topology_engine.py 拓扑节点的 bos_uri 标签; 重排实际经网关 /v1/rerank, 无对应 BOS 服务
+    kind: ui-label
+
+  - uri: bos://governance/gac/audit
+    source: omo resident/interact.py probe_bos_capabilities 探针服务
+    kind: resident-probe
+
+  - uri: bos://agora/a2a/route
+    source: omo resident/interact.py probe_bos_capabilities 探针服务
+    kind: resident-probe
+
+  - uri: bos://observability/telemetry/stream
+    source: omo resident/interact.py probe_bos_capabilities 探针服务
+    kind: resident-probe

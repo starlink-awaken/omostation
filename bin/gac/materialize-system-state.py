@@ -135,16 +135,19 @@ def declared_keys(root: Path) -> set[str]:
 
 
 def build_document(root: Path) -> dict[str, object]:
-    goals = _merged_yaml(root / ".omo" / "goals" / "current.yaml")
+    # goals/tasks 是运行态, 权威在 state_root (ADR-0456); registry/write-owners 是
+    # 已提交真源, 仍在 code_root (`root`)。两者不同根, 不可混用同一 root。
+    live = state_root()
+    goals = _merged_yaml(live / ".omo" / "goals" / "current.yaml")
     for key in ("phase", "current_wave"):
         if key not in goals:
             raise MaterializeError(f".omo/goals/current.yaml lacks `{key}` — cannot derive current_{key}")
     doc: dict[str, object] = {
         "current_phase": goals["phase"],
         "current_wave": goals["current_wave"],
-        **task_counts(root),
-        "next_active_tasks": task_items(root, "active") or ["(No active tasks)"],
-        "next_planned_tasks": task_items(root, "planned"),
+        **task_counts(live),
+        "next_active_tasks": task_items(live, "active") or ["(No active tasks)"],
+        "next_planned_tasks": task_items(live, "planned"),
         "updated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
     }
     for key in EMPTY_SCALAR_KEYS:
@@ -218,6 +221,25 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     root = (args.root or code_root()).resolve()
+    # goals/tasks 是运行态 (state_root)。CI 无外部 state_root (回退 code_root) 时
+    # 没有这些输入, 跳过而不是误红 (与 Memory OS gate 同款判据)。
+    if (
+        args.root is None
+        and state_root() == code_root()
+        and not (state_root() / ".omo" / "goals").is_dir()
+    ):
+        print(
+            "materialize-system-state: SKIP — 无外部 state_root, 无 goals/tasks 运行态输入 "
+            "(CI 环境; 真源 registry 仍在 code_root)。"
+        )
+        if args.as_json:
+            print(
+                json.dumps(
+                    {"status": "skipped", "reason": "state_root unavailable"},
+                    ensure_ascii=False,
+                )
+            )
+        return 0
     try:
         report = build_report(root)
     except MaterializeError as exc:

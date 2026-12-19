@@ -37,6 +37,9 @@ LEGAL_EMPTY_MARKER_NAMES = {"__init__.py", "py.typed", ".gitkeep"}
 EXACT_EMPTY_MARKER_PATHS = {
     "projects/knowledge/gbrain/.context/test-failures.log",
     "projects/knowledge/gbrain/.context/test-summary.txt",
+    # 子模块全部解耦到独立仓后 .gitmodules 无内容; 保留空文件作为「本仓当前无子模块」
+    # 的显式占位 (删掉会让 architecture 检查的 `git checkout <sha> -- projects/*` 失败)。
+    ".gitmodules",
 }
 
 # 排除目录 (降级全扫时的噪声过滤; git tracked 模式不需要)
