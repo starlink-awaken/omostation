@@ -13,22 +13,19 @@ clis:
   entrypoint: bin/gac/governance-evolution.py
   description: Executable governance evolution roadmap, traceability, and golden path status runner
 - name: cockpit-agent-workflow
-  entrypoint: uv run --project projects/cockpit --frozen cockpit agent-workflow
+  entrypoint: uv run --project projects/cockpit cockpit agent-workflow
   description: Cockpit L3 entrypoint delegating to the agent-workflow runner
 - name: cockpit-agent
-  entrypoint: uv run --project projects/cockpit --frozen cockpit agent
+  entrypoint: uv run --project projects/cockpit cockpit agent
   description: Cockpit L3 agent governance control entrypoint delegating to the agent-workflow runner
 - name: cockpit-governance-evolution
-  entrypoint: uv run --project projects/cockpit --frozen cockpit governance evolution
+  entrypoint: uv run --project projects/cockpit cockpit governance evolution
   description: Cockpit L3 governance evolution entrypoint delegating to the governance-evolution runner
 - name: omo
-  # 2026-12-11: 原写 `scripts/omo` —— 该路径在任何分支都不存在（`git log --all` 零命中）。
-  # 真实入口与 Makefile:762 一致。
-  entrypoint: uv run --project projects/omo --frozen omo
+  entrypoint: scripts/omo
   description: Workspace CLI entrypoint for omo
 - name: sync-omo-state
-  # 2026-12-11: 原写 `scripts/sync-omo-state.sh`（同样从未存在）；状态同步是 `omo` 的子命令。
-  entrypoint: uv run --project projects/omo --frozen omo state sync
+  entrypoint: scripts/sync-omo-state.sh
   description: Workspace CLI entrypoint for sync-omo-state
 - name: kos
   entrypoint: kos-infra/kos

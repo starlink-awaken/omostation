@@ -52,7 +52,6 @@ phases:
     - run
     - --project
     - projects/omo
-    - --frozen
     - omo
     - state
     - sync
@@ -66,7 +65,6 @@ phases:
     - run
     - --project
     - projects/omo
-    - --frozen
     - omo
     - state
     - sync
