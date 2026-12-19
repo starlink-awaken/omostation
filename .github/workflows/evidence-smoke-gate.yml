@@ -37,5 +37,7 @@ jobs:
         working-directory: ${{ github.workspace }}
       # evidence-smoke 依赖 agora venv (pydantic + resolver.services)
       - name: evidence-smoke gate (score>=95, real_gap=0)
-        run: uv run --directory projects/agora python ${{ github.workspace }}/bin/gac/evidence-smoke.py --gate 95
+        run: |
+          if [ ! -d projects/agora ]; then echo "skip: projects/agora 不存在 (子模块已解耦)"; exit 0; fi
+          uv run --directory projects/agora python ${{ github.workspace }}/bin/gac/evidence-smoke.py --gate 95
         working-directory: ${{ github.workspace }}
