@@ -93,6 +93,7 @@ jobs:
           done
       - name: Smoke assertions
         run: |
+          if [ ! -f projects/agora/pyproject.toml ]; then echo "skip: projects/agora 未检出 (子模块已解耦), 无服务可冒烟"; exit 0; fi
           # 1) /health 200 + status 可解析
           HEALTH=$(curl -sf --max-time 5 http://localhost:7431/health)
           echo "health: $HEALTH"
