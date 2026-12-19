@@ -23,6 +23,18 @@ from pathlib import Path
 import yaml
 
 WORKSPACE = Path(__file__).resolve().parents[2]
+
+try:
+    _LIB = Path(__file__).resolve().parents[1] / "lib"
+    if str(_LIB) not in sys.path:
+        sys.path.insert(0, str(_LIB))
+    from repo_root import state_root  # noqa: E402
+except Exception:  # pragma: no cover
+    state_root = None
+
+# `.omo/debt/**` 是运行态 (state_root, 由 omo-debt CLI 写; write-owner 保护);
+# debt registry (seed_items) 是已提交真源 (code_root)。
+LIVE = state_root() if state_root is not None else WORKSPACE
 DEBT_REGISTRY = WORKSPACE / ".omo" / "_truth" / "registry" / "debt.yaml"
 
 
@@ -42,7 +54,7 @@ def main() -> int:
 
     missing: list[str] = []
     for ref in seed_items:
-        item_path = WORKSPACE / ref
+        item_path = LIVE / ref
         if not item_path.exists():
             missing.append(ref)
 
@@ -55,13 +67,13 @@ def main() -> int:
     # Reverse direction: every *.yaml in items_dir must be registered.
     # Without this, an item created but never seeded is silently dropped from
     # the ledger — no metric, no review queue entry, no escalation.
-    items_dir = WORKSPACE / str(registry.get("items_dir") or ".omo/debt/items")
+    items_dir = LIVE / str(registry.get("items_dir") or ".omo/debt/items")
     if items_dir.is_dir():
         seeded = set(seed_items)
         orphans = sorted(
-            str(p.relative_to(WORKSPACE))
+            str(p.relative_to(LIVE))
             for p in items_dir.glob("*.yaml")
-            if p.relative_to(WORKSPACE).as_posix() not in seeded
+            if p.relative_to(LIVE).as_posix() not in seeded
         )
         if orphans:
             failed = True
