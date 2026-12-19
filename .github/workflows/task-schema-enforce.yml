@@ -32,5 +32,5 @@ jobs:
         # 检查任务 YAML: deliverables 必须文件路径, gate_status 单一字段, 等 7 规则.
         # 注: 首次可能因 baseline 漂移 warning (omo logs audit 有 baseline 机制).
         run: |
-          if [ ! -d projects/omo ]; then echo "skip: projects/omo 不存在 (子模块已解耦)"; exit 0; fi
+          if [ ! -f projects/omo/pyproject.toml ]; then echo "skip: projects/omo 不存在 (子模块已解耦)"; exit 0; fi
           uv run --directory projects/omo python -m omo.cli governance audit
