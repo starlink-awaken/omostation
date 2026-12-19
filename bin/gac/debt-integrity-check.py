@@ -42,6 +42,10 @@ def main() -> int:
     if not DEBT_REGISTRY.exists():
         print(f"[DEBT-INTEGRITY] ⚠️  Debt registry not found at {DEBT_REGISTRY}")
         return 1
+    # CI 无外部 state_root (回退 code_root) 时, 运行态 debt items 不在检出内 —— 跳过。
+    if state_root is not None and state_root() == WORKSPACE and not (LIVE / ".omo" / "debt" / "items").is_dir():
+        print("[DEBT-INTEGRITY] SKIP — 无外部 state_root, debt items (运行态) 不在代码仓。")
+        return 0
 
     registry = yaml.safe_load(DEBT_REGISTRY.read_text())
     seed_items: list[str] = registry.get("seed_items", [])

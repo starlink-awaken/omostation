@@ -284,6 +284,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--json", action="store_true", help="emit the complete projection")
     args = parser.parse_args(argv)
+    # `.omo/state/system.yaml` 是运行态 (state_root); CI 无外部 state_root 且未物化时
+    # 该输入不存在 —— 跳过, 不误红 (与 materialize 的 skip 同口径)。
+    try:
+        from repo_root import code_root, state_root  # noqa: E402
+        if state_root() == code_root() and not state_file_read(".omo/state/system.yaml", root=args.root).is_file():
+            print("current-state-coherence: SKIP — 无外部 state_root, system.yaml 未物化。")
+            if args.json:
+                print(json.dumps({"ok": False, "measured": False, "reason": "state_root unavailable",
+                                  "detail": ".omo/state/system.yaml 不存在", "status": "not_measured",
+                                  "schema": SCHEMA}, ensure_ascii=False, indent=2, sort_keys=True))
+            return 0
+    except Exception:
+        pass
     try:
         report = build_report(args.root)
     except CoherenceInputError as exc:
