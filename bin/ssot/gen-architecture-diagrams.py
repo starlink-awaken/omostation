@@ -969,6 +969,10 @@ def main() -> int:
     md_out = build_md(m, stamp, md_all)
 
     if args.check:
+        if not BOS.exists():
+            # 无 BOS 源 (子模块解耦) 时生成的图必然与已提交的不同, 无法做漂移判定 —— 跳过。
+            print(f"架构块图漂移检查跳过: BOS 源缺失 ({BOS})。")
+            return 0
         changed = []
         for path, content in ((OUT_HTML, html_out), (OUT_MD, md_out)):
             cur = path.read_text(encoding="utf-8") if path.exists() else ""
