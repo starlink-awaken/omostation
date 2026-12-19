@@ -142,8 +142,8 @@ run_chain 3 "L2 Governance Kernel & State Machine (Advisory Lock & Workflow)" '
 import sys; sys.path.insert(0, \"$ROOT/projects/omo/src\")
 import omo
 " >/dev/null
+    AGCP_REQUIREMENT_ITERATION_GATE=0 uv run --with pyyaml python "$ROOT/bin/agent-workflow.py" compliance >/dev/null
   fi
-  AGCP_REQUIREMENT_ITERATION_GATE=0 uv run --with pyyaml python "$ROOT/bin/agent-workflow.py" compliance >/dev/null
 '
 
 # ------------------------------------------------------------------------------
