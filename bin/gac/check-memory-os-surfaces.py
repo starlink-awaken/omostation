@@ -80,9 +80,16 @@ def _read(rel: str) -> str | None:
 
 def check_required_paths() -> list[str]:
     missing: list[str] = []
+    soft_missing: list[str] = []
     for rel in REQUIRED_PATHS:
         if not _resolve(rel).is_file():
-            missing.append(rel)
+            # projects/* 是已解耦的独立仓, 代码仓检出不含; 缺失属正常终态, 不 hard fail。
+            if rel.startswith("projects/"):
+                soft_missing.append(rel)
+            else:
+                missing.append(rel)
+    for rel in soft_missing:
+        print(f"  ⚠️  子模块已解耦, 跳过: {rel}")
     return missing
 
 
