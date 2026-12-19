@@ -35,11 +35,11 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v4
       - name: Install dependencies
-        run: cd projects/ecos && uv sync
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv sync; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: Run tests
         # P41-W1 fix: e2e_baseline tests need data/ files (.ssb_key, cross_refs.jsonl, ssb/ecos.jsonl, HANDOFF/LATEST.md)
         # which are .gitignore'd. Skip them in CI; the unit tests still cover SSB auth and core flows.
-        run: cd projects/ecos && uv run pytest tests/ -q --ignore=tests/test_e2e_baseline.py -k "not PerformanceBenchmarks"
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv run pytest tests/ -q --ignore=tests/test_e2e_baseline.py -k "not PerformanceBenchmarks"; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: L0 constraint compiler (enforce)
         # 编译 L0-constraints.yaml 为可执行模块, 违反 required 约束则 CI 红。
         # 2026-10-10 (P2 truth-telling): 本步无 caller 喂 state → 有分支的 required 规则
@@ -47,7 +47,7 @@ jobs:
         # 报告里用 NOT EVALUATED 桶区分, 不假绿。若要求"标为 enforce 就必须 enforce",
         # 改用 --enforce-strict (未评估 required → exit 3) —— 那会使本步在 producer 接入前
         # 恒红, 是 owner 决策, 不默认启用 (见 compiler --help)。
-        run: cd projects/ecos && uv run python3 src/ecos/ssot/tools/ecos-constraint-compiler.py --enforce
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv run python3 src/ecos/ssot/tools/ecos-constraint-compiler.py --enforce; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: MOF M1 status compliance
         # 校验 1400 个 M1 实例 status 枚举合规
         # 2026-12-13: 原命令 `... | tail -1` —— 本 job 的 shell 无 pipefail, 管道尾端
@@ -65,18 +65,18 @@ jobs:
           exit "$rc"
       - name: MOF predictive governance loop
         # 预测治理闭环: 约束合规 + M0 衰减 + M1 健康 → 统一预测报告
-        run: cd projects/ecos && WORKSPACE_ROOT=$GITHUB_WORKSPACE uv run python3 src/ecos/ssot/tools/mof-predictive-loop.py --enforce
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && WORKSPACE_ROOT=$GITHUB_WORKSPACE uv run python3 src/ecos/ssot/tools/mof-predictive-loop.py --enforce; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: MOF reasoning — impact analysis (P0)
-        run: cd projects/ecos && uv run python3 src/ecos/ssot/tools/mof-reason.py impact ACTION-ACP-IMPLEMENT > /dev/null
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv run python3 src/ecos/ssot/tools/mof-reason.py impact ACTION-ACP-IMPLEMENT > /dev/null; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: MOF reasoning — cross-repo derive (P0)
-        run: cd projects/ecos && uv run python3 src/ecos/ssot/tools/mof-derive.py > /dev/null
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv run python3 src/ecos/ssot/tools/mof-derive.py > /dev/null; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: MOF reasoning — L0 bypass gate (P0)
-        run: cd projects/ecos && uv run python3 src/ecos/ssot/tools/mof-gate.py > /dev/null
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv run python3 src/ecos/ssot/tools/mof-gate.py > /dev/null; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: MOF reasoning — layer enforce (advisory)
         continue-on-error: true
-        run: cd projects/ecos && uv run python3 src/ecos/ssot/tools/mof-enforce.py > /dev/null 2>&1 || true
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv run python3 src/ecos/ssot/tools/mof-enforce.py > /dev/null 2>&1 || true; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: eCOS unified dashboard (observe)
-        run: cd projects/ecos && WORKSPACE_ROOT=$GITHUB_WORKSPACE uv run python3 src/ecos/observability/dashboard.py --check
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && WORKSPACE_ROOT=$GITHUB_WORKSPACE uv run python3 src/ecos/observability/dashboard.py --check; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: Governance alert dispatch (advisory)
         continue-on-error: true
         run: python3 bin/gac/governance-alert-dispatch.py --dry-run 2>/dev/null || true
@@ -87,9 +87,9 @@ jobs:
         continue-on-error: true
         run: python3 bin/gac/alert-check.py 2>/dev/null || true
       - name: Observability metrics + health
-        run: cd projects/ecos && uv run python3 src/ecos/observability/metrics.py
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv run python3 src/ecos/observability/metrics.py; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: P0/P1 tools smoke test
-        run: cd projects/ecos && uv run pytest tests/test_tool_smoke.py -q
+        if [ -d projects/ecos ]; then cd projects/ecos &&  && uv run pytest tests/test_tool_smoke.py -q; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
       - name: P2 tools batch CI
         run: |
           cd projects/ecos 2>/dev/null || { echo "skip: projects/ecos 不存在 (子模块已解耦)"; exit 0; }
