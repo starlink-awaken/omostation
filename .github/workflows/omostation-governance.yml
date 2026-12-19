@@ -47,12 +47,12 @@ jobs:
 
       - name: Install omo
         run: |
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           uv sync
 
       - name: Run governance audit
         run: |
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           uv run omo governance audit --output /tmp/audit.md
           cat /tmp/audit.md
 
@@ -71,7 +71,7 @@ jobs:
 
       - name: Check no missing deliverables (P36 治理债务永久化)
         run: |
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           uv run omo governance audit 2>&1 | tee /tmp/audit_full.txt > /dev/null
           MISSING=$(grep -c "missing deliverable" /tmp/audit_full.txt || true)
           if [ "$MISSING" -gt 0 ]; then
@@ -83,7 +83,7 @@ jobs:
 
       - name: Check deliverables are file paths
         run: |
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           # (task consistency check 已 PRUNE——ADR-0443 v2, 30d 0% ROI)
           MISSING=$(uv run omo governance audit 2>&1 | grep "missing deliverable" | wc -l | tr -d ' ')
           if [ "$MISSING" -gt 0 ]; then

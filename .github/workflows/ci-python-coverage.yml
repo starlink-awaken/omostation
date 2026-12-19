@@ -58,7 +58,7 @@ jobs:
       - uses: astral-sh/setup-uv@v4
       - name: pytest
         run: |
-          if [ -d projects/${{ ]; then cd projects/${{ &&  matrix.pkg }}; else echo "skip: projects/${{ 不存在 (子模块已解耦)"; fi
+          cd projects/${{ matrix.pkg }}
           # omo bos seed: 生成 index.json fixture (test_omo_bos_w3 discover 依赖, CI fresh 无)
           if [ "${{ matrix.pkg }}" = "omo" ]; then uv run python -m omo.cli bos seed; fi
           uv run pytest -q

@@ -35,7 +35,7 @@ jobs:
         run: |
           pip install --quiet uv
           # 装 c2g 项目 (c2g 是子模块, 含 gc 引擎)
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           python -m venv .venv
           source .venv/bin/activate
           uv pip install -e . || echo "::warning::c2g [ecos] extras 不可用, 走 local adapter"
@@ -46,7 +46,7 @@ jobs:
         # `/usr/bin/bash -e {0}` (CI 日志实证, 无 -o pipefail) ⇒ `||` 看到的是
         # tee 的 0, fallback 分支结构性不可达 —— 安全网失效。改为显式取 rc。
         run: |
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           source .venv/bin/activate
           set +e
           set -o pipefail
@@ -67,7 +67,7 @@ jobs:
         # 源码口径: cli.main() 调 strategy_gc() 后固定 `return 0`, 非 0 只来自异常
         # ⇒ 这里按 rc 阻塞是安全的 (正常路径恒 0)。
         run: |
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           source .venv/bin/activate
           set +e
           set -o pipefail

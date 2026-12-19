@@ -38,7 +38,7 @@ jobs:
         #   1 = 有漂移 (报告生成成功, CI warning)
         #   2 = 错误 (fail)
         run: |
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           DATE=$(date -u +%Y-%m-%d)
           OUTPUT=".omo/_delivery/audit-rollout/${DATE}.json"
           echo "DATE=$DATE" >> $GITHUB_ENV
@@ -66,7 +66,7 @@ jobs:
         #   1 = R1-R2 (warning)
         #   2 = R3+ (fail)
         run: |
-          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
+          cd projects/omo
           DATE=$(date -u +%Y-%m-%d)
           METRICS_OUTPUT=".omo/_delivery/audit-rollout/${DATE}-metrics.json"
           uv run python -m omo.cli logs audit --metrics \
