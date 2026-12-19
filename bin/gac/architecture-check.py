@@ -486,7 +486,15 @@ def result_exit_code(errors: list[str], warnings: list[str], *, gate: bool, stri
     if strict and warnings:
         return 1
     if gate:
-        blocking_warnings = [warning for warning in warnings if "接近预算" not in warning]
+        # 解耦/外置后的正常状态不阻断: 运行态文档 (state_root 未物化) 与
+        # 子模块注册表路径 (子模块已解耦出代码仓) 缺失是预期, 不是回归。
+        non_blocking_markers = ("运行态文档暂缺", "注册表路径不存在")
+        blocking_warnings = [
+            warning
+            for warning in warnings
+            if "接近预算" not in warning
+            and not any(marker in warning for marker in non_blocking_markers)
+        ]
         if blocking_warnings:
             return 1
     return 0
