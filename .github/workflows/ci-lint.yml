@@ -202,13 +202,13 @@ jobs:
         # 退出码非 0 即 fail (有 schema 校验缺失, 真回归)
         # 顺带 sync 整个 workspace —— 下面两步的 `--no-sync` 依赖这个 venv
         run: |
-          cd projects/omo
+          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
           uv run --directory . python -m omo.cli lint schemas
       - name: Run omo logs audit
         # JSONL 漂移检测 (Round 12 P0)。退出码非 0 一律标 warning 不阻塞 (原设计),
         # 但把 rc 打出来 —— 否则「漂移」与「命令崩了/没跑成」在日志里同形。
         run: |
-          cd projects/omo
+          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
           uv run --no-sync python -m omo.cli logs audit
           rc=$?
           if [ "$rc" != "0" ]; then
