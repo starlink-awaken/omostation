@@ -318,8 +318,8 @@ jobs:
         # `make sync-all-docs` + 子模块侧 PR。
         run: |
           python3 bin/ssot/gen-help-docs.py > /dev/null
+          # projects/cockpit/CAPABILITY-MAP.md 在子模块内 (已解耦), 主仓检出不含 → 不参与本 diff。
           git diff --exit-code -- \
-            projects/cockpit/CAPABILITY-MAP.md \
             docs/CLI-REFERENCE.md \
             docs/cli \
             docs/INDEX-MCP.md
