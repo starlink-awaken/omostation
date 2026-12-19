@@ -489,6 +489,7 @@ diff_checks:
   - .omo/pitches/**
   - .omo/tasks/planned/**
   - runtime/omo/_delivery/ingress/**
+  - projects/c2g/**
   - projects/omo/**
   - runtime/sandbox/**
   required: false
@@ -708,10 +709,6 @@ diff_checks:
   - --quiet
   description: state_stale 事件消费端 (ADR-0227 原则4 闭环; ADR-0128 Phase 2).
   id: state-stale-consume
-  # 2026-12-11: 脚本 2026-09-20 前后随 #1209 (`4f6376ecb`) 移入 `bin/_archive/`，
-  # 本条命令与 paths 随之失效；补 status/disabled_reason 让「死引用」有据可查。
-  status: retired
-  disabled_reason: 脚本已归档到 bin/_archive/state-stale-consume.py（#1209, 4f6376ecb）
   paths:
   - .omo/_knowledge/omo-events.jsonl
   - bin/gac/state-stale-consume.py
@@ -1793,6 +1790,7 @@ workflows:
     read:
     - runtime/sandbox/**
     - .omo/pitches/**
+    - projects/c2g/**
     - projects/omo/**
     write:
     - .omo/tasks/planned/**
@@ -2368,6 +2366,7 @@ workflows:
     read:
     - .omo/_truth/registry/agent-workflows/**
     - .agents/skills/**
+    - projects/c2g/**
     - projects/omo/**
     write:
     - .omo/_truth/registry/agent-workflows/adapters/**
@@ -2531,6 +2530,7 @@ workflows:
     - .omo/**
     - spaces/**
     - projects/omo/**
+    - projects/c2g/**
     write:
     - .omo/**
     - spaces/**
@@ -3561,6 +3561,7 @@ workflows:
     - .omo/_control/debt-dashboard/current.yaml
     - .omo/tasks/**
     - spaces/**
+    - projects/c2g/**
     - projects/omo/**
     - bin/compass_radar.py
     - bin/mof/generate-brief.py
