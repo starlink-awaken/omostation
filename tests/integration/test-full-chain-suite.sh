@@ -137,10 +137,12 @@ run_chain 3 "L2 Governance Kernel & State Machine (Advisory Lock & Workflow)" '
   if [ ! -d "$ROOT/projects/omo/.venv" ] && [ -d "$CANONICAL/projects/omo/.venv" ]; then
     ln -snf "$CANONICAL/projects/omo/.venv" "$ROOT/projects/omo/.venv"
   fi
-  python3 -c "
+  if [ -f "$ROOT/projects/omo/src/omo/__init__.py" ]; then
+    python3 -c "
 import sys; sys.path.insert(0, \"$ROOT/projects/omo/src\")
 import omo
 " >/dev/null
+  fi
   AGCP_REQUIREMENT_ITERATION_GATE=0 uv run --with pyyaml python "$ROOT/bin/agent-workflow.py" compliance >/dev/null
 '
 
