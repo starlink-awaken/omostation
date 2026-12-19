@@ -19,6 +19,21 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
+try:
+    _LIB = Path(__file__).resolve().parents[1] / "lib"
+    if str(_LIB) not in sys.path:
+        sys.path.insert(0, str(_LIB))
+    from repo_root import code_root, state_root  # noqa: E402 — call-time import (ADR-0456)
+except Exception:  # pragma: no cover - resolver is present in-repo
+    code_root = state_root = None
+
+
+def _resolve(rel: str) -> Path:
+    """`.omo/...` 的权威在 state_root (ADR-0456)；其余路径在 code_root。"""
+    if state_root is not None and rel.startswith(".omo/"):
+        return state_root() / rel
+    return REPO_ROOT / rel
+
 # Required SSOT / ops surfaces (must exist for Memory OS to be "declared")
 REQUIRED_PATHS = [
     ".omo/_truth/registry/memory-os.yaml",
@@ -54,7 +69,7 @@ REQUIRED_PORTS = (7474, 7687)
 
 
 def _read(rel: str) -> str | None:
-    p = REPO_ROOT / rel
+    p = _resolve(rel)
     if not p.is_file():
         return None
     try:
@@ -66,7 +81,7 @@ def _read(rel: str) -> str | None:
 def check_required_paths() -> list[str]:
     missing: list[str] = []
     for rel in REQUIRED_PATHS:
-        if not (REPO_ROOT / rel).is_file():
+        if not _resolve(rel).is_file():
             missing.append(rel)
     return missing
 
@@ -242,6 +257,26 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    # `.omo` SSOT 的权威在 state_root (ADR-0456)。CI 无外部 state_root 时会回退
+    # code_root, 而代码仓不含 .omo (已剥离) —— 此时该 gate 无对象, 跳过而不是误红。
+    if (
+        state_root is not None
+        and code_root is not None
+        and state_root() == code_root()
+        and not (code_root() / ".omo" / "_truth" / "registry").is_dir()
+    ):
+        print(
+            "Memory OS light gate: SKIP — 无外部 state_root, .omo SSOT 不在代码仓 "
+            "(权威在 ~/.omostation/.omo, 见 ADR-0456); CI 环境无此对象。"
+        )
+        if args.json:
+            print(
+                json.dumps(
+                    {"status": "skipped", "reason": "state_root unavailable"},
+                    ensure_ascii=False,
+                )
+            )
+        return 0
     hard, soft = _collect()
 
     if args.json:
