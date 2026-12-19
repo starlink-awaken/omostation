@@ -221,6 +221,25 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     root = (args.root or code_root()).resolve()
+    # goals/tasks 是运行态 (state_root)。CI 无外部 state_root (回退 code_root) 时
+    # 没有这些输入, 跳过而不是误红 (与 Memory OS gate 同款判据)。
+    if (
+        args.root is None
+        and state_root() == code_root()
+        and not (state_root() / ".omo" / "goals").is_dir()
+    ):
+        print(
+            "materialize-system-state: SKIP — 无外部 state_root, 无 goals/tasks 运行态输入 "
+            "(CI 环境; 真源 registry 仍在 code_root)。"
+        )
+        if args.as_json:
+            print(
+                json.dumps(
+                    {"status": "skipped", "reason": "state_root unavailable"},
+                    ensure_ascii=False,
+                )
+            )
+        return 0
     try:
         report = build_report(root)
     except MaterializeError as exc:
