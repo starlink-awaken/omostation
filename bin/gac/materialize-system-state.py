@@ -135,16 +135,19 @@ def declared_keys(root: Path) -> set[str]:
 
 
 def build_document(root: Path) -> dict[str, object]:
-    goals = _merged_yaml(root / ".omo" / "goals" / "current.yaml")
+    # goals/tasks 是运行态, 权威在 state_root (ADR-0456); registry/write-owners 是
+    # 已提交真源, 仍在 code_root (`root`)。两者不同根, 不可混用同一 root。
+    live = state_root()
+    goals = _merged_yaml(live / ".omo" / "goals" / "current.yaml")
     for key in ("phase", "current_wave"):
         if key not in goals:
             raise MaterializeError(f".omo/goals/current.yaml lacks `{key}` — cannot derive current_{key}")
     doc: dict[str, object] = {
         "current_phase": goals["phase"],
         "current_wave": goals["current_wave"],
-        **task_counts(root),
-        "next_active_tasks": task_items(root, "active") or ["(No active tasks)"],
-        "next_planned_tasks": task_items(root, "planned"),
+        **task_counts(live),
+        "next_active_tasks": task_items(live, "active") or ["(No active tasks)"],
+        "next_planned_tasks": task_items(live, "planned"),
         "updated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
     }
     for key in EMPTY_SCALAR_KEYS:
