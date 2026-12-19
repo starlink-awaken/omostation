@@ -489,7 +489,8 @@ def check_c2g_v3_01():
     只是不判 FAIL; 任何**没有**注解也没置 flag 的 done+context_uri 任务依旧 FAIL。
     """
     if not DONE_TASKS.is_dir():
-        return False, f"done tasks dir not found: {DONE_TASKS}"
+        # `.omo/tasks` 是运行态 (state_root / 本机); CI 干净检出不含 —— 跳过而非误红。
+        return True, f"done tasks dir absent (运行态, 跳过): {DONE_TASKS}"
     try:
         import yaml
         files = sorted(DONE_TASKS.glob("*.yaml"))
