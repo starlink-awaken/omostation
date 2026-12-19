@@ -31,4 +31,4 @@ jobs:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v4
       - name: pytest (family_hub Python 包)
-        if [ -d projects/family-hub ]; then cd projects/family-hub &&  && uv run --with pytest pytest -q; else echo "skip: projects/family-hub 不存在 (子模块已解耦)"; fi
+        if [ -d projects/family-hub ]; then cd projects/family-hub && uv run --with pytest pytest -q; else echo "skip: projects/family-hub 不存在 (子模块已解耦)"; exit 0; fi

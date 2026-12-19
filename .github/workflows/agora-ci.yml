@@ -50,9 +50,9 @@ jobs:
           echo "✅ 依赖可达性预检通过"
       - name: Install dependencies
         # P41-W1 fix: skip [kairon] extra — projects/knowledge/kairon is a separate repo (.gitignore'd)
-        if [ -d projects/agora ]; then cd projects/agora &&  && uv sync --no-extra kairon; else echo "skip: projects/agora 不存在 (子模块已解耦)"; fi
+        if [ -d projects/agora ]; then cd projects/agora && uv sync --no-extra kairon; else echo "skip: projects/agora 不存在 (子模块已解耦)"; exit 0; fi
       - name: Run tests
-        if [ -d projects/agora ]; then cd projects/agora &&  && uv run pytest tests/ --ignore=tests/e2e -q; else echo "skip: projects/agora 不存在 (子模块已解耦)"; fi
+        if [ -d projects/agora ]; then cd projects/agora && uv run pytest tests/ --ignore=tests/e2e -q; else echo "skip: projects/agora 不存在 (子模块已解耦)"; exit 0; fi
 
   # P2-4: 部署拓扑 smoke — 验证 agora SSE 网关核心路由可服务
   # 用 AGORA_BOS_ONLY=1 模式 (不拉 KNOWN_BACKENDS 子进程, CI ubuntu 无 kairon workspace 结构)
@@ -74,7 +74,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "projects/agora/pyproject.toml"
       - name: Install dependencies
-        if [ -d projects/agora ]; then cd projects/agora &&  && uv sync --no-extra kairon; else echo "skip: projects/agora 不存在 (子模块已解耦)"; fi
+        if [ -d projects/agora ]; then cd projects/agora && uv sync --no-extra kairon; else echo "skip: projects/agora 不存在 (子模块已解耦)"; exit 0; fi
       - name: Start SSE gateway (BOS_ONLY)
         run: |
           cd projects/agora 2>/dev/null || { echo "skip: projects/agora 不存在 (子模块已解耦)"; exit 0; }

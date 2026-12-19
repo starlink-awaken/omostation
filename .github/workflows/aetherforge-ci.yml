@@ -39,6 +39,6 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "projects/aetherforge/pyproject.toml"
       - name: Install dependencies
-        if [ -d projects/aetherforge ]; then cd projects/aetherforge &&  && uv sync; else echo "skip: projects/aetherforge 不存在 (子模块已解耦)"; fi
+        if [ -d projects/aetherforge ]; then cd projects/aetherforge && uv sync; else echo "skip: projects/aetherforge 不存在 (子模块已解耦)"; exit 0; fi
       - name: Run pytest
-        if [ -d projects/aetherforge ]; then cd projects/aetherforge &&  && uv run pytest -q; else echo "skip: projects/aetherforge 不存在 (子模块已解耦)"; fi
+        if [ -d projects/aetherforge ]; then cd projects/aetherforge && uv run pytest -q; else echo "skip: projects/aetherforge 不存在 (子模块已解耦)"; exit 0; fi

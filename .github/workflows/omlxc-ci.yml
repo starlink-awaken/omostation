@@ -39,9 +39,9 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "projects/omlxc/pyproject.toml"
       - name: Ruff check
-        if [ -d projects/omlxc ]; then cd projects/omlxc &&  && uv run ruff check .; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; fi
+        if [ -d projects/omlxc ]; then cd projects/omlxc && uv run ruff check .; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi
       - name: Pyright strict
-        if [ -d projects/omlxc ]; then cd projects/omlxc &&  && uv run pyright; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; fi
+        if [ -d projects/omlxc ]; then cd projects/omlxc && uv run pyright; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi
 
   unit-tests:
     name: Unit & Fabric Tests
@@ -60,6 +60,6 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "projects/omlxc/pyproject.toml"
       - name: Run pytest
-        if [ -d projects/omlxc ]; then cd projects/omlxc &&  && uv run pytest -q; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; fi
+        if [ -d projects/omlxc ]; then cd projects/omlxc && uv run pytest -q; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi
       - name: Verify fabric smoke
-        if [ -d projects/omlxc ]; then cd projects/omlxc &&  && uv run omlxc fabric inspect --json; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; fi
+        if [ -d projects/omlxc ]; then cd projects/omlxc && uv run omlxc fabric inspect --json; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi
