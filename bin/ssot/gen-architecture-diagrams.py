@@ -96,7 +96,7 @@ class Model:
 
     def __init__(self) -> None:
         self.registry = load_yaml(REGISTRY)
-        self.bos = load_yaml(BOS)
+        self.bos = load_yaml(BOS) if BOS.exists() else {}  # 子模块解耦: 缺源按空地图
         self.submodule_paths = load_submodules()
         self.fabric = {}
         if FABRIC.exists():
