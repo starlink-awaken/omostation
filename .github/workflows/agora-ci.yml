@@ -28,8 +28,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v4
         with:
-          enable-cache: true
-          cache-dependency-glob: ""  # 子模块解耦: 源不在检出内
+          enable-cache: false  # 子模块解耦: 无 pyproject 可缓存
       - name: Dependency reachability precheck
         run: |
           # 2026-08-08: agora pyproject 声明 8 个 ../path 依赖 (omostation monorepo sibling),
@@ -73,8 +72,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v4
         with:
-          enable-cache: true
-          cache-dependency-glob: ""  # 子模块解耦: 源不在检出内
+          enable-cache: false  # 子模块解耦: 无 pyproject 可缓存
       - name: Install dependencies
         run: |
           if [ -d projects/agora ]; then cd projects/agora && uv sync --no-extra kairon; else echo "skip: projects/agora 不存在 (子模块已解耦)"; exit 0; fi
