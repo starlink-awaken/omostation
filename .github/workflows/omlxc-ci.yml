@@ -37,7 +37,7 @@ jobs:
       - uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
-          cache-dependency-glob: "projects/omlxc/pyproject.toml"
+          cache-dependency-glob: ""  # 子模块解耦: 源不在检出内
       - name: Ruff check
         run: |
           if [ -d projects/omlxc ]; then cd projects/omlxc && uv run ruff check .; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi
@@ -60,7 +60,7 @@ jobs:
       - uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
-          cache-dependency-glob: "projects/omlxc/pyproject.toml"
+          cache-dependency-glob: ""  # 子模块解耦: 源不在检出内
       - name: Run pytest
         run: |
           if [ -d projects/omlxc ]; then cd projects/omlxc && uv run pytest -q; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi

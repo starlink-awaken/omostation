@@ -30,4 +30,5 @@ jobs:
         run: |
           if [ -d projects/observability ]; then cd projects/observability && docker compose config -q; else echo "skip: projects/observability 不存在 (子模块已解耦)"; exit 0; fi
       - name: webhook-bridge.py syntax check
-        run: python3 -m py_compile projects/observability/webhook-bridge.py
+        run: |
+          if [ -f projects/observability/webhook-bridge.py ]; then python3 -m py_compile projects/observability/webhook-bridge.py; else echo "skip: 子模块已解耦"; fi

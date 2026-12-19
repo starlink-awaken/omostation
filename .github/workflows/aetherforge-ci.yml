@@ -37,7 +37,7 @@ jobs:
       - uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
-          cache-dependency-glob: "projects/aetherforge/pyproject.toml"
+          cache-dependency-glob: ""  # 子模块解耦: 源不在检出内
       - name: Install dependencies
         run: |
           if [ -d projects/aetherforge ]; then cd projects/aetherforge && uv sync; else echo "skip: projects/aetherforge 不存在 (子模块已解耦)"; exit 0; fi
