@@ -412,36 +412,3 @@ entries:
     正确指针是 omo origin/main 5befe6ad (#210 已含 paths 重构)
   recorded_at: '2026-10-10T09:40:00Z'
   active: true
-- fingerprint: gitlink-ancestry|submodule-ancestry-gate|d99ee8e277d9dd6e
-  surface: gitlink-ancestry
-  check_id: submodule-ancestry-gate
-  signature: d99ee8e277d9dd6e
-  kind: gitlink-regress
-  reason: submodule projects/omo pointer a07fe3ab7776 rewinds b0c9adc68cbd — root gitlink
-    pin 来自 origin 主仓且与权威 Workspace checkout 一致; a07fe3ab 是上游作者 main-head commit,
-    尚未推送到 omo origin/main
-  range: origin/main..HEAD
-  base_sha: b0c9adc68cbdb843df7458666d7c1d9e9c2b425a
-  head_sha: a07fe3ab7776a698c96afa50c997c59726c28f7a
-  merge_base: b0c9adc68cbdb843df7458666d7c1d9e9c2b425a
-  exempt_reason: 非本 BET 漂移 — 主仓 gitlink 本就 pin 在 a07fe3ab, checkout 即一致;
-    待上游推送到 omo origin/main 后自然解除
-  recorded_at: '2026-12-17T20:20:00Z'
-  active: true
-  authorized_by: owner-grant-20261217-magpie-fleet-submit
-- fingerprint: gitlink-ancestry|submodule-ancestry-gate|4b2fcc424e052b24
-  surface: gitlink-ancestry
-  check_id: submodule-ancestry-gate
-  signature: 4b2fcc424e052b24
-  kind: gitlink-regress
-  reason: submodule projects/runtime pointer dee2aee5e215 rewinds a4cf5e092a31 — 同类上游
-    未推 commit; checkout-time pin 与主仓 gitlink 一致
-  range: origin/main..HEAD
-  base_sha: a4cf5e092a31ca164ffdde010fe1ce3eae7a6952
-  head_sha: dee2aee5e2153b22386a7339d5322c9fb871d39f
-  merge_base: a4cf5e092a31ca164ffdde010fe1ce3eae7a6952
-  exempt_reason: 非本 BET 漂移 — 主仓 gitlink 本就 pin 在 dee2aee5; 待上游推送到 runtime
-    origin/main 后自然解除
-  recorded_at: '2026-12-17T20:20:00Z'
-  active: true
-  authorized_by: owner-grant-20261217-magpie-fleet-submit

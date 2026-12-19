@@ -1,42 +1,103 @@
 schema: external-write-root-registry/v1
 roots:
-  - id: zhixing-dashboard
-    path: ~/.local/share/zhixing-dashboard
-    root_env: ZHIXING_DASHBOARD_ROOT
-    kind: local_git
-    status: admitted
-    # ADR-0456 决策 5 的三件套 (BET-Y2Q4-T10-267): repo+pinned_sha 是溯源记录, 不是版本守门 ——
-    # 服务经 releases/<40位OID> 前进部署, /health 自报的 OID 与本仓 HEAD 按构造不相等,
-    # 任何代码路径都不得拿 pinned_sha 跟实时读数比较并据此报警 (AGENTS.md §7 OID 基线条)。
-    repo: git@github.com:starlink-awaken/zhixing-dashboard.git
-    pinned_sha: c2a8471b4a222ecc2eef38eecf66e2e2ebe7eb07
-    health:
-      env: ZHIXING_OBSERVATORY_PORT
-      path: /health
-    patterns:
-      - '*.js'
-      - '**/*.js'
-      - '**/*.py'
-      - '*.py'
-  - id: opencode-config
-    path: ~/.config/opencode
-    kind: local_git
-    status: admitted
-    patterns:
-      - 'plugin/team-mailbox/*.ts'
-      - 'plugin/team-mailbox/**/*.ts'
-      - 'plugin/team-mailbox/*.js'
-      - 'plugin/team-mailbox/**/*.js'
-  - id: local-ops-t244
-    path: ~/.local/share/zhixing-controller/workspaces/t244-local-ops-20261019
-    kind: local_git
-    status: admitted
-    patterns:
-      - 'bin/todo-sync'
-      - 'tests/test_todo_sync.py'
-      - 'bin/observer-daily.py'
-      - 'tests/test_observer_daily.py'
-      - 'bin/aictl'
-      - 'tests/test_aictl_status_privacy.py'
-      - 'config/menubar/parts/ai-stack-collect.sh'
-      - 'tests/test_ai_stack_collect_lock.py'
+- id: zhixing-dashboard
+  path: ~/.local/share/zhixing-dashboard
+  root_env: ZHIXING_DASHBOARD_ROOT
+  kind: local_git
+  status: admitted
+  repo: git@github.com:starlink-awaken/zhixing-dashboard.git
+  pinned_sha: c2a8471b4a222ecc2eef38eecf66e2e2ebe7eb07
+  health:
+    env: ZHIXING_OBSERVATORY_PORT
+    path: /health
+  patterns:
+  - '*.js'
+  - '**/*.js'
+  - '**/*.py'
+  - '*.py'
+- id: opencode-config
+  path: ~/.config/opencode
+  kind: local_git
+  status: admitted
+  patterns:
+  - plugin/team-mailbox/*.ts
+  - plugin/team-mailbox/**/*.ts
+  - plugin/team-mailbox/*.js
+  - plugin/team-mailbox/**/*.js
+- id: local-ops-t244
+  path: ~/.local/share/zhixing-controller/workspaces/t244-local-ops-20261019
+  kind: local_git
+  status: admitted
+  patterns:
+  - bin/todo-sync
+  - tests/test_todo_sync.py
+  - bin/observer-daily.py
+  - tests/test_observer_daily.py
+  - bin/aictl
+  - tests/test_aictl_status_privacy.py
+  - config/menubar/parts/ai-stack-collect.sh
+  - tests/test_ai_stack_collect_lock.py
+- id: aetherforge
+  path: /Users/xiamingxing/Workspace/projects/aetherforge
+  kind: project
+  status: admitted
+- id: agora
+  path: /Users/xiamingxing/Workspace/projects/agora
+  kind: project
+  status: admitted
+- id: bus-foundation
+  path: /Users/xiamingxing/Workspace/projects/bus-foundation
+  kind: project
+  status: admitted
+- id: cockpit
+  path: /Users/xiamingxing/Workspace/projects/cockpit
+  kind: project
+  status: admitted
+- id: cockpit-ui
+  path: /Users/xiamingxing/Workspace/projects/cockpit-ui
+  kind: project
+  status: admitted
+- id: ecos
+  path: /Users/xiamingxing/Workspace/projects/ecos
+  kind: project
+  status: admitted
+- id: family-hub
+  path: /Users/xiamingxing/Workspace/projects/family-hub
+  kind: project
+  status: admitted
+- id: knowledge
+  path: /Users/xiamingxing/Workspace/projects/knowledge
+  kind: project
+  status: admitted
+- id: l4-kernel
+  path: /Users/xiamingxing/Workspace/projects/l4-kernel
+  kind: project
+  status: admitted
+- id: magpie-fleet
+  path: /Users/xiamingxing/Workspace/projects/magpie-fleet
+  kind: project
+  status: admitted
+- id: metaos
+  path: /Users/xiamingxing/Workspace/projects/metaos
+  kind: project
+  status: admitted
+- id: model-driven
+  path: /Users/xiamingxing/Workspace/projects/model-driven
+  kind: project
+  status: admitted
+- id: observability
+  path: /Users/xiamingxing/Workspace/projects/observability
+  kind: project
+  status: admitted
+- id: omlxc
+  path: /Users/xiamingxing/Workspace/projects/omlxc
+  kind: project
+  status: admitted
+- id: omo
+  path: /Users/xiamingxing/Workspace/projects/omo
+  kind: project
+  status: admitted
+- id: runtime
+  path: /Users/xiamingxing/Workspace/projects/runtime
+  kind: project
+  status: admitted
