@@ -28,11 +28,13 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v4
       - name: Install dependencies
-        if [ -d projects/metaos ]; then cd projects/metaos && uv sync; else echo "skip: projects/metaos 不存在 (子模块已解耦)"; exit 0; fi
+        run: |
+          if [ -d projects/metaos ]; then cd projects/metaos && uv sync; else echo "skip: projects/metaos 不存在 (子模块已解耦)"; exit 0; fi
       - name: Run tests
         # P0-2 (metaos governance batch): 3 ignore 移除 — 本地全量 260 passed 证明
         # collection error 已修 (P0-1 修 5 红 test). 回退 ignore = 重建假绿 (workorder 熔断).
-        if [ -d projects/metaos ]; then cd projects/metaos && uv run pytest tests/ -q; else echo "skip: projects/metaos 不存在 (子模块已解耦)"; exit 0; fi
+        run: |
+          if [ -d projects/metaos ]; then cd projects/metaos && uv run pytest tests/ -q; else echo "skip: projects/metaos 不存在 (子模块已解耦)"; exit 0; fi
       - name: Doc claims lint (P0-5 禁止裸数字宣称)
         # P0-5: 防 AGENTS/CLAUDE/INTERFACE 退回裸 "100% 通过"/"NNN tests" 宣称 (P0-3 已指针化).
         # 注入失真可检出 (tests/test_doc_claims.py). 详见 ADR-0242.

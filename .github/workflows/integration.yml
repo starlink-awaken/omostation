@@ -45,7 +45,7 @@ jobs:
         # P41-W1 fix: projects/knowledge/kairon is .gitignore'd. Run integration tests for projects tracked in monorepo.
         # Workspace-only omo tests (depend on monorepo layout) run here; they are ignored in omo standalone CI.
         run: |
-          if [ -d projects/omo ]; then
+          run: if [ -d projects/omo ]; then
             cd projects/omo && uv sync && uv run pytest tests/integration/ \
               tests/test_sr06_gap_fixes.py \
               tests/unit/test_omo_project_inspector.py \

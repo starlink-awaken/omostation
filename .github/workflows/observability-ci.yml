@@ -27,6 +27,7 @@ jobs:
           token: ${{ secrets.CROSS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
         continue-on-error: true
       - name: docker compose config -q (语法校验)
-        if [ -d projects/observability ]; then cd projects/observability && docker compose config -q; else echo "skip: projects/observability 不存在 (子模块已解耦)"; exit 0; fi
+        run: |
+          if [ -d projects/observability ]; then cd projects/observability && docker compose config -q; else echo "skip: projects/observability 不存在 (子模块已解耦)"; exit 0; fi
       - name: webhook-bridge.py syntax check
         run: python3 -m py_compile projects/observability/webhook-bridge.py
