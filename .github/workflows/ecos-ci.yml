@@ -28,7 +28,7 @@ jobs:
           submodules: false
         continue-on-error: true
       - name: Init ecos submodule
-        run: git submodule update --init projects/ecos
+        run: git submodule update --init projects/ecos || echo "no submodules declared (decoupled); skipping"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
