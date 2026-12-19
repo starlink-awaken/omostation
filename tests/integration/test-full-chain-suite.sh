@@ -102,6 +102,8 @@ run_chain 1 "L3 Front-Door & Interface (Cockpit CLI / Web / UI Store)" '
       ln -s "$CANONICAL/projects/cockpit-ui/node_modules" "$ROOT/projects/cockpit-ui/node_modules"
     fi
     (cd "$ROOT/projects/cockpit-ui" && bun test src/hermes_console/ src/stores/ >/dev/null)
+  elif [ ! -f "$ROOT/projects/cockpit-ui/package.json" ]; then
+    : # 子模块已解耦, 无 cockpit-ui 源 —— 跳过
   else
     python3 -c "
 import json
