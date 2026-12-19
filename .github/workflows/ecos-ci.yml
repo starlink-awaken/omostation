@@ -58,7 +58,7 @@ jobs:
         run: |
           set +e
           set -o pipefail
-          cd projects/ecos
+          if [ -d projects/ecos ]; then cd projects/ecos && ; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
           uv run python3 src/ecos/ssot/tools/mof-scan.py --check-status 2>&1 | tail -1
           rc=$?
           echo "mof-scan --check-status rc=$rc"
@@ -92,7 +92,7 @@ jobs:
         run: cd projects/ecos && uv run pytest tests/test_tool_smoke.py -q
       - name: P2 tools batch CI
         run: |
-          cd projects/ecos
+          if [ -d projects/ecos ]; then cd projects/ecos && ; else echo "skip: projects/ecos 不存在 (子模块已解耦)"; fi
           OK=0; FAIL=0
           check() {
             tool="$1"; shift

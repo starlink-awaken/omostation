@@ -98,7 +98,7 @@ jobs:
         # uv 已在作业开头 setup (E2-B), 此处不再重复 setup。
         run: |
           if [[ -d projects/cockpit/src/cockpit/tests ]]; then
-            cd projects/cockpit
+            if [ -d projects/cockpit ]; then cd projects/cockpit && ; else echo "skip: projects/cockpit 不存在 (子模块已解耦)"; fi
             uv sync --quiet
             uv run pytest src/cockpit/tests/test_help_discover_ssot.py src/cockpit/tests/test_status_memory_os_line.py -q
           else

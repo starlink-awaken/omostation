@@ -119,7 +119,7 @@ jobs:
           python3 bin/ssot/check-cross-repo-consistency.py || FAILED=1
           python3 bin/gac/timeout-audit.py || FAILED=1
           python3 bin/gac/check-debt-closure-discipline.py || FAILED=1
-          cd projects/omo
+          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
           uv sync --quiet   # 显式 sync (确保 pydantic 等依赖装好)
           uv run --no-sync --directory . python -m omo.cli governance surfaces --workspace-root ../.. --json > /tmp/omo-governance-surfaces.json || { echo "=== governance surfaces FAIL, output: ==="; cat /tmp/omo-governance-surfaces.json 2>/dev/null; FAILED=1; }
           uv run --no-sync --directory . python -m omo.cli lint direct-omo-io || FAILED=1
@@ -621,7 +621,7 @@ jobs:
           fi
       - name: Run governance checks (root test whitelist)
         run: |
-          cd projects/omo
+          if [ -d projects/omo ]; then cd projects/omo && ; else echo "skip: projects/omo 不存在 (子模块已解耦)"; fi
           FAILED=0
           if [ "${GOV_CHECKS_FAILED:-0}" = "1" ]; then FAILED=1; fi
           # 2026-12-16: 补登 #6223/#6226/#6227/#6228/#6229 新增的用例 —— 白名单是
@@ -1117,7 +1117,7 @@ jobs:
 
       - name: Agent 准入检查 (metaos admit)
         run: |
-          cd projects/metaos
+          if [ -d projects/metaos ]; then cd projects/metaos && ; else echo "skip: projects/metaos 不存在 (子模块已解耦)"; fi
           uv run metaos admit --domain ci --role generator --values "safety,transparency" --otlp --audit-id "ci-${{ github.sha }}" || echo "⚠️ Agent admit check (non-blocking, informational)"
 
   doc-freshness:

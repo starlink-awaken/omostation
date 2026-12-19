@@ -77,7 +77,7 @@ jobs:
         run: cd projects/agora && uv sync --no-extra kairon
       - name: Start SSE gateway (BOS_ONLY)
         run: |
-          cd projects/agora
+          if [ -d projects/agora ]; then cd projects/agora && ; else echo "skip: projects/agora 不存在 (子模块已解耦)"; fi
           AGORA_AUTH_MODE=permissive \
           AGORA_ADMISSION_MODE=degraded \
           AGORA_BOS_ONLY=1 \
