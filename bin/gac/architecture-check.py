@@ -27,6 +27,14 @@ from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
 
+try:
+    _LIB = Path(__file__).resolve().parents[1] / "lib"
+    if str(_LIB) not in sys.path:
+        sys.path.insert(0, str(_LIB))
+    from repo_root import state_root  # noqa: E402
+except Exception:  # pragma: no cover
+    state_root = None
+
 # ── 架构标准文件路径 ──
 STANDARDS = {
     "scene_card_lifecycle": WORKSPACE / ".omo" / "standards" / "scene-card-lifecycle.yaml",
@@ -44,7 +52,10 @@ HARNESS_POLICY = WORKSPACE / ".omo" / "_truth" / "registry" / "harness-policy.ya
 CORE_DOCS = {
     "ARCHITECTURE.md": WORKSPACE / "ARCHITECTURE.md",
     "PANORAMA.md": WORKSPACE / "docs" / "PANORAMA.md",
-    "STATE.md": WORKSPACE / ".omo" / "state" / "system.yaml",
+    # `.omo/state/system.yaml` 是运行态 (state_root, 由 materialize 生成), 不在代码仓。
+    "STATE.md": (state_root() / ".omo" / "state" / "system.yaml")
+    if state_root is not None
+    else WORKSPACE / ".omo" / "state" / "system.yaml",
 }
 
 
@@ -231,9 +242,17 @@ def check_ssot_index(data: dict | None) -> tuple[list[str], list[str]]:
     else:
         for doc_name, doc_info in core_docs.items():
             if isinstance(doc_info, dict) and "path" in doc_info:
-                doc_path = WORKSPACE / doc_info["path"]
+                rel = doc_info["path"]
+                # `.omo/state/**` 是运行态 (state_root); 其余是已提交真源 (code_root)。
+                if rel.startswith(".omo/state/") and state_root is not None:
+                    doc_path = state_root() / rel
+                else:
+                    doc_path = WORKSPACE / rel
                 if not doc_path.exists():
-                    errors.append(f"核心文档缺失: {doc_info['path']} (声明于 core_documents.{doc_name})")
+                    if rel.startswith(".omo/state/"):
+                        warnings.append(f"运行态文档暂缺 (state_root 未物化): {rel} (声明于 core_documents.{doc_name})")
+                    else:
+                        errors.append(f"核心文档缺失: {rel} (声明于 core_documents.{doc_name})")
 
     # 标准库路径有效性
     standards = data.get("standards", {})
