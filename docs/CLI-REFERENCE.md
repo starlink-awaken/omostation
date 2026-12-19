@@ -184,7 +184,7 @@ type: ephemeral
 | `cockpit monitor` | 实时监控 (进程 / 资源 / 指标) |
 | `cockpit panorama` | 7 维全景终极可观测仪表盘 (执行/服务/内容/知识/数据/异常/债务) |
 | `cockpit product-health` | 产品健康度检测 |
-| `cockpit project` | 16 项目全景 4D 体检与诊断 |
+| `cockpit project` | 0 项目全景 4D 体检与诊断 |
 | `cockpit proxy-env` | 输出兼容外部客户端的本地环境变量 (OPENAI_API_BASE) |
 | `cockpit runtime` | 运行时环境管理 |
 | `cockpit status` | 系统健康仪表盘 (Phase / CARDS / 研究工作台) |
