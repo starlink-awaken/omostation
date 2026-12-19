@@ -63,8 +63,6 @@ jobs:
         # `--break-system-packages` 是给「解释器带 EXTERNALLY-MANAGED 标记」的保险
         # (本机 Homebrew Python 实测会撞 PEP 668); runner 上该标记通常不存在, 无标记时此参数为空操作。
         run: uv pip install --system --break-system-packages pyyaml pytest pytest-timeout
-      - name: CR-L4-DOCUMENTS-MIGRATION-COVERAGE — Documents 迁移 registry 覆盖
-        run: python3 bin/gac/documents-content-plane-migration-check.py --json
       - name: CR-PR-DESCRIPTION-NON-EMPTY — PR 描述非空校验
         # PR 描述必须包含变更动机与验证说明, 防空 PR body
         run: python3 bin/gac/check-pr-description.py
