@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   gac-gate:
+    # 子模块解耦: 一批 strict 检查的输入在 projects/ecos 等子模块内; 主仓干净检出不含 → 不跑。
+    if: ${{ hashFiles('projects/ecos/pyproject.toml') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Speed up submodule fetch (parallel)
