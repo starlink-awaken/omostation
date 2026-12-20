@@ -283,7 +283,6 @@ def test_reader_falls_back_to_checkout_snapshot(
 CHECKOUT_PINNED_ALLOWLIST = {
     "bin/_archive/migrated_low_value/omo-health.py": "归档副本，不在调用面",
     "bin/_archive/omo-health.py": "归档副本，不在调用面",
-    "bin/gac/architecture-check.py": "CORE_DOCS 常量零消费者（死码第三类，T10-220 已决定不为它造判据）",
 }
 
 STATE_ROOTED_ANCHORS = {"runtime_state_root", "state_root", "state_file_read", "STATE_ROOT"}
