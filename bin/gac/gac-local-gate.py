@@ -1904,6 +1904,8 @@ def run_gate(
         _SUBMODULE_INPUT_GATES = {
             "governance-evolution", "mof-state-bridge", "m4-bootstrap-reflex",
             "dependency-baseline-drift", "governance-semantic-gate", "test-gac-engine",
+            "error-knowledge-check", "check-dual-track-purity", "check-evidence-freshness",
+            "bus-usage-report", "check-index-drift", "mof-capabilities-drift-check",
         }
         checks = [c for c in checks if (c[0] if isinstance(c, tuple) else c.get("id")) not in _SUBMODULE_INPUT_GATES]
     metrics_file = projection_read(
