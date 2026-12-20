@@ -23,8 +23,11 @@ concurrency:
 
 jobs:
   gac-gate:
-    # 子模块解耦: 一批 strict 检查的输入在 projects/ecos 等子模块内; 主仓干净检出不含 → 不跑。
-    if: ${{ hashFiles('projects/ecos/pyproject.toml') != '' }}
+    # 子模块解耦: 一批 strict 检查的输入在 projects/ecos 等子模块内; 主仓干净检出不含。
+    # 这里**不放** `if: hashFiles(...)` —— actionlint 不允许 job 级 if 调用 hashFiles
+    # (只允许 jobs.<job_id>.steps.*), 且实测 GitHub 仍会照常调度该 job。
+    # 「子模块未检出」的容错落在 bin/gac/gac-local-gate.py 的 `_SUBMODULE_INPUT_GATES`
+    # 跳过名单里 (判据: projects/ecos/pyproject.toml 是否存在), 口径单一、可单测。
     runs-on: ubuntu-latest
     steps:
       - name: Speed up submodule fetch (parallel)

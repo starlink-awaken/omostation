@@ -317,6 +317,15 @@ jobs:
         # (gitlink 指向未合并的 commit 会让所有 checkout 失败)。修复方式:
         # `make sync-all-docs` + 子模块侧 PR。
         run: |
+          # CLI 目录/遗留映射的口径源是 cockpit.commands.registry (在 projects/cockpit 子模块内)。
+          # 子模块解耦后主仓干净检出不含它 → 生成器退回 capability-registry.yaml 的 200 条
+          # cli_commands, 与本地带子模块生成的 204 条/45 条遗留必然不同 ⇒ 判漂移会是假红。
+          # 故: 子模块缺席时跳过本步 (与同文件 Memory OS 步骤同口径), 不把「缺输入」写成通过 ——
+          # 恢复方式是把该口径源收回主仓 (见 gen-help-docs.py 的 docstring)。
+          if [[ ! -d projects/cockpit/src ]]; then
+            echo "SKIP help-docs drift: projects/cockpit 子模块未检出 (已解耦)"
+            exit 0
+          fi
           python3 bin/ssot/gen-help-docs.py > /dev/null
           # projects/cockpit/CAPABILITY-MAP.md 在子模块内 (已解耦), 主仓检出不含 → 不参与本 diff。
           git diff --exit-code -- \

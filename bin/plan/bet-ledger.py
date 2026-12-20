@@ -1556,6 +1556,17 @@ def _ledger_base_statuses(ref: str, *, workspace: Path = WS) -> dict[str, str] |
         check=False,
     )
     if result.returncode != 0:
+        # 「声明的 base 不可读」与「base 里没有台账文件」是两件事: 前者 fail closed
+        # (BASE_LEDGER_UNREADABLE), 后者才是「无 baseline 可比」。判据是先确认 ref
+        # 本身可解析 —— 否则 deadbeef 这类不存在的 ref 会被误判成「无 baseline」。
+        ref_resolvable = subprocess.run(
+            ["git", "-C", str(workspace), "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if ref_resolvable.returncode != 0:
+            return None
         # base revision 根本没有台账文件 (例如 .omo/docs 剥离后 main 上已无此文件) ——
         # 这是「无 baseline 可比」, 不是「声明了却读不出」, 不应 fail closed。
         exists = subprocess.run(
