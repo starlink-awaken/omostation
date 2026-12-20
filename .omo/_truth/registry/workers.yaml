@@ -274,50 +274,14 @@ workers:
     write_scope: {mode: task_declared_only}
 
   - id: grok
-    enabled: false  # 原值保留：受管派发面 FAIL（worker-start 无 permission/sandbox 透传）；验收走非受管一次性 CLI；可逆性根基
-    admission_state: admitted  # declared → admitted：本切片唯一状态变更
-    provider_ref: grok  # 以下六行原值逐字保留
+    enabled: false
+    admission_state: declared
+    provider_ref: grok
     role: worker
     class: external_agent_cli
     capabilities: [research, diagnosis, verification]
     allowed_operation_level: L1
     write_scope: {mode: task_declared_only}
-    executor_id: agent:grok
-    agent_id: agent:grok
-    identity_basis: >-
-      registry_anchored(agx-cli-resource-registry-v1.json sha256
-      c0e9f04618d501cf9aa96edcd7df36c7cb5d903a29c754e8a67767650f735cad,
-      resources[grok].orca_agent_id=grok, orca_registered=true)
-      + creator_designated_B07(item:110#e3663；B07=Genesis Independent
-      Reviewer，Orca bot list 类型 grok)。非 CLI 名回退派生（#110 规则）。
-    transports:
-      - mode: one_shot_cli_read_only
-        envelope: "grok -p --permission-mode plan --sandbox enabled --disable-web-search -m magpie/grok/grok-4.7 --output-format json"
-        envelope_source: "B06 #120 msg_ac4339cc9ab7 + 禁网 profile 核查 msg_f411ff51a79d"
-        limitations:
-          - "macOS 网络面仅代理 403 非内核阻断：ssh/nc/自开 socket/localhost 直连可出网，进程内 web search 与 LLM API 不受 restrict_network 影响"
-          - "MCP 面自动挂载（magpie/tokensave/funes/magpie-memory 等）须显式禁用或隔离，否则零本地工具/隔离不成立；MCP 隔离精确机制=UNKNOWN（枚举式 --disallowed-tools 有静默失配前科），验收首跑前须一次性负控补证"
-          - "非受管无审计链：每次验收运行须手工锚证据（命令、时间、退出码、输出摘要）"
-    provenance:
-      approved_by: "principal:xiamingxing"  # 落盘替换完成（Creator 最小授权已签发）：item:110#e3713「Owner: 授权该精确单块变更」，B01 转达 msg_eea76cb81c62
-      approval_ref: "item:110#e3663"
-      approval_context_ref: "item:110#e3665"
-      approval_verbatim: "B07 只读验收范围 时间截止下周末"  # e3663 事件标题逐字；完整原始句以 #110 事件原文为准
-      approval_landing_verbatim: "Owner: 授权该精确单块变更"  # item:110#e3713 标题逐字；落盘范围=仅 grok 单 worker 块、enabled:false、限 nonprivate、成本/MCP UNKNOWN、到期 2026-12-27T23:59:59+08:00、不签 Task/Grant/Claim、不派发
-      qualification_source: "genesis-collaboration/agx-exec/agx-cli-resource-registry-v1.json"
-      qualification_source_sha256: "c0e9f04618d501cf9aa96edcd7df36c7cb5d903a29c754e8a67767650f735cad"
-      qualification_grok_entry: "grok/grok-4.7；C2；permission_mode=plan；data_scope=public_and_authorized_nonprivate；AUTHENTICATED_QUOTA_LIVE；资格 12-08 PASSED（无有效期字段）"
-      quota_baseline: "7d used 20%、reset 2026-12-21T11:59:43Z、readAt 2026-12-19T21:32:00+08（live 被动读）；registry 09:02 快照 8%/FRESH；每次使用前必须现读"
-      observed_at_utc: "2026-12-19T13:36:00Z"
-      review_state: non_author_reviewed_B04_pass  # 落盘更新：B04 非作者 PASS（经 B01 msg_eea76cb81c62 转达）
-      reviewed_by: "B04 Genesis Engineering Director（非作者 PASS；经 B01 msg_eea76cb81c62 转达）"
-    constraints:
-      - "enabled=false 全程保持；不启用 OMO dispatch；本候选与其落盘均不产生 OMO Task/Grant/Claim/Run，不构成 L4 证据"
-      - "数据域上限 public_and_authorized_nonprivate（registry 全表无 INTERNAL 级）；≥INTERNAL 输入结构性不可承载"
-      - "成本归因 UNKNOWN（CLI-direct 不入成本受控派工，B01 msg_ad7f2896c11f）；不得以池读数论证 CLI-direct 余量"
-      - "落盘前后不得对该 worker 签发任何 Task/Grant/Claim（可逆边界条件）"
-      - "窗口 2026-12-27T23:59:59+08 到期自动失效；回退＝以 rollback.grok-original-block.yaml 原块整体替换该 worker 块，单次操作即完"
-      - "链序：候选→B04 钉哈希只读复核→Creator 最小授权→governance-team 具名单写者落盘 workers.yaml→B06 读回验证；B06 不写 SSOT"
 
   - id: mimo
     enabled: false

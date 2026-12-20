@@ -4,7 +4,7 @@ lifecycle: ssot
 owner: governance-team
 last-reviewed: 2026-07-03
 related:
-  - ../decisions/0129-state-projection-plane-phase3.md
+  - ../../_knowledge/decisions/0129-state-projection-plane-phase3.md
 ---
 
 # Runtime Projection Registry

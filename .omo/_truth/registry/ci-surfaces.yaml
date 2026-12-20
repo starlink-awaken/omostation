@@ -73,6 +73,41 @@ surfaces:
     表达 advisory, 改 runner 语义会把那 8 条静默变成不阻断）, 故本条用既有的 `args`
     机制传 `--advisory`（只报告不阻断）, 而不是新建 job 或改 runner。
     处置属 RUNTIME-PROJECTIONS-STATE-ROOT-NO-WRITER 的 owner 裁决范围。
+- id: bin-gac-check-uv-lock-drift-py
+  tool: bin/gac/check-uv-lock-drift.py
+  workflow: governance-check.yml
+  gate: false
+  args:
+  - --advisory
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    uv.lock 与 pyproject.toml 的下限漂移检测（逐条比根包 requires-dist 的 specifier）。
+    背景——`uv run --project <x>` 在两者不一致时会重解析并**回写 uv.lock**（#6024），
+    而 dependabot 用 pip 生态时**根本不刷 uv.lock**（Astral 官方——要刷必须用 uv 生态，
+    见债 SUBREPO-DEPENDABOT-PIP-ECOSYSTEM-STALE-UV-LOCK），于是漂移一直留着。
+    判据别信 `uv lock --check`——实测 lock 记着旧下限时它仍 exit 0（假绿）。
+    先做 advisory（只报告不阻断）——实测 14 个 uv 工程里 8 条漂移（omo 4 / runtime 4），
+    而 `uv lock` 是**全量重解析**（runtime 实测 765 行 diff 且顺带升传递依赖），
+    拿它当清理等于升级，属升级决策而非本条范围。
+- id: bin-gac-debt-review-scheduler-py
+  tool: bin/gac/debt-review-scheduler.py
+  workflow: governance-check.yml
+  gate: false
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    债务定期复审调度器（复审队列 + 逾期读数）。**2026-12-09 前无任何活跃调用者** ——
+    全仓只有债条目提到它, cron / CI / workflow 里零引用 ⇒ 登记在册却无执行面,
+    「债务复审节奏」这件事实际上没人看得见。接到 ci-check-runner 后逾期读数进 CI 日志
+    （当前 7 条, 含 3 条 high; 总条目 175）。默认 exit 0（`--strict` 才让 overdue 阻断）,
+    故按 advisory 接线 —— 要转阻断得先清掉那 7 条逾期。
 - id: bin-gac-contract-gatekeeper-copies-py
   tool: bin/gac/contract-gatekeeper-copies.py
   workflow: governance-check.yml
@@ -196,12 +231,18 @@ surfaces:
   tool: bin/gac/check-delivery-value-gate.py
   workflow: gac-gate.yml
   gate: false
+  args:
+  - --json
   triggers:
   - manual
   - per_pr
   - push
   status: active
-  note: advisory 步 (CR-X3-DELIVERY-VALUE-GATE) 补登记 — E2 第二批重排 gac-gate.yml 时暴露 (2026-09-28)
+  note: >-
+    advisory 步 (CR-X3-DELIVERY-VALUE-GATE) 补登记 — E2 第二批重排 gac-gate.yml 时暴露
+    (2026-09-28)。2026-12-15 起带 `--json`: 它的输入面 `.omo/_delivery/` 是 gitignore
+    覆盖的, CI 干净检出上按构造缺席, 旧实现打印「OK 未发现交付目录」= 空绿; 现在自报
+    `measured: false / reason: missing_input`。工具恒 exit 0(advisory)不变。
 - id: bin-gac-check-delivery-cadence-py
   tool: bin/gac/check-delivery-cadence.py
   workflow: gac-gate.yml
@@ -438,6 +479,14 @@ surfaces:
   gate: true
   triggers:
   - manual
+  - per_pr
+  - push
+  status: active
+- id: bin-gac-check-eslint-budget-py
+  tool: bin/gac/check-eslint-budget.py
+  workflow: cockpit-ui-ci.yml
+  gate: true
+  triggers:
   - per_pr
   - push
   status: active
@@ -888,12 +937,44 @@ surfaces:
   - push
   status: active
   note: 校验能力注册表投影无漂移
+- id: bin-ssot-gen-help-docs-py
+  tool: bin/ssot/gen-help-docs.py
+  workflow: ci-lint.yml
+  gate: true
+  triggers:
+  - manual
+  - per_pr
+  - push
+  status: active
+  note: 重生成 help 派生文档并校验无漂移（CLI-REFERENCE / INDEX-MCP / docs/cli / cockpit CAPABILITY-MAP）
 - id: bin-ssot-matrix-consistency-lint-py
   tool: bin/ssot/matrix-consistency-lint.py
   workflow: gac-gate.yml
   gate: true
   triggers: [per_pr, push]
   status: active
+- id: bin-ssot-sync-bet-digests-py
+  tool: bin/ssot/sync-bet-digests.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [per_pr, push]
+  status: active
+  note: BET 摘要漂移核对 (spec 契约摘要 + evidence.*); 2026-12-13 接进 gac-local-gate
+    的 root-owned 段并归入 SOFT_CHECKS (advisory) —— 此前 .github/workflows/、Makefile、
+    .omo/cron/ 三处零命中, 一道被声明却不存在的核对。判定混合 spec(331) 与
+    evidence.*(1654), 后者的语义 (证据面要不要不可变) 仍待裁, 故不阻断。
+- id: bin-plan-bet-spec-body-drift-py
+  tool: bin/plan/bet-spec-body-drift.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [per_pr, push]
+  status: active
+  note: >-
+    BET spec 正文漂移核对 (mechanical_only / body_drift / unverifiable);
+    2026-12-13 接进 gac-local-gate 的 root-owned 段并归入 SOFT_CHECKS (advisory)。
+    该工具是债 BET-DONE-SPEC-DIGEST-MASS-STALENESS 路径 (d) 的落地, 早已登记在
+    bin/_registry/scripts/governance/ (maturity stable) 却三处零命中。三条处置路线
+    (re-attest / 冻结快照 / 归一化口径) 仍待裁, 故不阻断, 但真 body_drift 每次可见。
 - id: bin-ssot-submodule-autobump-sh
   tool: bin/ssot/submodule-autobump.sh
   workflow: submodule-autobump.yml
@@ -1303,6 +1384,14 @@ surfaces:
   - pull_request
   status: active
   note: 文档索引生成 (并行新增补登, 2026-09-03)
+- id: bin-ssot-gen-architecture-diagrams-py
+  tool: bin/ssot/gen-architecture-diagrams.py
+  workflow: doc-gov-check.yml
+  gate: true
+  triggers:
+  - pull_request
+  status: active
+  note: 架构块图漂移门 (2026-12-15 补接线; 此前生成器不接任何 CI, 产物静默漂移)
 - id: bin-gac-check-diff-lifecycle-py
   tool: bin/gac/check-diff-lifecycle.py
   workflow: diff-governance.yml
@@ -1410,6 +1499,328 @@ surfaces:
     「探针没跑成 ≠ 绿」。CI 侧只跑 --plan（映射与判据源路径存在性，快且不依赖宿主态），
     物理轨在有宿主态的机器上跑；advisory（gate: false + 退出码默认 0，结论在 JSON 里），
     升阻断属 registry 裁决，不靠退出码隐式承载。
+- id: bin-agora-check-submodule-pins-py
+  tool: bin/agora/check-submodule-pins.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-adr-iteration-rate-py
+  tool: bin/gac/check-adr-iteration-rate.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-branch-naming-py
+  tool: bin/gac/check-branch-naming.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-capability-chain-boundary-py
+  tool: bin/gac/check-capability-chain-boundary.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-documents-boundary-py
+  tool: bin/gac/check-documents-boundary.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-episode-pipeline-py
+  tool: bin/gac/check-episode-pipeline.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-expiry-radar-py
+  tool: bin/gac/check-expiry-radar.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-main-workspace-commit-py
+  tool: bin/gac/check-main-workspace-commit.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-orphan-files-py
+  tool: bin/gac/check-orphan-files.py
+  workflow: governance-check.yml
+  gate: false
+  triggers:
+  - manual
+  - per_pr
+  - scheduled
+  status: active
+  note: >-
+    仓卫生：`.omo/` 与 `bin/` 下未被任何**已跟踪**文件引用的文件（warning，恒 exit 0）。
+    2026-12-10 由复活的 orphan-script 判据清点时本条转 orphan（无 CI 平面）；**2026-12-11
+    复活** —— 工具重写为 Aho-Corasick 单遍扫描（债 CHECK-ORPHAN-FILES-UNUSABLE-COST：
+    旧实现逐候选两次 `git grep -l`，本仓 8,235 候选 / 14,267 模式 ⇒ 约 1.6 万次子进程
+    ⇒ 780s 跑不完；现 `real 5.86s`，与旧实现在 `.omo/_truth/registry`(122 文件) 与
+    `.omo/debt`(221 文件) 上逐条一致），并接线由 `governance-check.yml:111` 的
+    `ci-check-runner` 执行（实测 `✅`）。判据牙齿
+    `tests/unit/test_orphan_files.py::TestRunChecksCostModel::test_no_per_file_git_grep`
+    （换回旧实现 ⇒ 4 failed）。升阻断属 owner 裁决 —— 当前 1,802 条 orphan 读数需先分诊。
+- id: bin-gac-check-pr-lifecycle-py
+  tool: bin/gac/check-pr-lifecycle.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-quota-pressure-py
+  tool: bin/gac/check-quota-pressure.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-readme-hardcoded-py
+  tool: bin/gac/check-readme-hardcoded.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-rule-wiring-coverage-py
+  tool: bin/gac/check-rule-wiring-coverage.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-runtime-artifacts-py
+  tool: bin/gac/check-runtime-artifacts.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-scene-metrics-purity-py
+  tool: bin/gac/check-scene-metrics-purity.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-scheduler-heartbeats-py
+  tool: bin/gac/check-scheduler-heartbeats.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers:
+  - gac_local_gate
+  - per_pr
+  status: active
+  note: >-
+    调度批心跳新鲜度 (cron-fast / cron-hourly / mini-home-01 两桩)。2026-12-10 由复活的
+    orphan-script 判据清点时, 本工具确实没有任何执行面 (那条判据原扫 scripts/, 自 #1839 把
+    check 工具迁到 bin/ 后一直空转)。2026-12-12 接进 gac-local-gate (带 --strict) 并复验 ——
+    实测 cron-fast 心跳自 12-10 11:20 冻结 (进程卡死占着锁, 每个 tick 都在 skip) 而无人发现,
+    正说明这次接线的必要。`--strict` 只对 stale 阻塞; missing (该机器未部署此桩, CI 与任何
+    新检出天然如此) 只报告。
+- id: bin-gac-check-stale-branches-py
+  tool: bin/gac/check-stale-branches.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-submodule-consistency-py
+  tool: bin/gac/check-submodule-consistency.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-task-ownership-py
+  tool: bin/gac/check-task-ownership.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-task-projection-headers-py
+  tool: bin/gac/check-task-projection-headers.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-gac-check-task-tree-consistency-py
+  tool: bin/gac/check-task-tree-consistency.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-ssot-check-boundary-py
+  tool: bin/ssot/check-boundary.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-ssot-check-branch-redundant-py
+  tool: bin/ssot/check-branch-redundant.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-ssot-check-cross-refs-py
+  tool: bin/ssot/check-cross-refs.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-ssot-check-doc-l0-mapping-py
+  tool: bin/ssot/check-doc-l0-mapping.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-ssot-check-god-module-py
+  tool: bin/ssot/check-god-module.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+- id: bin-ssot-check-submodule-hygiene-py
+  tool: bin/ssot/check-submodule-hygiene.py
+  workflow: (none)
+  gate: false
+  triggers: [manual]
+  status: orphan
+  note: >-
+    2026-12-10 由复活的 orphan-script 判据清点（该判据原扫 scripts/，自 #1839 把 check 工具迁到
+    bin/ 后一直空转）。无 CI 平面；部分经 Makefile 目标或手动入口执行。接线进 CI 或删除属 owner 裁定。
+# 2026-12-10 补登记 8 条「已接线但未登记」：实测 bin/**/check-*.py 共 110 个（排除 bin/_archive），
+# 其中 102 个在本 SSOT 有条目，这 8 个没有 —— 于是 check-ci-surfaces 的 NO-CI-PLANE/UNWIRED
+# 报告对它们结构性失明（登记面比真值窄，"CI 平面干净"的结论面也跟着窄）。逐条核实过执行面：
+# 前 7 个由 gac-local-gate.py 的 GATES_LIST 执行（gac-gate.yml 以 --strict 调它），
+# 末 1 个由 .omo/cron 的 cron-nightly 批 steps 执行（reality: installed）。
+- id: bin-gac-check-bin-quota-diff-py
+  tool: bin/gac/check-bin-quota-diff.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行（带 --base origin/main），此前未登记进本 SSOT。
+- id: bin-gac-check-conflict-markers-py
+  tool: bin/gac/check-conflict-markers.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行（--all），此前未登记进本 SSOT。
+- id: bin-gac-check-pitfall-gat006-py
+  tool: bin/gac/check-pitfall-gat006.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-gac-check-swarm-collision-py
+  tool: bin/gac/check-swarm-collision.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-gac-check-task-field-governance-py
+  tool: bin/gac/check-task-field-governance.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-gac-check-test-collection-py
+  tool: bin/gac/check-test-collection.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-gac-check-test-host-hygiene-py
+  tool: bin/gac/check-test-host-hygiene.py
+  workflow: gac-gate.yml
+  gate: false
+  triggers: [gac_local_gate, per_pr]
+  status: active
+  note: 2026-12-10 补登记 —— 经 gac-local-gate 执行，此前未登记进本 SSOT。
+- id: bin-ssot-check-mcptool-impl-drift-py
+  tool: bin/ssot/check-mcptool-impl-drift.py
+  workflow: (none)
+  gate: false
+  triggers: [manual, scheduled]
+  status: active
+  note: >-
+    2026-12-10 补登记 —— 经 .omo/cron 的 cron-nightly 批 steps 执行（reality: installed）；
+    另有同名日更作业 mcptool-drift-report-daily 已 status: retired。
 workflow_triggers:
 - workflow: hook-regression.yml
   # 2026-11-02 补登记（此前未登记 ⇒ check-ci-surfaces.py 报 trigger-drift）。
@@ -1453,6 +1864,8 @@ workflow_triggers:
   - docs/scene-cards/**
   - docs/journey-specs/**
   - .omo/standards/**
+  - bin/gac/architecture-check.py
+  - bin/gac/materialize-system-state.py
   - bin/mof/**
   - bin/ssot/**
 - workflow: audit-rollout-monthly.yml
@@ -1499,8 +1912,13 @@ workflow_triggers:
   - .agents/**
   - .github/workflows/**
   - .pre-commit-config.yaml
-  - bin/cockpit/**
+  - bin/cockpit
   - bin/ssot/check-agent-skills.py
+  - bin/ssot/gen-capability-registry.py
+  - bin/ssot/gen-help-docs.py
+  - docs/CLI-REFERENCE.md
+  - docs/INDEX-MCP.md
+  - docs/cli/**
   - docs/generated/capability-registry.yaml
   - docs/local-compute/**
   - projects/aetherforge
@@ -1548,6 +1966,7 @@ workflow_triggers:
   - .github/workflows/cockpit-ui-ci.yml
   - projects/cockpit-ui
   - projects/cockpit-ui/**
+  - bin/gac/check-eslint-budget.py
 - workflow: config-check.yml
   triggers:
   - push
@@ -1581,7 +2000,9 @@ workflow_triggers:
   paths:
   - "**.md"
   - bin/ssot/generate-docs-index.py
+  - bin/ssot/gen-architecture-diagrams.py
   - docs/**
+  - .github/workflows/doc-gov-check.yml
 - workflow: ecos-ci.yml
   triggers:
   - per_pr
@@ -1640,11 +2061,16 @@ workflow_triggers:
   - .omo/**
   - .omo/_truth/registry/document-governance.yaml
   - .omo/standards/document-governance-standard.md
+  - .githooks/**
+  - .github/workflows/**
+  - .gitmodules
   - .pre-commit-config.yaml
+  - Makefile
   - CLAUDE.md
   - LAYER-INDEX.md
   - bin/**
   - docs/**
+  - lib/**
   - docs/OPC-*.md
   - projects/*
   - projects/*/pyproject.toml
@@ -1653,7 +2079,7 @@ workflow_triggers:
   - projects/omo
   - projects/ecos/scripts/contract_gatekeeper.py
   - projects/omo/tests/**
-  - tests/unit/**
+  - tests/**
   - tests/unit/test_resident_write_plane_split.py
   - tests/unit/test_writeplane_root_pin.py
 - workflow: integration.yml
@@ -1691,6 +2117,7 @@ workflow_triggers:
   path_filtered: true
   paths:
   - .github/workflows/metaos-ci.yml
+  - bin/mof/check-doc-claims.py
   - projects/metaos
   - projects/metaos/**
 - workflow: mof-update.yml
