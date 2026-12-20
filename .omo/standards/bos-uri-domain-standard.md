@@ -53,18 +53,10 @@ reconciled-at: 2026-10-29
 | `agora` | 6 | 总线本体，facet |
 | `omo` | 4 | 治理内核面，facet |
 | `documents` | 4 | 文档摄取面，bridge |
+| `gbrain` | 2 | 知识工程子项目 (Postgres RAG)，facet —— 路由表 `BOSROUTE-GBRAIN-MEMORY.yaml` / `BOSROUTE-MEMORY-GBRAIN.yaml` 在 `projects/ecos` 子模块内, CI 干净检出读不到, 故在此登记 |
 | `bcos` | 3 | 演化引擎，facet |
 | `perception` | 3 | 感知摄取，bridge |
-| `runtime` | 2 | 运行态面，facet |
-| `l4-kernel` | 1 | L4 内核面，facet |
-| `meta` | 1 | 元面，facet |
-| `swarm` | 1 | 群体面，facet |
-| `forge` | 1 | 锻造/工具面，facet |
-| `fabric` | 1 | 织网面，facet |
-| `kairon` | 1 | 知识库服务面，bridge |
-| `personal` | 1 | 个人面，facet |
-| `shareddisk` | 1 | 共享盘，facet |
-| `vault` | 1 | 保险库面，facet |
+| `runtime` / `l4-kernel` / `meta` / `swarm` / `forge` / `fabric` | 各 1–2 | 零星面，facet |
 
 > 以上归属是按命名与消费方推断的**建议归类**，尚未逐条核 `kind`（因 schema 里还没有
 > `kind` 字段）。补 `kind` 到 schema 后应以注册表值为准回填本表。
