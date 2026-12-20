@@ -48,16 +48,6 @@ STANDARDS = {
 # ── Harness 策略路径 ──
 HARNESS_POLICY = WORKSPACE / ".omo" / "_truth" / "registry" / "harness-policy.yaml"
 
-# ── 核心文档路径 (SSOT 索引声明) ──
-CORE_DOCS = {
-    "ARCHITECTURE.md": WORKSPACE / "ARCHITECTURE.md",
-    "PANORAMA.md": WORKSPACE / "docs" / "PANORAMA.md",
-    # `.omo/state/system.yaml` 是运行态 (state_root, 由 materialize 生成), 不在代码仓。
-    "STATE.md": (state_root() / ".omo" / "state" / "system.yaml")
-    if state_root is not None
-    else WORKSPACE / ".omo" / "state" / "system.yaml",
-}
-
 
 def _load_yaml(path: Path) -> dict | list | None:
     """安全加载 YAML (支持 frontmatter + 正文 多文档)."""

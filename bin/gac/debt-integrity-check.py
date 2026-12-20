@@ -32,18 +32,19 @@ try:
 except Exception:  # pragma: no cover
     state_root = None
 
-# `.omo/debt/**` 是运行态 (state_root, 由 omo-debt CLI 写; write-owner 保护);
 # debt registry (seed_items) 是已提交真源 (code_root)。
-LIVE = state_root() if state_root is not None else WORKSPACE
+# `.omo/debt/**` 是运行态 (state_root, 由 omo-debt CLI 写; write-owner 保护) ——
+# 运行态根在**调用时**解析, 不做成模块级常量 (import 时冻结, 见 ADR-0456 B1)。
 DEBT_REGISTRY = WORKSPACE / ".omo" / "_truth" / "registry" / "debt.yaml"
 
 
 def main() -> int:
+    live = state_root() if state_root is not None else WORKSPACE
     if not DEBT_REGISTRY.exists():
         print(f"[DEBT-INTEGRITY] ⚠️  Debt registry not found at {DEBT_REGISTRY}")
         return 1
     # CI 无外部 state_root (回退 code_root) 时, 运行态 debt items 不在检出内 —— 跳过。
-    if state_root is not None and state_root() == WORKSPACE and not (LIVE / ".omo" / "debt" / "items").is_dir():
+    if state_root is not None and state_root() == WORKSPACE and not (live / ".omo" / "debt" / "items").is_dir():
         print("[DEBT-INTEGRITY] SKIP — 无外部 state_root, debt items (运行态) 不在代码仓。")
         return 0
 
@@ -58,7 +59,7 @@ def main() -> int:
 
     missing: list[str] = []
     for ref in seed_items:
-        item_path = LIVE / ref
+        item_path = live / ref
         if not item_path.exists():
             missing.append(ref)
 
@@ -71,13 +72,13 @@ def main() -> int:
     # Reverse direction: every *.yaml in items_dir must be registered.
     # Without this, an item created but never seeded is silently dropped from
     # the ledger — no metric, no review queue entry, no escalation.
-    items_dir = LIVE / str(registry.get("items_dir") or ".omo/debt/items")
+    items_dir = live / str(registry.get("items_dir") or ".omo/debt/items")
     if items_dir.is_dir():
         seeded = set(seed_items)
         orphans = sorted(
-            str(p.relative_to(LIVE))
+            str(p.relative_to(live))
             for p in items_dir.glob("*.yaml")
-            if p.relative_to(LIVE).as_posix() not in seeded
+            if p.relative_to(live).as_posix() not in seeded
         )
         if orphans:
             failed = True

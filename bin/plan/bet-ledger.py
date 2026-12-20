@@ -3069,8 +3069,14 @@ def cmd_lint(data: dict, args) -> int:
         # done 必须由完整完成证据支撑，防止直接 YAML/API 提交绕过 cmd_complete 的状态闸；
         # 但只对 transition 到 done 的 BET 生效，未变更的历史 done 保持基线 lint 行为
         done_needs_evidence = b.get("status") == "done" and not _is_completion_evidence_grandfathered(b, workspace=WS)
+        # `base_statuses == {}` 表示 base revision 里根本没有台账文件 (例如本 PR 首次把
+        # 台账引入仓库) —— 没有 baseline 就不存在「新 transition 到 done」, 守卫整段跳过
+        # (否则每个历史 done 都会被判成新 transition)。`None` 是「声明了却读不出」,
+        # 已在上面记为 BASE_LEDGER_UNREADABLE, 不在这里重复。
         transitioned_to_done = (
-            done_needs_evidence and base_statuses is not None and base_statuses.get(str(b.get("id") or "")) != "done"
+            done_needs_evidence
+            and bool(base_statuses)
+            and base_statuses.get(str(b.get("id") or "")) != "done"
         )
         matrix_required = b.get("status") in COMPLETION_MATRIX_REQUIRED_STATUSES or done_needs_evidence
         value_indicator_policy, policy_error = resolve_value_indicator_policy(b)
