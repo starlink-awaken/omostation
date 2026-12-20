@@ -1900,7 +1900,7 @@ def run_gate(
     checks = gate_checks(scope, files, run_id, strict, risk_profile=risk_profile)
     # 子模块解耦后, 一批治理检查的输入在 projects/ecos 等子模块内。CI 干净检出不含子模块时
     # 这些检查无对象可校验 —— 统一跳过 (与子模块侧 CI 各司其职), 不误报。
-    if not (WORKSPACE / "projects" / "ecos").is_dir():
+    if not (WORKSPACE / "projects" / "ecos" / "pyproject.toml").is_file():
         _SUBMODULE_INPUT_GATES = {
             "governance-evolution", "mof-state-bridge", "m4-bootstrap-reflex",
             "dependency-baseline-drift", "governance-semantic-gate", "test-gac-engine",
