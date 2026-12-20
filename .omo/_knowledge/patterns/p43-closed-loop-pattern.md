@@ -4,7 +4,7 @@ status: active
 lifecycle: ssot
 owner: governance-team
 type: ssot
-last-reviewed: 2026-06-22
+last-reviewed: 2026-12-21
 ---
 # P43 Closed-Loop Pattern — M3 Lifecycle Instance
 
@@ -83,14 +83,14 @@ Pattern:
     command: "omo governance ingress-debt <yaml> --ingress-plane projects/c2g"
     broker: omo_ingress.py:upsert_debt_item + audit log + governance history
 
-  Step 5: bin/mof-version record
-    command: "bin/mof-version record '<description>'"
+  Step 5: bin/mof/mof-version record
+    command: "bin/mof/mof-version record '<description>'"
     output: .omo/_truth/mof-version.yaml (v+1)
 
   Step 6: omo governance 重跑 + mof-enforce post-check
     commands:
       - "omo governance"  # 6 项检查 → score
-      - "bin/mof-enforce post-check"  # 0 drift 校验
+      - "bin/mof/mof-enforce post-check"  # 0 drift 校验
 
   Step 7: git commit + submodule pointer bump
     workflow:

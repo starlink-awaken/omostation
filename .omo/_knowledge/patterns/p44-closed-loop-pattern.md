@@ -4,7 +4,7 @@ status: active
 lifecycle: ssot
 owner: governance-team
 type: ssot
-last-reviewed: 2026-06-22
+last-reviewed: 2026-12-21
 ---
 # P44 Closed-Loop Pattern — M3 Lifecycle Instance (Governance Catch-up + Drift 治本)
 
@@ -31,12 +31,12 @@ P44 是"**治理滞后**"的闭环：代码已收敛于 Phases 1-9，但治理�
 
 | Round | 主题 | 关键产物 | 治理面写入 |
 |-------|------|---------|------------|
-| R1 | 治理基线 | 32 files commit + 5 REMEDIATE 任务登记 + bin/mof-act | git + `.omo/_truth/` |
+| R1 | 治理基线 | 32 files commit + 5 REMEDIATE 任务登记 + bin/mof/mof-act | git + `.omo/_truth/` |
 | R2 | c2g 立项 | c2g bet BET-d6d9 + P44-REMEDIATE-WF-CONV-CLOSE PLANNED | `projects/c2g/bets.json` + `.omo/tasks/planned/` |
 | R3 | 关闭 REMEDIATE | 5 REMEDIATE + BET → done + close_remediations.py | `.omo/tasks/{planned,remediation,done}/` |
 | R4 | deferred 物化 | 4 P44-DEFER PLANNED (Executor/omo/gbrain/sys.path) | `.omo/tasks/planned/P44-DEFER-*` |
 | R5 | submodule 锁仓 | P44-SUBMODULE-PIN PLANNED | `.omo/tasks/planned/P44-SUBMODULE-PIN` |
-| R6 | drift 治本 | mof-drift v2 校正 + omo_weekly_loop.py 修复 + 2 task done | `bin/mof-drift` + `projects/omo/...` |
+| R6 | drift 治本 | mof-drift v2 校正 + omo_weekly_loop.py 修复 + 2 task done | `bin/mof/mof-drift` + `projects/omo/...` |
 | R7 | 子模块盘点 | 229 dirty 报告 + 8 P44 PLANNED 治理可见性 | `.omo/_knowledge/audits/` |
 
 ## 3. P44 模式关键 (可复用度)
@@ -62,9 +62,9 @@ omo governance ingress-task               # broker 物化 (Python 直接调)
    ↓ P44-REMEDIATE-WF-CONV-CLOSE
 omo promote_task_to_active + complete_task # active → done (R3, R6)
    ↓
-bin/mof-version record                     # mof-version 升级 v0.0.24→v0.0.26
+bin/mof/mof-version record                     # mof-version 升级 v0.0.24→v0.0.26
    ↓
-bin/mof-drift v2 校正                      # drift 7→1 (R6)
+bin/mof/mof-drift v2 校正                      # drift 7→1 (R6)
    ↓
 git commit + submodule pointer bump        # 落地 (R5, R7)
 ```
@@ -79,7 +79,7 @@ git commit + submodule pointer bump        # 落地 (R5, R7)
 | drift 项 | 18 F821 修复 | 7→1 校正 |
 | 子模块治理 | 4 子项目 lint=0 | 13 子模块盘点 + 8 PLANNED |
 | 模式文档 | `.omo/_knowledge/patterns/p43-closed-loop-pattern.md` | `.omo/_knowledge/patterns/p44-closed-loop-pattern.md` (本文件) |
-| 收口报告 | `.omo/_knowledge/audits/2026-06-19-p43-closed-loop.md` | `.omo/_knowledge/audits/2026-06-22-p44-closed-loop-closeout.md` |
+| 收口报告 | `.omo/_knowledge/audits/2026-06-23-p43-p59-systematic-retrospective.md`（原引 `2026-06-19-p43-closed-loop.md`，该文件全历史不存在，2026-12-21 订正） | `.omo/_knowledge/audits/2026-06-22-p44-closed-loop-closeout.md` |
 
 ## 6. P44 关键产物清单
 
@@ -154,10 +154,10 @@ complete_task(Path('.omo'), task_id='PXX-...', actor='agent-runtime')
 "
 
 # 6. mof-version record
-bin/mof-version record "<描述>"
+bin/mof/mof-version record "<描述>"
 
 # 7. drift 校正 (粗粒度工具误报时)
-# 改 bin/mof-drift count_sys_path_hacks 区分硬编码/相对路径
+# 改 bin/mof/mof-drift count_sys_path_hacks 区分硬编码/相对路径
 
 # 8. commit (Atomic 强制)
 git add -A && git add -f .omo/_delivery/ingress/tasks/PXX-*.yaml
