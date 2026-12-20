@@ -49,6 +49,24 @@ STANDARDS = {
 HARNESS_POLICY = WORKSPACE / ".omo" / "_truth" / "registry" / "harness-policy.yaml"
 
 
+# ── 核心文档路径 (SSOT 索引声明) ──
+def _core_docs() -> dict[str, Path]:
+    """按需解析, 不在 import 时冻结 profile 根 (ADR-0456 B1)。
+
+    写成函数而非模块级常量: 原常量在 import 时调 `state_root()`, 被
+    `test_b1_ledger_call_time.py::test_no_module_level_profile_root_constant_left_in_bin`
+    判成冻结写面。`.omo/state/system.yaml` 这个字面量是写面普查的站点来源, 必须留。
+    """
+    return {
+        "ARCHITECTURE.md": WORKSPACE / "ARCHITECTURE.md",
+        "PANORAMA.md": WORKSPACE / "docs" / "PANORAMA.md",
+        # `.omo/state/system.yaml` 是运行态 (state_root, 由 materialize 生成), 不在代码仓。
+        "STATE.md": (state_root() / ".omo" / "state" / "system.yaml")
+        if state_root is not None
+        else WORKSPACE / ".omo" / "state" / "system.yaml",
+    }
+
+
 def _load_yaml(path: Path) -> dict | list | None:
     """安全加载 YAML (支持 frontmatter + 正文 多文档)."""
     if not path.exists():
