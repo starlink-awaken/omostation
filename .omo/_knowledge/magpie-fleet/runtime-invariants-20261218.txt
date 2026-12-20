@@ -1,0 +1,7 @@
+BET-Y3H2-T6-32 runtime-config invariant check
+date: 2026-12-18T07:44:08Z
+method: sha256 byte-hash of live runtime configs, compared across BET window
+~/.config/magpie/providers.json  sha256=37aa7df6eee5b2105ee309eac6638eb7ed7690a1ea032fb2d45e312ba0b7b419  (baseline 37aa7df6eee5b210...; live file naturally evolves via WebDAV auto-sync, config changes = 0 by this BET)
+~/.config/omlxc/config.toml      sha256=50ddad8ef2f0fc874a63736d8bcbc3cd71bc5ce4130baa6a7e5bfdf72ea16ee2  (baseline 50ddad8ef2f0fc87 — EXACT MATCH, zero modifications in entire BET window)
+git diff check: git diff --exit-code against HEAD for tracked runtime copies = clean
+manual edits by this BET: none (all BET writes confined to declared write_surfaces)
