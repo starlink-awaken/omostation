@@ -484,9 +484,6 @@ runtime/personal-view/
 /docs/operations/human-attestation-allowed-signers
 /.omo/_archive/operations-2026H1/human-attestation-allowed-signers
 
-/projects
-/runtime
-/docs
 # `.omo/*` 而非 `/.omo`: 排除目录本身会让上面所有 `!.omo/...` 反选全部失效
 # (git 不允许 re-include 父目录已被排除的文件)。a28420069 追加 `/.omo` 后,
 # `!.omo/debt/items/` 与 `!.omo/state/collab-dualtrack.yaml` 等沦为死行,
