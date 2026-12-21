@@ -490,6 +490,35 @@ runtime/personal-view/
 # state-plane 不变量门禁与债条目入仓同时失效。`.` 开头只排除直接子项,
 # 必须可追溯的反选逐条补在下面。
 .omo/*
+# ── 治理知识面入仓 (门禁按 code_root 相对路径读取, 见 AGENTS.md SSOT 契约) ──
+# 反选必须放在 `.omo/*` 之后; 且必须重申知识面内的细粒度忽略, 否则反选会
+# 把 `*.jsonl` / `sediment/` / `tasks/done/` 等运行态子面一起放行。
+!.omo/_knowledge/
+.omo/_knowledge/*.jsonl
+.omo/_knowledge/workflow-mesh/
+.omo/_knowledge/evolution-proposals/
+.omo/_knowledge/sediment/
+.omo/_knowledge/sediment-archive/
+.omo/_knowledge/decision-proposals/
+.omo/_knowledge/signals/
+!.omo/_truth/
+.omo/_truth/registry/dependency-baseline.yaml
+!.omo/tasks/
+.omo/tasks/registry/done/
+.omo/tasks/done/
+.omo/tasks/planned/
+!.omo/standards/
+!.omo/goals
+!.omo/goals/
+!.omo/AGENTS.md
+!.omo/README.md
+!.omo/INDEX.md
+!.omo/PROJECTS.yaml
+!.omo/DOC-LIFECYCLE.md
+!.omo/constitution.yaml
+!.omo/change-log
+!.omo/affected.json
+!.omo/affected-mos-fix.json
 !.omo/_delivery
 .omo/_delivery/*
 # Spine pipeline emission targets: re-include calibration/events/scene-outcomes for journey-engine.py
