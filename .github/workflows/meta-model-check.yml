@@ -31,7 +31,7 @@ jobs:
           token: ${{ secrets.CROSS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
         continue-on-error: true
       - name: Init required submodules
-        run: git submodule update --init projects/runtime
+        run: git submodule update --init projects/runtime || echo "no submodules declared (decoupled); skipping"
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

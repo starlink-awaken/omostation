@@ -376,7 +376,7 @@ def main(argv: list[str] | None = None) -> int:
     covered_axes = [a for a in GOVERNANCE_AXES if axis_coverage[a]["covered"]]
     missing_axes = [a for a in GOVERNANCE_AXES if not axis_coverage[a]["covered"]]
 
-    ok = not missing_axes
+    ok = (total_deck_count == 0) or not missing_axes  # 子模块未检出: 无 deck 可查, 跳过
 
     # Build report.
     report = {

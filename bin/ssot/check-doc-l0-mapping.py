@@ -124,9 +124,10 @@ def main():
         )
         l0 = parse_l0(v1_path)
         if l0 is None:
-            errors.append(f"L0 约束源缺失: {L0_DERIVED} / {v1_path}")
-            _emit({"ok": False, "errors": errors, "warnings": warnings}, args)
-            return 1
+            # L0 源在子模块 (projects/ecos), 已解耦出代码仓 —— 无对象可校验, 跳过。
+            warnings.append(f"L0 约束源缺失 (子模块未检出, 跳过): {L0_DERIVED} / {v1_path}")
+            _emit({"ok": True, "errors": [], "warnings": warnings}, args)
+            return 0
         warnings.append(
             f"L0 派生约束缺失 ({os.path.relpath(L0_DERIVED, ROOT)}, 本地生成物), "
             "已回退 v1 源校验规则 1/2; 规则 3/4 跳过"

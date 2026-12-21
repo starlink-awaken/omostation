@@ -1,0 +1,148 @@
+id: DEBT-20260920-RULE-WIRING-DECL-EXEC-GAP
+# 2026-09-19 巡查, check-rule-wiring-coverage.py 输出:
+#   governance-checks: 声明 86 / 未引用候选 42  ← 真实, 来自脚本自身
+#   L0-constraints(sub): 声明 91 / 未引用 60
+#   执行体语料出现规则 id: 200 个
+#   hook-manifest.yaml: 0 个 CR-* 引用  ← 根因: 声明注册表与执行体 ID 词汇完全解耦
+title: >-
+  RULE-WIRING-DECL-EXEC-GAP: governance-checks.yaml 的 42/86 条 CR-* 声明
+  在可执行体语料 (bin/**, .githooks/*, .github/workflows/*, hook-manifest.yaml)
+  零引用 —— 仅能报告候选、无法判 fail (ID 别名未建立为前提)
+dimension: architecture
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.15
+entropy_class: classification
+# 状态: resolved (2026-11-05) —— 见下方 resolution_evidence。
+# 原状态: identified —— 非 resolved. 根因是**未建立 ID 别名映射**, 这属于语义判定
+# (三个注册表 ID 词汇互异: governance-checks 的 CR-X4-*, L0-constraints 的 X1-C01/CS-10,
+#  bin executors 的 X2-C05/CR-OMO-SURFACE-01), 工具无法自动区分
+# 『真未接线』(如 CR-DEBT-GATE-ENUM-01) 与 『已实现但换了名字』。
+# 详见 bin/gac/check-rule-wiring-coverage.py docstring (line 23-32).
+# 转为门禁的前提 (owner 决策): 逐条建立别名映射, 然后 --strict 才可接入门禁。
+# 详见 CLAUDE.md §6.6.
+lifecycle_state: resolved
+closed_at: '2026-11-05T00:00:00Z'
+close_reason: >-
+  债务前提已过期。原报「42/86 条 CR-* 声明零引用」；alias map (73 条 alias)
+  建立后 candidates_unwired 在含子模块的检出上降到 governance-checks 0 /
+  L0-constraints 11，达到 alias map 自定的 <=15 目标。
+owner: governance-team
+affected_roots:
+- .omo/_truth/registry/governance-checks.yaml
+- projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml
+- .omo/_truth/registry/hook-manifest.yaml
+- bin/gac/check-rule-wiring-coverage.py
+- CLAUDE.md
+evidence_refs:
+# === 1. 来自工具自身的真实输出 (2026-09-19 run) ===
+- "bin/gac/check-rule-wiring-coverage.py:126-129 — inventory() 输出: governance-checks declared=86 unreferenced=42"
+- "bin/gac/check-rule-wiring-coverage.py:127 - '声明 {declared} / 未引用候选 {unreferenced}' 对应真实语料"
+- "bin/gac/check-rule-wiring-coverage.py:135 — executed_ids_in_corpus = 200 (语料里真实出现的规则 id)"
+- "bin/gac/check-rule-wiring-coverage.py:75-76 — EXEC_MANIFEST 加入语料, 但 hook-manifest.yaml 文中 0 个 CR-* 引用 (grep 证实)"
+# === 2. 假阳边界 —— 脚本 docstring 自己声明 ===
+- "bin/gac/check-rule-wiring-coverage.py:23-24 — 'check-l0-constraints.py 对 governance-checks 的 86 个 id 零引用 (用自己的 X2-C05 等命名)'"
+- "bin/gac/check-rule-wiring-coverage.py:26-28 — 无法区分 『真未接线』(a) 与 『已实现但换了名字』(b) 在缺 id 映射表之前"
+- "bin/gac/check-rule-wiring-coverage.py:54-58 — EXEC_CORPUS_GLOBS 仅含 bin/**, 不含 projects/{ecos,omo,...}/** (按设计: 避免自引用)"
+# === 3. 真实例: CR-X1-AGENT-AUDIT 已锚定 (非 42 之一) —— 说明锚定是可能的 ===
+- ".omo/_truth/registry/governance-checks.yaml:330 — CR-X1-AGENT-AUDIT.source_ref=bin/gac/check-external-agent-audit.py (真实执行体)"
+- "projects/ecos/src/ecos/ssb_auth.py:3-7 → l0/ssb/ssb_auth.py:59 compute_signature / :68 verify (x1 Ed25519 信任的真实现锚)"
+- "projects/ecos/src/ecos/ssot/mof/m1/component/COMP-SWARM-ORCHESTRATOR.yaml:14-17 — auth_method: Ed25519-Signatures + governance_standard 指向 x1-swarm-trust-protocol.md"
+# === 4. 已知未实现案例: CR-DEBT-GATE-ENUM-01 ===
+- ".omo/standards/debt-gate-level-enum.md §4 — '实现位置: 待补' (声明自己未实现)"
+- "projects/omo/src/omo/omo_debt_review_queue.py:13 — GATE_ORDER 枚举 {gate,watchlist,none}, debt.yaml 用 P0/P1/P2 违约"
+mitigation_refs: []
+decision_needed: "建立 governance-checks↔L0-constraints↔bin executors↔hook-manifest 的 ID 别名映射 (owner 语义判定; 完成后本项关闭, check-rule-wiring-coverage --strict 入门禁)"
+resolution_evidence: >-
+  2026-11-05 复核 —— alias map 建立后读数已降到目标线内。
+  check-rule-wiring-coverage.py --json（含子模块检出）——
+  candidates_unwired = governance-checks 0 / L0-constraints 11；
+  exemption_only_ids 两侧均 0；implemented_via_alias = 4
+  （CR-HARNESS-ENFORCE / MOF / OMO / SECTION）。
+  alias map 自身在 stats.expected_resolved_unreferenced 定的目标 <=15，已达成。
+  残留 11 条中 CR-TRIGGER-01..06 与 CR-STRATEGY-02 是 F7 adversarial audit
+  明确取下的『伪接线』（检查器 docstring 已留痕），其余为真未接线；按
+  open_decisions DEC-SH4-FALSE-POSITIVE-OWNER-CLOSEOUT 默认（<5% 忽略）
+  不再逐条建 alias。
+  另记（新发现）—— 该检查对子模块检出状态敏感：空子模块的 worktree 里
+  governance-checks 侧会虚报 2 条（x1-audit-chain / CR-X1-AGENT-AUDIT），
+  因为 X1AuditChainChecker 在 projects/ecos/src/ecos/l0/governance/checkers.py
+  第 11 行，子模块不在语料里。判读该指标必须在含子模块的检出上做。
+opened_at: '2026-09-20T00:00:00Z'
+last_reviewed_at: '2026-10-13'
+next_review_at: '2027-01-20'
+gate_level: none
+history:
+- at: "2026-11-05T00:00:00Z"
+  action: resolve
+  note: >-
+    alias map 建立后读数降到目标线内（gov-checks 0 / L0 11 <= 15），债务关闭。
+    另记子模块敏感性 —— 空子模块 worktree 里 gov-checks 侧虚报 2 条。
+- at: '2026-09-20T00:00:00Z'
+  action: register
+  note: >-
+    2026-09-19 巡查发现: check-rule-wiring-coverage.py 报 governance-checks 声明
+    86 / 未引用候选 42, hook-manifest.yaml 0 个 CR-* 引用。判定为 identified (非
+    resolved): 42 为真实信号, 但工具含假阳 (ID 词汇解耦), 无法判 fail —— 需 owner
+    建立 ID 别名映射。把 42/86 写为锚点 (非口说), 详见 CLAUDE.md §6.6。x1-AGENT-AUDIT
+    已锚定为反例 (source_ref 真实); CR-DEBT-GATE-ENUM-01 仍真未实现 (P0/P1/P2 值域
+    违约)。
+  actor: governance-agent
+- at: '2026-09-27T00:00:00Z'
+  action: batch1-adjudication
+  note: >-
+    BET-Y2Q4-T10-01 批次一: SH-4 (#4337) 的 35 组别名已使候选 42→36; 本批追加 7 组
+    语料可证别名 (mof-bootstrap×2 / CR-HARNESS-SECTION|MOF|OMO|ENFORCE / gitlink-ancestry),
+    候选 36→29。36 条全量四态归因见 docs/plans/t10-01-rule-adjudication-batch1.md:
+    a) 换名已映射 7; b-1) 执行器孤儿 3 (mcp-tool-data-complete / check-cross-repo-consistency /
+    timeout-audit 均无调用面); b-2) 幽灵声明 10 (SEC×4 无等价机制, AGE×5 脚本从未建,
+    COMMIT-LLM-ASSIST 零 git 历史); c) 僵尸 1 (commit-assist e2e 测试引用从未存在的脚本);
+    d) owner 存疑 15。--strict 门禁待批次二 (owner 逐条复核 d 类后)。
+  actor: governance-agent
+- at: '2026-09-28T00:00:00+00:00'
+  action: batch2-dispositions
+  note: >-
+    BET-Y2Q4-T10-05 批次二: 判定工作簿获 principal 全建议授权。接线 2 组
+    (CR-L0-PROTOCOLS-SSOT→check-hardcoded-ports, x2-staleness→staleness),
+    未引用 27→25; 收窄声明 2 条; 弃用注释标注 3 条原则族; 待决 8 条全量落档
+    (docs/plans/t10-05-batch2-dispositions.md, 含 CR-L4 待 CI 接线、CR-X1/X2
+    并入 SH-4 权威注册表决策)。15 条零悬空。--strict 仍未上 (剩余 25>0)。
+  actor: governance-agent
+- at: '2026-09-28T00:00:00+00:00'
+  action: batch3-wiring
+  note: >-
+    BET-Y2Q4-T10-06 批次三: 孤儿执行器×3 入 governance workflow（真 CI 接线）;
+    CR-DEBT-GATE-ENUM-01 实现（scan_gate_level_enum）+ 20 条债务值域迁移
+    (P0→gate/P1→watchlist/P2→none, 修复 review 队列 rank=99 缺陷);
+    SEC-YAML-BYPASS/SEC-SENSITIVE-WRITE 发现已被 omo.cli lint 覆盖接线;
+    未引用 25→20, 20 条全部有显式标注零无主。剩余 9 条幻影(SEC×2/AGE×5+
+    eval/mutable)待 owner 表态（接线 or 退役）。
+  actor: governance-agent
+- at: '2026-09-28T00:00:00+00:00'
+  action: batch4-zero
+  note: >-
+    BET-Y2Q4-T10-07 批次四: 未引用归零（42→0, 四批次）。附带修复
+    check-episode-pipeline.py 缩进损坏（#4442 迁移产物, main 不可编译）、
+    B006 启用（基线零违规）、retired 统计口径分离（18 条弃用/收窄/并入条目,
+    注册表保留）。--strict shadow 起跑; 关单待 shadow 一周无回归 + retired
+    清单 owner 复核维持。
+  actor: governance-agent
+- at: '2026-10-13T00:00:00+00:00'
+  action: m1-alignment-axis-evidence
+  note: >-
+    存量债战役全量终验暴露 test_gac_m1_tracked_truth 2F: gac-m1-sync --tracked
+    报 registry=86 / m1_instances=136 (ADR-0374 G3 root-pointer 对齐断言失守)。
+    本债项此前四批次治的是 registry↔执行语料接线轴; 本次是 M1 层↔registry
+    对齐轴, 三桶: 对齐 68 / registry-only 18 / m1-only 68。registry-only 18 中
+    CR-AGE-*×5 已在本债项 retired 清单 (M1 缺位=退役后未同步), CR-HARNESS-×3
+    在 implemented_via_alias 有 canonical 对应。m1-only 68 与执行语料 (bin/+
+    .githooks/+workflows+projects/*/src 的 py/ts/sh/yml, 排除 M1 声明 yaml) 求交:
+    39 有宿主引用 (registry 漏登记候选) / 29 零引用 (ghost 候选, 其中 CR-X3-*×18
+    疑为指标类换名实现 —— compass_radar/health 以非 id 字符串实现, 属本债项既知
+    假阳边界)。裁决问题 (owner): (a) registry-only 18 逐条判 M1 补节点 or
+    registry 收窄; (b) m1-only 68 判 registry 登记接管 or M1 删除 (幽灵声明);
+    (c) CR-X3-* 需别名映射后才能定性。锚点: bin/gac/gac-m1-sync.py --tracked
+    --json (2026-10-13 run) + bin/gac/check-rule-wiring-coverage.py --json。
+  actor: governance-agent

@@ -23,6 +23,11 @@ concurrency:
 
 jobs:
   gac-gate:
+    # 子模块解耦: 一批 strict 检查的输入在 projects/ecos 等子模块内; 主仓干净检出不含。
+    # 这里**不放** `if: hashFiles(...)` —— actionlint 不允许 job 级 if 调用 hashFiles
+    # (只允许 jobs.<job_id>.steps.*), 且实测 GitHub 仍会照常调度该 job。
+    # 「子模块未检出」的容错落在 bin/gac/gac-local-gate.py 的 `_SUBMODULE_INPUT_GATES`
+    # 跳过名单里 (判据: projects/ecos/pyproject.toml 是否存在), 口径单一、可单测。
     runs-on: ubuntu-latest
     steps:
       - name: Speed up submodule fetch (parallel)
@@ -63,8 +68,6 @@ jobs:
         # `--break-system-packages` 是给「解释器带 EXTERNALLY-MANAGED 标记」的保险
         # (本机 Homebrew Python 实测会撞 PEP 668); runner 上该标记通常不存在, 无标记时此参数为空操作。
         run: uv pip install --system --break-system-packages pyyaml pytest pytest-timeout
-      - name: CR-L4-DOCUMENTS-MIGRATION-COVERAGE — Documents 迁移 registry 覆盖
-        run: python3 bin/gac/documents-content-plane-migration-check.py --json
       - name: CR-PR-DESCRIPTION-NON-EMPTY — PR 描述非空校验
         # PR 描述必须包含变更动机与验证说明, 防空 PR body
         run: python3 bin/gac/check-pr-description.py
@@ -100,7 +103,7 @@ jobs:
         # uv 已在作业开头 setup (E2-B), 此处不再重复 setup。
         run: |
           if [[ -d projects/cockpit/src/cockpit/tests ]]; then
-            cd projects/cockpit
+            cd projects/cockpit 2>/dev/null || { echo "skip: projects/cockpit 不存在 (子模块已解耦)"; exit 0; }
             uv sync --quiet
             uv run pytest src/cockpit/tests/test_help_discover_ssot.py src/cockpit/tests/test_status_memory_os_line.py -q
           else

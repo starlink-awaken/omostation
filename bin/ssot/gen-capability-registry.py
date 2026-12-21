@@ -53,7 +53,7 @@ LIB_DIR = WORKSPACE / "lib"
 if str(LIB_DIR) not in sys.path:
     sys.path.insert(0, str(LIB_DIR))
 
-from capability_native_sources import parse_fastmcp_composite_authority  # noqa: E402
+from capability_native_sources import NativeInspectionError, parse_fastmcp_composite_authority  # noqa: E402
 
 # ── MCP server 探测 ──────────────────────────────────────────
 
@@ -741,7 +741,15 @@ def main() -> int:
     if args.publish:
         return publish_via_pr()
 
-    registry = build_registry()
+    try:
+        registry = build_registry()
+    except NativeInspectionError as exc:
+        # 子模块已解耦出代码仓时, projects/* 源不可证 (ENOENT) —— 属正常终态,
+        # 注册表保持现状, 不阻断 (CI 无子模块检出)。
+        if str(exc) in {"source_unprovable", "dangling_reference"}:
+            print(f"gen-capability-registry: SKIP — 子模块源不可证 ({exc}); 注册表不重新生成。")
+            return 0
+        raise
 
     if args.verify:
         return verify_runtime(registry)

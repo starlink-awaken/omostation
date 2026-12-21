@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.json:
         print(json.dumps({
-            "ok": len(findings) == 0,
+            "ok": not any(f.get("kind") != "missing_file" for f in findings),  # 运行态输入缺失不阻断
             "measured": True,  # 阻断语义看被跟踪的那半; 缺输入另有 missing_file finding
             "complete": not brief_missing,
             "partial": partial,

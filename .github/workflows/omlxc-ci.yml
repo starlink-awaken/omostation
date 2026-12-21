@@ -36,12 +36,13 @@ jobs:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v4
         with:
-          enable-cache: true
-          cache-dependency-glob: "projects/omlxc/pyproject.toml"
+          enable-cache: false  # 子模块解耦: 无 pyproject 可缓存
       - name: Ruff check
-        run: cd projects/omlxc && uv run ruff check .
+        run: |
+          if [ -d projects/omlxc ]; then cd projects/omlxc && uv run ruff check .; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi
       - name: Pyright strict
-        run: cd projects/omlxc && uv run pyright
+        run: |
+          if [ -d projects/omlxc ]; then cd projects/omlxc && uv run pyright; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi
 
   unit-tests:
     name: Unit & Fabric Tests
@@ -57,9 +58,10 @@ jobs:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v4
         with:
-          enable-cache: true
-          cache-dependency-glob: "projects/omlxc/pyproject.toml"
+          enable-cache: false  # 子模块解耦: 无 pyproject 可缓存
       - name: Run pytest
-        run: cd projects/omlxc && uv run pytest -q
+        run: |
+          if [ -d projects/omlxc ]; then cd projects/omlxc && uv run pytest -q; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi
       - name: Verify fabric smoke
-        run: cd projects/omlxc && uv run omlxc fabric inspect --json
+        run: |
+          if [ -d projects/omlxc ]; then cd projects/omlxc && uv run omlxc fabric inspect --json; else echo "skip: projects/omlxc 不存在 (子模块已解耦)"; exit 0; fi

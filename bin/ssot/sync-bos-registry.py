@@ -138,6 +138,11 @@ def main() -> int:
 
     _preflight_submodule_sync()
 
+    if not BOS_YAML.is_file():
+        # 源在子模块 (projects/agora), 已解耦出代码仓 —— 无源可同步, 跳过。
+        print(f"sync-bos-registry: SKIP — 源不存在 ({BOS_YAML})。")
+        return 0
+
     data = yaml.safe_load(BOS_YAML.read_text(encoding="utf-8")) or {}
     services = data.get("services") or []
     fresh = build_registry(services)

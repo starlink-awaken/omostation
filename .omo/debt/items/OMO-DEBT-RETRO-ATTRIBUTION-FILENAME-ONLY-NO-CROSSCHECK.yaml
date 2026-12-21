@@ -1,0 +1,180 @@
+id: OMO-DEBT-RETRO-ATTRIBUTION-FILENAME-ONLY-NO-CROSSCHECK
+title: retro 与 BET 的归属只有文件名一个信号：267/608 无 bet_id 键，误标到别条 BET 无人能判
+dimension: governance
+subdimension: gate
+domain: workspace
+scope: governance_kernel
+severity: high
+weight: 0.05
+entropy_class: classification
+lifecycle_state: closed
+owner: governance-agent
+affected_roots:
+- bin/plan/chain_bind.py
+- bin/plan/bet-ledger.py
+- .omo/_knowledge/retros/BET-Y2Q4-T10-351.md
+- .omo/_knowledge/retros/BET-Y2Q4-T10-350.md
+evidence_refs:
+- '事故实例: 交付提交 9abcccfd6 (PR #5498) 主题写 (BET-Y2Q4-T10-350)，实际范围为 T10-351 (scene-journey-autogen
+  数据源分裂)，并在同一提交创建 T10-351 台账条目写 status: pending —— 「已交付」与「台账 pending」同时为真，链上无判据对齐交付提交与被完成
+  BET'
+- 该提交创建的 retro 文件名 BET-Y2Q4-T10-351.md 而 H1 与正文归属写成 T10-350; 2026-11-25 靠 done_when
+  三条实测 (scan Missing=0 / pytest 5 passed / 5 journey dry-run 无 FileNotFoundError)
+  才定案
+- 'population 实测 2026-11-25 (ws-t10351 tracked): BET-*.md retro 共 608; frontmatter
+  无 bet_id 键 267; 无可解析 frontmatter 起始分隔符 1 (BET-Y2Q4-T10-350.md); bet_id != 文件名 0
+  —— 即当前样本内部一致，但没有任何判据保证它保持为 0'
+- chain 侧唯一核对项是 retros/<BET-ID>.md 是否存在 (bin/plan/chain_bind.py:113-114 `if retro_required
+  and not retro_present:`（单行引用; 其下一行是 `reasons.append("missing_retro")`, 2026-12-02
+  复核仍在）)，retro 内容与 BET 归属从不被读取，无检查项
+- '2026-12-13 实测: chain_bind.py::retro_attribution_mismatch 已在 origin/main (引入 8493256f0
+  / PR #5603), 两个调用点 :385/:426 并进阻断裁决; tests/test_chain_bind.py:518-542 共 4 条用例'
+- '2026-12-13 复算 648 条 retro: 无 bet_id 268 / 不一致 0 / 不可解析 0 (本条原写 608/267/1); BET-Y2Q4-T10-350.md
+  已有完整 frontmatter'
+mitigation_refs: []
+opened_at: '2026-11-25T01:36:20.448654+00:00'
+last_reviewed_at: '2026-12-13'
+next_review_at: '2026-12-09'
+gate_level: none
+history:
+- at: '2026-11-25T01:36:20.448654+00:00'
+  action: register
+  note: Registered debt item OMO-DEBT-RETRO-ATTRIBUTION-FILENAME-ONLY-NO-CROSSCHECK.
+- at: '2026-11-25T01:38:27.764500+00:00'
+  action: update_description
+  note: 'Updated description from '''' to ''【机制缺陷】done 链条对 retro 的唯一核对项是文件存在：bin/plan/chain_bind.py:113-114
+    `if retro_required and not retro_present:`（其下一行 `reasons.append(''missing_retro'')`），retro
+    正文与 frontmatter 从不被读取。于是「这份 retro 属于哪条 BET」只有文件名一个信号，没有任何判据把「交付提交」与「被完成的 BET」对齐。
+
+
+    【事故实例】交付提交 9abcccfd6（PR #5498）的 commit subject 写成 `(BET-Y2Q4-T10-350)`，实际交付范围是
+    T10-351（scene-journey-autogen 数据源分裂修复）；同一次提交还创建了 T10-351 的台账条目并写 `status: pending`。它创建的
+    retro 文件名是 BET-Y2Q4-T10-351.md，而 H1 与正文归属写成 T10-350。结果「范围已交付」与「台账仍 pending」同时为真且不被任何门禁发现——2026-11-25
+    是靠 done_when 三条实测（scan Missing journey specs=0 / pytest 5 passed / 5 个 journey
+    dry-run 无 FileNotFoundError）才定案，不是靠读提交主题。
+
+
+    【总体量实测】2026-11-25 在 ws-t10351 tracked 面上统计：BET-*.md 形态 retro 共 608 个；其中 frontmatter
+    无 bet_id 键 267 个，无可解析 frontmatter 起始分隔符 1 个（.omo/_knowledge/retros/BET-Y2Q4-T10-350.md），bet_id
+    与文件名不一致 0 个。注意最后这个 0 的含义：现有样本内部是一致的，但**没有任何判据保证它保持为 0**——267 个缺 bet_id 的文件让「交叉核对」在四成三的样本上根本没有第二个信号可用。（此前一次计数把「H1/正文里的
+    BET 字符串」也算进不一致，得 299，属装置口径错误，已按精确口径重测。）
+
+
+    【修复方向】chain/lint 增加 retro↔bet 归属核对：frontmatter 必须有 bet_id 且等于文件名（缺失或不等于即报）；complete
+    校验比对绑定 spec 的 bet_id 与本次交付提交范围。本条只登记机制，不改判据口径，escalation 由 principal 决定。''.'
+- at: '2026-11-25T20:45:00+00:00'
+  action: mitigate
+  note: '**修复方向的前半已落地（只报「有键且不一致」）**：`chain_bind.py` 新增 `retro_attribution_mismatch(workspace,
+    bet_id)` —— 读 `retros/<BET-ID>.md` 的 frontmatter， `bet_id` 存在且与文件名不同才返回原因；在 `evaluate_closeout`
+    / `evaluate_complete` 里作为额外 reason 并入 verdict。**实测无回填成本**：origin/main 上 609 条
+    `BET-*.md` retro 逐条跑新判据 → **0 处不一致**（其中 341 条带 `bet_id`、1 条无可解析 frontmatter）。
+    **判据**：`tests/test_chain_bind.py` 新增六条 —— 点名不一致 / 缺键不报 / 一致放行 / 文件缺席与无 frontmatter
+    跳过 / `evaluate_complete` 传播进 reasons / 一致时 verdict 仍为 ok。 **未做（有意）**：① 「frontmatter
+    必须有 bet_id」这一半不做 —— 267 条缺键会一次性转红， 属口径变更（escalation 归 principal）；② 「complete 比对绑定
+    spec 的 bet_id 与本次交付提交范围」 未做 —— 那是事故实例（PR #5498 主题写 T10-350、范围是 T10-351）的正解，需要提交范围语义。
+    **边界**：本条只钉住「现有样本内部一致」这个不变量为 0 的能力，没有增加第二个信号。'
+  actor: governance-agent
+- at: '2026-12-06T09:58:00.601499+00:00'
+  action: close
+  note: '「有键却指向别条 BET」这一半已修并接线: chain_bind.retro_attribution_mismatch 读 retro frontmatter
+    的 bet_id 与文件名比对, 不一致即 BindVerdict(False), evaluate_bind/evaluate_complete 均接 (bin/plan/chain_bind.py:385/:426);
+    tests/test_chain_bind.py:518 起 5 passed (2026-12-06 canonical 实测)。「缺键」那一半立为残条
+    OMO-DEBT-RETRO-ATTRIBUTION-MISSING-BET-ID-KEY'
+  actor: governance-agent
+- at: '2026-12-13T06:23:02.607064+00:00'
+  action: update_description
+  note: Updated description (1118 -> 2306 chars; sha256:c9e11307a6182df79bb3db0f7e89ab40332aeb20b6e8af8795c11ca8a11fd260
+    -> sha256:1a95f7753b2a961cb4adc63822cf784dd0e41f419ffc556e981a2b8310b2b884).
+  actor: governance-agent
+- at: '2026-12-13T06:23:02.689500+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T06:23:02.784042+00:00'
+  action: update_refs
+  note: Updated refs (evidence=5, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T06:23:02.875495+00:00'
+  action: update_refs
+  note: Updated refs (evidence=6, mitigation=0).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: '【机制缺陷】done 链条对 retro 的唯一核对项是文件存在：bin/plan/chain_bind.py:113-114 `if
+  retro_required and not retro_present:（其下一行是 reasons.append("missing_retro")）`，retro
+  正文与 frontmatter 从不被读取。于是「这份 retro 属于哪条 BET」只有文件名一个信号，没有任何判据把「交付提交」与「被完成的 BET」对齐。
+
+
+  【事故实例】交付提交 9abcccfd6（PR #5498）的 commit subject 写成 `(BET-Y2Q4-T10-350)`，实际交付范围是 T10-351（scene-journey-autogen
+  数据源分裂修复）；同一次提交还创建了 T10-351 的台账条目并写 `status: pending`。它创建的 retro 文件名是 BET-Y2Q4-T10-351.md，而
+  H1 与正文归属写成 T10-350。结果「范围已交付」与「台账仍 pending」同时为真且不被任何门禁发现——2026-11-25 是靠 done_when
+  三条实测（scan Missing journey specs=0 / pytest 5 passed / 5 个 journey dry-run 无 FileNotFoundError）才定案，不是靠读提交主题。
+
+
+  【总体量实测】2026-11-25 在 ws-t10351 tracked 面上统计：BET-*.md 形态 retro 共 608 个；其中 frontmatter
+  无 bet_id 键 267 个，无可解析 frontmatter 起始分隔符 1 个（.omo/_knowledge/retros/BET-Y2Q4-T10-350.md），bet_id
+  与文件名不一致 0 个。注意最后这个 0 的含义：现有样本内部是一致的，但**没有任何判据保证它保持为 0**——267 个缺 bet_id 的文件让「交叉核对」在四成三的样本上根本没有第二个信号可用。（此前一次计数把「H1/正文里的
+  BET 字符串」也算进不一致，得 299，属装置口径错误，已按精确口径重测。）
+
+
+  【修复方向】chain/lint 增加 retro↔bet 归属核对：frontmatter 必须有 bet_id 且等于文件名（缺失或不等于即报）；complete
+  校验比对绑定 spec 的 bet_id 与本次交付提交范围。本条只登记机制，不改判据口径，escalation 由 principal 决定。
+
+
+
+  ## 2026-12-13 复核 —— 交叉核对已落地 (#5603), 本条大部分已解决
+
+
+  **机制已存在**: `bin/plan/chain_bind.py::retro_attribution_mismatch()`（引入 commit `8493256f0`,
+
+  PR #5603）读 retro frontmatter 的 `bet_id` 与文件名比对, **有键却不一致**时返回原因;
+
+  两个调用点（`:385` / `:426`）都把它并进阻断裁决 —— `BindVerdict(False, [*verdict.reasons, mismatch])`。
+
+  用例 4 条（`tests/test_chain_bind.py:518-542`）: 点名别条 BET → 报; **缺键 → 不报**;
+
+  键一致 → 放过; 文件/frontmatter 缺席 → 跳过。
+
+
+  **读数更新（2026-12-13 实测, 648 条 `BET-*.md`）**:
+
+  | 口径 | 本条原写 (2026-11-25) | 实测 2026-12-13 |
+
+  |---|---|---|
+
+  | 总数 | 608 | **648** |
+
+  | frontmatter 无 `bet_id` | 267 | **268** |
+
+  | 无可解析 frontmatter | 1（`BET-Y2Q4-T10-350.md`） | **0** |
+
+  | `bet_id` 与文件名不一致 | 0 | **0** |
+
+
+  **「无可解析 frontmatter 起始分隔符」已消失** —— `BET-Y2Q4-T10-350.md` 现在有完整 frontmatter
+
+  （`---` 起, `status/lifecycle/owner/created/last-reviewed/schema_version`, 正文 H1 与文件名一致）。
+
+
+  **剩下的那一半是刻意不做**: `retro_attribution_mismatch` 的 docstring 明写
+
+  「**缺键不报**（强制加键会一次性造出 267 条红）」—— 本条原写的修复方向「frontmatter **必须**有
+
+  `bet_id`」被显式 defer, 理由是迁移成本。故 268 条缺键仍无第二信号, 但**危险方向（误标到别条 BET）
+
+  已被堵住**: 有键且不一致才可能误标, 而那正是被检出的形态。
+
+
+  **结论**: 本条不按「未解决」继续挂 —— 机制已落地且有用例; 缺键面是否强制属**新的迁移决策**
+
+  （268 条批量补 `bet_id` + 把「缺键」升为 fail）, 与本条登记的「机制缺陷」不是同一件事。
+
+  建议: 本条转为终态, 缺键迁移另立条目（若 principal 认为值得做）。'
+closed_at: '2026-12-06T09:58:00.601329+00:00'
+close_reason: '「有键却指向别条 BET」这一半已修并接线: chain_bind.retro_attribution_mismatch 读 retro
+  frontmatter 的 bet_id 与文件名比对, 不一致即 BindVerdict(False), evaluate_bind/evaluate_complete
+  均接 (bin/plan/chain_bind.py:385/:426); tests/test_chain_bind.py:518 起 5 passed (2026-12-06
+  canonical 实测)。「缺键」那一半立为残条 OMO-DEBT-RETRO-ATTRIBUTION-MISSING-BET-ID-KEY'
+resolution_evidence: bin/plan/chain_bind.py:385,426 + :133-160; tests/test_chain_bind.py:518-540
+  实测 5 passed; 残条 OMO-DEBT-RETRO-ATTRIBUTION-MISSING-BET-ID-KEY 已注册

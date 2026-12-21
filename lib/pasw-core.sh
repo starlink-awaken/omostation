@@ -30,8 +30,10 @@ pasw_resolve_isolated_subs() {
     PASW_ISOLATED_SUBS_ARRAY+=("$sub_path")
   done < <(git -C "$repo_root" config --null --file "$gitmodules" --get-regexp '^submodule\..*\.path$' 2>/dev/null)
   if [ "${#PASW_ISOLATED_SUBS_ARRAY[@]}" -eq 0 ]; then
-    echo "❌ PASW 子模块清单为空: $gitmodules" >&2
-    return 1
+    # 子模块已全部解耦出代码仓 (.gitmodules 为空) —— 无隔离对象, 属正常终态, 跳过。
+    echo "⚠️ PASW 子模块清单为空 (子模块已解耦): $gitmodules" >&2
+    PASW_ISOLATED_SUBS=""
+    return 0
   fi
   export PASW_ISOLATED_SUBS="$(printf '%s\n' "${PASW_ISOLATED_SUBS_ARRAY[@]}")"
 }

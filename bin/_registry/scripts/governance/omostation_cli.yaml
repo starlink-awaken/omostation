@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: bin/lib/omostation_cli.py
+name: Omostation Cli
+category: governance
+owner: governance-team
+description: "omostation user-home bootstrap CLI (decoupling Phase 0)."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-08-24"

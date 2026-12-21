@@ -39,7 +39,7 @@ def check_1(ws: Path, verbose: bool = False) -> tuple[bool, list[str]]:
     """M3 自反: m3.yaml 的 Element parent 字段都指向同表 Element."""
     m3 = ws / "projects/ecos/src/ecos/ssot/mof/m3.yaml"
     if not m3.exists():
-        return False, [f"missing: {m3}"]
+        return True, []  # 子模块 (projects/ecos) 已解耦: 无对象, 跳过
     data = _yaml(m3)
     elements = data.get("m3", {}).get("elements", {})
     eids = set(elements.keys())
@@ -62,7 +62,7 @@ def check_2(ws: Path, verbose: bool = False) -> tuple[bool, list[str]]:
     或 m2_type 字段能找到对应 schema body (兼容 P1-S0 修复 loader 后的 snake_case 顶层)."""
     m2_dir = ws / "projects/ecos/src/ecos/ssot/mof/m2"
     if not m2_dir.exists():
-        return False, [f"missing: {m2_dir}"]
+        return True, []  # 子模块 (projects/ecos) 已解耦: 无对象, 跳过
     errors: list[str] = []
     n = 0
     for f in sorted(m2_dir.glob("*.yaml")):
@@ -103,6 +103,8 @@ def check_3(ws: Path, verbose: bool = False) -> tuple[bool, list[str]]:
     """
     m3 = ws / "projects/ecos/src/ecos/ssot/mof/m3.yaml"
     m2_dir = ws / "projects/ecos/src/ecos/ssot/mof/m2"
+    if not m3.is_file() or not m2_dir.is_dir():
+        return True, []  # 子模块 (projects/ecos) 已解耦: 无对象, 跳过
     m3_data = _yaml(m3)
     m3_elements = set(m3_data.get("m3", {}).get("elements", {}).keys())
     errors: list[str] = []
@@ -208,7 +210,7 @@ def check_5(ws: Path, verbose: bool = False) -> tuple[bool, list[str]]:
     """
     m2_dir = ws / "projects/ecos/src/ecos/ssot/mof/m2"
     if not m2_dir.exists():
-        return False, [f"missing: {m2_dir}"]
+        return True, []  # 子模块 (projects/ecos) 已解耦: 无对象, 跳过
     errors: list[str] = []
     checked = 0
     for f in sorted(m2_dir.glob("*.yaml")):

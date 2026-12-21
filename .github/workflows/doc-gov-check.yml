@@ -29,6 +29,12 @@ jobs:
         with:
           python-version: "3.11"
 
+      # generate-docs-index 要读 .omo/_truth/registry/document-governance.yaml 的
+      # surface review_days (复审节奏的注册口径); 该 job 原先没装 pyyaml ⇒ 读不到注册表
+      # ⇒ 静默回落硬编码 180 天, 与注册值 (.omo/_knowledge/** = 365) 冲突。
+      - name: 安装 pyyaml
+        run: python3 -m pip install --quiet pyyaml
+
       - name: 生成文档索引
         run: python3 bin/ssot/generate-docs-index.py
 
@@ -50,7 +56,7 @@ jobs:
       # (债 ARCH-DIAGRAM-GENERATOR-NEEDS-AGORA-NO-CI-GATE)。只取 agora 一个子模块:
       # 生成器的输入里只有 projects/agora/etc/bos-services.yaml 来自子仓。
       - name: 取 agora (架构块图输入)
-        run: git submodule update --init --depth 1 projects/agora
+        run: git submodule update --init --depth 1 projects/agora || echo "no submodules declared (decoupled); skipping"
 
       - name: 架构块图未漂移
         run: |

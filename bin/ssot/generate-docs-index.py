@@ -65,6 +65,70 @@ EPHEMERAL_LIFESPAN_DAYS = 90
 # 的 ephemeral 文档永远停在「未判」一侧。
 EPHEMERAL_TERMINAL_STATUSES = frozenset({"archived", "completed"})
 
+GOVERNANCE_REGISTRY = ROOT / ".omo" / "_truth" / "registry" / "document-governance.yaml"
+
+_REVIEW_DAYS_CACHE: list[tuple[re.Pattern, int]] | None = None
+
+
+def _gitglob_to_regex(pattern: str) -> re.Pattern:
+    """git glob 语义: `*` 不跨 `/`, `**` 跨目录。"""
+    out: list[str] = []
+    i = 0
+    while i < len(pattern):
+        if pattern.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif pattern[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        else:
+            out.append(re.escape(pattern[i]))
+            i += 1
+    return re.compile("".join(out) + r"\Z")
+
+
+def registered_review_days() -> list[tuple[re.Pattern, int]]:
+    """从 `document-governance.yaml` 读「surface → review_days」注册口径。
+
+    复审节奏的 SSOT 是那份 registry (`doc-governance-check` 用的就是它)。本脚本此前
+    硬编码 180 天, 与注册值冲突: `.omo/_knowledge/**` 注册为 **365** 天, 硬编码 180
+    会把整个知识面成批误判成过期 (2026-12-21 实测 9 份卡线, 其中 4 份还会在一周内
+    陆续越界)。读不到 registry 时回落 180, 不静默改判。
+    """
+    global _REVIEW_DAYS_CACHE
+    if _REVIEW_DAYS_CACHE is not None:
+        return _REVIEW_DAYS_CACHE
+    out: list[tuple[re.Pattern, int]] = []
+    try:
+        import yaml
+    except ImportError:
+        _REVIEW_DAYS_CACHE = out
+        return out
+    if GOVERNANCE_REGISTRY.is_file():
+        try:
+            for doc in yaml.safe_load_all(GOVERNANCE_REGISTRY.read_text(encoding="utf-8")):
+                if not isinstance(doc, dict):
+                    continue
+                for surface in doc.get("surfaces") or []:
+                    try:
+                        days = int(surface.get("review_days"))
+                    except (TypeError, ValueError):
+                        continue
+                    for pattern in surface.get("patterns") or []:
+                        out.append((_gitglob_to_regex(str(pattern)), days))
+        except Exception:  # 注册表损坏时回落硬编码, 不抛
+            out = []
+    _REVIEW_DAYS_CACHE = out
+    return out
+
+
+def review_days_for(path: str) -> int:
+    """该文档按注册 surface 的复审天数; 未落在任何 surface 时回落 180。"""
+    for rx, days in registered_review_days():
+        if rx.fullmatch(path):
+            return days
+    return SSOT_LIFESPAN_DAYS
+
 
 def should_ignore(path: Path) -> bool:
     """检查路径是否在忽略列表中 —— 按**仓内相对**路径匹配。
@@ -125,6 +189,7 @@ def scan_md_files() -> list[dict]:
                 "source": fm.get("source", ""),
                 "owner": fm.get("owner", ""),
                 "status": fm.get("status", ""),
+                "lifecycle": fm.get("lifecycle", ""),
                 "last_updated": fm.get("last_updated", ""),
                 "last-reviewed": fm.get("last-reviewed", ""),
                 "mtime": mtime.isoformat()[:10],
@@ -252,9 +317,18 @@ def check_compliance(files: list[dict]) -> list[str]:
                 # 两种基准都得 0, 但 mtime 基准在旧检出上会整片假红、在新检出上整片假绿)。
                 try:
                     updated = datetime.strptime(has_date, "%Y-%m-%d")
-                    if (now - updated).days > SSOT_LIFESPAN_DAYS:
+                    # `lifecycle: history` 是冻结的历史记录 (P45 审计标记的 archived
+                    # phase closeout / 历史决策): 内容不再变更, 套复审 SLA 是自相矛盾的 ——
+                    # 周期戳只会像日期农场一样集体越界。同一口径早已在
+                    # `bin/ssot/doc-governance-check.py` 的 stale_review 判定里生效。
+                    #
+                    # 天数取**注册口径** (`document-governance.yaml` 的 surface review_days),
+                    # 不用硬编码: 注册值是复审节奏的 SSOT, 硬编码 180 与 `.omo/_knowledge/**`
+                    # 的 365 冲突, 会把知识面成批误判 (2026-12-21 实测 9 份卡线)。
+                    review_days = review_days_for(path)
+                    if (now - updated).days > review_days and f["lifecycle"] != "history":
                         issues.append(
-                            f"[SSOT-STALE] {path}: SSOT {has_date} 未更新 (>{SSOT_LIFESPAN_DAYS}天)"
+                            f"[SSOT-STALE] {path}: SSOT {has_date} 未更新 (>{review_days}天)"
                         )
                 except ValueError:
                     pass

@@ -37,12 +37,14 @@ jobs:
           sudo apt-get install -y ripgrep
           rg --version
       - name: uv sync (装配 kairon venv + pytest)
-        run: cd projects/knowledge/kairon && uv sync --quiet --all-groups
+        run: |
+          if [ -d projects/knowledge/kairon ]; then cd projects/knowledge/kairon && uv sync --quiet --all-groups; else echo "skip: projects/knowledge/kairon 不存在 (子模块已解耦)"; exit 0; fi
       - name: make test-fast (16 包循环 pytest, 对齐原 kairon 仓 CI 语义)
         # 注: 原子仓 CI 只跑指定 kems 文件; 根仓对齐 test-fast 口径
         # (unit only, 排 integration/benchmarks — sqlite schema 类集成测需要
         # Postgres/初始化环境, 全量口径在原仓同样挂, 见基线对照 2026-08-16).
-        run: cd projects/knowledge/kairon && make test-fast
+        run: |
+          if [ -d projects/knowledge/kairon ]; then cd projects/knowledge/kairon && make test-fast; else echo "skip: projects/knowledge/kairon 不存在 (子模块已解耦)"; exit 0; fi
 
   typecheck-gate:
     name: kairon mypy regression gate (DEBT-CI-MYPY-STRICT)
@@ -60,4 +62,5 @@ jobs:
       - name: make typecheck-gate (卡增量不卡存量)
         # 存量 1245 errors (见 projects/knowledge/kairon/mypy-baseline.yaml); CI 卡回归 (新错误致红).
         # mypy 版本漂移致误报时: cd projects/knowledge/kairon && make typecheck-gate-update 刷新 baseline.
-        run: cd projects/knowledge/kairon && make typecheck-gate
+        run: |
+          if [ -d projects/knowledge/kairon ]; then cd projects/knowledge/kairon && make typecheck-gate; else echo "skip: projects/knowledge/kairon 不存在 (子模块已解耦)"; exit 0; fi

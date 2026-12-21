@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://magpie-fleet.invalid/schemas/fleet-v1.schema.json",
+  "title": "Magpie Fleet public deployment contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "fleet_id", "vendor", "minimum_version", "hosts"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "fleet_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,47}$"},
+    "vendor": {"const": "magpie"},
+    "minimum_version": {"type": "string", "pattern": "^0\\.1\\.[0-9]+$"},
+    "hosts": {"type": "array", "items": {"$ref": "#/$defs/host"}},
+    "mcp_policy": {"type": "object", "additionalProperties": false, "properties": {"default": {"enum": ["deny", "allow"]}, "allowed_servers": {"type": "array", "items": {"type": "string"}}}}
+  },
+  "$defs": {
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host_id", "role", "os", "arch", "gateway_role"],
+      "properties": {
+        "host_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,47}$"},
+        "role": {"enum": ["control", "client", "compute"]},
+        "os": {"enum": ["macos", "linux", "windows"]},
+        "arch": {"enum": ["arm64", "x86_64"]},
+        "gateway_role": {"enum": ["serve", "client", "none"]},
+        "tailscale_name": {"type": "string", "maxLength": 128},
+        "local_services": {"type": "array", "items": {"type": "string", "maxLength": 128}},
+        "mcp_servers": {"type": "array", "items": {"type": "string"}},
+        "credential_refs": {"type": "array", "items": {"type": "string", "pattern": "^(keychain|env|secret-service)://[A-Za-z0-9._/-]+$"}}
+      }
+    }
+  }
+}
