@@ -510,6 +510,31 @@ runtime/personal-view/
 .omo/tasks/done/
 .omo/tasks/planned/
 !.omo/standards/
+# .omo/cron 是 cron 作业唯一 SSOT (scheduler-compile / ops-cron-install / panorama 读);
+# _archive/operations-2026H1 是人类签名与价值证据 SSOT (registry 依赖 + 审计读)。
+!.omo/cron/
+!.omo/cron/**
+!.omo/_archive/operations-2026H1/
+!.omo/_archive/operations-2026H1/**
+# 以下面被 bin//tests/ 直接引用 (panorama 读 decision-proposals; mof-drift /
+# check-l0-constraints / export-dualtrack 读 tasks/done; ssot-watcher 读写
+# ssot-audit-log; gen-dependency-baseline 读 registry/dependency-baseline;
+# test_in_force_docs_refs / check_conflict_markers 以 plans|notepads 为夹具) ——
+# 剥离会断引用, 故与 index 现状对齐入仓。
+!.omo/_knowledge/decision-proposals/
+!.omo/_knowledge/decision-proposals/**
+!.omo/_archive/
+!.omo/_archive/**
+!.omo/tasks/done/
+!.omo/tasks/done/**
+!.omo/receipts/
+!.omo/receipts/**
+!.omo/plans/
+!.omo/plans/**
+!.omo/notepads/
+!.omo/notepads/**
+!.omo/ssot-audit-log.jsonl
+!.omo/_truth/registry/dependency-baseline.yaml
 !.omo/goals
 !.omo/goals/
 !.omo/AGENTS.md
