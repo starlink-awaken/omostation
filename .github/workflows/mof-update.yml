@@ -46,13 +46,25 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: 检查 eCOS (L0 工具链) 是否可用 (子模块已解耦)
+        id: ecos
+        run: |
+          if [ -d projects/ecos ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::projects/ecos 不可用 (子模块已解耦) —— 本轮 L0 周期化跳过 (与 ci-lint / gac-gate / omo-autopilot 同口径)"
+          fi
+
       - name: Install eCOS (L0 工具链来源)
+        if: ${{ steps.ecos.outputs.available == 'true' }}
         working-directory: projects/ecos
         run: |
           pip install uv
           uv sync
 
       - name: mof-extract (L4 知识萃取)
+        if: ${{ steps.ecos.outputs.available == 'true' }}
         working-directory: projects/ecos
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
@@ -74,6 +86,7 @@ jobs:
           cat ../../mof-extract.txt >> $GITHUB_STEP_SUMMARY
 
       - name: mof-state-bridge (.omo/tasks ↔ M1 OMOTask drift report)
+        if: ${{ steps.ecos.outputs.available == 'true' }}
         working-directory: projects/ecos
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
@@ -86,6 +99,7 @@ jobs:
           cat ../../mof-state-bridge.txt >> $GITHUB_STEP_SUMMARY
 
       - name: mof-bridge-sync (M3 ↔ M1 lifecycle drift report)
+        if: ${{ steps.ecos.outputs.available == 'true' }}
         working-directory: projects/ecos
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
@@ -101,6 +115,9 @@ jobs:
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
         run: |
+          # check-hardcoded-ports.py 需要 pyyaml; 原先靠 "Install eCOS" 步的
+          # `uv sync` 顺带装好, 子模块解耦后那步会跳过 ⇒ 这里显式装。
+          pip install --quiet pyyaml
           # 反 sed 扫路径 + 端口硬编码,任一命中→ 失败
           # 2026-12-12: 原命令带 `--all`, 而该脚本没有这个参数 (argparse 直接
           # `error: unrecognized arguments: --all`, rc=2), 再被 `| tee` 吞掉 ⇒
@@ -121,7 +138,9 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const checkOut = fs.readFileSync('mof-check.txt', 'utf8').slice(-2000);
+            const checkOut = fs.existsSync('mof-check.txt')
+              ? fs.readFileSync('mof-check.txt', 'utf8').slice(-2000)
+              : '(无 mof-check.txt —— 该文件从未被任何步骤产出)';
             await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
