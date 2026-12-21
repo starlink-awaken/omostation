@@ -135,6 +135,9 @@ def load_yaml_document_with(path: Path, key: str) -> tuple[dict[str, Any] | None
 
 
 def agora_governance_evolution_routes() -> tuple[set[str], list[str]]:
+    if not AGORA_BOS_REGISTRY_PATH.is_file():
+        # 源在子模块 (projects/agora), 已解耦出代码仓 —— 无对象可校验, 跳过。
+        return set(), []
     document, error = load_yaml_document_with(AGORA_BOS_REGISTRY_PATH, "services")
     if error:
         return set(), [error]
@@ -181,7 +184,7 @@ def validate_cockpit_entrypoint_alignment(registry: dict[str, Any]) -> list[str]
         return [f"entrypoints.human must be `cockpit governance evolution`, got `{human_entry}`"]
     findings: list[str] = []
     if not COCKPIT_CLI_PATH.exists():
-        findings.append(f"missing Cockpit CLI file: {display_path(COCKPIT_CLI_PATH)}")
+        pass  # 子模块 (projects/cockpit) 已解耦: 无对象可校验, 跳过
     else:
         cli_text = COCKPIT_CLI_PATH.read_text(encoding="utf-8")
         has_governance_subparser = (

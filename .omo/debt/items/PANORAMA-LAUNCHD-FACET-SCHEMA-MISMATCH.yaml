@@ -1,0 +1,93 @@
+id: PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH
+title: 采集器 launchd_health facet 的 schema 与 cockpit 消费端契约不一致 —— 该健康读数在面板里被静默丢弃
+description: '**一句话：采集器产出 `schema: launchd-health-projection/v1`，cockpit 的投影函数只接受
+  `launchd-health-observation/v1` 且要求每个 job 带 uid/observed_at/command_result_class/stdout/stderr
+  —— 不匹配就整块丢弃（返回 None），不报错、不显示。**
+
+
+  **一、读面在哪。** 生产端 `bin/panorama/panorama-collect.py::collect_launchd_health`（第 1940
+  / 2017 行两处 schema 常量），job 字段是 loaded/state/pid/last_exit_code/last_exit_ok/runs/run_interval/program/verdict。消费端
+  `projects/cockpit/src/cockpit/dashboard/panorama_adapter.py::_project_launchd_health`
+  （**2026-12-02 订正**: 该函数现在文件第 549 行, 首行写法已变为
+  `if not isinstance(value, Mapping) or value.get("schema") != "launchd-health-observation/v1":`
+  随后 `return None`; 旧引用的单行写法与行号已随重构失效, 判据见 check-debt-staleness），随后还要求
+  jobs[] 每条具备 label(str) / uid(int) / command_result_class ∈ {loaded, confirmed_unloaded,
+  unknown} / observed_at(str) / stdout(str) / stderr(str)，且顶层 registry_sha256 为 64
+  位 hex。
+
+
+  **二、实测（2026-11-29）。** 用 `uv run --with httpx --python 3.13` 直接加载 cockpit 适配器模块并调用其投影函数：以采集器的真实形态喂入
+  → 返回 `None`；换成消费端期望的形态喂入 → 原样返回该 dict。⇒ 采集器真实产出的 launchd 健康读数在 cockpit 面板里**永远不出现**。
+
+
+  **三、为什么重要。** 这解释了同族缺陷长期无人追问：采集器另有两处独立缺陷 —— 19 条 active launchd 登记里 12 条被按合成 label（而非登记里的显式
+  label）查询而误报 FAILED（实测活读数 loaded=7 / failed=12 (本 BET 修复后实测 loaded=19 / failed=1)），且判据只看
+  loaded ∧ last_exit_ok，一个「已装但只有 RunAtLoad、从此不再被触发」的作业得 verdict=PASS（假绿）。这些错误读数即便修好，也因本条契约不匹配而到不了面板。
+
+
+  **四、为什么一直没人报。** 仓内没有任何判据比对生产端 schema 与消费端期望：仓内 `bin/panorama/compact-observation.py::_valid_result`
+  的 launchd_health 分支只校验 facet_state / verdict / registry_sha256 / jobs[].label，不校验
+  schema；cockpit 侧把不匹配当作「该 facet 本轮没有观测」静默跳过（`projected = projector(...)` 返回 None
+  ⇒ `valid_last_good` 为假 ⇒ facet 不进 payload）。'
+decision_needed: '**裁决属 principal（跨仓契约变更，代理不代做）。** 两个方向：
+
+
+  **(A) 生产端对齐消费端契约。** 采集器改 schema 字符串为 `launchd-health-observation/v1`，并给每个 job 补
+  uid / observed_at / stdout / stderr / command_result_class / command_exit_code /
+  parsed / semantic_verdict；影响面 = 采集器 + 仓内 compact-observation 的校验面 + 内嵌面板模板读的字段 +
+  已部署的两个采集器副本（发布属机器级动作）。
+
+
+  **(B) 消费端对齐生产端契约。** 改 `projects/cockpit` 子模块的 `_project_launchd_health` 接受 `launchd-health-projection/v1`
+  及其 job 字段；影响面 = cockpit 子模块（独立仓，有自己的发布节奏），且需先确认 cockpit-ui 是否真的渲染 launchd 面板 ——
+  若 UI 无渲染位，改了也看不见。
+
+
+  **建议顺序。** 先落一份**契约对齐清单**（字段名、谁读、谁写、两侧各有一份期望），再决定落在哪一侧；两侧都不动时，该 facet 始终不可见 —— 这是「检测能力存在但读数到不了人眼前」的典型形态。'
+evidence_refs:
+- projects/cockpit/src/cockpit/dashboard/panorama_adapter.py
+- 'projects/cockpit/src/cockpit/dashboard/panorama_adapter.py::_project_launchd_health
+  (第 548-571 行: schema 硬编码 + job 字段硬性要求)'
+- bin/panorama/panorama-collect.py
+- bin/panorama/panorama-collect.py::collect_launchd_health (第 1940 / 2017 行 schema
+  常量 launchd-health-projection/v1)
+- '实测: 2026-11-29 以 uv run --with httpx --python 3.13 加载 cockpit 适配器模块并调用 _project_launchd_health
+  —— 喂入采集器真实形态 (schema=launchd-health-projection/v1) 返回 None；喂入消费端形态 (schema=launchd-health-observation/v1,
+  job 带 uid/observed_at/command_result_class/stdout/stderr) 原样返回'
+- '实测: bin/panorama/compact-observation.py::_valid_result 的 launchd_health 分支只校验 facet_state/verdict/registry_sha256/jobs[].label,
+  不校验 schema ⇒ 仓内无判据能发现该不匹配'
+- '实测: 该 facet 的同族缺陷 —— 19 条 active launchd 登记里 12 条因采集器按合成 label 查询而误报 FAILED (活读数
+  loaded=7/failed=12)；且已装 plist 只有 RunAtLoad 的 com.omostation.zhixing-host-drift 得
+  verdict=PASS (假绿)'
+mitigation_refs:
+- 'bin/panorama/compact-observation.py::_valid_result (仓内校验面: facet_state/verdict/registry_sha256/jobs[].label
+  —— 可作为加 schema 校验的落点)'
+- 'projects/cockpit/src/cockpit/tests/test_panorama_adapter.py (消费端契约的书面形态: job 必备字段清单)'
+severity: medium
+weight: 0.1
+dimension: governance
+subdimension: ssot
+domain: infrastructure
+scope: workspace
+owner: governance-team
+lifecycle_state: identified
+gate_level: none
+x3_tier: Principle
+entropy_class: medium
+affected_roots:
+- bin/panorama/panorama-collect.py
+- projects/cockpit/src/cockpit/dashboard/panorama_adapter.py
+opened_at: '2026-11-29'
+last_reviewed_at: '2026-11-29'
+next_review_at: '2026-12-13'
+source_ref: bin/panorama/panorama-collect.py::collect_launchd_health
+source: panorama-collector
+history:
+- at: '2026-11-29T02:07:50Z'
+  action: register
+  note: Registered debt item PANORAMA-LAUNCHD-FACET-SCHEMA-MISMATCH.
+  actor: panorama-collector
+registered_at: '2026-11-29T02:07:50Z'
+first_seen_at: '2026-11-29T02:07:50Z'
+last_seen_at: '2026-11-29T02:07:50Z'
+occurrence_count: 1

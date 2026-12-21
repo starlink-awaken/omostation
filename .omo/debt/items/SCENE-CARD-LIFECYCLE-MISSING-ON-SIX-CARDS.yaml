@@ -1,0 +1,53 @@
+id: SCENE-CARD-LIFECYCLE-MISSING-ON-SIX-CARDS
+title: 6 张场景卡无 lifecycle 字段 —— lifecycle 工具自报 ?，周报「场景」维长期印 ?=6
+dimension: governance
+subdimension: consistency
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- docs/scene-cards/admin-inbox.yaml
+- docs/scene-cards/health-visit.yaml
+- .omo/standards/scene-card-lifecycle.yaml
+mitigation_refs: []
+opened_at: '2026-12-07T14:58:06.502720+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T14:58:06.502720+00:00'
+  action: register
+  note: Registered debt item SCENE-CARD-LIFECYCLE-MISSING-ON-SIX-CARDS.
+  actor: governance-agent
+- at: '2026-12-07T14:58:24.856210+00:00'
+  action: update_description
+  note: Updated description (0 -> 1455 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:83b12efc1bdf61d6bf478bca7cd3cac2ca71a59f4a7b8b8acf3371a258262755).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`docs/scene-cards/` 下 70 张场景卡里有 **6 张没有 `lifecycle` 字段**：\n`admin-inbox`\
+  \ / `admin-submit` / `health-archive` / `health-intake` /\n`health-visit-prep` /\
+  \ `health-visit`。\n\n权威工具自报 `?`（不是我们的读数错）：\n```\n$ python3 bin/ssot/scene-card-lifecycle.py\
+  \ check --scene-card docs/scene-cards/admin-inbox.yaml\n{ \"lifecycle\": \"?\",\
+  \ \"activation\": \"?\", \"ready\": false, ... }\n```\n\n⇒ `bin/arch-health-meter.py`\
+  \ 的「场景」维把这 6 张计入 `?` 桶，周报印\n`70 cards (supervised=53, ?=6, shadow=6, assisted=3,\
+  \ routine=1, draft=1)`。\n`?` 不是「第 6 个生命周期等级」，是**字段缺席**。\n\n【判据】`.omo/standards/scene-card-lifecycle.yaml`（schema\
+  \ `scene-card-lifecycle/v1`）\n开宗明义「5-level lifecycle for all scene cards」；`lib/scene_card_document.py:125`\n\
+  的 `CONSTRAINED_FIELDS` 也含 `lifecycle`（frontmatter 与 body 冲突即报错）——\n即该字段是**在册字段**，缺席是数据缺口，不是「另一种轴」。\n\
+  \n【同族】这 6 张的 `status` 字段（`active` / `draft`）是**另一根轴**，不能拿来当\nlifecycle 值：`status:\
+  \ active` 与标准里 `proposal_only`（order -1, can_execute false,\nBET-Y2Q4-T10-352 内部轨提案锁）语义相反，而\
+  \ `status: draft` 与 `lifecycle: draft`\n只是巧合同词。**把 status 直接映射成 lifecycle 会伪造治理状态**，故本条不代填。\n\
+  \n【待裁（不代决）】\n① 逐张补 `lifecycle:`：需先定每张的等级（`proposal_only` / `draft` / …），\n   涉及\
+  \ BET-Y2Q4-T10-352 的内部轨定性 —— 属数据语义，由 owner 定；\n② 或明说这 6 张不在 lifecycle 链上（例如标准里开一个「未纳入」态），\n\
+  \   并让 meter 把 `?` 印成「未纳入」而不是混在分布里；\n③ 维持现状，仅登记。\n\n【附带】`?` 这个桶名本身有歧义（读起来像等级）。若走\
+  \ ①，`?` 自然消失；\n若走 ②，建议同时把桶名改成「未纳入 lifecycle」——那是 meter 的措辞改动，\n与本条分开裁。\n\n【发现经过】修\
+  \ `arch-health-meter` 场景维假零（#5951，手写 `^---` frontmatter 正则\n读 0/70 → 规范解析器 70/70）后，周报首次印出真实分布，`?=6`\
+  \ 才浮出水面。\n"

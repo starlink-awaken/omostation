@@ -125,6 +125,7 @@ def scan_md_files() -> list[dict]:
                 "source": fm.get("source", ""),
                 "owner": fm.get("owner", ""),
                 "status": fm.get("status", ""),
+                "lifecycle": fm.get("lifecycle", ""),
                 "last_updated": fm.get("last_updated", ""),
                 "last-reviewed": fm.get("last-reviewed", ""),
                 "mtime": mtime.isoformat()[:10],
@@ -252,7 +253,14 @@ def check_compliance(files: list[dict]) -> list[str]:
                 # 两种基准都得 0, 但 mtime 基准在旧检出上会整片假红、在新检出上整片假绿)。
                 try:
                     updated = datetime.strptime(has_date, "%Y-%m-%d")
-                    if (now - updated).days > SSOT_LIFESPAN_DAYS:
+                    # `lifecycle: history` 是冻结的历史记录 (P45 审计标记的 archived
+                    # phase closeout / 历史决策): 内容不再变更, 套 180 天**复审** SLA 是
+                    # 自相矛盾的 —— 周期戳只会像日期农场一样集体越界。同一口径早已在
+                    # `bin/ssot/doc-governance-check.py` 的 stale_review 判定里生效
+                    # (见该处注释), 本判据与它对齐; 2026-12-19 实证: 138 份
+                    # `.omo/_knowledge/management/**` 同日满 180 天, 把 doc-gov-check
+                    # 的合规步打红 (a28420069 删掉它们只是把红藏起来)。
+                    if (now - updated).days > SSOT_LIFESPAN_DAYS and f["lifecycle"] != "history":
                         issues.append(
                             f"[SSOT-STALE] {path}: SSOT {has_date} 未更新 (>{SSOT_LIFESPAN_DAYS}天)"
                         )

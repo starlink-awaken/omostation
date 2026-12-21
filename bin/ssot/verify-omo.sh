@@ -4,6 +4,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
+# 子模块已解耦 (PR #6245): 主仓干净检出没有 projects/omo, 下面 5 步全部无法执行。
+# 显式 SKIP 而不是让 uv 报 "Project directory `projects/omo` does not exist" ——
+# 那不是失败, 是输入没备齐 (同 gac-gate job 的解耦口径)。
+if [ ! -d projects/omo ]; then
+  echo "⚠️ projects/omo 未检出 (子模块已解耦) —— skip verify-omo.sh [1/5]~[5/5]"
+  exit 0
+fi
+
 echo "[1/5] Syncing .omo state"
 # sync_omo_state.py 已随 scripts 子模块清理归档 (ADR-0394), 功能并入 omo CLI state sync
 uv run --project projects/omo --frozen python -m omo.cli state sync

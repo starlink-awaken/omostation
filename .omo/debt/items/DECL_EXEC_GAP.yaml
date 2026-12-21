@@ -1,0 +1,96 @@
+id: "DECL_EXEC_GAP"
+title: "声明/执行鸿沟 — maturity 100 但 health 68/debt_adjusted 61.6"
+dimension: "governance"
+subdimension: "maturity"
+domain: "meta"
+scope: "workspace"
+severity: "critical"
+weight: 0.20
+entropy_class: "high"
+lifecycle_state: "resolved"
+closed_at: "2026-09-20T05:55:11Z"
+close_reason: >-
+  接受为多尺度 by-design (ADR-0453): plan-completeness (ledger=100,
+  权重 0.3) 与 runtime health (compass=50, 权重 0.5) 的 spread=50,
+  是计划先行/执行滞后的正常现象, 非缺陷。maturity-align.py 已原样
+  实现: declaration_execution_gap 仅报告不加权。这决定为 accepted-design；
+  后续唯一行动: 提升 compass_radar (运行面修复), 而非改分数。
+resolution_evidence: >-
+  2026-09-19 复核仍成立 (替换原悬空引用 P43-ARCH-ANALYSIS-001):
+  本条的实质是『多个进度/健康分数互相矛盾』, 现场实测 (两个状态文件已一致):
+    .omo/state/system.yaml  health_score = 72 (source: bin/gac/evidence-smoke.py)
+    .omo/state/health.yaml  health_score = 72 (source: c2g.strategy)
+  而 health.yaml 自身记录了三个分数的离散:
+    normalised = {compass_radar: 50.0, maturity_scorecard: 62.0, bet_ledger: 100.0}
+    warnings   = ['score spread = 50 (compass 50.0, scorecard 62.0, ledger 100.0)',
+                  'maturity scorecard gap = 2.8 (target 9.0); below 80% of target']
+  即: bet_ledger=100 (426/426 bet 全闭, 声明面) vs compass_radar=50 (执行面) —— 离散 50。
+  这是『声明 100 但执行 50』的量化本体, **系统已在告警**, 但张力未消除。
+  maturity_scorecard 由 bin/gac/maturity-align.py 计算。
+  结论: 保持 identified —— 这是**可测的存量张力**, 不是可一键关闭的缺陷。
+  2026-09-20 更新: 该张力经 ADR-0453 认定为由设计的多尺度信号 (报告不加权), 据此以 accepted-design 关单; 上述 09-19 复核记录保留为历史。
+owner: "architecture-team"
+affected_roots:
+  - ".omo/state/health.yaml"
+  - ".omo/state/system.yaml"
+evidence_refs:
+  - "#353 ARCHITECTURE-ANALYSIS-2026-07-14"
+  - "ADR-0195"
+  - "ADR-0453"
+# 2026-09-19 进展 (本条保持 identified —— 张力未消除, 但信号已可行动):
+# 原 maturity-align 只报裸 'score spread = 50', 读者需自行推断语义。现把该差距
+# 显式命名为 `declaration_execution_gap` 并给出解释: 三个来源答的是不同问题
+# (compass_radar=系统当前状态 / maturity_scorecard=能力成熟度 / bet_ledger=计划完成度),
+# 工具前提是『计划是通往成熟的路径』, 故 ledger 显著高于系统状态时其含义是
+# 『计划做完了却没转化为系统状态』而不是『某系统算错了』。差距>=30 时新增一条
+# 可读告警, 明示这是『闭环未产生价值』的信号并指向本条。
+
+# 2026-09-19 修正 (第二段): 消除度量自指 + 反向激励 ——
+# 实测发现 alignment (健康分权重 0.1 的维度) = maturity-align 的 reconciliation_score =
+# 100 - spread{compass, scorecard, ledger}。当计划全闭 (ledger=100) 时 spread 由
+# (100 - compass) 决定, 于是 reconciliation **恒等于 compass_health** —— 健康分部分
+# 由自己算出; 且 compass 固定 70 时 ledger 50->100 (把计划做完) 会让 alignment 从 80
+# 掉到 70 —— **完成计划反而压低健康分**。
+# 修正: reconciliation 只比**同口径** (compass_health vs maturity_scorecard, 两者都答
+# 『我们现在多成熟』); 跨口径的 bet_ledger 完成度单列为 declaration_execution_gap,
+# **报告但不加权进健康分**。信号未丢: 实测同一数据 reconciliation 50->84 的同时,
+# declaration_execution_gap 仍为 50 且告警照常触发。
+
+mitigation_refs:
+  - ".omo/_knowledge/decisions/0195-architecture-convergence-isc2.md"
+opened_at: "2026-07-14"
+last_reviewed_at: '2026-09-19'
+gate_level: gate
+# x1_policy_ref: "P43-ARCH-ANALYSIS-001"  # REMOVED 2026-09-20: 悬空引用, 全仓无该策略定义 (复核于 #4069 系列)
+x1_policy_ref: ""
+x3_tier: "Principle"
+history:
+- at: '2026-09-19T10:27:00+00:00'
+  action: reopen
+  note: >-
+    2026-09-19 复核: 原 evidence 引用 PR #6-#8 声称闭环, 但同主题债务 DEBT-20260917021531-GAP-SEED-DISPATCH 至今 lifecycle_state=identified (debt.yaml 声明路径 27 项物理不存在) —— 同类问题仍在。且 last_reviewed_at == opened_at (2026-07-14), 从未复审。结论: 闭环声明不成立, 重开为 identified。
+  actor: governance-agent
+- at: '2026-09-19T23:43:29+00:00'
+  action: review
+  note: >-
+    2026-09-19 复核: 原证据引用悬空的 P43-ARCH-ANALYSIS-001 (全仓只出现在债务条目
+    自身), 已替换为现场实测数字。本条实质成立且已量化: bet_ledger 100 vs
+    compass_radar 50 (离散 50), health.yaml 已在告警。保持 identified —— 这是
+    可测的存量张力, 需方向性处置 (统一口径 or 承认多口径并说明差异)。
+  actor: governance-agent
+- at: '2026-09-20T02:44:11+00:00'
+  action: review
+  note: >-
+    2026-09-19: 把原来的裸 spread 告警显式命名为 declaration_execution_gap 并解释语义
+    (计划完成度 vs 系统状态), 使该 critical 信号可行动。**评分语义未改** —— 既有 6 例
+    测试零回退 (新增 5 例锁定新字段)。张力本身未消除 (计划 100 vs 状态 50), 本条保持
+    identified。
+  actor: governance-agent
+- at: '2026-09-20T02:56:11+00:00'
+  action: review
+  note: >-
+    2026-09-19: 修正度量自指 (alignment 曾恒等于 compass_health) 与反向激励 (完成计划
+    压低健康分)。reconciliation 改为仅同口径; 跨口径差距由 declaration_execution_gap
+    承载, 仍报告并告警。**本条保持 identified** —— 张力本身 (计划 100 vs 状态 50) 未消除,
+    本次修的是『度量该张力的方式』不再自伤。
+  actor: governance-agent

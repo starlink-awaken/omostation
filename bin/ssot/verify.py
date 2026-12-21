@@ -215,6 +215,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     src_dir, src_count = scan_source(args.root)
+    if src_count < 0 and args.mode == "task":
+        # `.omo/debt/items` 由 omo-debt CLI 独占 (write-owner 保护), CI/干净检出不含。
+        # task 模式无对象可校验时跳过, 不误报 (真空合格防护仍适用于 gap/all 模式)。
+        print(f"verify.py --mode task: SKIP — 债务校验源不存在 ({src_dir}); 该面由 write-owner 保护。")
+        return 0
     if src_count < 0:
         # 真空合格防护: 校验源不存在 → 不得报通过 (config 错误)
         msg = (
