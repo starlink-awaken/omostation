@@ -24,8 +24,12 @@ def get_submodules(root: str) -> list[str]:
         return []
     result = subprocess.run(
         ["git", "config", "--file", gitmodules, "--get-regexp", "path"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True,
     )
+    # 空 .gitmodules (子模块全部解耦后) 会让 --get-regexp 以 exit 1 结束且无输出,
+    # 这是「本仓无子模块」的正常终态, 不是错误。
+    if result.returncode != 0:
+        return []
     paths = []
     for line in result.stdout.splitlines():
         if not line:

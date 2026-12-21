@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: bin/lib/omostation_projects.py
+name: Omostation Projects
+category: governance
+owner: governance-team
+description: "External project registry helpers for omostation decoupling."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-08-24"

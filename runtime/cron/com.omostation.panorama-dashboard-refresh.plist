@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  com.omostation.panorama-dashboard-refresh.plist
+  Deployed Panorama collector bound to the canonical Workspace root.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.omostation.panorama-dashboard-refresh</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>/opt/homebrew/bin/python3</string>
+      <string>-B</string>
+      <string>~/.local/share/zhixing-dashboard/current/panorama-collect-main.py</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>PYTHONDONTWRITEBYTECODE</key>
+      <string>1</string>
+      <key>PATH</key>
+      <string>~/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+      <key>PYTHONPATH</key>
+      <string>~/Workspace/projects/omo/src</string>
+      <key>PANORAMA_ROOT</key>
+      <string>~/Workspace</string>
+      <key>PANORAMA_CODE_ROOT</key>
+      <string>~/.local/share/zhixing-dashboard/code-main</string>
+      <key>ZHIXING_DASHBOARD_CODE_ROOT</key>
+      <string>~/.local/share/zhixing-dashboard</string>
+    </dict>
+    <key>WorkingDirectory</key>
+    <string>~/Workspace</string>
+    <key>StartInterval</key>
+    <integer>240</integer>
+    <key>RunAtLoad</key>
+    <false/>
+    <key>StandardOutPath</key>
+    <string>~/Workspace/runtime/cron/panorama-dashboard-refresh.log</string>
+    <key>StandardErrorPath</key>
+    <string>~/Workspace/runtime/cron/panorama-dashboard-refresh.log</string>
+  </dict>
+</plist>

@@ -1547,7 +1547,12 @@ def _resolve_ledger_base_ref(*, workspace: Path = WS) -> str | None:
     return "HEAD"
 
 
-def _ledger_base_statuses(ref: str, *, workspace: Path = WS) -> dict[str, str] | None:
+# base revision 存在但其中没有台账文件 —— 「无 baseline 可比」, 与「声明了却读不出」
+# (None ⇒ BASE_LEDGER_UNREADABLE) 区分开。调用方据此把 done-transition 守卫整段关闭。
+_NO_LEDGER_AT_BASE: Any = object()
+
+
+def _ledger_base_statuses(ref: str, *, workspace: Path = WS) -> dict[str, str] | Any:
     """Project {bet_id: status} from the ledger at one git revision."""
     result = subprocess.run(
         ["git", "-C", str(workspace), "show", f"{ref}:{LEDGER_RELATIVE_PATH}"],
@@ -1556,6 +1561,27 @@ def _ledger_base_statuses(ref: str, *, workspace: Path = WS) -> dict[str, str] |
         check=False,
     )
     if result.returncode != 0:
+        # 「声明的 base 不可读」与「base 里没有台账文件」是两件事: 前者 fail closed
+        # (BASE_LEDGER_UNREADABLE), 后者才是「无 baseline 可比」。判据是先确认 ref
+        # 本身可解析 —— 否则 deadbeef 这类不存在的 ref 会被误判成「无 baseline」。
+        ref_resolvable = subprocess.run(
+            ["git", "-C", str(workspace), "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if ref_resolvable.returncode != 0:
+            return None
+        # base revision 根本没有台账文件 (例如 .omo/docs 剥离后 main 上已无此文件) ——
+        # 这是「无 baseline 可比」, 不是「声明了却读不出」, 不应 fail closed。
+        exists = subprocess.run(
+            ["git", "-C", str(workspace), "cat-file", "-e", f"{ref}:{LEDGER_RELATIVE_PATH}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if exists.returncode != 0:
+            return _NO_LEDGER_AT_BASE
         return None
     bets = _yaml_mapping(result.stdout).get("bets")
     if not isinstance(bets, list):
@@ -3007,9 +3033,15 @@ def cmd_lint(data: dict, args) -> int:
     base_ref = _resolve_ledger_base_ref(workspace=WS)
     base_statuses: dict[str, str] | None = None
     if base_ref is not None:
-        base_statuses = _ledger_base_statuses(base_ref, workspace=WS)
-        if base_statuses is None:
-            errs.append(f"BASE_LEDGER_UNREADABLE: {base_ref}")
+        resolved = _ledger_base_statuses(base_ref, workspace=WS)
+        if resolved is _NO_LEDGER_AT_BASE:
+            # base revision 存在但没有台账文件 (例如本 PR 首次把台账引入仓库) ——
+            # 没有 baseline 就不存在「新 transition 到 done」, 守卫整段关闭。
+            pass
+        else:
+            base_statuses = resolved
+            if base_statuses is None:
+                errs.append(f"BASE_LEDGER_UNREADABLE: {base_ref}")
     ids = [b["id"] for b in data["bets"]]
     for i in sorted(set(ids)):
         if ids.count(i) > 1:
@@ -3048,6 +3080,9 @@ def cmd_lint(data: dict, args) -> int:
         # done 必须由完整完成证据支撑，防止直接 YAML/API 提交绕过 cmd_complete 的状态闸；
         # 但只对 transition 到 done 的 BET 生效，未变更的历史 done 保持基线 lint 行为
         done_needs_evidence = b.get("status") == "done" and not _is_completion_evidence_grandfathered(b, workspace=WS)
+        # `base_statuses is None` 有两种来源: 未解析出 base (守卫关闭), 或 base
+        # revision 里没有台账文件 (无 baseline)。两者都不存在「新 transition 到 done」。
+        # `{}` 则是「baseline 解析成功但该 BET 不在其中」—— 新 BET 也算 transition。
         transitioned_to_done = (
             done_needs_evidence and base_statuses is not None and base_statuses.get(str(b.get("id") or "")) != "done"
         )

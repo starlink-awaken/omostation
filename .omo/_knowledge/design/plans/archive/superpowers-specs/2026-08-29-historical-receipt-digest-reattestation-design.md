@@ -1,0 +1,33 @@
+---
+schema: md/v1
+status: accepted
+lifecycle: contract
+owner: governance-team
+type: ssot
+last-reviewed: 2026-08-29
+title: Historical completion receipt digest re-attestation
+created: 2026-08-29
+last_updated: 2026-09-03
+bet_id: BET-Y1Q3-T10-55
+---
+# Historical completion receipt digest re-attestation
+
+## Intent
+
+Recompute stale file receipt digests in the historical completion matrices for
+the twelve non-T1-12 BETs identified by the current ledger lint, so each digest
+matches the file currently resolved by the canonical ledger validator.
+
+## Constraints
+
+- Update only receipt digests and the derived overall state they unblock.
+- Do not alter historical BET scope, verdicts, implementation, runtime state,
+  human attestations, or T1-12.
+- Preserve every receipt reference and document the exact before/after audit.
+
+## Acceptance
+
+- No stale digest or derived `OVERALL_STATE_MISMATCH` remains for the twelve
+  listed historical BETs.
+- T1-12 remains unchanged and is reported separately.
+- Root SSOT and governance checks pass.

@@ -617,10 +617,15 @@ def main() -> int:
     index_content, cli_details = gen_cli_reference(reg, _extract_frontmatter(cli_ref_path))
     mcp_index_path = WORKSPACE / "docs" / "INDEX-MCP.md"
     outputs = {
-        WORKSPACE / "projects" / "cockpit" / "CAPABILITY-MAP.md": gen_capability_map(reg),
         cli_ref_path: index_content,
         mcp_index_path: gen_mcp_index(reg, _extract_frontmatter(mcp_index_path)),
     }
+    # CAPABILITY-MAP.md 落在 cockpit 子模块里 (已解耦)。主仓干净检出不含
+    # projects/cockpit —— 此时**跳过**而不是 mkdir 出一个幻影目录 (那会让
+    # 根目录治理扫描把 projects/ 报成 ignored-unregistered 违规)。
+    capability_map_path = WORKSPACE / "projects" / "cockpit" / "CAPABILITY-MAP.md"
+    if capability_map_path.parent.is_dir():
+        outputs[capability_map_path] = gen_capability_map(reg)
     cli_dir = WORKSPACE / "docs" / "cli"
     for slug, content in cli_details.items():
         outputs[cli_dir / f"{slug}.md"] = content
