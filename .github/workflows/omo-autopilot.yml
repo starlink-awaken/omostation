@@ -28,13 +28,25 @@ jobs:
         with:
           version: "latest"
 
+      - name: 检查 omo 内核是否可用 (子模块已解耦)
+        id: omo_kernel
+        run: |
+          if [ -f projects/omo/pyproject.toml ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::projects/omo 不可用 (子模块已解耦) —— 本轮 autopilot 跳过 (与 ci-lint / gac-gate 同口径)"
+          fi
+
       - name: Install OMO Tools
+        if: ${{ steps.omo_kernel.outputs.available == 'true' }}
         run: |
           uv tool install --force ./projects/omo
           uv tool install --force ./projects/omo  # omo-debt 内包 (ADR-0412)
 
       - name: 1. Perception (Sense Debt, staging only)
         id: sense
+        if: ${{ steps.omo_kernel.outputs.available == 'true' }}
         run: |
           # Mutating debt refresh/dispatch run only against a throwaway .omo copy.
           STAGE_ROOT=$(mktemp -d)
@@ -49,15 +61,18 @@ jobs:
           echo "stage_root=$STAGE_ROOT" >> "$GITHUB_OUTPUT"
 
       - name: 2. Metabolism preview (GC dry-run)
+        if: ${{ steps.omo_kernel.outputs.available == 'true' }}
         run: |
           # Live governed .omo must stay unmodified under proposal-only.
           omo gc --dry-run
 
       - name: 3. Ledger status (read-only)
+        if: ${{ steps.omo_kernel.outputs.available == 'true' }}
         run: |
           omo ledger status
 
       - name: Emit publication proposal artifact
+        if: ${{ steps.omo_kernel.outputs.available == 'true' }}
         run: |
           set -euo pipefail
           mkdir -p proposal-artifact
@@ -95,6 +110,7 @@ jobs:
           STAGE_ROOT: ${{ steps.sense.outputs.stage_root }}
 
       - name: Upload proposal artifact
+        if: ${{ steps.omo_kernel.outputs.available == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: omo-autopilot-publication-proposal
