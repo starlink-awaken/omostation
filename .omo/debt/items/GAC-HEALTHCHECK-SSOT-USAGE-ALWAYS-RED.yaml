@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -16,7 +16,9 @@ evidence_refs:
 - bin/gac/gac-healthcheck.py
 - bin/ssot/ssot-usage.py
 - .omo/_knowledge/decisions/0385-ci-pruner-ssot-usage.md
-mitigation_refs: []
+mitigation_refs:
+- 'bin/gac/gac-healthcheck.py: classify_health 第三桶 advisory_items + .omo/_knowledge/decisions/0385-ci-pruner-ssot-usage.md
+  D2 订正'
 opened_at: '2026-12-07T10:26:05.937513+00:00'
 last_reviewed_at: '2026-12-07'
 next_review_at: '2026-12-21'
@@ -30,6 +32,11 @@ history:
   action: update_description
   note: Updated description (0 -> 1196 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:665dca456af149f7c717c9a51d6217e673ec333a48abc935d1e91617d0badb9b).
+  actor: governance-agent
+- at: '2026-12-15T03:35:16.220501+00:00'
+  action: close
+  note: 'ssot_usage 读数可用但按口径降为 advisory: 它量的是 registry 文件 mtime 年龄(名实不符), 30d 阈值与登记面维护节奏不匹配
+    ⇒ 恒红'
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -80,3 +87,10 @@ description: '【现象】`make gac-healthcheck` 与 `make check` 里的 healthc
   ② 换真口径（谁消费 = 真实引用计数, 而不是 mtime）; ③ 抬阈值 / 让活跃注册面豁免;
 
   ④ 或者真的去清理那 53 条 —— 但「68 条里 53 条”本身说明阈值与本仓注册面的维护节奏不匹配。'
+closed_at: '2026-12-15T03:35:16.220209+00:00'
+close_reason: 'ssot_usage 读数可用但按口径降为 advisory: 它量的是 registry 文件 mtime 年龄(名实不符), 30d
+  阈值与登记面维护节奏不匹配 ⇒ 恒红'
+resolution_evidence: '2026-12-15: gac-healthcheck classify_health 增第三桶 advisory_items,
+  ssot_usage 移出 _measured。实测 make gac-healthcheck: 总体不再 ❌(rc=0), 逐行仍印 ''▶ SSOT使用率
+  (ADR-0385, advisory): ⚠️ files=68 stale=44'', 并在总体下印 ''提示项 (不进总体): ssot_usage''。ADR-0385
+  D2 同步订正。用例 +2 (stale 是 advisory 不是红 / stale=0 连提示都不该有), 变异自证: advisory 置空 ⇒ 后者当场红'

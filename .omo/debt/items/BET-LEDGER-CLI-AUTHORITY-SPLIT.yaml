@@ -32,8 +32,8 @@ evidence_refs:
   authoritative_ref: str | None = "origin/main")` 默认开启, :824-828 与 :843 / :888 两处调用受
   `authoritative_revision is not None` 控制'
 - '差分实测 (2026-11-09, 同一条 `/usr/bin/python3 bin/plan/bet-ledger.py status`, 两边 stderr
-  均 0 行且退出码均 0): root=`/Users/xiamingxing/Workspace` HEAD=`db1b13813` ledgerBlob=`3371b47cfc97`
-  → `总 bet: 590 / done 588 / in_progress 2`; root=`/Users/xiamingxing/ws-governance-cli-root-declaration`
+  均 0 行且退出码均 0): root=`~/Workspace` HEAD=`db1b13813` ledgerBlob=`3371b47cfc97`
+  → `总 bet: 590 / done 588 / in_progress 2`; root=`~/ws-governance-cli-root-declaration`
   HEAD=`8b51792c6` ledgerBlob=`bf43ab67a72d` (与 origin/main `f232e2762` 的 ledger blob
   同一对象) → `done 589 / in_progress 1`。blob 复算: `/usr/bin/git rev-parse HEAD:docs/plans/3y-bet-ledger.yaml`'
 - '实际后果 (2026-11-09 会话): 在滞后主区读到 `in_progress 2`, T10-342 因此看起来尚未收口, 差点为其重开 PR 重做

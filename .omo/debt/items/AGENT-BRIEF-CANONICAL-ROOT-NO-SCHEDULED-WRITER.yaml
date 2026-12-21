@@ -93,7 +93,7 @@ history:
     ② **`description` 表格订正**：原写仓根「mtime **2026-11-09 19:36** / **陈旧 14 天**」——该读数在写入时点（本条
     04:30:44Z 那条 `update_description`）**为真**，但 07:51:49Z 仓根被写过一次，故表格数字已被后续事件作废， 不是当时的错记。现改为三根对照表（见
     `description`）。 ③ **「仓根无排班写方」加强成立**：`~/Library/LaunchAgents/*.plist` 全量 95 条逐个
-    `open().read()` 扫描， 引用 `/Users/xiamingxing/Workspace` 的有 6 条（`omo-state-sync`
+    `open().read()` 扫描， 引用 `~/Workspace` 的有 6 条（`omo-state-sync`
     / `omo-health-refresh` / `omo-debt-refresh` / `ai.hermes.gateway` / `com.t3tools.t3code.service`
     / `ai.multica.daemon`），其中**含 `runtime/dashboard` 路径者为 0**； `com.omostation.agent-brief-materialize`
     活体 `launchctl print` 报 runs=119 / last exit code=0 / interval 1800， 其 `OMOSTATION_STATE_ROOT`
@@ -149,7 +149,7 @@ history:
 
     原因不是路径写错，而是 `python3 bin/lib/repo_root.py --json` 在本机交互 shell 里报
 
-    **`state_root = /Users/xiamingxing/Workspace`、`state_root_declared = false`**（与
+    **`state_root = ~/Workspace`、`state_root_declared = false`**（与
     `code_root` 同值）。
 
     代码即契约：`bin/lib/repo_root.py` 的 `state_root()` 实现是
@@ -161,7 +161,7 @@ history:
 
     实测对照：本 shell `OMOSTATION_STATE_ROOT = None`；
 
-    加 `OMOSTATION_STATE_ROOT=/Users/xiamingxing/.local/state/omostation/prod` 再跑 ⇒
+    加 `OMOSTATION_STATE_ROOT=~/.local/state/omostation/prod` 再跑 ⇒
     `state_root` 翻到状态根、`declared = true`。
 
     ⇒ **对选项 (2) 的直接含义**：只把 §1.8 的措辞改成"按 state_root 解析"并不能解除冻结 ——

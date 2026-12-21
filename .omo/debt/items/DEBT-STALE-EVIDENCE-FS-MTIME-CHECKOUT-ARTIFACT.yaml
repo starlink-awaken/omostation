@@ -59,7 +59,7 @@ history:
     **立案由另一次交付的副作用测出。** 本轮给 `AGENT-BRIEF-CANONICAL-ROOT-NO-SCHEDULED-WRITER`
     补 `last_reviewed_at`（`2026-11-09` → `2026-11-23`）后，`collect_stale_evidence_item_ids` 的读数不变：
     canonical 与新建 worktree 都是 `items 97 / stale_total 50`，该条目**仍在 stale 集合内**。逐 ref 直测找到原因：
-    ① worktree `/Users/xiamingxing/ws-briefplane352` 内该条目 4 个 ref
+    ① worktree `~/ws-briefplane352` 内该条目 4 个 ref
     （`docs/pitfalls.md`、`bin/panorama/materialize-agent-brief.py`、`.omo/_truth/registry/services.yaml`、
     `bin/scheduler-compile.py`）mtime **全部是 `2026-11-23T21:35:45Z`——同一秒**，正是本次
     `gac-worktree.sh claim` 的检出时刻；而 canonical 同一批 ref 的 mtime 是分散的

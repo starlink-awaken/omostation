@@ -16,7 +16,7 @@ close_reason: >-
 resolution_evidence: >-
   (1) `bin/gac/check-test-collection.py` 零分母分支先做「清掉 addopts 再收一次」
   差分探针，归 `env_skipped`（不 FAIL）+ `collection_not_run: true`。
-  (2) 实测（2026-11-17，用**未 sync test 组**的 `/Users/xiamingxing/Workspace/.venv`
+  (2) 实测（2026-11-17，用**未 sync test 组**的 `~/Workspace/.venv`
   跑 `check-test-collection.py --paths tests/test_rule_wiring_coverage.py`）：
   `collected: None` / `collection 错误: 0` / 一条
   `⏭ [环境依赖] … 先 uv sync --group test` / `status: pass_with_env_skips` /
@@ -41,7 +41,7 @@ x1_policy_ref: ""
 x3_tier: "Tool"
 description: >-
   `tests/test_check_test_collection.py::test_live_repo_collection_is_clean` 在
-  **未 sync `test` 组**的 venv 里恒红（实测 `/Users/xiamingxing/Workspace/.venv`
+  **未 sync `test` 组**的 venv 里恒红（实测 `~/Workspace/.venv`
   就是这种），链路是：
 
   1. `pyproject.toml:47` `addopts = "--timeout=300 --timeout-method=signal"`

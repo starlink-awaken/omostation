@@ -25,10 +25,10 @@ evidence_refs:
   worktree 内 ⇒ 「已提交但未推送」的主仓交付在 merge 成功路径上无拦住条件'
 - '实测 2026-11-25 (BET-Y2Q4-T10-351 交付腿, session t10351): 分支 agent/governance-agent/t10351
   上 f948f5b83 已随 PR #5547 squash 为 main 的 e97f47955，a7d1b593b (批次21 债登记) 未推送; `gac-worktree.sh
-  merge t10351` 合并成功后连打 `✅ worktree 释放: /Users/xiamingxing/ws-t10351` 紧跟 `fatal: Unable
+  merge t10351` 合并成功后连打 `✅ worktree 释放: ~/ws-t10351` 紧跟 `fatal: Unable
   to read current working directory: No such file or directory`（位置正是 :676 的 git branch
   -D：脚本 cwd 随 worktree 一起消失），随后仍打 `✅ claim 已清: t10351`'
-- '幸存读数: ls /Users/xiamingxing/ws-t10351 → No such file or directory；`git branch --list
+- '幸存读数: ls ~/ws-t10351 → No such file or directory；`git branch --list
   ''*t10351*''` 仍列出该分支；`git cat-file -t a7d1b593b` = commit ⇒ 未推送提交只因 -D 没跑成而侥幸留存，且该失败被
   `|| true` 吞掉。反向语义不实测（-D 按 git 定义无视未合并状态直接删，从主工作区调用即静默丢工，不销毁在制工作去验证）'
 - tests/test_gac_worktree_merge_cleanup.sh 只在 :23 引用 SCRIPT 路径，对分支删除语义零断言（rg 'branch
@@ -58,7 +58,7 @@ history:
 
     【本轮实测】session t10351（BET-Y2Q4-T10-351 交付腿）：分支 agent/governance-agent/t10351 上两个提交——f948f5b83（内容已随
     PR #5547 squash 进 main 为 e97f47955）与 a7d1b593b（批次 21 的三条债登记，按 principal 的保留决定未推送）。`gac-worktree.sh
-    merge t10351` 在合并成功后依次打出 `✅ worktree 释放: /Users/xiamingxing/ws-t10351`、`fatal:
+    merge t10351` 在合并成功后依次打出 `✅ worktree 释放: ~/ws-t10351`、`fatal:
     Unable to read current working directory: No such file or directory`、`✅ claim
     已清: t10351`。那行 fatal 的位置正是 :676：脚本的 cwd 就是刚被移除的 worktree，git 根本没能执行分支删除。事后读数：`ls
     ws-t10351` 不存在，但 `git branch --list ''*t10351*''` 仍列出分支，`git cat-file -t a7d1b593b`
@@ -94,7 +94,7 @@ history:
 
     【本轮实测】session t10351（BET-Y2Q4-T10-351 交付腿）：分支 agent/governance-agent/t10351 上两个提交——f948f5b83（内容已随
     PR #5547 squash 进 main 为 e97f47955）与 a7d1b593b（批次 21 的三条债登记，按 principal 的保留决定未推送）。`gac-worktree.sh
-    merge t10351` 在合并成功后依次打出 `✅ worktree 释放: /Users/xiamingxing/ws-t10351`、`fatal:
+    merge t10351` 在合并成功后依次打出 `✅ worktree 释放: ~/ws-t10351`、`fatal:
     Unable to read current working directory: No such file or directory`、`✅ claim
     已清: t10351`。那行 fatal 的位置正是 :676：脚本的 cwd 就是刚被移除的 worktree，git 根本没能执行分支删除。事后读数：`ls
     ws-t10351` 不存在，但 `git branch --list ''*t10351*''` 仍列出分支，`git cat-file -t a7d1b593b`
@@ -129,7 +129,7 @@ history:
 
     【本轮实测】session t10351（BET-Y2Q4-T10-351 交付腿）：分支 agent/governance-agent/t10351 上两个提交——f948f5b83（内容已随
     PR #5547 squash 进 main 为 e97f47955）与 a7d1b593b（批次 21 的三条债登记，按 principal 的保留决定未推送）。`gac-worktree.sh
-    merge t10351` 在合并成功后依次打出 `✅ worktree 释放: /Users/xiamingxing/ws-t10351`、`fatal:
+    merge t10351` 在合并成功后依次打出 `✅ worktree 释放: ~/ws-t10351`、`fatal:
     Unable to read current working directory: No such file or directory`、`✅ claim
     已清: t10351`。那行 fatal 的位置正是 :676：脚本的 cwd 就是刚被移除的 worktree，git 根本没能执行分支删除。事后读数：`ls
     ws-t10351` 不存在，但 `git branch --list ''*t10351*''` 仍列出分支，`git cat-file -t a7d1b593b`
@@ -171,7 +171,7 @@ description: '【机制缺陷】bin/gac/gac-worktree.sh 的 post_merge_release()
 
   【本轮实测】session t10351（BET-Y2Q4-T10-351 交付腿）：分支 agent/governance-agent/t10351 上两个提交——f948f5b83（内容已随
   PR #5547 squash 进 main 为 e97f47955）与 a7d1b593b（批次 21 的三条债登记，按 principal 的保留决定未推送）。`gac-worktree.sh
-  merge t10351` 在合并成功后依次打出 `✅ worktree 释放: /Users/xiamingxing/ws-t10351`、`fatal: Unable
+  merge t10351` 在合并成功后依次打出 `✅ worktree 释放: ~/ws-t10351`、`fatal: Unable
   to read current working directory: No such file or directory`、`✅ claim 已清: t10351`。那行
   fatal 的位置正是 :676：脚本的 cwd 就是刚被移除的 worktree，git 根本没能执行分支删除。事后读数：`ls ws-t10351` 不存在，但
   `git branch --list ''*t10351*''` 仍列出分支，`git cat-file -t a7d1b593b` = commit。**未推送的工作只因这次

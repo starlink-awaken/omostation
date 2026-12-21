@@ -21,7 +21,7 @@ evidence_refs:
 - '实测: 镜像 clone ~/.local/share/zhixing-dashboard/code-main HEAD=92183b493e010f3ec8fd30ce5e2b22b84d37f955
   (committed 2026-11-25T21:29:49+08:00), 落后官方 main b2ef19eed78397d1eb0af67a93e2a2d551530876
   共 91 提交'
-- '实测: 该 clone 的 origin 是本地路径 /Users/xiamingxing/Workspace, refs/remotes/origin/main
+- '实测: 该 clone 的 origin 是本地路径 ~/Workspace, refs/remotes/origin/main
   == HEAD, 故「HEAD == origin/main」恒真, 任何以此为据的新鲜度判定都是自证'
 - '实测: 总体差异 (按 _debt_state 口径逐文件比对) —— 镜像 128 文件 / 39 open / 11 high-open; 仓内 140
   文件 / 45 open / 11 high-open; 镜像缺 12 条 (其中 8 条在仓内为开放态); 镜像把 2 条已在仓内终态的条目仍记为开放 (DASHBOARD-TEMPLATE-CONTRACT-GAP
@@ -49,6 +49,18 @@ evidence_refs:
   => 声明的 schedule 无机器检查背书'
 - '实测: 19 条 active launchd 登记逐条读已装 plist 的排程键 —— 18 条有 (StartCalendarInterval 或 StartInterval),
   唯一例外是 com.omostation.zhixing-host-drift (两键皆 None) => 缺口是单点, 补排程比对判据不会变成满屏噪声'
+- '实测 2026-12-13: code-main origin = https://github.com/starlink-awaken/omostation.git
+  (旧本地路径备份在 ~/.local/share/zhixing-dashboard/.origin-url.backup.20261204T093058);
+  brief debt_source = {origin_kind: official_github, tracking_ref_authoritative: true,
+  tracking_ref_basis: upstream_main}'
+- '对照实测 2026-12-13 (publisher 检出同一 fetch 命令): 无 proxy timeout 60 零输出挂死; 有 proxy 3s
+  成功 (48489eec..b8b9c0f3e); 失败行 Empty reply from server (90s rc=128)'
+- '实测 2026-12-13: 两个检出加本地 http.proxy 后, cron-like env (env -u http_proxy -u https_proxy
+  -u all_proxy) 下 fetch 均成功; 托管 projection-full-refresh.py 随后 checkout_synced head=b8b9c0f3e
+  + publish_ok revision d4d1c289a (2026-12-13T02:50:36Z)'
+- '实测 2026-12-13: bin/gac/zhixing-host-sync.py check ⇒ ok=true, files 全 in_sync (source_sha==runtime_sha);
+  com.omostation.zhixing-host-drift 未加载, plist 在 disabled/ (2026-12-04 09:32), registry
+  status=retired'
 mitigation_refs:
 - bin/panorama/panorama-collect.py::collect_debt_source_observation (来源身份 + tracking
   ref 权威性 + 失败即 UNKNOWN)
@@ -63,18 +75,23 @@ mitigation_refs:
 - .omo/cron/registry.yaml::zhixing-host-drift-hourly-active (声明 schedule 23 * * *
   * / reality=installed / status=active —— 声明面与已装排程不一致)
 opened_at: '2026-11-29'
-last_reviewed_at: '2026-11-29'
+last_reviewed_at: '2026-12-13'
 next_review_at: '2026-12-13'
 gate_level: none
 x1_policy_ref: ''
 x3_tier: Principle
-description: "**一句话：Dashboard 上「11 条 high 告警」读的不是当前仓，而是一棵落后官方 main 91 提交的镜像克隆， 而这份克隆被配置成\
-  \ HEAD == refs/remotes/origin/main 恒真，于是新鲜度自证、无告警降级。**\n**一、读面在哪。** `bin/panorama/panorama-collect.py`\
+description: "> **2026-12-13 复核订正 (本债 review 到期日)**: 下面第一节的「落后 91 提交」与第二节的\n> 「HEAD\
+  \ == origin/main 自证」**均已不成立** —— `code-main` 的 origin 已是官方 GitHub\n> (2026-12-04T09:30\
+  \ 改写, 旧值备份在 `~/.local/share/zhixing-dashboard/.origin-url.backup.20261204T093058`),\n\
+  > brief 的 `debt_source` 实测 `origin_kind=official_github` / `tracking_ref_authoritative=true`\
+  \ /\n> `tracking_ref_basis=upstream_main`。**当前真问题**是「镜像前进链断过」+「部署面漂移巡检仍退役」,\n> 详见文末\
+  \ 2026-12-13 复核段。\n\n**一句话：Dashboard 上「11 条 high 告警」读的不是当前仓，而是一棵落后官方 main 91 提交的镜像克隆，\
+  \ 而这份克隆被配置成 HEAD == refs/remotes/origin/main 恒真，于是新鲜度自证、无告警降级。**\n**一、读面在哪。** `bin/panorama/panorama-collect.py`\
   \ 的 `collect_debt()` / `collect_alerts()` 都从 `CODE_ROOT/.omo/debt/items/*.yaml`\
   \ 取总体。运行态 `CODE_ROOT` 由 `PANORAMA_CODE_ROOT` 指向 `~/.local/share/zhixing-dashboard/code-main`（托管镜像克隆），**不是**主仓检出。\
   \ 实测（2026-11-29）该克隆：HEAD = `92183b493e010f3ec8fd30ce5e2b22b84d37f955` （committed\
   \ 2026-11-25T21:29:49+08:00），而官方 main = `b2ef19eed78397d1eb0af67a93e2a2d551530876`\
-  \ ⇒ **落后 91 个提交**。\n**二、为什么没人发现。** 该克隆的 `origin` 是本地路径 `/Users/xiamingxing/Workspace`，\
+  \ ⇒ **落后 91 个提交**。\n**二、为什么没人发现。** 该克隆的 `origin` 是本地路径 `~/Workspace`，\
   \ `refs/remotes/origin/main` 与 HEAD 逐字节相同 —— 「检出 == origin/main」在这棵树上恒真， 自洽被当成了新鲜。旁证：活的\
   \ `data.json`（generated_at 2026-11-29T00:27:37Z）里 `code_root_health = {verdict:\
   \ UNAVAILABLE, error: repository_identity_mismatch, behind_origin_main: null}` ——\
@@ -128,7 +145,48 @@ description: "**一句话：Dashboard 上「11 条 high 告警」读的不是当
   `loaded: true` / `state: not running`。\n\n**结论**：本条未闭。要闭需要裁定「Panorama 的刷新作业是否随 T393\
   \ 一起退役」——\n若退役是决定，则仪表盘的债务/告警总体应改从真实检出取数（或明确标注「陈旧、不进决策」）；\n若不是，就要恢复刷新作业。刷新机制是现成的\n\
   （`bin/gac/zhixing-host-sync.py` + `com.omostation.panorama-dashboard-refresh`），\n\
-  但动运行中的 dashboard 属机器面，未在本批执行。\n"
+  但动运行中的 dashboard 属机器面，未在本批执行。\n\n【2026-12-12 续测：落后 346，且「推进它的那一步」从 12-04 起就没有了】\n\
+  \n- **读数**：`code-main` HEAD `a165289c` vs 官方 `origin/main` `a21f40ea` ⇒ **落后 346**；`.git/FETCH_HEAD`\
+  \ mtime = 2026-12-04 10:14，reflog 里最后一次 `checkout --detach` 也是 12-04 —— 它**从 12-04\
+  \ 起再没被推进过**。\n- **机制找到了，但只剩一半**：推进 `code-main` 的那一步在 `bin/ssot/anchor-install-root.sh`\
+  \ 的**非 `--check` 分支**（`git -C $CODE_MAIN fetch --no-tags $INSTALL_ROOT +HEAD:refs/remotes/origin/main`\
+  \ → 校验 → `git -C $CODE_MAIN checkout --detach $target`，:208-221）。而 `~/.local/bin/schedulers/cron-morning-prep.sh:18`\
+  \ 只跑 `anchor-install-root.sh --check` —— **只检测、不修**：检测器每次都在报「code-main 与目标 origin/main\
+  \ 不一致」，却没有任何一步动手。\n- **12-04 下线潮是断点**：`panorama-dashboard-refresh` 迁移（BET-Y2Q4-T10-393，plist\
+  \ 进 `~/Library/LaunchAgents/disabled/`）把 collector 管线迁到 `~/.local/bin/schedulers/zhixing-refresh-pipeline.sh`，而新管线\
+  \ Step A–E **没有任何一步推进 code-main**（Step A/C 只是拿它当输入跑 collector）。旧 plist 本身也不推进（只跑\
+  \ collector / orchestrator）—— 推进一直是 `anchor-install-root.sh` 的非 check 分支，靠人看到告警后手动跑。\n\
+  - **本次处置**：`git -C code-main fetch origin main && git -C code-main merge --ff-only\
+  \ origin/main`（树干净、HEAD 是官方 main 祖先）⇒ **behind=0**（HEAD 现为 `a21f40ea` == `origin/main`）。**机制缺口未修**。\n\
+  - **仍未做（需裁）**：① 让 `cron-morning-prep.sh` 在 `--check` 报「code-main 不一致」时自动走非 check\
+  \ 分支 —— 但非 check 分支同时会**重锚安装位** `~/.local/opt/omostation` 并动常驻服务（ADR-0456 的大动作），不宜无人值守自动跑；需要先把「只推进\
+  \ code-main」拆成独立子命令。② 安装位自身当时也落后 40 个提交（见 `~/.local/log/anchor-install-root.log`），本条未动。\n\
+  \n\n## 2026-12-13 复核 (review 到期日) —— 读契约已解决, 前进链断过并已修复, 巡检仍退役\n\n**(A) 读契约 —— 已解决。**\
+  \ `code-main` 的 `origin` 已是官方 GitHub\n(`https://github.com/starlink-awaken/omostation.git`);\
+  \ 旧的本地路径 `~/Workspace`\n备份在 `~/.local/share/zhixing-dashboard/.origin-url.backup.20261204T093058`\n\
+  (改写时间 2026-12-04T09:30, 即 T393 前后)。实测 brief 顶层 `debt_source`:\n`origin_kind=official_github`、`tracking_ref_authoritative=true`、`tracking_ref_basis=upstream_main`\n\
+  ⇒ **第二节的「新鲜度自证」已死**, 原三选一中的选项 (1)「重锚镜像克隆」**已兑现**。\n\n**(A') 但前进链断过 (新根因, 已修)。**\
+  \ 镜像此前停在 `a21f40ea` (2026-12-12 03:42 的\n`merge origin/main: Fast-forward`), 之后再没前进\
+  \ —— 根因是 `projection-full-refresh.py` 的\n`git fetch` 在 **cron 环境没有 `http_proxy`/`https_proxy`**\
+  \ 时挂死:\n- 对照实测 (publisher 检出, 同一命令): 无 proxy `timeout 60` **零输出挂死**; 有 proxy **3s\
+  \ 成功**\n  (`48489eec..b8b9c0f3e`);\n- 失败行: `fatal: unable to access 'https://github.com/...':\
+  \ Empty reply from server` (90s, rc=128)。\n- 该网络抖动在脚本 docstring 里已有记载 (2026-10-20:\
+  \ TLS 握手约 1/3 概率 SSL_ERROR_SYSCALL),\n  但**主 fetch 没有重试**, 子模块加深有 5 次重试 —— 这是不对称的。\n\
+  - **已做 (机器侧, 可逆)**: 给两个检出加**本地** `http.proxy` 配置\n  (`~/.local/opt/omostation-publisher`\
+  \ 与 `~/.local/share/zhixing-dashboard/code-main`);\n  实测 cron-like env (`env -u\
+  \ http_proxy -u https_proxy -u all_proxy`) 下两次 fetch 均成功。\n  随后跑托管 `projection-full-refresh.py`:\
+  \ `checkout_synced head=b8b9c0f3e` → `publish_ok`,\n  发布 revision `d4d1c289a19a3510f1be38c39b4b69b30b2e513a28d9e77708dad70b4047bcac`\n\
+  \  (2026-12-13T02:50:36Z)。镜像现况: HEAD == origin/main == `b8b9c0f3e`。\n\n**(B) ① 部署面\
+  \ —— 已同步。** `bin/gac/zhixing-host-sync.py check` ⇒ `ok=true`,\n`files` 全部 `in_sync`\
+  \ (`source_sha == runtime_sha`, 如 `5e722e32437160fc`)。\n`source_tree` = 本次工作检出,\
+  \ `behind_origin_main=0` / `stale=false`。\n\n**(B) ② 漂移巡检 —— 仍退役 (未做)。** `com.omostation.zhixing-host-drift`\
+  \ **未加载**,\nplist 在 `~/Library/LaunchAgents/disabled/` (2026-12-04 09:32), registry\
+  \ 记\n`status: retired` / `reality: declared_only` (T393)。**「排程比对」判据 (C5) 仍未补** ——\n\
+  `check_launchd_plane` 的 C1-C4 都不比已装 plist 的排程键, 故同类停摆会再次静默。\n与 `RC-DL-GATE-PRODUCER-RETIRED-T393`\
+  \ 同族 (T393 批量下线的附带后果), 属同一类待裁。\n\n**(B) ③ 发布源 —— 已不陈旧。** 实际发布源是 publisher 检出 (`zhixing-host-sync`\
+  \ 的\n`source_tree` 指向它, `behind_origin_main=0`); canonical `~/Workspace` 落后 origin/main\n\
+  295 提交属**共享只读检出**、不是发布源, 不构成发布陈旧。\n\n**仍未做**: RC-DL 与 `zhixing-host-drift` 两项的「复活\
+  \ vs 退役消费侧」裁决 —— 两者都是\nT393 批量下线的附带退役, 且都有断言其退役形态的镜像测试, 按「flag 语义是决策」纪律不擅自复活。"
 decision_needed: '**裁决属 principal（属机器级操作，代理不代做）。** 合并后实测把待裁决项收敛为两组：
 
 
@@ -181,7 +239,7 @@ history:
     起因：Agent Brief 报「11 条 high 告警」，但既没有出处也没有时效，读者无法判断该不该信。 直测三处： ① 采集面：`collect_debt()`
     / `collect_alerts()` 的总体来自 `CODE_ROOT/.omo/debt/items/*.yaml`， 运行态 `CODE_ROOT`
     = `~/.local/share/zhixing-dashboard/code-main`（镜像克隆，非主仓检出）。 ② 镜像身份：HEAD `92183b493e01`（committed
-    2026-11-25T21:29:49+08:00）， 落后官方 main **91 个提交**；`origin` = 本地路径 `/Users/xiamingxing/Workspace`，
+    2026-11-25T21:29:49+08:00）， 落后官方 main **91 个提交**；`origin` = 本地路径 `~/Workspace`，
     `refs/remotes/origin/main` == HEAD ⇒「检出与 origin/main 一致」在此树恒真，是自证而非新鲜度证据。 ③ 总体差异（逐文件、`_debt_state`
     口径）：镜像 128 文件 / 39 open / 11 high-open； 仓内 140 文件 / 45 open / 11 high-open；镜像缺
     12 条（8 条仓内为开放态）， 并把 2 条仓内已终态的条目仍记为开放（其中 `OMO-DEBT-CONFLICT-MARKER-LONE-BASE-MARKER-INVISIBLE`
@@ -211,7 +269,7 @@ history:
     \ 指向 `~/.local/share/zhixing-dashboard/code-main`（托管镜像克隆），**不是**主仓检出。 实测（2026-11-29）该克隆：HEAD\
     \ = `92183b493e010f3ec8fd30ce5e2b22b84d37f955` （committed 2026-11-25T21:29:49+08:00），而官方\
     \ main = `b2ef19eed78397d1eb0af67a93e2a2d551530876` ⇒ **落后 91 个提交**。\n**二、为什么没人发现。**\
-    \ 该克隆的 `origin` 是本地路径 `/Users/xiamingxing/Workspace`， `refs/remotes/origin/main`\
+    \ 该克隆的 `origin` 是本地路径 `~/Workspace`， `refs/remotes/origin/main`\
     \ 与 HEAD 逐字节相同 —— 「检出 == origin/main」在这棵树上恒真， 自洽被当成了新鲜。旁证：活的 `data.json`（generated_at\
     \ 2026-11-29T00:27:37Z）里 `code_root_health = {verdict: UNAVAILABLE, error: repository_identity_mismatch,\
     \ behind_origin_main: null}` —— 身份对不上官方仓这件事其实已被采集器读到， 但因为闸门判定在 `collect_code_root_health`\
@@ -253,7 +311,7 @@ history:
     \ 取总体。运行态 `CODE_ROOT` 由 `PANORAMA_CODE_ROOT` 指向 `~/.local/share/zhixing-dashboard/code-main`（托管镜像克隆），**不是**主仓检出。\
     \ 实测（2026-11-29）该克隆：HEAD = `92183b493e010f3ec8fd30ce5e2b22b84d37f955` （committed\
     \ 2026-11-25T21:29:49+08:00），而官方 main = `b2ef19eed78397d1eb0af67a93e2a2d551530876`\
-    \ ⇒ **落后 91 个提交**。\n**二、为什么没人发现。** 该克隆的 `origin` 是本地路径 `/Users/xiamingxing/Workspace`，\
+    \ ⇒ **落后 91 个提交**。\n**二、为什么没人发现。** 该克隆的 `origin` 是本地路径 `~/Workspace`，\
     \ `refs/remotes/origin/main` 与 HEAD 逐字节相同 —— 「检出 == origin/main」在这棵树上恒真， 自洽被当成了新鲜。旁证：活的\
     \ `data.json`（generated_at 2026-11-29T00:27:37Z）里 `code_root_health = {verdict:\
     \ UNAVAILABLE, error: repository_identity_mismatch, behind_origin_main: null}`\
@@ -309,6 +367,36 @@ history:
     \ not running`。\n\n**结论**：本条未闭。要闭需要裁定「Panorama 的刷新作业是否随 T393 一起退役」——\n若退役是决定，则仪表盘的债务/告警总体应改从真实检出取数（或明确标注「陈旧、不进决策」）；\n\
     若不是，就要恢复刷新作业。刷新机制是现成的\n（`bin/gac/zhixing-host-sync.py` + `com.omostation.panorama-dashboard-refresh`），\n\
     但动运行中的 dashboard 属机器面，未在本批执行。\n'."
+  actor: governance-agent
+- at: '2026-12-11T19:49:47.812418+00:00'
+  action: update_description
+  note: Updated description (5520 -> 6943 chars; sha256:2e6f9d32a01a3015b8cb872e9d645cd7f0ccf06b2f6594d8fd09c4060baa439c
+    -> sha256:cd9a52f4a07b0b38622280a59a77f515b639d67a1fa35feea986a42e4e6b5d96).
+  actor: governance-agent
+- at: '2026-12-13T02:57:32.418550+00:00'
+  action: update_description
+  note: Updated description (6943 -> 9716 chars; sha256:cd9a52f4a07b0b38622280a59a77f515b639d67a1fa35feea986a42e4e6b5d96
+    -> sha256:529684966f7f6670f82d02d1eb271326254b93dbe1c9dcc4b855fbc88d16da03).
+  actor: governance-agent
+- at: '2026-12-13T02:58:11.496296+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T02:58:11.547706+00:00'
+  action: update_refs
+  note: Updated refs (evidence=18, mitigation=7).
+  actor: governance-agent
+- at: '2026-12-13T02:58:11.600199+00:00'
+  action: update_refs
+  note: Updated refs (evidence=19, mitigation=7).
+  actor: governance-agent
+- at: '2026-12-13T02:58:11.651653+00:00'
+  action: update_refs
+  note: Updated refs (evidence=20, mitigation=7).
+  actor: governance-agent
+- at: '2026-12-13T02:58:11.703348+00:00'
+  action: update_refs
+  note: Updated refs (evidence=21, mitigation=7).
   actor: governance-agent
 source_ref: bin/panorama/panorama-collect.py::collect_debt_source
 source: panorama-collector

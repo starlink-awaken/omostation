@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -29,6 +29,21 @@ history:
   action: update_description
   note: Updated description (0 -> 1581 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:526ececc10052a326584eb80e2a028cd5cb2b6200821685a7c2322a789b7f3c9).
+  actor: governance-agent
+- at: '2026-12-15T17:20:21.854156+00:00'
+  action: close
+  note: 剩余的一半已闭环：#6224 把 gen-architecture-diagrams.py --check 接进 doc-gov-check（定向取
+    agora，不用 recursive）；#6228 把索引面收窄到父仓自有文档。
+  actor: governance-agent
+- at: '2026-12-15T17:28:25.424334+00:00'
+  action: close
+  note: 已闭环：#6224 把 gen-architecture-diagrams.py --check 接进 doc-gov-check（定向取 agora，不用
+    recursive），跟踪产物从此不再能静默漂移。
+  actor: governance-agent
+- at: '2026-12-15T17:54:53.682151+00:00'
+  action: close
+  note: 已闭环：#6224 把 gen-architecture-diagrams.py --check 接进 doc-gov-check（定向取 agora，不用
+    recursive），跟踪产物从此不再能静默漂移。
   actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
@@ -102,3 +117,6 @@ description: '【现象】`bin/ssot/gen-architecture-diagrams.py --check` 报
   【边界】本条不主张改 `docs/architecture/ecos-architecture.md` 的本体（实测未变）。
 
   '
+closed_at: '2026-12-15T17:54:53.682008+00:00'
+close_reason: 已闭环：#6224 把 gen-architecture-diagrams.py --check 接进 doc-gov-check（定向取
+  agora，不用 recursive），跟踪产物从此不再能静默漂移。

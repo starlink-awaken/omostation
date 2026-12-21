@@ -54,9 +54,14 @@ history:
     多条跑真实检测器的用例不再逐子模块 git fetch (15s×N); 另有 test_no_fetch_skips_the_network_probe
     钉住该旗标真的不发起 fetch (#5619, ad9647e07)'
   actor: governance-agent
-closed_at: '2026-12-06T09:01:20.049405+00:00'
-close_reason: '已修: tests/unit/gac/test_check_submodule_pointer_drift.py 的 _run() 默认传
-  --no-fetch, 多条跑真实检测器的用例不再逐子模块 git fetch (15s×N); 另有 test_no_fetch_skips_the_network_probe
-  钉住该旗标真的不发起 fetch (#5619, ad9647e07)'
-resolution_evidence: '#5619 (ad9647e07) 已合入 origin/main; tests/unit/gac/test_check_submodule_pointer_drift.py:29-34
-  与 :141-151; 本 worktree 实跑 9 passed (2.06s)'
+- at: '2026-12-16T00:54:35.966128+00:00'
+  action: close
+  note: '已修: 检测器加 --no-fetch, 测试装置统一传它'
+  actor: governance-agent
+closed_at: '2026-12-16T00:54:35.965974+00:00'
+close_reason: '已修: 检测器加 --no-fetch, 测试装置统一传它'
+resolution_evidence: '2026-12-16 复核 (origin/main bfea91475): ① bin/gac/check-submodule-pointer-drift.py:254
+  新增 --no-fetch 开关, :266 check_drift(..., fetch=not args.no_fetch)、:277 fix_pointer(...,
+  fetch=not args.no_fetch) —— 跳过对每个子模块的 git fetch, 默认行为(pre-push 等真实调用方)不变; ② tests/unit/gac/test_check_submodule_pointer_drift.py:33
+  的 _run() 统一拼 ''--no-fetch''; 修复 commit ad9647e07 (#5619)。③ 实证: 单跑该文件 + 另两个 cron
+  装置文件 = 44 passed / 5.75s(改前慢网络下整套 tests/unit/gac 从 2 分钟级膨胀到 >10 分钟且看不到进展)。'

@@ -49,7 +49,7 @@ blockers:
   detail: >-
     **已订正 (2026-11-09 同日)**: 那 14 项「本地改动」经查**全部是陈旧锚点的产物**,
     不是别人在安装位上的工作 —— `scripts/tools/spine-daily-ingress.py` 的未提交修改
-    正是根仓**已合入**的新版 (旧版硬编码 `/Users/xiamingxing/Workspace` 兜底, 新版指向
+    正是根仓**已合入**的新版 (旧版硬编码 `~/Workspace` 兜底, 新版指向
     `bin/lib` 并在缝不可达时失败即报错); 两个 untracked 文件
     (`.omo/_truth/registry/personal-retrieval-domains.yaml` / `bin/gac/documents-personal-view.py`)
     在根仓里都已 tracked。10 个 ` M projects/*` 也只是子模块停在新 pin 上。
@@ -81,7 +81,7 @@ history:
 
     逐个核对那 3 个阻塞文件: ① `scripts/tools/spine-daily-ingress.py` 的未提交修改
     = 根仓**已合入**的新版 (旧版 `_LIB_DIR = parents[1]/"lib"` + `ImportError` 时硬编码
-    `/Users/xiamingxing/Workspace` 兜底; 新版 `parents[2]/"bin"/"lib"` + 缝不可达即
+    `~/Workspace` 兜底; 新版 `parents[2]/"bin"/"lib"` + 缝不可达即
     `SystemExit`, 不再静默兜底机器路径); ② `.omo/_truth/registry/personal-retrieval-domains.yaml`
     与 ③ `bin/gac/documents-personal-view.py` 在根仓里都已 tracked (安装位锚在旧 SHA 故显示
     untracked)。10 个 ` M projects/*` 同理 —— 子模块停在新 pin。

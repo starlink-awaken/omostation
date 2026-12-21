@@ -30,7 +30,7 @@ description: "gac-worktree.sh claim 的子模块 init 环节产出残废态 (202
   \ 在无远端 tracking refs 的本地 clone 上 误判 \"not an ancestor of any mainline ref\" (fa111df3\
   \ 实为远端 HEAD); remote-hygiene 拦本地路径 origin。2026-11-29 t363 worktree 未复现 (网络正常时 init\
   \ 干净), 说明触发与远端可达性相关。\n\n## 2026-12-07 复测 —— 同一空壳态也出现在**手动 worktree** 上, claim 的自检覆盖不到\n\
-  \n本轮在 `/Users/xiamingxing/ws-sweep`（`git worktree add` 直建, **不是** `gac-worktree.sh\
+  \n本轮在 `~/ws-sweep`（`git worktree add` 直建, **不是** `gac-worktree.sh\
   \ claim`）\n上跑了一次 `git submodule update --init --recursive`, 因超时被杀, 留下若干空壳子模块\n（`projects/agora`\
   \ / `projects/cockpit` / `projects/cockpit-ui` / `projects/bus-foundation`\n目录只剩\
   \ `.git` 文件, 工作区空）。后果与立案时同形:\n- `git submodule status` 显示已初始化（无 `+`/`-` 标记）⇒ claim\

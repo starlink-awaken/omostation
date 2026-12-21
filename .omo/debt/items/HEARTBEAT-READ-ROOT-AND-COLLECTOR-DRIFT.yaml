@@ -31,7 +31,7 @@ evidence_refs:
   RF0 NOT_ADMITTED×48'
 - '实测 04:41-04:43Z 同函数实跑 (canonical 与安装位两轮): A3=PASS, RF0=PASS (version 3.80.0, doctor 23 passed/13 warnings),
   A6=NOT_ADMITTED (probes 3/6, R0 evidence 0/1, live=False)'
-- launchd:com.omostation.panorama-dashboard-refresh → /Users/xiamingxing/.local/share/zhixing-dashboard/panorama-collect.py
+- launchd:com.omostation.panorama-dashboard-refresh → ~/.local/share/zhixing-dashboard/panorama-collect.py
   (该副本路径由 meta-doctor references 面自证 exists=true)
 - '同夜对照: ~/.local/share/zhixing-dashboard/current/orchestrator.py 与仓内 asset 差 6 行 (PANORAMA-GATE-DETAIL-UNRELIABLE
   / ZHIXING-PUBLISH-EFFECT-PROVENANCE), 部署副本漂移是既有形状而非孤例'
@@ -65,9 +65,9 @@ history:
     （system_health last_scan 48h、health generated_at 72h、governance-data 168h），
     读取路径在 `:158` 以 `checked_file` 相对解析，根取自 `--workspace`（`:545 reference_root = args.reference_root or ws_root`）。
     今天同一台机器两份树的实测对照：
-    - canonical `/Users/xiamingxing/Workspace/.omo/state/runtime/` = `system_health.yaml` 11-24 12:17、
+    - canonical `~/Workspace/.omo/state/runtime/` = `system_health.yaml` 11-24 12:17、
       `health.yaml` 12:31、`governance-data.json` 12:29（本地时区，即 0.0–0.3 h 前）；
-    - 安装位 `/Users/xiamingxing/.local/opt/omostation/.omo/state/runtime/` 同三个文件 =
+    - 安装位 `~/.local/opt/omostation/.omo/state/runtime/` 同三个文件 =
       **11-07 08:02 / 11-06 13:27 / 10-30 14:27**，meta-doctor 算出 age
       **412.7 h / 431.3 h / 598.3 h**，summary `stale_beats: 3`；
     - 而 `~/.local/state/omostation/prod/.omo/state/runtime/` **不存在** ⇒ 写方只写代码根那一份，
@@ -79,7 +79,7 @@ history:
 
     段二：面板帧不是由仓内代码产出的，是发布面那份采集器副本。
     production 的采集作业是 `launchd:com.omostation.panorama-dashboard-refresh →
-    /Users/xiamingxing/.local/share/zhixing-dashboard/panorama-collect.py`（该路径由 meta-doctor 自己的
+    ~/.local/share/zhixing-dashboard/panorama-collect.py`（该路径由 meta-doctor 自己的
     references 面列出，exists=true）。今天对它产出的 48 帧（约 10 分钟一帧）逐个解析门禁行：
     - A3：`FAIL × 38`（detail 均为 `Governance semantic gate: FAIL`）、`DEFERRED × 10`、**PASS × 0**；
     - RF0：`NOT_ADMITTED × 48`（detail 均为 `failed=binary,daemon_stopped,doctor,no_second_queue,workers_off`）。
@@ -124,7 +124,7 @@ history:
   actor: governance-agent
   note: >-
     Segment 1 verified PASS after anchoring `~/.local/opt/omostation` to PR #5532 (`1d187bb69`):
-    `meta-doctor.py --workspace ~/.local/opt/omostation --reference-root /Users/xiamingxing/Workspace`
+    `meta-doctor.py --workspace ~/.local/opt/omostation --reference-root ~/Workspace`
     reports `stale_beats: 0, absent_beats: 0, dead_refs: 0`. Segment 2 remains identified/watchlist:
     `zhixing-host-sync.py publish` deployed `panorama-collect-main.py` into `~/.local/share/zhixing-dashboard/current/`,
     but the user LaunchAgent plist `~/Library/LaunchAgents/com.omostation.panorama-dashboard-refresh.plist`
@@ -149,9 +149,9 @@ description: |
   （system_health last_scan 48h、health generated_at 72h、governance-data 168h），
   读取路径在 `:158` 以 `checked_file` 相对解析，根取自 `--workspace`（`:545 reference_root = args.reference_root or ws_root`）。
   今天同一台机器两份树的实测对照：
-  - canonical `/Users/xiamingxing/Workspace/.omo/state/runtime/` = `system_health.yaml` 11-24 12:17、
+  - canonical `~/Workspace/.omo/state/runtime/` = `system_health.yaml` 11-24 12:17、
     `health.yaml` 12:31、`governance-data.json` 12:29（本地时区，即 0.0–0.3 h 前）；
-  - 安装位 `/Users/xiamingxing/.local/opt/omostation/.omo/state/runtime/` 同三个文件 =
+  - 安装位 `~/.local/opt/omostation/.omo/state/runtime/` 同三个文件 =
     **11-07 08:02 / 11-06 13:27 / 10-30 14:27**，meta-doctor 算出 age
     **412.7 h / 431.3 h / 598.3 h**，summary `stale_beats: 3`；
   - 而 `~/.local/state/omostation/prod/.omo/state/runtime/` **不存在** ⇒ 写方只写代码根那一份，
@@ -163,7 +163,7 @@ description: |
 
   段二：面板帧不是由仓内代码产出的，是发布面那份采集器副本。
   production 的采集作业是 `launchd:com.omostation.panorama-dashboard-refresh →
-  /Users/xiamingxing/.local/share/zhixing-dashboard/panorama-collect.py`（该路径由 meta-doctor 自己的
+  ~/.local/share/zhixing-dashboard/panorama-collect.py`（该路径由 meta-doctor 自己的
   references 面列出，exists=true）。今天对它产出的 48 帧（约 10 分钟一帧）逐个解析门禁行：
   - A3：`FAIL × 38`（detail 均为 `Governance semantic gate: FAIL`）、`DEFERRED × 10`、**PASS × 0**；
   - RF0：`NOT_ADMITTED × 48`（detail 均为 `failed=binary,daemon_stopped,doctor,no_second_queue,workers_off`）。

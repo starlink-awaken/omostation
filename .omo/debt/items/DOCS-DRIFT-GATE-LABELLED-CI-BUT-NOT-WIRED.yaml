@@ -8,7 +8,7 @@ scope: governance_kernel
 severity: medium
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -32,6 +32,9 @@ history:
   note: Updated description (0 -> 1662 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:2d4b2c06e930f671cb68b6fa608943c1cb7138d46cc941e3ddecea5798aabce9).
   actor: governance-agent
+- at: '2026-12-08T20:23:54.029004+00:00'
+  action: close
+  note: '已接线 + 已修漂移: Makefile check-docs-drift 自称的「(CI 门禁)」现已为真'
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -55,3 +58,9 @@ description: "【现象】`make check-docs-drift` **实测 FAIL**：\n```\n❌ �
   \ job\n   （它已经 `submodules: recursive`），先由 **CI** 跑一次 `gen-help-docs.py` 并把产物\n\
   \   开 PR 提交，之后转为常规门禁 —— 照 `capability-registry` 已有的 self-heal 形状；\n② **或改注释**：把\
   \ Makefile 两处「(CI 门禁)」改成「(本地/按需)」，让声明不再撒谎\n   （最省，但漂移仍无人拦）；\n③ 维持现状仅登记。\n\n【边界】本条不主张本地重生成那两份文档。\n"
+closed_at: '2026-12-08T20:23:54.028854+00:00'
+close_reason: '已接线 + 已修漂移: Makefile check-docs-drift 自称的「(CI 门禁)」现已为真'
+resolution_evidence: '主仓 PR #6017（新增 ci-lint.yml help-docs-drift job，判据与 Makefile
+  逐字一致；重生成 CLI-REFERENCE/INDEX-MCP；登记 gen-help-docs.py 到 ci-surfaces）+ 子仓 cockpit
+  PR #274（CAPABILITY-MAP 重生成）。未做 self-heal：4 条路径里 projects/cockpit/CAPABILITY-MAP.md
+  在子模块内，超仓 self-heal 做不到（gitlink 指向未合并 commit 会让 checkout 失败），已在 job 注释写明'

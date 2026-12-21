@@ -52311,14 +52311,14 @@ bets:
     expect: 所有 schema、secret redaction、read-only plan 与 fail-closed negative controls
       通过
   - cmd: uv run --project projects/magpie-fleet magpie-fleet doctor --manifest projects/magpie-fleet/fleet.yaml
-      --providers /Users/xiamingxing/.config/magpie/providers.json --json
+      --providers ~/.config/magpie/providers.json --json
     expect: 输出脱敏且逐项区分 source/applied/runtime/backend freshness；authorization unknown
       remains unschedulable
   - cmd: uv run --project projects/magpie-fleet magpie-fleet plan --manifest projects/magpie-fleet/fleet.yaml
-      --providers /Users/xiamingxing/.config/magpie/providers.json --json
+      --providers ~/.config/magpie/providers.json --json
     expect: 只打印规范化 diff；write_set remains empty
-  - cmd: git diff --exit-code -- /Users/xiamingxing/.config/magpie/providers.json
-      /Users/xiamingxing/.config/magpie/library.json /Users/xiamingxing/.config/omlxc/config.toml
+  - cmd: git diff --exit-code -- ~/.config/magpie/providers.json
+      ~/.config/magpie/library.json ~/.config/omlxc/config.toml
     expect: 无运行态配置变更
   - cmd: python3 -m pytest projects/omo/tests/test_orchestration_contract.py -q
     expect: planned-task schema remains valid
