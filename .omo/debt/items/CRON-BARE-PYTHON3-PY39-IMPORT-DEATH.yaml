@@ -72,10 +72,10 @@ evidence_refs:
   但有 3.13/3.14/3.15. ⇒ 决策(1)① 「写各宿主都存在的绝对路径」今天只剩 `/opt/homebrew/bin/python3.15` 一条候选,
   而它的成立没有任何契约保证 (mini 侧一次 homebrew 升级即改变), ②③ 不依赖该假设.'
 - '第 8 条死作业 = `zhixing-dashboard-panorama-cache-5min`: 登记面 `.omo/cron/registry.yaml:1019-1021`
-  与已装 crontab 第 39 行 (`*/5 * * * * cd /Users/xiamingxing/.local/share/zhixing-dashboard
+  与已装 crontab 第 39 行 (`*/5 * * * * cd ~/.local/share/zhixing-dashboard
   && python3 panorama_cache.py >> /tmp/panorama_cron.log 2>&1`) 命令串一致 ⇒ **不属于** `CRON-INSTALLERS-OUTSIDE-SSOT`
-  那类登记面外安装器. `*/5` = 288 次/日, 是全部死作业里频率最高的一条. 抛错链: 入口 `/Users/xiamingxing/.local/share/zhixing-dashboard/panorama_cache.py:18-20`
-  (**仓外**, 全文 `grep datetime` 0 命中) 用 importlib 加载 `/Users/xiamingxing/Workspace/bin/panorama/panorama-collect.py:32`
+  那类登记面外安装器. `*/5` = 288 次/日, 是全部死作业里频率最高的一条. 抛错链: 入口 `~/.local/share/zhixing-dashboard/panorama_cache.py:18-20`
+  (**仓外**, 全文 `grep datetime` 0 命中) 用 importlib 加载 `~/Workspace/bin/panorama/panorama-collect.py:32`
   裸导入 (`from datetime import UTC, datetime, timedelta`), 实际使用点 :729 `datetime.now(UTC)`.
   日志 `/tmp/panorama_cron.log` (不在 `runtime/cron/` 面下) 356360 B / 4720 行 / 472 次 UTC
   ImportError / mtime 距实测 0.0 h / 末行即该 ImportError. ⇒ 本项失效面同时覆盖仓外入口 (registry :1031
@@ -118,7 +118,7 @@ decision_needed: |-
   `ADV capability-registry-sync-daily: no interpreter satisfies gen-capability-registry.py (needs 3.11+ and
   ['codeanalyze','fastmcp','httpx','iris','kos','kronos','llm_gateway','minerva',…])`。
   实测该作业**每日真的在跑且成功**：已装 crontab 第 36 行
-  `5 4 * * * cd /Users/xiamingxing/Workspace && /Users/xiamingxing/Workspace/.venv/bin/python3 bin/ssot/gen-capability-registry.py >> runtime/cron/capability-registry-sync.log 2>&1 && …`，
+  `5 4 * * * cd ~/Workspace && ~/Workspace/.venv/bin/python3 bin/ssot/gen-capability-registry.py >> runtime/cron/capability-registry-sync.log 2>&1 && …`，
   日志 mtime `2026-11-23T20:05:01Z`、尾行 `✅ 能力注册表已生成 … MCP 服务器 27 | MCP 工具 643 | BOS 服务 325 | BOS 域 23 | CLI 命令 200`
   并已自动提交（`[main 1beb2a883] chore(auto): capability-registry daily sync [skip ci]`）。
   在同一解释器（`.venv/bin/python3`，`3.14.8`）用 `importlib.util.find_spec` 逐项探测：
@@ -286,7 +286,7 @@ history:
     ④ **新测缺陷 B（`ADV` 闭包提醒是假阳性）**：该条说
     `capability-registry-sync-daily: no interpreter satisfies gen-capability-registry.py (needs 3.11+ and ['codeanalyze','fastmcp','httpx','iris','kos','kronos','llm_gateway','minerva',…])`。
     实测该作业**每天真的在跑且成功**：已装 crontab 第 36 行
-    `5 4 * * * cd … && /Users/xiamingxing/Workspace/.venv/bin/python3 bin/ssot/gen-capability-registry.py >> runtime/cron/capability-registry-sync.log`，
+    `5 4 * * * cd … && ~/Workspace/.venv/bin/python3 bin/ssot/gen-capability-registry.py >> runtime/cron/capability-registry-sync.log`，
     日志 mtime `2026-11-23T20:05:01Z`（= 本地 11-24 04:05）尾行 `✅ 能力注册表已生成 … MCP 服务器 27 | MCP 工具 643 | BOS 服务 325 | BOS 域 23 | CLI 命令 200`
     并已自动提交（`[main 1beb2a883] chore(auto): capability-registry daily sync [skip ci]`）。
     而在**同一解释器**（`.venv/bin/python3`，`3.14.8`）逐项探测 `find_spec`：

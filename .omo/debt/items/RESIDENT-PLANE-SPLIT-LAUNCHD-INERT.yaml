@@ -42,7 +42,7 @@ decision_needed: "先裁决「哪个平面是 resident 的权威驱动」，再�
   \ =\n  ~/.local/state/omostation/prod` 且 `ProgramArguments = /bin/bash ~/.local/opt/omostation/lib/resident-role-tick.sh\
   \ <role>`\n  ⇒ 它是**按 env 被钉到 state 根**，不是跑坏了；其事件源 14 天只增 13 行、距本次取样 ~24 h 无写入。\n\
   - **常驻 daemon 侧（本条此前完全未登记）**：`resident.pid` = **2706 存活**（`kill -0` 通过），\n  `ps`\
-  \ 原文 `/Users/xiamingxing/.local/opt/omostation/projects/omo/.venv/bin/python -B\
+  \ 原文 `~/.local/opt/omostation/projects/omo/.venv/bin/python -B\
   \ -m omo.resident.service_runner --daemon`，\n  `lstart Sat Nov 21 18:16:31 2026`、`etime\
   \ 02-13:14:46`、`ppid 1`、**cwd = `~/.local/opt/omostation`（install 根 = 第三个根）**；\n\
   \  另有 pid 2768 `… .venv/bin/python -m omo.cli resident daemon`。它 2 h 内写了 install\
@@ -132,7 +132,7 @@ history:
     B**，mtime `2026-11-22T23:32:15Z`（**距本次取样 ~23.98 h 无写入**）。 与 2026-11-09 那条对比：检出侧
     2,625→4,138（14 天 +1,513），state 根 14→27（14 天 **+13**）， 比值 ~188×→**~153×**。⇒ 「结构性无输入」成立，但严格说是**每分钟级写入速率差两个数量级**，
     state 根并非完全冻结（14 天里仍有 13 行），本条旧措辞"没人写的文件"应读作"近乎没人写"。 ④ **新发现：第三个驱动平面（本条此前未登记）**：`resident.pid`
-    = **2706 存活**（`kill -0` 通过）， `ps` 读数 `/Users/xiamingxing/.local/opt/omostation/projects/omo/.venv/bin/python
+    = **2706 存活**（`kill -0` 通过）， `ps` 读数 `~/.local/opt/omostation/projects/omo/.venv/bin/python
     -B -m omo.resident.service_runner --daemon`， `lstart Sat Nov 21 18:16:31 2026`、`etime
     02-13:14:46`、`ppid 1`、**cwd = `~/.local/opt/omostation`（install 根，第三个根）**； 另有
     pid 2768 `… .venv/bin/python -m omo.cli resident daemon`。 它的产物落在 **install 根**

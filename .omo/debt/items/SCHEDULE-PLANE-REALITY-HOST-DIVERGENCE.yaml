@@ -40,9 +40,14 @@ evidence_refs:
   与 Phase 3 迁移同一分钟; 本机 launchctl list 与 ~/Library/LaunchAgents 均无 resident 作业'
 - '于是第二条本地门禁也红: bin/gac/check-resident-status.py 报「last daemon tick 32323s ago (threshold
   1800s) → degraded」—— 与 launchd 那两条用例同一根因, 别当独立故障查'
+- 'scheduler-compile.py --check (2026-12-13 恢复后): ok=True drift=0 orphan=0 known_orphan=3;
+  --probe-reality: ok=True mismatch=0'
+- 'zhixing-refresh-pipeline.sh 手动复跑 (2026-12-13T01:32Z): Step A 通过 (对齐 code-main 子模块
+  pin 后), 新 revision fe5bf0cb9d 发布'
+- 'bin/gac/gate-health-check.py --json (2026-12-13): 7 项全 ok (rc=0), A4 由红转绿'
 mitigation_refs: []
 opened_at: '2026-12-05'
-last_reviewed_at: '2026-12-05'
+last_reviewed_at: '2026-12-13'
 next_review_at: '2027-01-05'
 gate_level: none
 description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (64 条 consolidated crontab\
@@ -88,7 +93,75 @@ description: "2026-12-04 21:48 本机 cron 平面被「Phase 3」整体迁出 (6
   \ --once --role <role>`;\n- 但每轮每个角色都是 `processed: 0` / `picked: 0` —— 因为 `services.yaml`\
   \ 里\n  enabled 的 resident 角色是 **0**（体系整体停用）, tick 实际是**空转**。\n\n⇒ 准确的表述: **resident\
   \ 平面「停了」的是\"有活干\"这件事, 不是进程** —— 进程每 2 分钟\n空转一轮。这与 AGENTS §7 那条「日志/状态文件 mtime 冻结\
-  \ ≠ 进程没在跑」是同一枚硬币的反面\n（这里是「水位冻结 ≠ 进程停了」）。\n\n未改机器状态（停不停那个 plist 属机器动作, 待授权）。"
+  \ ≠ 进程没在跑」是同一枚硬币的反面\n（这里是「水位冻结 ≠ 进程停了」）。\n\n未改机器状态（停不停那个 plist 属机器动作, 待授权）。\n\n\
+  【2026-12-12 新发现：调度面被「卡死但活着」的持有者锁住 1.7 天】\n\n- **现象**：`~/.local/log/schedulers/cron-fast.log`\
+  \ 自 **2026-12-10 15:40** 起每 10 分钟一行 `skip: already running (pid=53663)`；`ps -p 53663`\
+  \ 显示该进程**仍在**（ELAPSED 1 天 16:42），子进程 `~/local-ops/bin/pdb-p0-probe`（pid 53685）同样卡住\
+  \ —— 两者 `STAT=S`、无子进程、无 TCP 连接。\n- **机制**：`~/.local/bin/schedulers/_common.sh::acquire_lock`\
+  \ 用 `mkdir` + pid 文件，僵尸回收只判 `kill -0 $oldpid`（**进程存在即认为锁有效**）—— 于是**卡死但没退出的持有者会永久占锁**，后续每个\
+  \ tick 都 skip。这是「锁存在性判据选错」：判据是 pid 存活，而锁的语义是「持有者还在工作」。\n- **影响**：`cron-fast` 的两步（`pdb-p0-probe`\
+  \ —— P0 网关可用性/决策延迟探针；`todo-sync`）自 12-10 起**一次都没跑**。\n- **同批**：`zhixing-refresh-pipeline.log`\
+  \ 最后一条是 2026-12-10 16:51（驾驶舱数据刷新也停在那天）；`code-main` 镜像落后官方 main 346（见 `PANORAMA-DEBT-POPULATION-SOURCE-STALE`，本次已\
+  \ ff 到 behind=0）。\n- **未做（机器动作，待授权）**：① kill 53663/53685 让锁释放（下一个 tick 即恢复）；② 给\
+  \ `acquire_lock` 加「锁龄上限」回收 —— 但要同时决定回收后**是否 kill 持有者**，否则会双跑。\n\n【2026-12-12 再查：`cron-*.sh`\
+  \ 这一批根本没有调度器】\n\n清掉卡死的 `cron-fast`（pid 53663/53685，卡了 1 天 17 小时）之后继续追「谁在跑这些批」，结论是**没有**：\n\
+  \n- `crontab -l` 只有 3 条 clash 条目，无任何 scheduler 条目；\n- `~/Library/LaunchAgents/*.plist`\
+  \ 共 29 份，ProgramArguments 无一指向 `cron-*.sh`；\n- `~/.local/bin/schedulers/` 内部**没有任何脚本引用\
+  \ `cron-fast.sh` / `cron-hourly.sh`**（只命中它们自己）；\n- `omostation-resident-tick.sh`（launchd，120s\
+  \ 一拍，日志当前）只跑 resident 五角色，不派发 cron 批；\n- 三个 active scheduler 类 launchd（`local-maintenance`\
+  \ / `localbrain-scheduled-jobs` / `local-ai-runtime-guard`）各自是**自包含批**，不派发 `cron-*.sh`。\n\
+  \n⇒ T393（2026-12-04 下线潮）把 plist 迁进 `~/Library/LaunchAgents/disabled/`、把脚本迁到 `~/.local/bin/schedulers/`\
+  \ 当「统一调度面」，但**新调度面没有任何 dispatcher**：`cron-fast` 心跳停在 12-10 11:20、`cron-hourly` 停在\
+  \ 12-10 16:17、`omostation-periodic-batch.log` 停在 12-10 16:10、`zhixing-refresh-pipeline.log`\
+  \ 停在 12-10 16:51 —— 全部停在同一天，此后再没起来。（本次已清掉卡死进程释放锁，但**没有 dispatcher，清锁不会让批自己恢复**。）\n\
+  \n【未做（需授权）】给 `cron-*.sh` 装回调度器。注意 `install-cron-plane.py --status` 报「61 缺失」，而本条早写过：**直接\
+  \ `--install` 有双跑风险** —— 同一批 job 可能在权威机 mini-home-01 上也在跑（其 `mini-cron-5m` / `mini-cron-hourly`\
+  \ 心跳是 fresh 的）。要装也得先定「哪台机器是这批的权威」。\n\n【2026-12-12 订正 + 已恢复】\n\n上一条写「没有 dispatcher」不准确\
+  \ —— dispatcher 就是 **crontab 本身**（登记面 10 条 active 条目：`*/10 cron-fast` / `17 * *\
+  \ * * cron-hourly` / `5 * * * * omostation-periodic-batch` / `15 */6 cron-6h` /\
+  \ `45 3 cron-nightly` / `25 8 cron-morning-prep` / `50 8 cron-operating-rhythm`\
+  \ / `40 6 * * 1 cron-weekly` / `20 9,21 cron-clash-sync` / `30 3 cron-mbp-daily`）。真相是：**这\
+  \ 10 条没装在本机**。\n\n- `install-cron-plane.py --status`：登记面 10 条 active，**本机已装 0，缺失\
+  \ 10**。\n- 但这是**被移除的，不是从没装过**：`~/.local/state/launchd-cleanup-backup-20261204/crontab.before-refresh-pipeline-revival-20261206.bak`\
+  \ 里 2026-12-06 的 crontab **10 条俱在**，头部注释明写「**Governance batches run on THIS host**\
+  \ via ~/.local/bin/schedulers/（2026-12-06 分层复活；12-05 实测 mini 无 governance 批）」。\n\
+  - 双跑风险已独立证伪：`ssh mini-home-01 crontab -l` 只有 `mini-cron-*`（5m/hourly/6h/nightly/morning/weekly）+\
+  \ clash 系 + scene-signal-poller，**不含这 10 条**。\n- 全仓 retro / 本条目历史里**没有**任何「12-10\
+  \ 有意移除 cron 面」的记录。\n\n**已做（2026-12-12）**：`install-cron-plane.py --install` ⇒「已安装\
+  \ 10 条登记面 crontab 条目（保留 5 行非登记面条目）」；`--status` 复核 **已装 10 / 缺失 0**。改前 crontab 备份在\
+  \ `/tmp/crontab-before-restore-20261212-050340.txt`。\n\n**恢复验证**：`cron-fast` 心跳\
+  \ **2026-12-12 05:10:00**（`*/10` 边界，重装后第一班）；`check-scheduler-heartbeats.py --strict`\
+  \ ⇒ `cron-fast ✓ fresh age=1.0min`（`cron-hourly` 等 `17 * * * *` 那班）。\n\n【2026-12-12\
+  \ 机制修复（机器侧）】\n\n`~/.local/bin/schedulers/_common.sh::acquire_lock` 的僵尸回收只判 `kill\
+  \ -0 $oldpid` —— **进程存在即认为锁有效**, 于是卡死但没退出的持有者会**永久占锁** (这正是 12-10 那次 1 天 17 小时瘫痪的直接机制:\
+  \ `pdb-p0-probe` 卡死, `cron-fast` 每个 tick 都 skip)。已加**锁龄回收**: 锁目录 mtime 超过 `SCHEDULER_LOCK_MAX_AGE`\
+  \ (默认 3600s, 显著大于任何一批的实测时长) 即杀掉持有者并接管; 判不出锁龄时**不回收** (宁可继续 skip, 不可误杀)。四条路径实测: 正常取得\
+  \ / 新鲜活锁 skip / 卡死+锁龄 2h ⇒ 杀掉并接管 / 进程已死 ⇒ 回收。改前备份 `/tmp/common.sh.bak-20261212-100009`。\n\
+  \n**同批发现**: `local-maintenance.sh` (pid 17649) 也已卡死 16.8 小时并占着锁 —— 已清掉, 下一班自动恢复;\
+  \ `~/local-ops/bin/cold-backup-passphrase-check` 卡了 7 天 (无锁, 不阻塞调度, 未动)。\n\n**仍留的缺口**:\
+  \ 这类「卡死占锁」现在能自愈, 但**发现**仍靠心跳判据 (#6125) —— 而 `governance-verify` 不在分支保护的 required\
+  \ 列表里 (required 只有 phase-gate / bet-done-transition / gac-gate), 所以 #6125 的回归曾连红\
+  \ 3 次合并都没被拦住。\n\n\n## 2026-12-13 复测 —— zhixing-refresh-pipeline 排程丢失 + 投影源子模块脱钩,\
+  \ 均已恢复\n\n**① A4 门禁红 (drift=1)**: `scheduler-compile.py --check` 报 `zhixing-refresh-pipeline`\n\
+  声明 `reality: installed / status: active / planes: [crontab]` (*/5), 但本机 crontab\
+  \ 无此行\n(`--probe-reality` 唯一 mismatch)。即 #5926 (2026-12-07) 补登后, 该行在 12-10 之后某刻\n\
+  从 crontab 消失 —— 与本条 12-12 记的「10 条已装」不矛盾: 12-12 那次 `install-cron-plane.py\n--install`\
+  \ 装的是 10 条, **不含** 12-07 才补登的 zhixing (11 条之 1)。\n\n- **已做 (机器侧, 可逆)**: 备份 crontab\
+  \ 后**逐行 merge** (非整份替换 —— `--diff` 显示\n  `--install` 会连带删掉 3 条 known_orphans clash\
+  \ 行, 正是本条警告过的陷阱), 加回该 */5 行。\n  复核: `--check` ⇒ `ok=True drift=0 orphan=0`; `--probe-reality`\
+  \ ⇒ `ok=True mismatch=0`。\n- **双跑风险复查**: 仍按 12-12 结论 —— mini crontab 只有 `mini-cron-*`\
+  \ + clash + scene-signal-poller,\n  不含此 11 条。\n\n**② 同批发现: 管线 Step A 失败 `projection_omo_checkout_not_at_gitlink`**:\n\
+  手动跑 `zhixing-refresh-pipeline.sh` 时 `panorama-collect-main` rc=1, 报\n`projection_omo_checkout_not_at_gitlink`\
+  \ (bin/panorama/panorama-collect.py:504)。\n根因是**投影源** `~/.local/share/zhixing-dashboard/code-main`\
+  \ (HEAD `a21f40ea`, ==\n其自身 origin/main, 树干净) 的 `projects/omo` / `projects/ecos`\
+  \ 检出不在 gitlink 上\n(omo `397992471` vs pin `96313a84e`; ecos `09f6c5760` vs pin `62d347b67`)。\n\
+  \n- **已做 (机器侧, 可逆)**: 两枚 pin 对象本地均在 (非浅), 两个子模块树干净且 detached ⇒\n  `git checkout\
+  \ <pin>` 对齐 (未联网)。重跑管线: Step A 通过, 新 revision\n  `fe5bf0cb9d` 于 2026-12-13T01:32:01Z\
+  \ 发布。\n- **未被本轮解决**: `code-main` 自身落后真实 origin/main 许多 (a21f40ea 是祖先),\n  前进靠 `projection-full-refresh.py`\
+  \ 的 fetch 步 —— 而该步 2026-12-10T08:53 起连续失败\n  (`fatal: unable to access https://github.com/...\
+  \ Recv failure: Operation timed out`)。\n  这是**另一条**缺口 (投影前进链), 不在本轮处置范围, 留待 `PANORAMA-DEBT-POPULATION-SOURCE-STALE`\
+  \ 同族处理。\n\n**门禁复核**: `bin/gac/gate-health-check.py --json` ⇒ 7 项全 ok (rc=0), A4\
+  \ 由红转绿。"
 decision_needed: '① **仍未做**: 把「cron 平面的权威机」写进仓内声明面。机制已存在, 不需要新造: registry 条目有 `hosts`
   字段 (现成先例 `work-agent-respire-mbp-watchdog`: `hosts: [''mini'', ''Mac-mini'']`),
   由 `bin/lib/cron_normalize.py::host_scoped_jobs` 消费 —— 未声明 `hosts` = 全部机器, 声明了 =
@@ -188,4 +261,45 @@ history:
   action: update_description
   note: Updated description (2849 -> 3582 chars; sha256:158371896ad3dbed48394dae3d408ec0f4971044cf3b03d5facde155b24803c9
     -> sha256:c0c17f2717cde889c19457b332de33ebfea26587b2be4cbbe91336339bbb1cca).
+  actor: governance-agent
+- at: '2026-12-11T20:08:47.802372+00:00'
+  action: update_description
+  note: Updated description (3582 -> 4450 chars; sha256:c0c17f2717cde889c19457b332de33ebfea26587b2be4cbbe91336339bbb1cca
+    -> sha256:8bce612e00539337863f6702f418901b4921984d3c6a87c77cc0ac20a0bf2a6a).
+  actor: governance-agent
+- at: '2026-12-11T20:50:35.369669+00:00'
+  action: update_description
+  note: Updated description (4450 -> 5562 chars; sha256:8bce612e00539337863f6702f418901b4921984d3c6a87c77cc0ac20a0bf2a6a
+    -> sha256:9ceb74c210ae06e7c4ab521605bbb1f853a6e1e1ab712b4b578aa0fa21ad325b).
+  actor: governance-agent
+- at: '2026-12-11T21:11:40.200328+00:00'
+  action: update_description
+  note: Updated description (5562 -> 6853 chars; sha256:9ceb74c210ae06e7c4ab521605bbb1f853a6e1e1ab712b4b578aa0fa21ad325b
+    -> sha256:01cbbb9782dd96079c5965058ae10a8e49b2d5d24749057f5a39a7d4691541ee).
+  actor: governance-agent
+- at: '2026-12-12T02:22:05.626166+00:00'
+  action: update_description
+  note: Updated description (6853 -> 7626 chars; sha256:01cbbb9782dd96079c5965058ae10a8e49b2d5d24749057f5a39a7d4691541ee
+    -> sha256:f45fda71e7e19b87eb61bf352796db400c6e9cccf665ad8a5194998f0dc874c6).
+  actor: governance-agent
+- at: '2026-12-13T01:38:17.577943+00:00'
+  action: update_description
+  note: Updated description (7626 -> 9387 chars; sha256:f45fda71e7e19b87eb61bf352796db400c6e9cccf665ad8a5194998f0dc874c6
+    -> sha256:a304520be270ff266ecb5a74937b8b2f40663342d934f16684b175bce289a660).
+  actor: governance-agent
+- at: '2026-12-13T01:40:12.611295+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T01:40:12.658872+00:00'
+  action: update_refs
+  note: Updated refs (evidence=11, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T01:40:12.706786+00:00'
+  action: update_refs
+  note: Updated refs (evidence=12, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T01:40:12.754404+00:00'
+  action: update_refs
+  note: Updated refs (evidence=13, mitigation=0).
   actor: governance-agent

@@ -22,7 +22,7 @@ evidence_refs:
 - '现场读数: canonical @6e7a7e2ad `python3 -m omo.omo_debt list --omo-dir .omo` → 「0 total:
   0 open / 0 resolved」，同一时刻 `.omo/debt/items/*.yaml` = 113 个文件；worktree @aa58486cb
   同读 0'
-- '不是工件缺失: state_root `/Users/xiamingxing/.local/state/omostation/prod/.omo/state/system.yaml`（638
+- '不是工件缺失: state_root `~/.local/state/omostation/prod/.omo/state/system.yaml`（638
   字节，mtime 2026-10-28） 里 `debt_weight_items` 长度同样是 0；code_root 那份 1.9k 亦然 ⇒ 字段真为空，非未物化'
 - '无生产方: 全仓 `rg -n -F debt_weight_items` 只命中 4 处 —— 读者 omo_debt_cli.py:38/41、字段声明
   projects/runtime/src/runtime/state_schema.py:19、两处测试；没有任何脚本/作业写它'
@@ -105,6 +105,10 @@ history:
   note: '已修: omo_debt_cli 新增 read_debt_items 改读 <omo_dir>/debt/items/*.yaml (130+
     条目), 目录缺席才回退旧口径; 不再从恒空的 system.yaml::debt_weight_items 取数'
   actor: governance-agent
+- at: '2026-12-16T00:24:28.863841+00:00'
+  action: close
+  note: '已修: list 改读 debt/items 目录(子仓 #263 / 07eba99), 不再拿无生产方的 system.yaml 字段当主数据源'
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -144,7 +148,12 @@ description: '【机制缺陷】`omo-debt list` 的读数是死的。`projects/o
   【本条不代为实施】上述改动落在 `projects/omo` 治理内核（含 CLI 行为），属独立交付面，需正常 PR + 用例改造（现有 `test_cmd_debt_list`
   必须改成断言真实来源或断言缺失时报错，否则改完仍绿）。本条目只登记与取证，未改 `omo_debt_cli.py`、未改 `state_schema.py`、未改
   kairon 的拒绝逻辑，也没有为消除 0 而伪造数据。'
-closed_at: '2026-12-06T07:00:03.412491+00:00'
-close_reason: '已修: omo_debt_cli 新增 read_debt_items 改读 <omo_dir>/debt/items/*.yaml
-  (130+ 条目), 目录缺席才回退旧口径; 不再从恒空的 system.yaml::debt_weight_items 取数'
-resolution_evidence: 主仓 pin 含 read_debt_items; 代码注释即引用债务 id
+closed_at: '2026-12-16T00:24:28.863725+00:00'
+close_reason: '已修: list 改读 debt/items 目录(子仓 #263 / 07eba99), 不再拿无生产方的 system.yaml
+  字段当主数据源'
+resolution_evidence: '2026-12-16 复核 (子仓 origin/main): src/omo/omo_debt_cli.py 的 read_debt_items()
+  已改为遍历 <omo_dir>/debt/items/*.yaml 读 (id, lifecycle_state), docstring 明写『state/system.yaml::debt_weight_items
+  没有任何生产方且同步面主动拒写它, 拿它当数据源会让 omo-debt list 恒报 0 total』; cmd_debt_list() 优先走 read_debt_items,
+  只在目录缺席时才回退旧口径。修复 commit: 07eba99 (#263『list 改读 debt/items 目录，不再读无生产方的 system.yaml
+  字段』)。实跑复核: PYTHONPATH=src python3 -m omo.omo_debt list --omo-dir <本检出>/.omo ⇒『197
+  total: 43 open / 154 resolved』, 与磁盘 .omo/debt/items/*.yaml 的 197 份一致(改前恒报 0)。'

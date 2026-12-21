@@ -105,7 +105,7 @@ history:
     \ 解析参数之前短路返回 BLOCKED 的刻意设计（`:1219-1222`，rc=2）。\n- broker 调用装置：`/opt/homebrew/bin/python3\
     \ -m omo.omo_debt` 直接报 `No module named 'omo'`；\n  `PYTHONPATH=projects/omo` 仍不对（包在\
     \ `src/` 下）。最终用 `PYTHONPATH=projects/omo/src`，\n  `import omo` 解析到本 worktree 的\
-    \ `projects/omo/src/omo/__init__.py`。此前批次走的是主检出\n  `.venv`（其 path hook 指向 `/Users/xiamingxing/Workspace/projects/omo/src`），本批改用\
+    \ `projects/omo/src/omo/__init__.py`。此前批次走的是主检出\n  `.venv`（其 path hook 指向 `~/Workspace/projects/omo/src`），本批改用\
     \ worktree 本地包并在此留痕。\n- 「文档引用的可执行名（make 目标 / script 路径 / 旗标）是否仍存在」目前没有任何判据：\n\
     \  gac 检查里与 make-target 校验相关的 grep 零命中。这与\n  `OMO-DEBT-LEDGER-INSERT-SKIPS-ENUM-CHECKS`（管\
     \ BET 载荷枚举与 lint 必填字段）是同一族的两个不同面，\n  是否合并立案由 principal 权衡，本条不重复开设。\n\n## 7. 待裁（principal，四选一）\n\
@@ -136,7 +136,7 @@ history:
   action: measurement_provenance
   note: 取数装置：`PYTHONPATH=projects/omo/src` + `/opt/homebrew/bin/python3 -m omo.omo_debt`，`import
     omo` 解析到本 worktree projects/omo/src/omo/__init__.py（此前批次用主检出 .venv 的 path hook，指向
-    /Users/xiamingxing/Workspace/projects/omo/src）；所有多词命令均按 argv 列表传入 subprocess，不用
+    ~/Workspace/projects/omo/src）；所有多词命令均按 argv 列表传入 subprocess，不用
     shell 变量循环（批次 15 曾因 zsh 不做 word-splitting 拿到假 rc=2）。沙盒 /tmp/b16root 只放 3 个 .md
     探针文件，真实 decisions/ 目录与真实台账零写入。
 - at: '2026-12-06T04:44:09.989126+00:00'
@@ -213,7 +213,7 @@ description: "ADR 编号空间的形态盲区：5 处同形正则只认 `NNNN-` 
   \ 解析参数之前短路返回 BLOCKED 的刻意设计（`:1219-1222`，rc=2）。\n- broker 调用装置：`/opt/homebrew/bin/python3\
   \ -m omo.omo_debt` 直接报 `No module named 'omo'`；\n  `PYTHONPATH=projects/omo` 仍不对（包在\
   \ `src/` 下）。最终用 `PYTHONPATH=projects/omo/src`，\n  `import omo` 解析到本 worktree 的 `projects/omo/src/omo/__init__.py`。此前批次走的是主检出\n\
-  \  `.venv`（其 path hook 指向 `/Users/xiamingxing/Workspace/projects/omo/src`），本批改用\
+  \  `.venv`（其 path hook 指向 `~/Workspace/projects/omo/src`），本批改用\
   \ worktree 本地包并在此留痕。\n- 「文档引用的可执行名（make 目标 / script 路径 / 旗标）是否仍存在」目前没有任何判据：\n  gac\
   \ 检查里与 make-target 校验相关的 grep 零命中。这与\n  `OMO-DEBT-LEDGER-INSERT-SKIPS-ENUM-CHECKS`（管\
   \ BET 载荷枚举与 lint 必填字段）是同一族的两个不同面，\n  是否合并立案由 principal 权衡，本条不重复开设。\n\n## 7. 待裁（principal，四选一）\n\

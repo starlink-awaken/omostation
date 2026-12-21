@@ -14,10 +14,10 @@ affected_roots:
 - ~/Library/LaunchAgents/com.omostation.omo-debt-refresh.plist
 - bin/ops/launchd/com.omostation.omo-debt-refresh.plist
 evidence_refs:
-- '已安装 plist: `NOW=2026-10-28T08:18:36Z` **硬编码** + `--omo-dir /Users/xiamingxing/.local/state/omostation/prod/.omo`
+- '已安装 plist: `NOW=2026-10-28T08:18:36Z` **硬编码** + `--omo-dir ~/.local/state/omostation/prod/.omo`
   + 安装位 venv python'
 - '本仓 bin/ops/launchd/com.omostation.omo-debt-refresh.plist:40: `NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)`
-  **动态** + `--omo-dir /Users/xiamingxing/Workspace/.omo` + `python3` (PATH)'
+  **动态** + `--omo-dir ~/Workspace/.omo` + `python3` (PATH)'
 - '实测已安装命令: `FileNotFoundError: No debt registry found at ~/.local/state/omostation/prod/.omo/_truth/registry/debt.yaml
   or .../debt/registry.yaml` ⇒ rc=1 (作业末次退出码 2)'
 - '`~/.local/state/omostation/prod/.omo/` 只有 `_delivery/` `_knowledge/` `state/` ——
@@ -74,7 +74,7 @@ history:
     True` ⇒ 只在 CI 跳, 本地 `--strict` 必跑）硬失败, `gen-service-configs.py --check` ⇒ `drift_count:
     1` （`com.omostation.omo-debt-refresh: plist 与 services.yaml 不一致`）。 **先确认它不是本轮的回归**:
     在一棵**未经我改动**的 `origin/main` worktree 上复算, 读数相同。 **差异清单**（剥掉 XML 注释后仍有 19 行差异）:
-    已装件比注册表渲染多出 ① `WorkingDirectory = /Users/xiamingxing/Workspace/projects/omo` ②
+    已装件比注册表渲染多出 ① `WorkingDirectory = ~/Workspace/projects/omo` ②
     `EnvironmentVariables{PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin, no_proxy=github.com,api.github.com,localhost,127.0.0.1}`
     ③ `StartCalendarInterval` 为 **`<array>` 两条**（`Minute 5` / `Minute 35`）。 **两条根因**:
     (a) `services.yaml` 该条目是 `trigger: calendar` 但 `calendar: None`, 且无 `working_directory`
@@ -102,7 +102,7 @@ history:
     (78 launchd services)**。
 
     - 逐字段对拍 `com.omostation.omo-debt-refresh`: 已安装 plist 与本仓 plist **plistlib 语义相等**
-    (`equal: True`); `NOW=$(date -u ...)` **动态**、`--omo-dir /Users/xiamingxing/Workspace/.omo`
+    (`equal: True`); `NOW=$(date -u ...)` **动态**、`--omo-dir ~/Workspace/.omo`
     **指检出**(不是 state 根)、解释器是 `projects/omo/.venv/bin/python` —— 正是 `decision_needed`
     (1) 所写的「正解」三要素。
 
@@ -124,7 +124,7 @@ description: '**复核 (2026-11-23, 基线 origin/main@2d2a8f099): 症状消失,
   (78 launchd services)**。
 
   - 逐字段对拍 `com.omostation.omo-debt-refresh`: 已安装 plist 与本仓 plist **plistlib 语义相等**
-  (`equal: True`); `NOW=$(date -u ...)` **动态**、`--omo-dir /Users/xiamingxing/Workspace/.omo`
+  (`equal: True`); `NOW=$(date -u ...)` **动态**、`--omo-dir ~/Workspace/.omo`
   **指检出**(不是 state 根)、解释器是 `projects/omo/.venv/bin/python` —— 正是 `decision_needed`
   (1) 所写的「正解」三要素。
 
