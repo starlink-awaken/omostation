@@ -29,6 +29,12 @@ jobs:
         with:
           python-version: "3.11"
 
+      # generate-docs-index 要读 .omo/_truth/registry/document-governance.yaml 的
+      # surface review_days (复审节奏的注册口径); 该 job 原先没装 pyyaml ⇒ 读不到注册表
+      # ⇒ 静默回落硬编码 180 天, 与注册值 (.omo/_knowledge/** = 365) 冲突。
+      - name: 安装 pyyaml
+        run: python3 -m pip install --quiet pyyaml
+
       - name: 生成文档索引
         run: python3 bin/ssot/generate-docs-index.py
 
