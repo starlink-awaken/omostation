@@ -51,6 +51,12 @@ cand_shas=()
 while IFS= read -r -d '' sub_entry; do
   sub="${sub_entry#*$'\n'}"
   if [ ! -e "$sub/.git" ]; then
+    if [ -z "$(git ls-files --stage -- "$sub")" ]; then
+      # 已解耦: .gitmodules 仍声明该面, 但树里没有 gitlink (主仓解耦后不挂载子模块)。
+      # 没有指针可 bump, 跳过而不是报错 —— 报错会让「解耦终态」变成每日红灯。
+      echo "⏭️  $sub: 已解耦 (有声明无 gitlink), 跳过"
+      continue
+    fi
     echo "❌ $sub: 子模块未初始化, 拒绝使用不完整状态" >&2
     errors=$((errors + 1))
     continue
