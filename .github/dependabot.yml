@@ -2,6 +2,11 @@ version: 2
 
 # Root checkout owns only the workspace lock. Submodule manifests live in their
 # child repositories, so Dependabot must not target projects/** from the root.
+#
+# 2026-12-21: GitHub 服务端一度残留三个陈旧 directory
+# (/projects/aetherforge, /projects/knowledge/kairon, /projects/omo), 导致
+# "Dependabot Updates" job 反复失败。仓库文件始终只有 directory: /, 推此改动
+# 强制服务端重读配置; 若下一轮 job 的 source.directories 回到 ["/"] 即确认。
 updates:
   - package-ecosystem: uv
     directory: /
