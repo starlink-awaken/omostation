@@ -149,6 +149,19 @@ def owner_tokens(owner: object) -> list[str]:
     return []
 
 
+def _decoupled_submodule_script(rel: str) -> bool:
+    """`projects/<sub>/...` 且该子模块未检出 (已解耦)。
+
+    主仓干净检出不含 projects/* 内容, write-owners.yaml 里指向子模块写者的
+    `script:` 属主在其中无法解析。这是检出形态, 不是属主造假 —— 显式点名跳过,
+    与 Memory OS gate 的「子模块已解耦, 跳过」同口径。
+    """
+    parts = Path(rel).parts
+    if len(parts) < 2 or parts[0] != "projects":
+        return False
+    return not (code_root() / "projects" / parts[1]).exists()
+
+
 def resolve_owner(owner: str) -> tuple[bool, str]:
     """Validate one owner token against the C1 lexicon. (ok, detail)."""
     if owner == "anyone":
@@ -162,6 +175,12 @@ def resolve_owner(owner: str) -> tuple[bool, str]:
             return False, f"script path '{rel}' is not a repo-relative path"
         target = code_root() / candidate
         if not target.is_file():
+            if _decoupled_submodule_script(rel):
+                print(
+                    f"⚠️  [unresolvable-owner] 跳过: '{rel}' 在已解耦的子模块内 (未检出)",
+                    file=sys.stderr,
+                )
+                return True, ""
             return False, f"declared writer script does not exist: {rel}"
     return True, ""
 

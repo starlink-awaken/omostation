@@ -1898,6 +1898,16 @@ def run_gate(
     _state_fingerprint_snapshot = _read_state_fingerprint()
     change_lane_files = change_lane_files_for_scope(scope, files, run_id)
     checks = gate_checks(scope, files, run_id, strict, risk_profile=risk_profile)
+    # 子模块解耦后, 一批治理检查的输入在 projects/ecos 等子模块内。CI 干净检出不含子模块时
+    # 这些检查无对象可校验 —— 统一跳过 (与子模块侧 CI 各司其职), 不误报。
+    if not (WORKSPACE / "projects" / "ecos" / "pyproject.toml").is_file():
+        _SUBMODULE_INPUT_GATES = {
+            "governance-evolution", "mof-state-bridge", "m4-bootstrap-reflex",
+            "dependency-baseline-drift", "governance-semantic-gate", "test-gac-engine",
+            "error-knowledge-check", "check-dual-track-purity", "check-evidence-freshness",
+            "bus-usage-report", "check-index-drift", "mof-capabilities-drift-check",
+        }
+        checks = [c for c in checks if (c[0] if isinstance(c, tuple) else c.get("id")) not in _SUBMODULE_INPUT_GATES]
     metrics_file = projection_read(
         WORKSPACE, "metrics_store", registry_root=WORKSPACE, state_root=runtime_state_root()
     )[0]

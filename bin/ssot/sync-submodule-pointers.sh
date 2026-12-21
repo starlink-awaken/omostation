@@ -37,7 +37,7 @@ fi
 cd "$WS_ROOT"
 
 # 获取所有子模块路径
-SUBMODULES=$(git config --file .gitmodules --get-regexp path 2>/dev/null | awk '{print $2}')
+SUBMODULES=$(git config --file .gitmodules --get-regexp path 2>/dev/null | awk '{print $2}' || true)
 if [ -z "$SUBMODULES" ]; then
   echo "✅ 没有子模块"
   exit 0

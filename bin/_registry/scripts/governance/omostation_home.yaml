@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: bin/lib/omostation_home.py
+name: Omostation Home
+category: governance
+owner: governance-team
+description: "User-home path contract for omostation 0.x decoupling."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-08-24"

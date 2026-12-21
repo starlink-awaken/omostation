@@ -36,9 +36,10 @@ jobs:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v4
         with:
-          enable-cache: true
-          cache-dependency-glob: "projects/aetherforge/pyproject.toml"
+          enable-cache: false  # 子模块解耦: 无 pyproject 可缓存
       - name: Install dependencies
-        run: cd projects/aetherforge && uv sync
+        run: |
+          if [ -d projects/aetherforge ]; then cd projects/aetherforge && uv sync; else echo "skip: projects/aetherforge 不存在 (子模块已解耦)"; exit 0; fi
       - name: Run pytest
-        run: cd projects/aetherforge && uv run pytest -q
+        run: |
+          if [ -d projects/aetherforge ]; then cd projects/aetherforge && uv run pytest -q; else echo "skip: projects/aetherforge 不存在 (子模块已解耦)"; exit 0; fi

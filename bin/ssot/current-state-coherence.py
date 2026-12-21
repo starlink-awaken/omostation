@@ -281,11 +281,33 @@ def build_report(root: Path) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--root", type=Path, default=None)
     parser.add_argument("--json", action="store_true", help="emit the complete projection")
     args = parser.parse_args(argv)
+    default_root = Path(__file__).resolve().parents[2]
+    root = args.root if args.root is not None else default_root
+    # `.omo/state/system.yaml` 是运行态 (state_root); CI 无外部 state_root 且未物化时
+    # 该输入不存在 —— 跳过, 不误红 (与 materialize 的 skip 同口径)。
+    # 只在**未显式指定 --root** 时跳过: 调用方明确指向某棵树却又缺输入, 那是真实的
+    # missing_input (exit 2), 不是「本机没物化」—— 否则该判据在 CI 恒被 skip 分支
+    # 吞掉, 与 host 状态同源 (2026-12-20 实证: CI exit 0 / 本机 exit 2)。
     try:
-        report = build_report(args.root)
+        from repo_root import code_root, state_root  # noqa: E402
+        if (
+            args.root is None
+            and state_root() == code_root()
+            and not state_file_read(".omo/state/system.yaml", root=root).is_file()
+        ):
+            print("current-state-coherence: SKIP — 无外部 state_root, system.yaml 未物化。")
+            if args.json:
+                print(json.dumps({"ok": False, "measured": False, "reason": "state_root unavailable",
+                                  "detail": ".omo/state/system.yaml 不存在", "status": "not_measured",
+                                  "schema": SCHEMA}, ensure_ascii=False, indent=2, sort_keys=True))
+            return 0
+    except Exception:
+        pass
+    try:
+        report = build_report(root)
     except CoherenceInputError as exc:
         print(f"current-state-coherence: {exc}", file=sys.stderr)
         if args.json:

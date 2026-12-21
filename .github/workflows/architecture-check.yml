@@ -26,7 +26,9 @@ jobs:
           CROSS_REPO_TOKEN: ${{ secrets.CROSS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           auth_header="$(printf 'x-access-token:%s' "$CROSS_REPO_TOKEN" | base64 -w0)"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth_header" submodule update --init projects/ecos projects/cockpit projects/family-hub projects/aetherforge projects/omlxc projects/runtime projects/metaos
+          # 子模块已全部解耦到独立仓 (.gitmodules 为空) 时, 这些 pathspec 不存在,
+          # `submodule update --init` 会以非零退出; 这是解耦后的正常终态, 不阻断检查。
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth_header" submodule update --init projects/ecos projects/cockpit projects/family-hub projects/aetherforge projects/omlxc projects/runtime projects/metaos || echo "no submodules declared (decoupled); skipping consumer init"
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

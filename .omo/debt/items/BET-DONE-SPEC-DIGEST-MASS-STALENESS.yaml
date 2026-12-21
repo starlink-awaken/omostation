@@ -1,0 +1,150 @@
+id: BET-DONE-SPEC-DIGEST-MASS-STALENESS
+title: 329/451 条 done BET 的 accepted_specifications.content_digest 已陈旧（spec 被批量 frontmatter
+  补丁改过），而 bet-ledger.py lint 刻意豁免 done BET 从不校验
+dimension: governance
+subdimension: ssot
+domain: infrastructure
+scope: workspace
+severity: medium
+weight: 0.2
+entropy_class: medium
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- docs/plans/3y-bet-ledger.yaml
+- bin/plan/bet-ledger.py
+- docs/superpowers/specs/
+evidence_refs:
+- bin/plan/bet-ledger.py
+- docs/plans/3y-bet-ledger.yaml
+- docs/superpowers/specs/
+- '实测 2026-12-13: bet-spec-body-drift.py 499 条 —— body_drift 7 / mechanical_only 476
+  / unverifiable 16 (登记时 451 条 / body_drift 4)'
+- '2026-12-13 接线: gac-local-gate gate id bet-spec-body-drift (timeout 300) + SOFT_CHECKS;
+  ci-surfaces 登记 workflow=gac-gate.yml / gate=false'
+mitigation_refs: []
+opened_at: '2026-11-12'
+last_reviewed_at: '2026-12-13'
+next_review_at: '2026-12-12'
+gate_level: none
+x1_policy_ref: ''
+x3_tier: Tool
+description: '2026-11-12 在 `origin/main`（`8c631df4d`）上实测：对 451 条 `status: done` 的
+  BET spec 绑定，逐个比对 `accepted_specifications[].content_digest` 与该 spec 在 origin/main
+  上的实际 sha256 —— **329 条陈旧、122 条一致、0 条缺失**。
+
+  **直接成因**：批量 frontmatter 补丁改写了大量 spec 而没同步台账 digest。最典型的是 `fef14ccef`（#4328「SH-2
+  face-wide frontmatter coverage — 1145 files patched to 100%」）， 它一个 commit 就改了 1145
+  个文件；抽验 `BET-Y1Q3-T6-15` 的 spec （`2026-08-28-post2408-main-recovery-and-required-gac-gate-design.md`）最近三次提交
+  里有 `fef14ccef` / `94aa91fa6` / `2168a58ab`，全是 frontmatter / 文档类型批量修补。
+
+  **为什么从不报错**：`bin/plan/bet-ledger.py` 的 spec 摘要校验写在 `if bet.get("status") != "done":`
+  分支里（`:2138`）—— **done BET 被刻意豁免**， 于是 `bet-ledger.py lint` 恒报 `OK -- N bets, no
+  errors`。
+
+  **这同时更正了本条之前的结论**：`BET-LEDGER-STATUS-LAGS-DELIVERY`（#5315）的 `decision_needed` 里写「实测反方向
+  0 违规」并据此推荐「done ⇒ digest 必须一致」 这条判据 —— 那句话是**只查存在性**得出的（spec 在 main 上存在 ⇒ 0 违规），
+  **不是** digest 一致性。真实读数是本条的 329 陈旧。
+
+
+
+  ## 2026-12-13 复核 —— 路径 (d) 的工具已接线 (advisory), 读数更新
+
+
+  **接线**: `bin/plan/bet-spec-body-drift.py` 此前只登记在 `bin/_registry/scripts/governance/`
+
+  (`maturity: stable`, `triggers: []`), `.github/workflows/` / `Makefile` / `.omo/cron/`
+  **三处零命中**
+
+  —— 与 `sync-bet-digests` 同族的「被声明却不存在的核对」。现已接进 `gac-local-gate.py` 的
+
+  root-owned 段 (gate id `bet-spec-body-drift`, timeout 300) 并归入 `SOFT_CHECKS` (advisory);
+
+  `ci-surfaces.yaml` 同步登记 (`workflow: gac-gate.yml`, `gate: false`)。
+
+
+  **读数更新 (2026-12-13 实测, 499 条 done BET spec 绑定)**: `body_drift` **7** /
+
+  `mechanical_only` 476 / `unverifiable` 16。
+
+  与登记时 (2026-11-13 的 451 条: body_drift 4) 相比 **body_drift 由 4 涨到 7** ——
+
+  工具随台账增长在持续产出新信号, 但**处置路线仍未裁**。
+
+
+  **仍未做 (待裁, 三选一不变)**: (a) 批量 re-attest 329 条 digest 并去掉 lint 的 done 豁免;
+
+  (b) 承认 done BET 的 digest 是「冻结快照」, 把语义写进字段注释, 另用判据暴露 spec 被改;
+
+  (c) 只对非机械改动报错 (归一化口径)。**本条不代决** —— 接线只是让它可见, 不替 owner 选路线。'
+decision_needed: '三条路：（a）**重新认证（re-attest）** —— 批量把 329 条 digest 更新为当前 spec 的 sha256，然后把
+  lint 的 done 豁免去掉，让这条判据真正生效（风险：一次性大 diff， 且若 spec 还会被批量补丁再改，就得有周期重认证）；（b）**承认 done
+  BET 的 digest 是「冻结快照」** —— 即 done 时冻结、之后 spec 的机械改动不影响它，那么 lint 的 豁免是**对的**，但要在字段语义里写清楚（现在的注释没说），并且把「spec
+  被改过」 这件事用别的判据暴露（例如 spec 的 `last-reviewed` 与 digest 的漂移）； （c）**只对非机械改动报错** —— 先算
+  spec 的 frontmatter 归一化摘要（剔除 `last-reviewed` 等机械字段）再比对，这样 #4328 那类批量补丁不再触发陈旧。 **本条不代决。**
+  另：无论选哪条，`BET-LEDGER-STATUS-LAGS-DELIVERY` 里那句 「0 违规」的措辞都要按本条更正。'
+history:
+- at: '2026-11-12T08:00:00+00:00'
+  action: identify
+  note: '**发现经过**：上一轮（#5315）我提出「done ⇒ content_digest 必须一致」并声称 「实测反方向 0 违规」—— 那句话只查了**存在性**。本轮补做真正的
+    digest 比对， 得到 329/451 陈旧，**据此更正 #5315 的措辞**。 **判据**：说「某判据当前成立」之前，先确认自己测的**就是**那个判据
+    —— 「spec 存在」与「spec 内容摘要一致」是两条不同的判据，前者为 0 违规 不能推出后者为 0 违规。**纪律**：抽样验证时先打印被比对的两个值
+    （declared vs actual），确认它们确实是同一个字段的同一种编码。'
+  actor: governance-agent
+- at: '2026-11-12T08:30:00+00:00'
+  action: review
+  note: '**归因已量化 —— 陈旧几乎全是机械改动**：对 329 条陈旧绑定逐个取 `git log --format=%h origin/main --
+    <spec>` 的前三次提交并计数， **319/329** 的 spec 命中 `fef14ccef`（#4328「SH-2 face-wide frontmatter
+    coverage — 1145 files patched to 100%」），140/329 命中 `94aa91fa6`（dual-node failover，但其提交含文档类型批量修补）与
+    `2168a58ab`（#2968「P2+P3 文档类型覆盖率提升」）。两者都是**批量 frontmatter / 文档类型覆盖**，不是语义改动。 **这对裁决的意义**：(c)「frontmatter
+    归一化摘要」的支撑最强 —— 既然漂移源是 机械字段补齐，把机械字段从摘要口径里剔除就能让 329 条中的绝大多数恢复一致， 而真正的语义改动仍然会被抓到。(a)
+    全量重认证会把 319 条纯机械改动写成一次 巨型台账 diff；(b) 「冻结快照」则让 spec 的任何后续改动都不可见。 **未做**：本条只证「漂移源是批量补丁」，没有逐条证「改动只在
+    frontmatter」—— 要坐实 (c) 需要先定义哪些字段算机械（`last-reviewed` / `owner` / `type` …）， 再对
+    329 条重算归一化摘要，看剩余陈旧是否降到个位数。'
+  actor: governance-agent
+- at: '2026-11-12T08:29:00+00:00'
+  action: review
+  note: '**实验已做 —— (c) 的归一化口径被证实，读数 309/313（98.7%）**。做法：对每条陈旧绑定， 沿 `git log -- <spec>`
+    逐提交取内容算 sha256，定位与 `content_digest` 相等的那一版 （313/329 定位成功，16 条失败 —— 见本条末段）；再对「声明版
+    vs origin/main 版」跑四种 归一化口径。读数：`full_file` **0/313**；`body_lines_only`（剥掉 frontmatter、
+    丢弃空行、行尾去空白）**309/313**；`fm_semantic+body_lines` **309/313**； `body_collapsed_ws`
+    **309/313**。三者同值说明**漂移全部落在 frontmatter 与空行上**， 正文逐行未变。 **剩下 4 条是真实正文改动，应当被抓**：`BET-Y1Q3-T10-119`（正文里
+    ADR-0437 引用被 改成 ADR-0439）、`BET-Y1Q4-T6-24`（补了「结果注记」两段 + 清单行改写）、 `BET-Y2Q4-T10-232`（补了
+    2026-10-25 的 KOS 索引归属更正段）、 `BET-Y2Q4-T10-250`（补了 2026-11-05 第五次复核段 + 计数 162→163）。
+    **对裁决的意义（比上一轮更精确）**：(c) 的**信噪比**已证实 —— 归一化后 98.7% 的 陈旧消失，残余 4 条全是真改动，判据不是空转。但
+    (c) 的**迁移成本与 (a) 相同**： 改摘要口径会让 451 条既有绑定**全部**失效（它们都是全文件 sha256），仍需一次性重签； (c)
+    的独有价值只在「将来批量 frontmatter 补丁不再产生噪音」。 **16 条定位失败是另一类缺陷**：其 `content_digest` 在 spec
+    的 main 历史里**从未出现**。 其中 5 条（`BET-Y2Q2-T10-163/164/165/166`、`BET-Y2Q2-T6-02`）与提交
+    `d01aec466` 的内容相符 —— 该提交可被 `--all` 遍历到但**不被任何分支包含**（离线/dangling）； 其余 11 条在任何提交里都找不到。它们无法用归一化挽救，只能逐条重签。
+    **新增路径 (d)**：保留 `content_digest` 为冻结快照（不动字段语义、不重签 451 条）， 另加一条**只报不改**的 done BET「正文漂移」探测
+    —— 用声明 digest 反查历史内容， 按 `body_lines_only` 比对，只在正文变了时告警。这条同时把上面 4 条真改动与 16 条 不可验证绑定暴露出来，且零迁移成本。'
+  actor: governance-agent
+- at: '2026-11-13T03:10:00+00:00'
+  action: review
+  note: '**路径 (d) 已落地为常驻工具**：`bin/plan/bet-spec-body-drift.py`（observe-only， 缺省 exit
+    0，可选 `--fail-on drift|any`）。它沿 `git log -- <spec>` 反查与 `content_digest` 相等的那一版，再按正文归一化（剥
+    frontmatter、丢空行、行尾去空白） 比对，分成三类。 **读数（451 条 done BET 绑定）**：`mechanical_only` **431**、`body_drift`
+    **4**、 `unverifiable` **16**。与本条上一轮实验（313 条可定位里 309 机械 + 4 正文改动， 另 16 条定位失败）**逐项吻合**
+    —— 431 = 122 本来就一致 + 309 机械漂移。 **意义**：这条判据现在**可被反复运行**，不再只存在于本条目的叙述里。它同时把 两条债暴露出来：`body_drift`
+    的 4 条是「spec 正文真改了而绑定没跟上」， `unverifiable` 的 16 条是 `BET-DONE-SPEC-DIGEST-UNVERIFIABLE-ON-MAIN`。
+    **未接线**：本工具当前**没有**接进任何 CI 路径（`triggers: []`）， 所以「跑一次有读数」≠「持续有证据」。是否接线、以及是否升级为
+    `--fail-on`， 取决于 (a)/(b)/(c)/(d) 的最终裁决 —— 本条仍不代决。 **纪律**：observe-only 工具如果永不接线，就是本仓反复出现的「判据不被任何
+    CI 路径跑 = 不存在」的又一个实例；登记工具时**必须同时写明它的接线状态与升级条件**， 否则下一个人会把它当成已有证据。'
+  actor: governance-agent
+- at: '2026-12-13T04:32:24.959446+00:00'
+  action: update_description
+  note: Updated description (908 -> 1774 chars; sha256:33295b14a7f24cdb6525f5c8b0d1238d7bf6c892a4fbea24ef8578c9fce88e3e
+    -> sha256:d0ff81fb6bb28a788228577aeac5a91ebf56fac1e1ff1da4625d1659f8cd6be6).
+  actor: governance-agent
+- at: '2026-12-13T04:32:25.001877+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T04:32:25.044550+00:00'
+  action: update_refs
+  note: Updated refs (evidence=4, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T04:32:25.087735+00:00'
+  action: update_refs
+  note: Updated refs (evidence=5, mitigation=0).
+  actor: governance-agent
