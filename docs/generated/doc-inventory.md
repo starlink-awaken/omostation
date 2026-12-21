@@ -7,17 +7,17 @@ source: bin/ssot/generate-docs-index.py
 
 # 文档索引 (自动生成)
 
-> 总文档数: 5078
+> 总文档数: 4984
 > 本文件由 `bin/ssot/generate-docs-index.py` 自动维护，不要手动编辑。
 
 ## 统计
 
 | 类型 | 数量 |
 |------|------|
-| SSOT | 1695 |
+| SSOT | 1697 |
 | derived | 19 |
-| ephemeral | 1255 |
-| untyped | 326 |
+| ephemeral | 1239 |
+| untyped | 309 |
 
 ## SSOT 清单
 
@@ -862,8 +862,6 @@ source: bin/ssot/generate-docs-index.py
 | .omo/_knowledge/design/plans/ecos-v5-gap-remediation-design.md | governance-team | 407 |
 | .omo/_knowledge/design/plans/evolution-roadmap-4phases.md | governance-team | 581 |
 | .omo/_knowledge/design/plans/gentle-toasting-mango.md | governance-team | 384 |
-| .omo/_knowledge/design/plans/graphify-out/GRAPH_REPORT.md | governance-team | 134 |
-| .omo/_knowledge/design/plans/graphify-out/README.md | governance-team | 51 |
 | .omo/_knowledge/design/plans/kos-repair-plan.md | governance-team | 131 |
 | .omo/_knowledge/design/plans/l0-l1-l4-state-bridge-design.md | governance-team | 320 |
 | .omo/_knowledge/design/plans/l3-entry-boundary-contract.md | governance-team | 231 |
@@ -1261,7 +1259,7 @@ source: bin/ssot/generate-docs-index.py
 | .omo/standards/article-ingestion-policy.md | governance-team | 42 |
 | .omo/standards/auto-generated-artifacts.md | governance-team | 56 |
 | .omo/standards/bin-tool-naming.md | governance-team | 72 |
-| .omo/standards/bos-uri-domain-standard.md | governance-team | 144 |
+| .omo/standards/bos-uri-domain-standard.md | governance-team | 154 |
 | .omo/standards/capability-binding-policy.md | governance-team | 37 |
 | .omo/standards/capability-metamodel.md | governance-team | 54 |
 | .omo/standards/cli-behavior-contract.md | governance-team | 113 |
@@ -1317,9 +1315,12 @@ source: bin/ssot/generate-docs-index.py
 | CODE_OF_CONDUCT.md | governance-team | 71 |
 | CONTRIBUTING.md | governance-team | 128 |
 | GOVERNANCE.md | governance-team | 139 |
-| README.md | governance-team | 202 |
+| MAINTAINERS.md | governance-team | 25 |
+| README.md | governance-team | 216 |
+| RELEASE.md | governance-team | 33 |
 | SECURITY.md | governance-team | 18 |
 | SUPPORT.md | governance-team | 11 |
+| WHITEPAPER.md | governance-team | 339 |
 | bin/ssot/PACKS/INDEX.md | governance-team | 48 |
 | bin/ssot/PACKS/dormant-adapter/INSTALL.md | governance-team | 91 |
 | bin/ssot/PACKS/dormant-adapter/SKILL.md | governance-team | 90 |
@@ -1337,6 +1338,7 @@ source: bin/ssot/generate-docs-index.py
 | docs/G-DEL-PHASE2-BOARD.md | governance-team | 54 |
 | docs/GOVERNANCE-EVOLUTION-ROADMAP.md | governance-team | 106 |
 | docs/GOVERNANCE-MATURITY-ISA.md | governance-team | 136 |
+| docs/GUIDE.md | governance-team | 81 |
 | docs/I0-AGORA-CALLCHAIN.md | governance-team | 308 |
 | docs/INDEX-KNOWLEDGE.md | governance-team | 217 |
 | docs/KEMS-PRODUCTION-PLAN.md | governance-team | 480 |
@@ -1349,7 +1351,7 @@ source: bin/ssot/generate-docs-index.py
 | docs/PANORAMA-DASHBOARD.md | governance-team | 78 |
 | docs/PANORAMA.md | governance-team | 379 |
 | docs/PROJECT-COMPLETE-GUIDE.md | governance-team | 306 |
-| docs/README.md | governance-team | 34 |
+| docs/README.md | governance-team | 36 |
 | docs/SOPs/SOP-GOD-MODULE-SPLIT.md | governance-team | 128 |
 | docs/SUBMODULE-PR-REVIEW-GUIDE.md | governance-team | 278 |
 | docs/SUBMODULE-PR-STRATEGY.md | governance-team | 109 |
@@ -1832,15 +1834,6 @@ source: bin/ssot/generate-docs-index.py
 | .omo/_archive/sandbox-2026-06-15/OpenSpec-Implement_Fast-Track_Task_Compaction.md | archived | - |
 | .omo/_archive/sandbox-2026-06-15/OpenSpec-测试入口.md | archived | - |
 | .omo/_archive/sandbox-2026-06-15/OpenSpec-测试隔离区.md | archived | - |
-| .omo/_delivery/collab-scenarios/README.md | archived | - |
-| .omo/_delivery/x3-batch2/delivery-2026-07-24-batch2-collab-trail-DEBT-20260723142431.md | archived | - |
-| .omo/_delivery/x3-batch2/delivery-2026-07-24-batch2-collab-trail-HEALTH_SCORE_FORMULA.md | archived | - |
-| .omo/_delivery/x3-batch2/delivery-2026-07-24-batch2-collab-trail-IMPORTED-06fb03.md | archived | - |
-| .omo/_delivery/x3-batch2/delivery-2026-07-24-batch2-collab-trail-IMPORTED-c4b2d7.md | archived | - |
-| .omo/_delivery/x3-batch2/delivery-2026-07-24-batch2-collab-trail-REMEDIATE-GBRAIN-INTEGRATION.md | archived | - |
-| .omo/_delivery/x3-batch2/delivery-2026-07-24-batch2-collab-trail-REMEDIATE-STANDALONE-VERIFY.md | archived | - |
-| .omo/_delivery/x3-batch2/delivery-2026-07-24-batch2-collab-trail-TEST_COVERAGE.md | archived | - |
-| .omo/_delivery/x3-batch2/delivery-2026-07-24-batch2-collab-trail-UNASSIGNED_ENTROPY.md | archived | - |
 | .omo/_knowledge/audits/2026-06-13-memory-audit.md | archived | - |
 | .omo/_knowledge/audits/2026-06-13-opc-m1-m2-schema-validation-report.md | archived | - |
 | .omo/_knowledge/audits/2026-06-13-opc-p5-p7-self-correction-closeout.md | archived | - |
@@ -2552,13 +2545,6 @@ source: bin/ssot/generate-docs-index.py
 | .omo/_knowledge/reviews/2026-06-30-p3-work-final-review.md | archived | - |
 | .omo/_knowledge/reviews/2026-06-30-phase1.1-l4-kernel-final-review.md | archived | - |
 | .omo/_knowledge/reviews/2026-06-30-phase3-verification-matrix.md | archived | - |
-| .omo/_knowledge/signals/0401-insufficient-cards.md | archived | - |
-| .omo/_knowledge/signals/0405-insufficient-cards.md | archived | - |
-| .omo/_knowledge/signals/0429-trend-signal.md | archived | - |
-| .omo/_knowledge/signals/0437-trend-signal.md | archived | - |
-| .omo/_knowledge/signals/0438-trend-signal.md | archived | - |
-| .omo/_knowledge/signals/2026-08-30-unhealthy-service.md | archived | - |
-| .omo/_knowledge/signals/README.md | archived | - |
 | .omo/_knowledge/summaries/4-plus-1-plus-3-architecture-mapping.md | archived | - |
 | .omo/_knowledge/summaries/README.md | archived | - |
 | .omo/_knowledge/summaries/SB-DECISION.md | archived | - |
@@ -3003,7 +2989,7 @@ source: bin/ssot/generate-docs-index.py
 | docs/superpowers/specs/2026-10-20-v34-lease-broker-memory-tombstone.md | accepted | - |
 | docs/templates/ephemeral-template.md | draft | - |
 
-## 合规问题 (326)
+## 合规问题 (309)
 
 - [UNTYPED] .agents/skills/dashboard-component-evolution/SKILL.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .agents/skills/dashboard-governance-patrol/SKILL.md: 未声明 type (建议添加 frontmatter)
@@ -3022,7 +3008,6 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] .mimocode/commands/trajectory-distill.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/DOC-LIFECYCLE.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/INDEX.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/_control/README.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_knowledge/INDEX.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_knowledge/analysis/relation_type_duplication.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_knowledge/architecture/2026-06-15-unified-audit-architecture.md: 未声明 type (建议添加 frontmatter)
@@ -3035,6 +3020,8 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] .omo/_knowledge/retros/BET-Y2Q4-T10-368.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_knowledge/retros/BET-Y2Q4-T10-369.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_knowledge/retros/BET-Y2Q4-T10-370.md: 未声明 type (建议添加 frontmatter)
+- [UNTYPED] .omo/_knowledge/retros/BET-Y3H2-T6-32.md: 未声明 type (建议添加 frontmatter)
+- [UNTYPED] .omo/_knowledge/retros/BET-Y3H2-T6-33.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_knowledge/retros/resident/bet-execution.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_knowledge/retros/resident/closeout-with-retro.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_knowledge/retros/resident/dashboard-evolution.md: 未声明 type (建议添加 frontmatter)
@@ -3063,34 +3050,12 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] .omo/_truth/governance-evidence/waiver-2026-09-24-gac-submodule-url-sync-bootstrap.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_truth/governance-evidence/waiver-2026-09-24-kairon-parent-pointer-integration-bootstrap.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/_truth/registry/agent-workflows/INDEX.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/autopilot/task-lifecycle-split-spec.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/cron/README.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/cron/_archived-2026-07-03/README.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-20T06-17-15Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-20T06-17-25Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-20T06-35-05Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-20T07-05-05Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-20T07-35-05Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-20T08-05-05Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T05-35-05Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T06-05-05Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T06-35-05Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T07-05-04Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T08-05-05Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T08-36-01Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T09-07-51Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T09-43-07Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/campaign/runs/2026-09-24T10-16-50Z/current.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/dispatch/runs/2026-09-23T22-35-05Z.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/dispatch/runs/2026-09-23T23-05-04Z.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/dispatch/runs/2026-09-23T23-35-05Z.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/debt/dispatch/runs/2026-09-24T00-05-04Z.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/debt/items/README.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/drafts/omni-bus-phased-program.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/notepads/delegation-guardrails/decisions.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/notepads/delegation-guardrails/learnings.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/notepads/omni-bus-phased-program/learnings.md: 未声明 type (建议添加 frontmatter)
-- [UNTYPED] .omo/patterns/as_of_principle.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/plans/strat-p81-agent-execution-brief.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/plans/strat-p81-batch1-workorder.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] .omo/plans/strat-p81-batch2-workorder.md: 未声明 type (建议添加 frontmatter)
@@ -3139,6 +3104,7 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] docs/reports/2026-11-29-panorama-launchd-schedule-truth-closeout.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] docs/superpowers/plans/2026-09-25-omlxc-placement-runtime-recovery.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] docs/superpowers/plans/2026-12-03-check-work-landed-pr-url.md: 未声明 type (建议添加 frontmatter)
+- [UNTYPED] docs/superpowers/plans/2026-12-17-magpie-fleet-candidate-plan.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] docs/superpowers/specs/2026-09-25-dashboard-ssot-documentation-convergence.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] docs/superpowers/specs/2026-09-25-dashboard-sunset-redirector-design.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] docs/superpowers/specs/2026-09-25-known-debt-range-must-resolve.md: 未声明 type (建议添加 frontmatter)
@@ -3287,6 +3253,8 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] docs/superpowers/specs/2026-12-04-e4-heavy-bet-t10-392.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] docs/superpowers/specs/2026-12-05-decommission-wave-t10-393.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] docs/superpowers/specs/2026-12-06-zhixing-release-t10-394.md: 未声明 type (建议添加 frontmatter)
+- [UNTYPED] docs/superpowers/specs/2026-12-17-magpie-fleet-deployment-design.md: 未声明 type (建议添加 frontmatter)
+- [UNTYPED] docs/superpowers/specs/2026-12-17-magpie-fleet-registry-registration.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] docs/superpowers/specs/zhixing-dcp20-release-promotion.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] domains/README.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] domains/family-hub/knowledge/finance_health_spec.md: 未声明 type (建议添加 frontmatter)
@@ -3302,6 +3270,7 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] ops/compute-i9-01/WORKER-ACCOUNTING.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] ops/compute-i9-01/lb-worker/README.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] ops/compute-i9-01/snapshots/README.md: 未声明 type (建议添加 frontmatter)
+- [UNTYPED] projects/magpie-fleet/README.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] protocols/AGENTS.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] protocols/README.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] protocols/append-only-log-rollout.md: 未声明 type (建议添加 frontmatter)
@@ -3332,7 +3301,7 @@ source: bin/ssot/generate-docs-index.py
 - [UNTYPED] tools/AGENTS.md: 未声明 type (建议添加 frontmatter)
 - [UNTYPED] tools/README.md: 未声明 type (建议添加 frontmatter)
 
-## 孤立文档 (326)
+## 孤立文档 (309)
 
 > 未声明 type，也不引用任何 SSOT。
 
@@ -3353,7 +3322,6 @@ source: bin/ssot/generate-docs-index.py
 - .mimocode/commands/trajectory-distill.md
 - .omo/DOC-LIFECYCLE.md
 - .omo/INDEX.md
-- .omo/_control/README.md
 - .omo/_knowledge/INDEX.md
 - .omo/_knowledge/analysis/relation_type_duplication.md
 - .omo/_knowledge/architecture/2026-06-15-unified-audit-architecture.md
@@ -3366,6 +3334,8 @@ source: bin/ssot/generate-docs-index.py
 - .omo/_knowledge/retros/BET-Y2Q4-T10-368.md
 - .omo/_knowledge/retros/BET-Y2Q4-T10-369.md
 - .omo/_knowledge/retros/BET-Y2Q4-T10-370.md
+- .omo/_knowledge/retros/BET-Y3H2-T6-32.md
+- .omo/_knowledge/retros/BET-Y3H2-T6-33.md
 - .omo/_knowledge/retros/resident/bet-execution.md
 - .omo/_knowledge/retros/resident/closeout-with-retro.md
 - .omo/_knowledge/retros/resident/dashboard-evolution.md
@@ -3385,5 +3355,4 @@ source: bin/ssot/generate-docs-index.py
 - .omo/_truth/governance-evidence/waiver-2026-09-12-t10-157-spec-exact-blob-recovery.md
 - .omo/_truth/governance-evidence/waiver-2026-09-13-t10-165-workpacket-scope-repair.md
 - .omo/_truth/governance-evidence/waiver-2026-09-22-a4-clash-known-orphans.md
-- .omo/_truth/governance-evidence/waiver-2026-09-22-a9-cockpit-source-workspace-root-spec-bootstrap.md
-- ... 和另外 276 个文档
+- ... 和另外 259 个文档
