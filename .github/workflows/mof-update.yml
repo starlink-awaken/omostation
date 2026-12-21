@@ -46,13 +46,25 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: 检查 eCOS (L0 工具链) 是否可用 (子模块已解耦)
+        id: ecos
+        run: |
+          if [ -d projects/ecos ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::projects/ecos 不可用 (子模块已解耦) —— 本轮 L0 周期化跳过 (与 ci-lint / gac-gate / omo-autopilot 同口径)"
+          fi
+
       - name: Install eCOS (L0 工具链来源)
+        if: ${{ steps.ecos.outputs.available == 'true' }}
         working-directory: projects/ecos
         run: |
           pip install uv
           uv sync
 
       - name: mof-extract (L4 知识萃取)
+        if: ${{ steps.ecos.outputs.available == 'true' }}
         working-directory: projects/ecos
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
@@ -74,6 +86,7 @@ jobs:
           cat ../../mof-extract.txt >> $GITHUB_STEP_SUMMARY
 
       - name: mof-state-bridge (.omo/tasks ↔ M1 OMOTask drift report)
+        if: ${{ steps.ecos.outputs.available == 'true' }}
         working-directory: projects/ecos
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
@@ -86,6 +99,7 @@ jobs:
           cat ../../mof-state-bridge.txt >> $GITHUB_STEP_SUMMARY
 
       - name: mof-bridge-sync (M3 ↔ M1 lifecycle drift report)
+        if: ${{ steps.ecos.outputs.available == 'true' }}
         working-directory: projects/ecos
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
