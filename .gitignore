@@ -18,6 +18,8 @@
 .omo/_knowledge/workflow-mesh/
 # 通用锁文件 (git 不追踪 .lock)
 **/*.lock
+# 例外: uv 依赖锁是 CI 可重现性的输入 (dependabot 也读它), 必须入仓
+!uv.lock
 # 运行时 worktree 锁目录 (PASW/并发 agent 产物, 不入库)
 .omo/locks/
 .omo/_control/evolution/drift-history/*.json.lock
