@@ -514,6 +514,12 @@ def check(
         if only_paths is not None and path not in only_paths:
             skipped += 1
             continue
+        if gitlink_sha(path, source) is None:
+            # 已解耦: .gitmodules 仍声明该面 (docs/project-registry.yaml 的
+            # total_submodules 即以它为注册数), 但树里没有 gitlink ——
+            # 没有可达性可验, 判 failed 会把「解耦终态」读成回归。
+            skipped += 1
+            continue
         pending.append(path)
 
     jobs = _pasw_jobs(len(pending))

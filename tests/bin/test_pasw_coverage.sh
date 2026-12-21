@@ -17,7 +17,7 @@ ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$ROOT/lib/pasw-core.sh"
 
 # Count submodules from .gitmodules
-expected=$(git -C "$ROOT" config --file .gitmodules --get-regexp path 2>/dev/null | awk '{ print $2 }' | wc -w | tr -d ' ')
+expected=$(git -C "$ROOT" config --file .gitmodules --get-regexp path 2>/dev/null | awk '{ print $2 }' | wc -w | tr -d ' ' || true)
 actual=$(echo "$PASW_ISOLATED_SUBS" | wc -w | tr -d ' ')
 
 echo "Expected submodules: $expected"
@@ -29,7 +29,7 @@ if [ "$expected" -ne "$actual" ]; then
 fi
 
 # 逐项 membership: 等式只比计数, 抓不到「少一个 + 多一个」等量替换
-for sub in $(git -C "$ROOT" config --file .gitmodules --get-regexp path 2>/dev/null | awk '{ print $2 }'); do
+for sub in $(git -C "$ROOT" config --file .gitmodules --get-regexp path 2>/dev/null | awk '{ print $2 }' || true); do
     if ! echo "$PASW_ISOLATED_SUBS" | grep -q "$sub"; then
         echo "❌ Missing submodule: $sub"
         exit 1

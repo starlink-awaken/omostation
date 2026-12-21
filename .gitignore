@@ -10,15 +10,8 @@
 .omo/_archive/
 .artifacts/
 .omo/_delivery/*
-# Spine pipeline emission targets: re-include calibration/events/scene-outcomes for journey-engine.py
-!.omo/_delivery/calibration/
-!.omo/_delivery/events/
-!.omo/_delivery/scene-outcomes/
 # journey-engine.py 运行时产出 (保留 .gitkeep 目录占位符)
 .omo/_delivery/scene-outcomes/**/*.json
-# ADR-0443 事故→规则管道的人审队列：草案是等人审的输入，不是运行时垃圾。
-# 不入仓则 promote 一次即被下一次 worktree 回收抹掉，队列对任何人都不可见（2026-09-24 实证 0 份）。
-!.omo/_delivery/rule-drafts/
 .omo/_log/
 .omo/_knowledge/*.jsonl
 # workflow-mesh 运行时事件流 (高频 churn, 非治理 SSOT; governance-history.jsonl 保留入仓)
@@ -491,7 +484,29 @@ runtime/personal-view/
 /docs/operations/human-attestation-allowed-signers
 /.omo/_archive/operations-2026H1/human-attestation-allowed-signers
 
-/projects
-/runtime
-/.omo
-/docs
+# `.omo/*` 而非 `/.omo`: 排除目录本身会让上面所有 `!.omo/...` 反选全部失效
+# (git 不允许 re-include 父目录已被排除的文件)。a28420069 追加 `/.omo` 后,
+# `!.omo/debt/items/` 与 `!.omo/state/collab-dualtrack.yaml` 等沦为死行,
+# state-plane 不变量门禁与债条目入仓同时失效。`.` 开头只排除直接子项,
+# 必须可追溯的反选逐条补在下面。
+.omo/*
+!.omo/_delivery
+.omo/_delivery/*
+# Spine pipeline emission targets: re-include calibration/events/scene-outcomes for journey-engine.py
+!.omo/_delivery/calibration/
+!.omo/_delivery/events/
+!.omo/_delivery/scene-outcomes/
+# ADR-0443 事故→规则管道的人审队列：草案是等人审的输入，不是运行时垃圾。
+# 不入仓则 promote 一次即被下一次 worktree 回收抹掉，队列对任何人都不可见（2026-09-24 实证 0 份）。
+!.omo/_delivery/rule-drafts/
+!.omo/debt
+!.omo/debt/items/
+!.omo/state
+.omo/state/*
+!.omo/state/runtime/
+.omo/state/runtime/*
+!.omo/state/runtime/README.md
+!.omo/state/collab-dualtrack.yaml
+!.omo/state/provider-plane.yaml
+!.omo/state/bos-stdio-migrate-candidates.yaml
+!.omo/state/m2-ssot-batch-1.yaml

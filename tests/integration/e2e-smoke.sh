@@ -85,19 +85,22 @@ assert_help() {  # $1=tool $2=help-output
   return 1
 }
 
-if COCKPIT_HELP=$(cd "$ROOT/projects/cockpit" && uv run cockpit --help 2>&1) && assert_help cockpit "$COCKPIT_HELP"; then
+if [ ! -f "$ROOT/projects/cockpit/pyproject.toml" ]; then green "cockpit 子模块未检出 (解耦, 跳过)";
+elif COCKPIT_HELP=$(cd "$ROOT/projects/cockpit" && uv run cockpit --help 2>&1) && assert_help cockpit "$COCKPIT_HELP"; then
   green "cockpit --help 输出 (含自身标识)"
 else
   red "cockpit --help 失败"
 fi
 
-if AGORA_CLI=$(cd "$ROOT/projects/agora" && uv run --frozen agora --help 2>&1) && assert_help agora "$AGORA_CLI"; then
+if [ ! -f "$ROOT/projects/agora/pyproject.toml" ]; then green "agora 子模块未检出 (解耦, 跳过)";
+elif AGORA_CLI=$(cd "$ROOT/projects/agora" && uv run --frozen agora --help 2>&1) && assert_help agora "$AGORA_CLI"; then
   green "agora --help 输出 (含自身标识)"
 else
   red "agora --help 失败"
 fi
 
-if RUNTIME_CLI=$(cd "$ROOT/projects/runtime" && uv run --frozen runtime --help 2>&1) && assert_help runtime "$RUNTIME_CLI"; then
+if [ ! -f "$ROOT/projects/runtime/pyproject.toml" ]; then green "runtime 子模块未检出 (解耦, 跳过)";
+elif RUNTIME_CLI=$(cd "$ROOT/projects/runtime" && uv run --frozen runtime --help 2>&1) && assert_help runtime "$RUNTIME_CLI"; then
   green "runtime --help 输出 (含自身标识)"
 else
   red "runtime --help 失败"

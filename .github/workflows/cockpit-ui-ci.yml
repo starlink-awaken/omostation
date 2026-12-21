@@ -44,7 +44,8 @@ jobs:
           bun-version: latest
       - name: Install dependencies
         if: steps.guard.outputs.present == 'true'
-        run: cd projects/cockpit-ui && bun install
+        run: |
+          if [ -d projects/cockpit-ui ]; then cd projects/cockpit-ui && bun install; else echo "skip: projects/cockpit-ui 不存在 (子模块已解耦)"; exit 0; fi
       - name: Lint (债务预算)
         # 旧写法在 lint 命令后直接 `|| true`: 步骤永不失败, 97 条 error 长期不可见
         # (见 docs/pitfalls.md「CI 步骤丢弃退出码」条)。直接改阻塞会当场恒红
@@ -53,4 +54,5 @@ jobs:
         run: python3 bin/gac/check-eslint-budget.py --root projects/cockpit-ui
       - name: Build
         if: steps.guard.outputs.present == 'true'
-        run: cd projects/cockpit-ui && bun run build
+        run: |
+          if [ -d projects/cockpit-ui ]; then cd projects/cockpit-ui && bun run build; else echo "skip: projects/cockpit-ui 不存在 (子模块已解耦)"; exit 0; fi

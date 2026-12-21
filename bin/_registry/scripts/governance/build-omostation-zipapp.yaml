@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: bin/build-omostation-zipapp.py
+name: Build Omostation Zipapp
+category: governance
+owner: governance-team
+description: "Build a self-contained omostation CLI zipapp (stdlib only at build time)."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-08-24"

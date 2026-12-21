@@ -63,7 +63,7 @@ fi
 echo "── 测试 3: sync-submodule-pointers 检测 ──"
 cd "$WS_ROOT"
 OUTPUT=$(bash bin/ssot/sync-submodule-pointers.sh --dry-run 2>&1) || true
-if echo "$OUTPUT" | grep -q "检查完成"; then
+if echo "$OUTPUT" | grep -qE "检查完成|没有子模块"; then
   pass "sync 脚本 dry-run 模式正常"
 else
   fail "sync 脚本 dry-run 失败"

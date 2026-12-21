@@ -51,6 +51,7 @@ LOG_PATHS = [
     WORKSPACE / ".omo" / "_log",
     WORKSPACE / "runtime" / "logs",
     HOME / ".local" / "state" / "omostation",
+    HOME / ".omostation" / "logs",
     Path("/tmp"),
 ]
 

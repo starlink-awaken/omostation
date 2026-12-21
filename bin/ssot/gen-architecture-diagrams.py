@@ -96,7 +96,7 @@ class Model:
 
     def __init__(self) -> None:
         self.registry = load_yaml(REGISTRY)
-        self.bos = load_yaml(BOS)
+        self.bos = load_yaml(BOS) if BOS.exists() else {}  # 子模块解耦: 缺源按空地图
         self.submodule_paths = load_submodules()
         self.fabric = {}
         if FABRIC.exists():
@@ -937,9 +937,11 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="只校验是否需要重新生成")
     args = ap.parse_args()
 
-    for p in (REGISTRY, BOS):
-        if not p.exists():
-            sys.exit(f"缺少输入文件: {p}")
+    if not REGISTRY.exists():
+        sys.exit(f"缺少输入文件: {REGISTRY}")
+    if not BOS.exists():
+        # 源在子模块 (projects/agora), 已解耦出代码仓 —— 缺该输入时降级为空服务地图。
+        print(f"warn: BOS 输入缺失 (子模块已解耦): {BOS}; 按空服务地图生成。")
 
     m = Model()
     stamp = _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -967,6 +969,10 @@ def main() -> int:
     md_out = build_md(m, stamp, md_all)
 
     if args.check:
+        if not BOS.exists():
+            # 无 BOS 源 (子模块解耦) 时生成的图必然与已提交的不同, 无法做漂移判定 —— 跳过。
+            print(f"架构块图漂移检查跳过: BOS 源缺失 ({BOS})。")
+            return 0
         changed = []
         for path, content in ((OUT_HTML, html_out), (OUT_MD, md_out)):
             cur = path.read_text(encoding="utf-8") if path.exists() else ""
