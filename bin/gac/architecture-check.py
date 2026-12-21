@@ -27,6 +27,14 @@ from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
 
+try:
+    _LIB = Path(__file__).resolve().parents[1] / "lib"
+    if str(_LIB) not in sys.path:
+        sys.path.insert(0, str(_LIB))
+    from repo_root import state_root  # noqa: E402
+except Exception:  # pragma: no cover
+    state_root = None
+
 # ── 架构标准文件路径 ──
 STANDARDS = {
     "scene_card_lifecycle": WORKSPACE / ".omo" / "standards" / "scene-card-lifecycle.yaml",
@@ -40,12 +48,23 @@ STANDARDS = {
 # ── Harness 策略路径 ──
 HARNESS_POLICY = WORKSPACE / ".omo" / "_truth" / "registry" / "harness-policy.yaml"
 
+
 # ── 核心文档路径 (SSOT 索引声明) ──
-CORE_DOCS = {
-    "ARCHITECTURE.md": WORKSPACE / "ARCHITECTURE.md",
-    "PANORAMA.md": WORKSPACE / "docs" / "PANORAMA.md",
-    "STATE.md": WORKSPACE / ".omo" / "state" / "system.yaml",
-}
+def _core_docs() -> dict[str, Path]:
+    """按需解析, 不在 import 时冻结 profile 根 (ADR-0456 B1)。
+
+    写成函数而非模块级常量: 原常量在 import 时调 `state_root()`, 被
+    `test_b1_ledger_call_time.py::test_no_module_level_profile_root_constant_left_in_bin`
+    判成冻结写面。`.omo/state/system.yaml` 这个字面量是写面普查的站点来源, 必须留。
+    """
+    return {
+        "ARCHITECTURE.md": WORKSPACE / "ARCHITECTURE.md",
+        "PANORAMA.md": WORKSPACE / "docs" / "PANORAMA.md",
+        # `.omo/state/system.yaml` 是运行态 (state_root, 由 materialize 生成), 不在代码仓。
+        "STATE.md": (state_root() / ".omo" / "state" / "system.yaml")
+        if state_root is not None
+        else WORKSPACE / ".omo" / "state" / "system.yaml",
+    }
 
 
 def _load_yaml(path: Path) -> dict | list | None:
@@ -231,9 +250,17 @@ def check_ssot_index(data: dict | None) -> tuple[list[str], list[str]]:
     else:
         for doc_name, doc_info in core_docs.items():
             if isinstance(doc_info, dict) and "path" in doc_info:
-                doc_path = WORKSPACE / doc_info["path"]
+                rel = doc_info["path"]
+                # `.omo/state/**` 是运行态 (state_root); 其余是已提交真源 (code_root)。
+                if rel.startswith(".omo/state/") and state_root is not None:
+                    doc_path = state_root() / rel
+                else:
+                    doc_path = WORKSPACE / rel
                 if not doc_path.exists():
-                    errors.append(f"核心文档缺失: {doc_info['path']} (声明于 core_documents.{doc_name})")
+                    if rel.startswith(".omo/state/"):
+                        warnings.append(f"运行态文档暂缺 (state_root 未物化): {rel} (声明于 core_documents.{doc_name})")
+                    else:
+                        errors.append(f"核心文档缺失: {rel} (声明于 core_documents.{doc_name})")
 
     # 标准库路径有效性
     standards = data.get("standards", {})
@@ -467,7 +494,15 @@ def result_exit_code(errors: list[str], warnings: list[str], *, gate: bool, stri
     if strict and warnings:
         return 1
     if gate:
-        blocking_warnings = [warning for warning in warnings if "接近预算" not in warning]
+        # 解耦/外置后的正常状态不阻断: 运行态文档 (state_root 未物化) 与
+        # 子模块注册表路径 (子模块已解耦出代码仓) 缺失是预期, 不是回归。
+        non_blocking_markers = ("运行态文档暂缺", "注册表路径不存在")
+        blocking_warnings = [
+            warning
+            for warning in warnings
+            if "接近预算" not in warning
+            and not any(marker in warning for marker in non_blocking_markers)
+        ]
         if blocking_warnings:
             return 1
     return 0

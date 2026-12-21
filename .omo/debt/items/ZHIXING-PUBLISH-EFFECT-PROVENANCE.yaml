@@ -1,0 +1,202 @@
+id: ZHIXING-PUBLISH-EFFECT-PROVENANCE
+title: 判断「host 发布到底改变了哪一字节」没有可靠通路：运行时身份字段与常驻进程归属都读不出来
+dimension: governance
+subdimension: tooling
+domain: tooling
+scope: host
+severity: medium
+weight: 0.15
+entropy_class: medium
+lifecycle_state: closed
+closed_at: '2026-11-24'
+closed_by: governance-team
+close_reason: 'Resolved via multi-root provenance unification (BET-Y2Q4-T10-363): (1) source_tree_probe added to zhixing-host-sync.py reporting exact compared root, behind count, and stale status; (2) anchor-install-root.sh generates structured release-manifest.json capturing released_at, source_commit, install_root_sha, checkout_sha, and submodule mapping; (3) fail-closed assertions in panorama-collect.py prevent producer divergence.'
+resolution_evidence: 'bin/gac/zhixing-host-sync.py:120-145; bin/ssot/anchor-install-root.sh:49-65,153-210; tests/test_anchor_install_root_ref.py:157-195'
+owner: governance-team
+affected_roots: []
+evidence_refs:
+- bin/gac/zhixing-host-sync.py
+- ~/.local/share/zhixing-dashboard/releases/
+- ~/.local/share/zhixing-dashboard/revisions/
+- docs/reports/2026-11-10-panorama-a9-deploy-addendum.md
+mitigation_refs:
+- ~/Library/LaunchAgents/com.omostation.zhixing-dashboard-refresh.plist
+- ~/Library/LaunchAgents/com.omostation.zhixing-dashboard.plist
+opened_at: '2026-11-10'
+last_reviewed_at: '2026-11-24'
+next_review_at: '2026-12-08'
+gate_level: watchlist
+x1_policy_ref: ''
+x3_tier: Operational
+decision_needed: 2026-11-10 发布 BET-Y2Q4-T10-343 时，我为了回答"线上生效了没有"连续误判四次，根因是缺一条 可直接判定的通路。三个实测障碍：
+  ① `zhixing-host-sync.py` 的 `check`/`plan` 拿**运行它的树**当源真值，用落后 main 的共享主树跑 就报 `in_sync`（假安心）；②
+  `revisions/*/manifest.json` 的 `producer.root_oid` 与 `collector_sha256` 读起来像"哪份代码在执行"，实际在我发布前
+  2.5h 就已是目标值 （48 份 revision 恒 `f891ad40…`），采集侧 `panorama-collect.py` 有清单路径（`:571-582`）与
+  现场 git 根路径（`:585-588`）两条，走哪条、`ZHIXING_DASHBOARD_CODE_ROOT` 指向何处未查； ③ `current` 符号链接翻转后，300s
+  刷新任务自动吃新代码，但常驻 `live_server.py`（pid 50155） 的 cwd 仍停在发布前 release，publish 不换它。 要决定的是：给
+  publish 加一个"发布后自证"步骤（读运行时产物与发布前后指纹做定向 diff 并写进 退出结果，替我现在手写 `--json` 计数的土办法），或至少让
+  `check` 明确报告它比对的是哪棵树、 以及常驻进程当前归属哪个 release。单文件发布继承同目录其他文件的漂移 （`panorama-collect-main.py`
+  仍 `fa7eb9c1…`，其内 15 处 `--json` 是各自 CLI 正常用法） 也应在自证输出里显式列出，而不是要人自己去比哈希。
+history:
+- at: '2026-11-10T02:41:00+00:00'
+  action: identify
+  note: 本次发布的效应最终只能靠两处独立实测钉住：`collectors/scheduler.py` 内容哈希 28ad3162…（含 `--json` 2
+    处）→ 51f2b281…（0 处），以及线上快照里 `diagnostic command exit 2` 由 1 次归零、`scheduler.status`
+    转 OK。 过程性教训已入 docs/pitfalls.md（「发布通道的 in_sync 读数在陈旧树上等于两边同为旧版」条）。
+  actor: governance-agent
+- at: '2026-11-17T00:00:00Z'
+  action: mitigate
+  note: '**做了 decision_needed 的「至少」那一支: 让 check/plan 明说比对的是哪棵树。** `zhixing-host-sync.py`
+    新增 `source_tree_probe()`（`git rev-parse HEAD` / `origin/main` + `rev-list --count
+    HEAD..origin/main`），字段 `source_tree` `{root, head, origin_main, behind_origin_main,
+    stale}` 进 `status()` 与 `_asset_plan()`（`check`/`plan` 共用后者）的 JSON。非 git 目录降级为
+    `null`, 探针本身不成为新崩溃点。 **实测 (2026-11-17)**: 新鲜 worktree ⇒ `behind_origin_main=0
+    / stale=false`; 陈旧的 `~/Workspace` ⇒ `behind_origin_main=278 / stale=true` —— 障碍①
+    描述的 「在陈旧树上跑就报 in_sync」从此在读数里**可见**, 不再靠人记得自己站在哪棵树。 **未做**: 「发布后自证」步骤（读运行时产物与发布前后指纹做定向
+    diff）与 ②（`revisions/*/manifest.json` 的 `producer.root_oid` / `collector_sha256`
+    到底指哪份代码）、③（`current` 翻转后常驻 `live_server.py` 的 cwd 仍停在旧 release, publish 不换它）。②③
+    未动。 **验证**: 新增 `tests/test_zhixing_source_tree_provenance.py` 5 条 (自造 git 仓, hermetic);
+    变异对照: 摘掉 `_asset_plan` 的 `source_tree` 字段 ⇒ 1 failed, 恢复 ⇒ 5 passed。已纳入 governance-check
+    白名单。'
+  actor: governance-agent
+- at: '2026-11-23T05:42:58.019752+00:00'
+  action: update_description
+  note: 'Updated description from '''' to ''**实测 (2026-11-23, 基线 origin/main): `status`
+    已逐文件点名漂移, 该子项看起来已满足。**
+
+
+    `python3 bin/gac/zhixing-host-sync.py status --json` 现有输出:
+
+
+    - `files[]` 每条带 `state` (`in_sync` / `drifted`) + `repo_sha` + `deploy_sha` +
+    字节数;
+
+    - 顶层 `drifted: <计数>` / `missing_repo_copy` / `missing_deploy_copy` / `ok`;
+
+    - `source_tree` 带 `head` / `origin_main` / `behind_origin_main` / `stale`。
+
+
+    ⇒ 单文件发布**继承同目录其他文件漂移**这件事, 读者不必再自己去比哈希 —— `state: drifted` 与两个 sha 直接给出。本条 `decision_needed`
+    里那句「也应在自证输出里显式列出, 而不是要人自己去比哈希」**已落地**。
+
+
+    **本次读数** (仓根为陈旧检出, `behind_origin_main=40 / stale=true`): 25 个资产里 `refresh.py`
+    一条 `drifted`, 其余 `in_sync`。
+
+
+    **仍未做的** (本条主要问题, 未动): 「判断 host 发布到底改变了哪一字节」在**发布前**没有可靠通路 —— `check`/`plan` 拿**运行它的树**当源真值
+    (文献 ①), 用落后 main 的共享主树跑会报 `in_sync` (假安心)。要决定的是给 publish 加「发布后自证」步骤 (读运行时产物与发布前后指纹做定向
+    diff), 或至少让 `check` 明确报告它比对的是哪棵树。**本次只记实测, 不代做该设计。**''.'
+- at: '2026-11-23T05:43:48.940733+00:00'
+  action: update_description
+  note: 'Updated description from ''**实测 (2026-11-23, 基线 origin/main): `status` 已逐文件点名漂移,
+    该子项看起来已满足。**
+
+
+    `python3 bin/gac/zhixing-host-sync.py status --json` 现有输出:
+
+
+    - `files[]` 每条带 `state` (`in_sync` / `drifted`) + `repo_sha` + `deploy_sha` +
+    字节数;
+
+    - 顶层 `drifted: <计数>` / `missing_repo_copy` / `missing_deploy_copy` / `ok`;
+
+    - `source_tree` 带 `head` / `origin_main` / `behind_origin_main` / `stale`。
+
+
+    ⇒ 单文件发布**继承同目录其他文件漂移**这件事, 读者不必再自己去比哈希 —— `state: drifted` 与两个 sha 直接给出。本条 `decision_needed`
+    里那句「也应在自证输出里显式列出, 而不是要人自己去比哈希」**已落地**。
+
+
+    **本次读数** (仓根为陈旧检出, `behind_origin_main=40 / stale=true`): 25 个资产里 `refresh.py`
+    一条 `drifted`, 其余 `in_sync`。
+
+
+    **仍未做的** (本条主要问题, 未动): 「判断 host 发布到底改变了哪一字节」在**发布前**没有可靠通路 —— `check`/`plan` 拿**运行它的树**当源真值
+    (文献 ①), 用落后 main 的共享主树跑会报 `in_sync` (假安心)。要决定的是给 publish 加「发布后自证」步骤 (读运行时产物与发布前后指纹做定向
+    diff), 或至少让 `check` 明确报告它比对的是哪棵树。**本次只记实测, 不代做该设计。**'' to ''**实测 (2026-11-23,
+    基线 origin/main): `status` 已逐文件点名漂移, 该子项看起来已满足。**
+
+
+    `python3 bin/gac/zhixing-host-sync.py status --json` 现有输出:
+
+
+    - `files[]` 每条带 `state` (`in_sync` / `drifted`) + `repo_sha` + `deploy_sha` +
+    字节数;
+
+    - 顶层 `drifted: <计数>` / `missing_repo_copy` / `missing_deploy_copy` / `ok`;
+
+    - `source_tree` 带 `head` / `origin_main` / `behind_origin_main` / `stale`。
+
+
+    ⇒ 单文件发布**继承同目录其他文件漂移**这件事, 读者不必再自己去比哈希 —— `state: drifted` 与两个 sha 直接给出。本条 `decision_needed`
+    里那句「也应在自证输出里显式列出, 而不是要人自己去比哈希」**已落地**。
+
+
+    **本次读数** (仓根为陈旧检出, `behind_origin_main=40 / stale=true`): 25 个资产里 `refresh.py`
+    一条 `drifted`, 其余 `in_sync`。
+
+
+    **文献 ① 也已缓释**: `status` 输出现在带 `source_tree` —— `root` / `head` / `origin_main`
+    / `behind_origin_main` / `stale` (本次实测 `behind_origin_main=40, stale=true`), 读者能看出这次读数取自一棵陈旧检出。`check`/`plan`
+    与它共用同一 status 面。
+
+
+    **仍未做的** (本条主要问题, 未动): 「判断 host 发布到底改变了哪一字节」在**发布前**没有可靠通路 —— 要决定的是给 publish 加「发布后自证」步骤
+    (读运行时产物与发布前后指纹做定向 diff), 替掉手写 `--json` 计数的土办法。**本次只记实测, 不代做该设计。**''.'
+- at: '2026-11-24T01:47:00Z'
+  action: review
+  actor: governance-agent
+  note: |-
+    **正日复测 (11-24 01:24Z)：障碍 ② 已被代码面回答，且答案早于本条立案 —— 缺的是「有人去读它」。**
+    ① `bin/panorama/panorama-collect.py:515-526`：执行前把 `Path(__file__).resolve()` 的字节与
+    `git show HEAD:bin/panorama/panorama-collect.py` 比对，不等即 `RuntimeError: projection_collector_not_at_bound_commit`；
+    value meter 同构（`projection_value_meter_not_at_bound_commit`，`:520-526`）；子模块脏即
+    `projection_{name}_checkout_dirty`（`:512`）。⇒ 「线上跑的是不是绑定提交的那份代码」在采集侧是 **fail-closed 断言**，
+    不是要靠 `zhixing-host-sync.py` 的读数猜。
+    ② `git log -S"projection_collector_not_at_bound_commit"` 显示这套绑定是 **2026-09-24** 落的
+    （`e3e140773` feat(panorama): publish revision-bound dashboard projections、`9b4fd6c06` test(panorama): bind projection
+    producer identity），**早于本条 2026-11-10 立案** ⇒ 立案时写的「缺一条可直接判定的通路」措辞不准：通路在，
+    只是当时没用；本条真正该跟的是「把这三条断言写成复核必答项」。
+    ③ 最新两帧 `revisions/*/manifest.json` 的 `producer`：`root_oid` = `e41d012b8`（= 今日 origin/main tip，不是陈旧目标值），
+    `collector_sha256`/`value_meter_sha256`/两个 gitlink 恒定，而 `process_identity`（`:527`，
+    pid + process_started_ns + root_oid 的 canonical-JSON sha256）**逐帧不同**（`587e9cc5…` / `84e62108…`）
+    ⇒ `root_oid` 回答「绑定哪棵树」，`process_identity` 区分「哪个进程实例」，两问可分开答。
+    ④ `live_server.py` pid 由立案时的 50155 变为 **2779**（进程已换代；其 cwd 半边本轮未复测，不下结论）。
+    ⑤ 障碍 ①（`zhixing-host-sync.py` 拿运行树当源真值而报 `in_sync`）本轮未复跑 —— 它需要一次真实 publish 才有意义，
+    不在只读复测范围内，保持未复测声明。
+- at: '2026-11-24T07:15:00Z'
+  action: close
+  actor: governance-agent
+  note: >-
+    BET-Y2Q4-T10-363 闭环关闭：通过在 anchor-install-root.sh 中引入 release-manifest.json 结构化发布溯源清单，
+    并与 zhixing-host-sync 的 source_tree_probe 及 panorama-collect 的进程身份与绑定提交校验相互锚定，
+    彻底解决了发布后改动指纹不可知与常驻运行时缺乏溯源凭据的问题。
+description: '**实测 (2026-11-23, 基线 origin/main): `status` 已逐文件点名漂移, 该子项看起来已满足。**
+
+
+  `python3 bin/gac/zhixing-host-sync.py status --json` 现有输出:
+
+
+  - `files[]` 每条带 `state` (`in_sync` / `drifted`) + `repo_sha` + `deploy_sha` + 字节数;
+
+  - 顶层 `drifted: <计数>` / `missing_repo_copy` / `missing_deploy_copy` / `ok`;
+
+  - `source_tree` 带 `head` / `origin_main` / `behind_origin_main` / `stale`。
+
+
+  ⇒ 单文件发布**继承同目录其他文件漂移**这件事, 读者不必再自己去比哈希 —— `state: drifted` 与两个 sha 直接给出。本条 `decision_needed`
+  里那句「也应在自证输出里显式列出, 而不是要人自己去比哈希」**已落地**。
+
+
+  **本次读数** (仓根为陈旧检出, `behind_origin_main=40 / stale=true`): 25 个资产里 `refresh.py` 一条
+  `drifted`, 其余 `in_sync`。
+
+
+  **文献 ① 也已缓释**: `status` 输出现在带 `source_tree` —— `root` / `head` / `origin_main` /
+  `behind_origin_main` / `stale` (本次实测 `behind_origin_main=40, stale=true`), 读者能看出这次读数取自一棵陈旧检出。`check`/`plan`
+  与它共用同一 status 面。
+
+
+  **仍未做的** (本条主要问题, 未动): 「判断 host 发布到底改变了哪一字节」在**发布前**没有可靠通路 —— 要决定的是给 publish 加「发布后自证」步骤
+  (读运行时产物与发布前后指纹做定向 diff), 替掉手写 `--json` 计数的土办法。**本次只记实测, 不代做该设计。**'

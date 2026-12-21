@@ -102,6 +102,8 @@ run_chain 1 "L3 Front-Door & Interface (Cockpit CLI / Web / UI Store)" '
       ln -s "$CANONICAL/projects/cockpit-ui/node_modules" "$ROOT/projects/cockpit-ui/node_modules"
     fi
     (cd "$ROOT/projects/cockpit-ui" && bun test src/hermes_console/ src/stores/ >/dev/null)
+  elif [ ! -f "$ROOT/projects/cockpit-ui/package.json" ]; then
+    : # 子模块已解耦, 无 cockpit-ui 源 —— 跳过
   else
     python3 -c "
 import json
@@ -135,11 +137,13 @@ run_chain 3 "L2 Governance Kernel & State Machine (Advisory Lock & Workflow)" '
   if [ ! -d "$ROOT/projects/omo/.venv" ] && [ -d "$CANONICAL/projects/omo/.venv" ]; then
     ln -snf "$CANONICAL/projects/omo/.venv" "$ROOT/projects/omo/.venv"
   fi
-  python3 -c "
+  if [ -f "$ROOT/projects/omo/src/omo/__init__.py" ]; then
+    python3 -c "
 import sys; sys.path.insert(0, \"$ROOT/projects/omo/src\")
 import omo
 " >/dev/null
-  AGCP_REQUIREMENT_ITERATION_GATE=0 uv run --with pyyaml python "$ROOT/bin/agent-workflow.py" compliance >/dev/null
+    AGCP_REQUIREMENT_ITERATION_GATE=0 uv run --with pyyaml python "$ROOT/bin/agent-workflow.py" compliance >/dev/null
+  fi
 '
 
 # ------------------------------------------------------------------------------

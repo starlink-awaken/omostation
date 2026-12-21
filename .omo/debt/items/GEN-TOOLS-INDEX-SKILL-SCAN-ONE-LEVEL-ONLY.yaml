@@ -1,0 +1,53 @@
+id: GEN-TOOLS-INDEX-SKILL-SCAN-ONE-LEVEL-ONLY
+title: gen-tools-index 的 scan_skills 只扫一层，漏掉嵌套 skill：INDEX-TOOLS 列 44 个而 .agents/skills/INDEX.md
+  说 45
+dimension: tooling
+subdimension: coverage
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/ssot/gen-tools-index.py
+- docs/INDEX-TOOLS.md
+- .agents/skills/INDEX.md
+- .agents/skills/auto-crystallized/sema-terminology-replace/SKILL.md
+mitigation_refs: []
+opened_at: '2026-12-07T18:55:37.033130+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T18:55:37.033130+00:00'
+  action: register
+  note: Registered debt item GEN-TOOLS-INDEX-SKILL-SCAN-ONE-LEVEL-ONLY.
+  actor: governance-agent
+- at: '2026-12-07T18:55:56.161348+00:00'
+  action: update_description
+  note: Updated description (0 -> 1331 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:0c1dabb0306b255a0bea0ba57260b14e151206a09d0367fd7ee5d95e13601806).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】同一个事实，两个读数差 1：\n- `.agents/skills/INDEX.md`：`> 自动生成，共 45 个 skills`\n\
+  - `docs/INDEX-TOOLS.md`（由 `bin/ssot/gen-tools-index.py` 生成）的「项目级 Skills」段：\n  **44\
+  \ 行**，且**不含** `sema-terminology-replace`。\n\n【成因】`gen-tools-index.py::scan_skills()`（`:116-123`）只扫**一层**：\n\
+  ```python\nfor d in sorted(skills_dir.iterdir()):\n    if d.is_dir() and (d / \"\
+  SKILL.md\").exists():\n        skills.append(d.name)\n```\n而 `.agents/skills/auto-crystallized/`\
+  \ 是一个**容器目录**（自己没有 SKILL.md），\n里面装着第 45 个 skill：\n`.agents/skills/auto-crystallized/sema-terminology-replace/SKILL.md`\n\
+  （已跟踪，frontmatter 完整：`name: sema-terminology-replace` / owner governance-team /\n\
+  lifecycle history）。⇒ 容器内的 skill 对生成器**结构性不可见**。\n\n【同批观察】`.agents/skills/` 下还有另一个非\
+  \ skill 目录 `grill-me/`，\n里面只有一个 `QA_5.md`（无 SKILL.md）—— 像是 skill 评审过程的遗留物。\n它与本条无关，但同属「`.agents/skills/`\
+  \ 的目录形态没有单一约定」。\n\n【判据】① 同一事实的两个读者给出不同读数时，先问**各自扫的面**：\n一个 `rglob(\"SKILL.md\")`（=45，INDEX.md\
+  \ 用），一个 `iterdir()` 一层（=44，INDEX-TOOLS 用）；\n② 「目录形态没有单一约定」本身就是缺口 —— 有的 skill 直接在\
+  \ `skills/<name>/`，\n有的在 `skills/<容器>/<name>/`，而消费者假定只有一种。\n\n【危害】低：只是 INDEX-TOOLS\
+  \ 少列一个 skill，读者按它找会漏。\n但它与本轮修的 `arch-health-meter` 场景维/感知维同族 —— **读者扫的面比真值窄**。\n\
+  \n【待裁（不代决）】① 把 `scan_skills()` 改成 `rglob(\"SKILL.md\")`（并取相对路径当名字），\n让容器形态被计入；②\
+  \ 或明说 `auto-crystallized/` 是**分类容器**、skill 就该在顶层，\n把这个 skill 挪到 `.agents/skills/sema-terminology-replace/`（动的是\
+  \ skill 布局，影响面更大）；\n③ 维持现状仅登记。\n"

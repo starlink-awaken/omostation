@@ -1,0 +1,50 @@
+id: SCRIPT-REGISTRY-46-ENTRIES-NO-DESCRIPTION
+title: 脚本注册表 46 条条目没有 description（同 maturity:draft 下另有 615 条有）—— 发现面缺解释
+dimension: tooling
+subdimension: tooling
+domain: workspace
+scope: governance_kernel
+severity: low
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/_registry/scripts/governance/gac-worktree.yaml
+- bin/_registry/scripts/governance/sync-main.yaml
+- bin/ssot/script-registry.py
+mitigation_refs: []
+opened_at: '2026-12-07T20:42:29.321612+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T20:42:29.321612+00:00'
+  action: register
+  note: Registered debt item SCRIPT-REGISTRY-46-ENTRIES-NO-DESCRIPTION.
+  actor: governance-agent
+- at: '2026-12-07T20:42:58.932290+00:00'
+  action: update_description
+  note: Updated description (0 -> 1203 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:0b366f49b854b8e1a8e3755c2a11514a4ef20e85f9060fae48b107ed72168cae).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`bin/_registry/scripts/**` 共 749 条登记条目里有 **46 条 `description` 为空**\n\
+  （`inputs` 也为空）。而**同一 `maturity: draft` 桶里另有 615 条有 description** ——\n所以这不是「draft\
+  \ 不写描述」的约定，是**不一致**。\n\n分布：governance 42 / state 2 / runtime 1 / migration 1。\n\
+  其中混着本仓最核心的工具，例如：\n- `bin/gac/gac-worktree.sh`（name 只有「Gac Worktree」—— AGENTS.md\
+  \ 全程在讲它）\n- `bin/gac/gac-branch-protection.sh` / `gac-branch-prune.sh` / `gac-worktree-guard.sh`\n\
+  - `bin/gac/gac-consensus-inject.py` / `gac-compute-onboard.py` / `sync-main.sh`\n\
+  - `bin/ssot/submodule-pointer-transaction.sh` / `sync-submodule-pointers.sh`\n-\
+  \ `bin/memory-os-{env,smoke,neo4j-up,asof-seed}.sh`\n- 另有 10 条 `bin/ssot/test_*.py`（测试辅助，缺描述影响小）\n\
+  \n【危害】脚本注册表是**能力发现面**（`bin/ssot/script-registry.py` + `docs/INDEX-TOOLS.md` 一族）。\n\
+  一条只有 name（多是从文件名机械转换的「Gac Worktree」）的条目，读者无法判断它做什么、\n该不该用、和相邻工具有什么差别。而 615 条同桶条目是带描述的\
+  \ —— 差距是可见的。\n\n【判据】同桶对照是最省的一把尺：\n```\n按 maturity 分组，比较「有 description」与「无 description」的比例\
+  \ ——\n若某桶几乎全有、只剩几条没有，那几条就是漏的（而不是约定）\n```\n\n【待裁（不代决）】\n① 逐条补描述（46 条，需逐个数行为与边界，工作量大但最彻底）；\n\
+  ② 让 `bin/ssot/script-registry.py::validate` 对**非 test_** 的条目要求 description\n   （当场红，防止新增）——\
+  \ 但要先确认 46 条能补完，否则 validate 会长期红；\n③ 或明说「description 可选」，把 615 条的描述也视为冗余 —— 那会发现面更弱，不建议。\n\
+  \n【边界】本条只谈 description 缺失，不涉及这 46 条本身的行为正确性。\n"

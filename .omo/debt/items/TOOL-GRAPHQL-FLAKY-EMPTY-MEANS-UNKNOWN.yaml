@@ -1,0 +1,67 @@
+id: "TOOL-GRAPHQL-FLAKY-EMPTY-MEANS-UNKNOWN"
+title: "gh GraphQL 抖动：超时与空返回必须当 UNKNOWN，不可当空结论"
+dimension: "governance"
+subdimension: "tooling"
+domain: "meta"
+scope: "workspace"
+severity: "medium"
+weight: 0.05
+entropy_class: "medium"
+lifecycle_state: "resolved"
+owner: "governance-team"
+closed_at: "2026-11-06T00:00:00Z"
+close_reason: >-
+  债务的 decision_needed 已落地：bin/lib/gh_query.py 提供重试+空保护，
+  并已接线到唯一做破坏性 PR/worktree 操作的调用方。
+resolution_evidence: >-
+  2026-11-06 复核 —— decision_needed 要求的两件事都已存在：
+  ① 「给常用 gh 查询包一层重试+空保护」：bin/lib/gh_query.py 的 gh_json()
+     瞬态失败（EOF/timed out/connection/network/http 5xx/rate limit）重试 3 次
+     指数退避；rc=0 且空输出 = GraphQL 抖动签名，同样重试；耗尽后按调用方语义
+     抛 GhQueryUnknown（默认）或原样返回（treat_empty_as_unknown=False 由非破坏性
+     调用方显式选择）。非瞬态失败抛 GhQueryFailed，不重试。
+  ② 「失败/空时 abort 而不是继续删东西」：唯一做破坏性操作的调用方
+     bin/gac/clone-lifecycle.py:1694 已接线 —— GhQueryUnknown → reject
+     ("pr_query_unknown")，GhQueryFailed → reject（"pr_query_failed"），
+     不再把 UNKNOWN 当「无 OPEN PR」继续走建 PR 路径。
+  验证：tests/test_gh_query_safety.py 7 passed（含瞬态重试、空=UNKNOWN、
+  非破坏性调用方显式放行三条路径）。
+  范围说明（如实留记）：其余 gh api 调用点（gac-worktree.sh:1374/1378、
+  gac-branch-protection.sh:144、audit-repo-health.sh:63、gen-real-evalset.py）
+  仍是裸调用 —— 它们不做破坏性决策，本次不强制改造；如将来某个变成破坏性
+  调用方，按本债务的口径接 gh_json。
+affected_roots: []
+evidence_refs:
+- .omo/_knowledge/retros/2026-09-25-pr-4308-merge-support-retro.md
+mitigation_refs: []
+opened_at: "2026-09-25"
+last_reviewed_at: '2026-09-25'
+next_review_at: '2026-10-25'
+gate_level: none
+x1_policy_ref: ""
+x3_tier: "Principle"
+decision_needed: "给常用 gh 查询包一层重试+空保护（失败/空时 abort 而不是继续删东西）；排查脚本一律用 REST（commits/check-runs、runs list）为主，GraphQL 只做展示"
+history:
+- at: "2026-11-06T00:00:00Z"
+  action: resolve
+  note: >-
+    bin/lib/gh_query.py 已提供重试+空保护，并接线到 clone-lifecycle 的破坏性
+    PR 查询路径（UNKNOWN → reject）。测试 7 passed。债务关闭。
+- at: '2026-09-25T12:00:00+00:00'
+  action: identify
+  note: >-
+    2026-09-25 前后两起实证：① `gh pr checks`（GraphQL）在网络抖动时直接
+    i/o timeout，而同等 REST（gh api commits/check-runs、gh run list）可用，
+    排查一度卡住；② 更早一次 `gh pr list --state open` 抖动返回空，被脚本
+    当成“无 OPEN PR”继续执行，误删了一个 OPEN PR 的 worktree（后恢复，未丢
+    工作）。规则：外部查询失败/空 = UNKNOWN，直接中止流程，绝不能当否定结论用。
+  actor: governance-agent
+- at: '2026-09-28T00:00:00+00:00'
+  action: evidence-reinforce
+  note: >-
+    新增实证（BET-Y2Q4-T4-02 周报编制时）: gh pr list --limit 分页触顶两次
+    (100/200) 被截断计数, 若无 git 口径交叉验证会把 200 当全量写进周报
+    （D1 险情, 被 git subject 计数 293 揭穿）; 同窗口 gh merge POST 一次
+    瞬时 EOF。处置方向按 decision_needed: 查询包重试+空保护, 计数类断言
+    必须 git/gh 双口径交叉。
+  actor: governance-agent

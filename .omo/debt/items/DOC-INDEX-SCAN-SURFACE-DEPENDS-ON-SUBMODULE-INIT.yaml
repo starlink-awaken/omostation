@@ -1,0 +1,55 @@
+id: DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT
+title: doc-index 扫描面随子模块 init 变：CI 不检子模块 ⇒ 8 条子模块 ephemeral 过期文档永不可见，本地则 FAIL
+dimension: governance
+subdimension: gate
+domain: workspace
+scope: governance_kernel
+severity: medium
+weight: 0.05
+entropy_class: classification
+lifecycle_state: identified
+owner: governance-team
+affected_roots:
+- .omo
+evidence_refs:
+- bin/ssot/generate-docs-index.py
+- .github/workflows/doc-gov-check.yml
+- docs/generated/doc-inventory.md
+mitigation_refs: []
+opened_at: '2026-12-07T17:22:39.263397+00:00'
+last_reviewed_at: '2026-12-07'
+next_review_at: '2026-12-21'
+gate_level: none
+history:
+- at: '2026-12-07T17:22:39.263397+00:00'
+  action: register
+  note: Registered debt item DOC-INDEX-SCAN-SURFACE-DEPENDS-ON-SUBMODULE-INIT.
+  actor: governance-agent
+- at: '2026-12-07T17:23:04.084655+00:00'
+  action: update_description
+  note: Updated description (0 -> 1707 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    -> sha256:ef06cac3067d97477f8720123b7d95bb1f5776aa7d5ab162469a26432be63898).
+  actor: governance-agent
+x1_policy_ref: ''
+x2_freshness: ''
+x3_tier: ''
+description: "【现象】`bin/ssot/generate-docs-index.py --check` 的**扫描面取决于子模块是否 init**，\n\
+  于是同一条判据在两处给出相反结论：\n\n| 跑在哪 | 子模块 | 8 条 `[EPHEMERAL-EXPIRED]` | `--check` |\n|---|---|---|---|\n\
+  | CI `doc-gov-check.yml` | **不检**（`actions/checkout@v4` 无 `submodules`） | 不存在 |\
+  \ **PASS**（实测 main 上 success） |\n| 本地 / canonical（子模块齐） | 在位 | 命中 | **FAIL: 8 个合规问题**\
+  \ |\n\n2026-12-08 实测（ws-sweep，子模块部分在位）：`扫描 5986 个 MD 文件`，\n`[doc-index] FAIL: 8\
+  \ 个合规问题`，8 条全是子模块文档：\n- `projects/aetherforge/docs/` 3 条（`j1-j4-sensitive-stream-binary-triage-conclusion.md`、\n\
+  \  `func-01-s0-s3-execution.md`、`omlx-dead-models-registry.md`）\n- `projects/family-hub/apps/dashboard/tests/fixtures/documents/`\
+  \ 5 条\n\n抽查其中一条（canonical 在位）：`projects/aetherforge/docs/j1-j4-...md` frontmatter\n\
+  `type: ephemeral` / `last_updated: \"2026-07-30\"` —— 到 2026-12-08 已 >90 天，**判得对**。\n\
+  \n【判据】这是既有 pitfall「门禁面随子模块初始化状态漂移」的一个**反向显形**：\n那一条讲的是「子模块缺失 ⇒ 门禁**少**了一套且无声 fallback」；本条是「子模块缺失\
+  \ ⇒\n门禁**看不见**一部分被评对象」，而**CI 那一侧是盲的、本地这一侧才是全的**。\n识别式：判据的**被评集合**由「磁盘上有哪些目录」决定，而不是由一个显式清单决定\
+  \ ——\n那么它的读数就随 checkout 形态变。与 `GATE-SURFACE-POLICY-VS-DEFAULT-DIVERGENCE`\n（门禁面随\
+  \ `projects/ecos` 是否初始化而变）同族，但那条已修（fallback 出声），\n本条**未修**。\n\n【危害】① 子模块文档的 ephemeral\
+  \ 过期在 CI 永远不可能被拦 —— 一道「看起来在跑」的\n合规门实际只覆盖父仓；② 本地跑 `--check` 必红，于是这条红要么被人当噪声忽略，\n\
+  要么逼着某个人去改**别的仓**的文档才能变绿。\n\n【待裁（不代决）】\n① **把子模块排除出父仓判据**：`generate-docs-index` 只评父仓自有文档（`projects/**`\n\
+  \   是子仓，各有自己的治理）。这样本地与 CI 读数一致，且判据归属正确 —— 但索引会\n   少掉子模块那部分（当前 5986 件里含子模块文档）。\n\
+  ② **让 CI 检子模块**（`submodules: recursive`）：判据面补齐，但那条\n   `actions/checkout` 同时被 `**.md`\
+  \ 触发，会把 CI 拖慢，并且父仓 CI 会开始因\n   **子仓**文档过期而红 —— 归属错位。\n③ **只把扫描面显式化**：给 `generate-docs-index`\
+  \ 加一个 `--scope` / 输出里打印\n   「本次扫描是否含子模块」，让「没扫到」不再与「没问题」同形（最保守，照\n   「扫描结果计数非零才算跑过」的纪律）。\n\
+  ④ 维持现状仅登记。\n\n【边界】本条只谈**扫描面/读数归属**，不主张去改子仓那些文档（它们在自己的仓里\n可能早有安排）。\n"

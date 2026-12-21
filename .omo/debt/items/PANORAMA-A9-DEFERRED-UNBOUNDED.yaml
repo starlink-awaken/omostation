@@ -1,0 +1,167 @@
+id: PANORAMA-A9-DEFERRED-UNBOUNDED
+title: A9 判据的年龄界不对称：DEFERRED 完全无界可永久通过，PARTIAL 界内也永不被接受
+dimension: governance
+subdimension: consistency
+domain: infrastructure
+scope: workspace
+severity: medium
+weight: 0.1
+entropy_class: low
+lifecycle_state: closed
+closed_at: '2026-11-24'
+closed_by: governance-team
+close_reason: 'Unified A9 admission bounds so DEFERRED, PARTIAL, STALE_UNAVAILABLE, and FAIL all require bounded last_success_at <= 21600s (6h), while OK remains accepted and UNAVAILABLE hard-blocks.'
+resolution_evidence: 'bin/panorama/panorama-collect.py collect_a9_gate; bin/panorama/assets/host/panorama-collect-main.py.asset; tests/unit/test_panorama_a9_deferred.py (8 passed); tests/unit/test_panorama_a9_bounded_fail.py (4 passed)'
+owner: governance-team
+affected_roots: []
+evidence_refs:
+- bin/panorama/panorama-collect.py
+- bin/panorama/assets/host/panorama-collect-main.py.asset
+- tests/unit/test_panorama_a9_deferred.py
+- docs/reports/2026-11-10-panorama-a9-deploy-addendum.md
+mitigation_refs: []
+opened_at: '2026-11-10'
+last_reviewed_at: '2026-11-24'
+next_review_at: '2026-12-07'
+gate_level: none
+x1_policy_ref: ''
+x3_tier: Principle
+decision_needed: 判据（bin/panorama/panorama-collect.py 的 A9 cockpit 源准入段）自述意图是 「真正的信号是年龄而不是状态标签」，但实现是三条不对称规则：
+  ① `OK` 无条件接受；② `DEFERRED` **无任何年龄界**即接受 —— 一个长期停留在 DEFERRED 的源可以无限期让 A9 通过，而它的上次成功观测可能已经很久；
+  ③ `STALE_UNAVAILABLE`/`FAIL` 需 ≤21600s（6h）才接受，而 `PARTIAL` 不在接受集合里， **即使年龄界内也判不合格**。需要决定：DEFERRED
+  是否应与 ③ 同界；PARTIAL 界内是否应被接受 （按自述意图应当是），以及把这三条统一成"以年龄为主判据、标签只做解释"的单一口径。 如实留记：本条不是
+  A9 当前不闭合的直接原因 —— strategy/documents 既是 PARTIAL 又超界（306h/287h），任何一侧规则都会拒它们；直接原因见
+  PANORAMA-A9-SOURCES-STALE-12D。 本条要防的是另一个方向：2026-11-10 实测同一对源在高负载轮显示 DEFERRED、在另一些轮显示
+  PARTIAL，标签在轮次之间摆动；一旦摆动落在 DEFERRED 侧，A9 就无条件放行。
+history:
+- at: '2026-11-10T02:40:00+00:00'
+  action: identify
+  note: BET-Y2Q4-T10-343 发布后复核 A9 时，为解释「同一源在两平面标签不同」而逐行读判据发现。 注释与实现之间的偏差是本仓 PITFALL
+    里反复出现的「声明 ≠ 执行」形状：注释给出年龄中心的 判据理由，实现却是标签白名单。
+  actor: governance-agent
+- at: '2026-11-12T01:30:00+00:00'
+  action: review
+  note: '**试过「按自述意图改成年龄为主判据」, 被现有测试拦下 —— 记录为决策证据, 不动手。** 在 `origin/main` (`4cf69d69a`)
+    上把 `collect_a9_gate` 的接受条件从三条标签规则 改成 `bounded (age is not None and age <= 21600)`
+    单一口径, 实跑 `tests/unit/test_panorama_a9_deferred.py` / `test_panorama_a9_bounded_fail.py`
+    / `test_panorama_a9_race.py` / `test_panorama_source_health.py`: **改前 14 passed,
+    改后 5 failed** ⇒ 现有测试**明确钉住标签规则**, 不是遗漏。 逐个看失败点, 现行为是**混合规则**而非纯标签白名单: `test_bounded_fail_is_accepted`
+    (FAIL + 4.77h ⇒ PASS) / `test_beyond_bound_fail_still_blocks` (FAIL + 48h ⇒ PARTIAL)
+    / `test_bounded_stale_unavailable_still_accepted` (STALE_UNAVAILABLE + 5h ⇒ PASS)
+    三条都符合「年龄为主」; 但 `test_unbounded_failure_still_blocks` 用 `compute: UNAVAILABLE`
+    且 fixture 默认 `age=1h`(**界内**)却断言 PARTIAL —— **用例名里的 "unbounded" 与 fixture 的 1h
+    界内互相矛盾**, 它钉的是 「UNAVAILABLE 即使界内也阻断」这条标签规则。 ⇒ 裁决的必要证据已齐: 现行为是**刻意的混合规则**(三条年龄
+    + OK/DEFERRED 无条件 + 其余标签恒阻), 不是实现疏漏; 且其中一条用例名与自身 fixture 不符。 **另测实时影响**: 把 `/data.json`
+    实取 (`curl 127.0.0.1:43191/data.json`, 111 键) 喂给改前/改后两个版本, A9 的 `verdict` 与 `detail`
+    **逐字相同** (PARTIAL; `cockpit_sources, strategy=PARTIAL; workflow=DEGRADED`) ——
+    印证本条自述「不是 A9 当前不闭合的直接原因」: 14 个 required 源里 strategy=PARTIAL/349h、workflow=DEGRADED/18h
+    两条两侧规则都拒, 其余全 OK 且 ~2.3h。 **纪律**: 本条裁决要连带改那 4 个文件里被钉住的期望, 且先裁定 `test_unbounded_failure_still_blocks`
+    的用例名与 fixture 哪个是真意图 —— 不以「实现与注释不符」为由单方面改测试。'
+  actor: governance-agent
+- at: '2026-11-23T06:00:27.822617+00:00'
+  action: update_description
+  note: 'Updated description from '''' to ''**复测 (2026-11-23, 投影在 `~/.local/share/zhixing-dashboard/revisions/7026733c…/data.json`,
+    mtime 11-23 13:58): A9 已 PASS。**
+
+
+    A9 门实测: `PASS dashboard/asd age 0s; cockpit projection age 13s; ASD COMPLETE;
+    oldest source success age …`。
+
+
+    源状态实测 (同一份 data.json 的 `source_states`):
+
+
+    | 源 | 状态 | last_success_at |
+
+    |---|---|---|
+
+    | documents | OK | 2026-11-23T05:57 |
+
+    | strategy | OK | 2026-11-23T05:57 |
+
+    | ruflo | FAIL | 2026-11-23T05:57 |
+
+    | personal_value_truth | UNAVAILABLE | 2026-10-28T08:18 |
+
+    | panorama_base | STALE_UNAVAILABLE | 2026-10-28T07:27 |
+
+
+    ⇒ 本条立案时的两个核心源（strategy / documents）**都已界内成功**, 它们**不再是 A9 不闭合的原因**。仍不达标的是另外三个源（ruflo
+    FAIL、personal_value_truth / panorama_base 自 10-28 起 UNAVAILABLE）。
+
+
+    **仍未裁**（本条的原始问题）: DEFERRED 是否应与 ③ 同界、PARTIAL 界内是否应被接受、三条规则是否统一成「以年龄为主判据」。A9 转
+    PASS 不改变这个裁决需求 —— 但**判据摆动的后果已经从「恒不放行」变成「摆动到 DEFERRED 侧才放行」**, 而当前源全是 OK, 摆动路径未被触发。''.'
+
+- at: "2026-11-23T23:38:14+00:00"
+  action: review
+  actor: governance-agent
+  note: >-
+    **代码口径复核（本轮逐行确认，行号为仓根 `bin/panorama/panorama-collect.py` @ origin/main）**：
+    `required_sources` 是 `:1511-1515` 的 14 元硬编码集合；`bounded = age is not None and age <= 21600` 在 `:1530`；
+    准入条件 `:1531-1538` 三条不对称——`OK` 无条件（`:1532`）、**`DEFERRED` 无任何年龄界**（`:1535`）、
+    `STALE_UNAVAILABLE`/`FAIL` 需界内（`:1537`），`PARTIAL` 不在接受集合 ⇒ `bad_sources`（`:1539`）。
+    门级同款不对称在 `:4886`：`failing = [g for g in gate_rows if g["verdict"] not in {"PASS","SKIPPED","DEFERRED"}]`。
+    ② **本条担心的「DEFERRED + 上次成功很久以前」组合，在数据面实测存在（此前只是纸面推演）**：
+    22:04:28Z 帧 `personal_value_truth` = **`DEFERRED`** 且 `last_success_at` = `2026-10-28T08:18:27Z`
+    （`source_health` 侧 age **637.76 h**）；同帧 `gantt` = **`DEFERRED`** 且 `last_success_at: None`（零成功观测）。
+    若这类源在 `required_sources` 内，`:1535` 会**无条件放行**、`:4886` 也不会算它 failing。
+    ③ **诚实边界（不能过度声称）**：A9 的 14 个 required 源在该帧 `last_success` 全部 ≤ 0.12 h，
+    所以**这一窗口的摆动没有落在 required 侧**，本缺陷仍是潜在态、未造成实际误放行；
+    且 `personal_value_truth`/`gantt`/`panorama_base`/`agent_brief` 都不在 `required_sources` 内（`:1511-1515`）。
+    ④ **PARTIAL 侧已从纸面变成实测频率**：22:12Z 与 23:28Z 两次普查（各 49 帧、窗口 ~4 h）都是
+    `47 PASS / 2 PARTIAL`，两个 PARTIAL 帧 `bd867637802c`（19:44:38Z）/`b6e84b51d4ad`（19:48:07Z）
+    detail 原文 `A9 evidence incomplete: cockpit_sources, portfolio=PARTIAL` ⇒ 「界内 PARTIAL 也不接受」
+    这条规则在保留窗口内实际生效 **2/49 ≈ 4%** 的帧（本条此前只说「不在接受集合里」，没有频率读数）。
+    ⑤ **另记一个同族的新形状（标签/年龄之外，第三维是「读哪个面」）**：实测 `current.json` 与 `dist/current.json`
+    在 22:13:40Z（gen `09714a5dece5012d4a15`）**11/11 道门 `UNKNOWN`**、A9 行 `source_verdict: PARTIAL` + `live: false`，
+    而同 gen 已发布 revision 是真实 verdict；`UNKNOWN` ∉ `:4886` 的非 failing 集合 ⇒
+    **谁在刷新窗口内读 `current.json`，就会把 11 道门全判 failing**，而同期 revision 读数是 9 PASS。
+    消费链路本轮未追（只测了两个面的同 gen 分裂 + 代码里的集合定义），故只登记形状不判影响面。
+    ⑥ **本条 `description` 引用的帧已不在盘上**：`revisions/7026733c…/data.json` 实测已不存在
+    （目录数恒 49，窗口 19:28:51Z–23:27:57Z）⇒ 本条与 `PANORAMA-A9-SOURCES-STALE-12D` 同处
+    「用 ~4 h 滑动窗口支撑日级/周级结论」的证据面，复核必须当场取帧。
+    裁决项本身（DEFERRED 是否与③同界、界内 PARTIAL 是否接受、是否统一为「以年龄为主判据、标签只做解释」）
+    **不代做**——这是判准变更。字段一致性推进：`last_reviewed_at` `2026-11-10`→`2026-11-23`、
+    已过期 `next_review_at` `2026-11-17`→`2026-12-07`；`lifecycle_state`/`gate_level` 保持
+    `identified`/`none`。
+- at: '2026-11-24T08:35:00Z'
+  action: close
+  actor: governance-agent
+  note: >-
+    Resolved in Wave 1: unified `collect_a9_gate()` so `DEFERRED`, `PARTIAL`, `STALE_UNAVAILABLE`,
+    and `FAIL` all share the `bounded` (`age <= 21600`) requirement while `UNAVAILABLE` still hard-blocks.
+    Synced `panorama-collect-main.py.asset` mirror and added bounded/stale/null regression tests in
+    `tests/unit/test_panorama_a9_deferred.py`.
+description: '**复测 (2026-11-23, 投影在 `~/.local/share/zhixing-dashboard/revisions/7026733c…/data.json`,
+  mtime 11-23 13:58): A9 已 PASS。**
+
+
+  A9 门实测: `PASS dashboard/asd age 0s; cockpit projection age 13s; ASD COMPLETE; oldest
+  source success age …`。
+
+
+  源状态实测 (同一份 data.json 的 `source_states`):
+
+
+  | 源 | 状态 | last_success_at |
+
+  |---|---|---|
+
+  | documents | OK | 2026-11-23T05:57 |
+
+  | strategy | OK | 2026-11-23T05:57 |
+
+  | ruflo | FAIL | 2026-11-23T05:57 |
+
+  | personal_value_truth | UNAVAILABLE | 2026-10-28T08:18 |
+
+  | panorama_base | STALE_UNAVAILABLE | 2026-10-28T07:27 |
+
+
+  ⇒ 本条立案时的两个核心源（strategy / documents）**都已界内成功**, 它们**不再是 A9 不闭合的原因**。仍不达标的是另外三个源（ruflo
+  FAIL、personal_value_truth / panorama_base 自 10-28 起 UNAVAILABLE）。
+
+
+  **仍未裁**（本条的原始问题）: DEFERRED 是否应与 ③ 同界、PARTIAL 界内是否应被接受、三条规则是否统一成「以年龄为主判据」。A9 转 PASS
+  不改变这个裁决需求 —— 但**判据摆动的后果已经从「恒不放行」变成「摆动到 DEFERRED 侧才放行」**, 而当前源全是 OK, 摆动路径未被触发。'

@@ -202,13 +202,13 @@ jobs:
         # 退出码非 0 即 fail (有 schema 校验缺失, 真回归)
         # 顺带 sync 整个 workspace —— 下面两步的 `--no-sync` 依赖这个 venv
         run: |
-          cd projects/omo
+          if [ -f projects/omo/pyproject.toml ]; then cd projects/omo; else echo "skip: projects/omo 不存在 (子模块已解耦)"; exit 0; fi
           uv run --directory . python -m omo.cli lint schemas
       - name: Run omo logs audit
         # JSONL 漂移检测 (Round 12 P0)。退出码非 0 一律标 warning 不阻塞 (原设计),
         # 但把 rc 打出来 —— 否则「漂移」与「命令崩了/没跑成」在日志里同形。
         run: |
-          cd projects/omo
+          if [ -f projects/omo/pyproject.toml ]; then cd projects/omo; else echo "skip: projects/omo 不存在 (子模块已解耦)"; exit 0; fi
           uv run --no-sync python -m omo.cli logs audit
           rc=$?
           if [ "$rc" != "0" ]; then
@@ -221,6 +221,7 @@ jobs:
         # tee 捕获 stdout (含 JSON metrics 块), 90d artifact 供后续 pipeline 分析。
         run: |
           set -o pipefail
+          if [ ! -f projects/omo/pyproject.toml ]; then echo "skip: projects/omo 不存在 (子模块已解耦)"; exit 0; fi
           (cd projects/omo
             uv run --no-sync python -m omo.cli lint-metrics
             rc=$?
@@ -316,9 +317,18 @@ jobs:
         # (gitlink 指向未合并的 commit 会让所有 checkout 失败)。修复方式:
         # `make sync-all-docs` + 子模块侧 PR。
         run: |
+          # CLI 目录/遗留映射的口径源是 cockpit.commands.registry (在 projects/cockpit 子模块内)。
+          # 子模块解耦后主仓干净检出不含它 → 生成器退回 capability-registry.yaml 的 200 条
+          # cli_commands, 与本地带子模块生成的 204 条/45 条遗留必然不同 ⇒ 判漂移会是假红。
+          # 故: 子模块缺席时跳过本步 (与同文件 Memory OS 步骤同口径), 不把「缺输入」写成通过 ——
+          # 恢复方式是把该口径源收回主仓 (见 gen-help-docs.py 的 docstring)。
+          if [[ ! -d projects/cockpit/src ]]; then
+            echo "SKIP help-docs drift: projects/cockpit 子模块未检出 (已解耦)"
+            exit 0
+          fi
           python3 bin/ssot/gen-help-docs.py > /dev/null
+          # projects/cockpit/CAPABILITY-MAP.md 在子模块内 (已解耦), 主仓检出不含 → 不参与本 diff。
           git diff --exit-code -- \
-            projects/cockpit/CAPABILITY-MAP.md \
             docs/CLI-REFERENCE.md \
             docs/cli \
             docs/INDEX-MCP.md
