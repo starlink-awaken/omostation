@@ -115,6 +115,9 @@ jobs:
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
         run: |
+          # check-hardcoded-ports.py 需要 pyyaml; 原先靠 "Install eCOS" 步的
+          # `uv sync` 顺带装好, 子模块解耦后那步会跳过 ⇒ 这里显式装。
+          pip install --quiet pyyaml
           # 反 sed 扫路径 + 端口硬编码,任一命中→ 失败
           # 2026-12-12: 原命令带 `--all`, 而该脚本没有这个参数 (argparse 直接
           # `error: unrecognized arguments: --all`, rc=2), 再被 `| tee` 吞掉 ⇒
@@ -135,7 +138,9 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const checkOut = fs.readFileSync('mof-check.txt', 'utf8').slice(-2000);
+            const checkOut = fs.existsSync('mof-check.txt')
+              ? fs.readFileSync('mof-check.txt', 'utf8').slice(-2000)
+              : '(无 mof-check.txt —— 该文件从未被任何步骤产出)';
             await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
