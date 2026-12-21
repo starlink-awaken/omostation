@@ -49,7 +49,7 @@ decision_needed: >-
   截断成因未查，不做推测。
   要决定的是：detail/原因这类诊断串在跨平面传递时应保持何种契约（原样透传或显式丢弃并留痕），
   并给 A 系门禁的 detail 加一条"不得为空/不得短于阈值且须与 verdict 同源"的一致性检查。
-  复算：python3 -c "import json;d=json.load(open('/Users/xiamingxing/.local/share/zhixing-dashboard/current.json'));print([(g.get('id'),g.get('verdict'),g.get('source_verdict'),g.get('detail')) for g in d['gates'] if g.get('id') in ('A1','A9')])"
+  复算：python3 -c "import json;d=json.load(open('~/.local/share/zhixing-dashboard/current.json'));print([(g.get('id'),g.get('verdict'),g.get('source_verdict'),g.get('detail')) for g in d['gates'] if g.get('id') in ('A1','A9')])"
   （2026-11-10 06:33 补：② 已定论为**发布链代码版本偏斜**，同 instant 双平面对照见 history 同日 review 条，不要再按「聚合截断」重做；③ 已于 2026-11-10 交付（门禁 `bin/gac/check-gate-detail-contract.py` + 规则 `CR-X2-GATE-DETAIL-CONTRACT`，sorted 口径同批修入 `bin/panorama/panorama-collect.py:1491`），余下未决的是**发布链代码收敛**：把 `bin/panorama/assets/host/*.asset` 恢复到宿主部署面需 principal 授权，未授权前 skew 只会一直在 advisory 里可见。）
   （2026-11-10 07:5x 补：skew **已修复** —— 用 `zhixing-host-sync.py publish --file panorama-collect-main.py` 在 origin/main 的 worktree 里发布（版本身份取自检出 commit，故必须从 origin/main 发，canonical 停在陈旧提交会报 `version_identity_conflict`）。发布后投影刷新器于 07:44:20Z `publish_ok` 跟上（最新 revision 的 `dashboard.code_oid` = `83adb6724…`，`fresh_until` 07:54:19Z），`/health` 从 `CODE_DRIFT` + HTTP 503 转为 `code_drift: false` / `projection_status: BOUND_FRESH` / HTTP 200。**注意**：发布只解决资产 skew；503 的另一半是运行中的 live_server 进程陈旧（重启前 `dashboard_code_oid` 报 `17afa5408…`，既不等于旧 current 也不等于新 current），需 `launchctl kickstart -k gui/<uid>/com.omostation.zhixing-dashboard` 让进程跟上 `current`。三者（资产发布 + 进程重启 + 投影刷新）缺一不可。） —— `zhixing-host-sync.py plan --file panorama-collect-main.py` 报 `state: drifted, source_sha=e71cdd1e… vs runtime_sha=fa7eb9c1…`（`write_performed: false`，plan 是干跑）。同步器 `bin/gac/zhixing-host-sync.py` 的 `HOST_FILES` 清单**已含** `("panorama-collect-main.py", "panorama-collect-main.py.asset")`，子命令有 `status/plan/check/publish/restore/migrate` —— 修复入口是 `publish`，不是改代码。实测 28 个 asset 里**只有这 1 个 drifted**，其余 SAME；`current` 与 plan 的 `target_root` 一致（`releases/697151a9c…`），部署副本 mtime 01:48Z 早于 #5232 的合入，即**发布滞后**而非登记错误。差异内容：repo 侧用 `repo_root.event_ledger_path()`，部署侧用 `OMO_EVENT_LEDGER_DB` 环境变量兜底。）
 history:
@@ -148,15 +148,15 @@ history:
     （`zhixing-host-sync.py check` 的口径），发布面 current.json 的 gates 走的是另一条链。实测链条：
     (a) `orchestrator.py::merge_panorama_base` / `_read_panorama_base` 从
     `state_root()/runtime/dashboard/data.json` 读 base；(b) 本机作业 env 声明
-    `OMOSTATION_STATE_ROOT=/Users/xiamingxing/.local/state/omostation/prod`，该路径下**该文件不存在**
+    `OMOSTATION_STATE_ROOT=~/.local/state/omostation/prod`，该路径下**该文件不存在**
     ⇒ `FileNotFoundError` ⇒ `_unknown_base_gates()`：verdict 一律压成 `UNKNOWN`、`live=false`，
     但**保留上一次成功读到的原始诊断**；(c) current.json 实测
     `source_states.panorama_base = {status: STALE_UNAVAILABLE, error: FileNotFoundError,
-    last_success_at: 2026-10-28T07:27:34Z, source: /Users/xiamingxing/Workspace/runtime/dashboard/data.json}`
+    last_success_at: 2026-10-28T07:27:34Z, source: ~/Workspace/runtime/dashboard/data.json}`
     —— 即门禁 cohort 自 **2026-10-28** 起被冻结 13 天，A1 `detail='}'` / A9 截断都是那份陈旧 base 的残留。
     (d) base 的真正生产者是 `com.omostation.panorama-dashboard-refresh`（StartInterval 240s）→
     `~/.local/share/zhixing-dashboard/panorama-collect.py`（**2026-09-22**，`_cockpit_source_reasons`
-    命中 0）+ env `PANORAMA_ROOT=/Users/xiamingxing/.local/opt/omostation` ⇒ 落在
+    命中 0）+ env `PANORAMA_ROOT=~/.local/opt/omostation` ⇒ 落在
     `~/.local/opt/omostation/runtime/dashboard/data.json`（实测 generated_at 2026-11-10T08:04:55Z，是新的），
     **但其 A1/A9 detail 仍是坏的**。
     **同一 workspace、三把 code-root 尺的实测对照**（`gate-health-check.py --json` 的 A1 `output`）：
@@ -181,8 +181,8 @@ history:
     `panorama_base` 的 `2026-10-28T07:27:34Z` **同一天**，即 2026-10-28 那次根切换一次性冻住了两个 cohort。
     机制与 base 不同：`orchestrator.py:509-516` 对 `personal_value_truth` 采集器断言
     `PANORAMA_ROOT == state_root()`（不等即 `raise ValueError("managed_state_root_mismatch")`），
-    而本机作业 env 是 `PANORAMA_ROOT=/Users/xiamingxing/.local/opt/omostation` +
-    `OMOSTATION_STATE_ROOT=/Users/xiamingxing/.local/state/omostation/prod` —— **恰好违反**；
+    而本机作业 env 是 `PANORAMA_ROOT=~/.local/opt/omostation` +
+    `OMOSTATION_STATE_ROOT=~/.local/state/omostation/prod` —— **恰好违反**；
     异常被 `orchestrator.py:558-585` 的 collector 分支吞掉，转成
     `personal_value.unavailable_projection(reason)` 并**保留** 2026-10-28 的 `value_truth`
     （`value_truth_state: STALE_UNAVAILABLE`、`retained_value_truth: true`），

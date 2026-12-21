@@ -18,10 +18,10 @@ evidence_refs:
 - '判据输入路径: bin/gac/check-governance-ratio.py:51 LEDGER = WORKSPACE / ".omo/_delivery/agent-workflows/events.jsonl";
   :161-175 `if not LEDGER.is_file():` 直接构造 ok=True, ratio=0.0, message="no ledger"
   并 return 0 —— 台账缺席即 PASS.'
-- '台账不入库 (实测 @51cc1efc5, worktree /Users/xiamingxing/ws-debt21): `git ls-files --error-unmatch
+- '台账不入库 (实测 @51cc1efc5, worktree ~/ws-debt21): `git ls-files --error-unmatch
   .omo/_delivery/agent-workflows/events.jsonl` → NOT-TRACKED; `git show HEAD:.omo/_delivery/agent-workflows/events.jsonl`
   → no committed blob. 故 CI checkout 得到的树里该文件必然不存在.'
-- 'canonical 侧形态: 在 /Users/xiamingxing/Workspace 跑 `git check-ignore -v <同路径>` → `fatal:
+- 'canonical 侧形态: 在 ~/Workspace 跑 `git check-ignore -v <同路径>` → `fatal:
   pathspec ... is beyond a symbolic link` (该处 .omo/_delivery 为符号链接, linked worktree
   与 canonical 共享 inode); 本机该文件实存且 agent_workflow_start 计数 496 —— 本机有输入, CI 无输入.'
 - 'CI 无补料路径 (全库检索): `rg -n "events\.jsonl|_delivery/agent-workflows" .github/workflows/*.yml`

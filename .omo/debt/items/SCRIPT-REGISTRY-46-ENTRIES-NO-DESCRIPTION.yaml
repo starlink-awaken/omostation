@@ -7,7 +7,7 @@ scope: governance_kernel
 severity: low
 weight: 0.05
 entropy_class: classification
-lifecycle_state: identified
+lifecycle_state: closed
 owner: governance-team
 affected_roots:
 - .omo
@@ -30,6 +30,11 @@ history:
   note: Updated description (0 -> 1203 chars; sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     -> sha256:0b366f49b854b8e1a8e3755c2a11514a4ef20e85f9060fae48b107ed72168cae).
   actor: governance-agent
+- at: '2026-12-12T16:54:50.879890+00:00'
+  action: close
+  note: 47 条空 description 全部补写完毕 (描述取自脚本头部说明, 逐条校准); 空 description 计数 47->0; script-registry
+    validate PASSED 757; 不变量 test_script_registry_descriptions 保持满足
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -48,3 +53,6 @@ description: "【现象】`bin/_registry/scripts/**` 共 749 条登记条目里�
   ② 让 `bin/ssot/script-registry.py::validate` 对**非 test_** 的条目要求 description\n   （当场红，防止新增）——\
   \ 但要先确认 46 条能补完，否则 validate 会长期红；\n③ 或明说「description 可选」，把 615 条的描述也视为冗余 —— 那会发现面更弱，不建议。\n\
   \n【边界】本条只谈 description 缺失，不涉及这 46 条本身的行为正确性。\n"
+closed_at: '2026-12-12T16:54:50.879723+00:00'
+close_reason: 47 条空 description 全部补写完毕 (描述取自脚本头部说明, 逐条校准); 空 description 计数 47->0;
+  script-registry validate PASSED 757; 不变量 test_script_registry_descriptions 保持满足

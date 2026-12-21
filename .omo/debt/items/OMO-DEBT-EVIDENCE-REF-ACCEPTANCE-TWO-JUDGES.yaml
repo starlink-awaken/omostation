@@ -27,9 +27,15 @@ evidence_refs:
 - .omo/debt/items/DEBT-STALENESS-SIGNAL-SILENT-GREEN-WITHOUT-GIT.yaml
 - .omo/debt/items/BET-LEDGER-CLI-AUTHORITY-SPLIT.yaml
 - .omo/debt/items/DEBT-STALE-EVIDENCE-FS-MTIME-CHECKOUT-ARTIFACT.yaml
+- '实测 2026-12-13 canonical: bin/ssot/verify.py --mode task ⇒ 145/145 (100%) rc=0（本条原写
+  75/76 + 1 RED FLAG 已不可复现）'
+- '实测 2026-12-13 canonical: 55 条非终态 / 48 stale (87%), 归因 nonexistent 30 + mtime_after_review
+  17 + no_refs 1 + ok 7'
+- '实测 2026-12-13: 同一判据在新 worktree 里读 46/46 (100%), mtime_after_review 独占 21 —— checkout
+  重写 mtime ⇒ 该判据不可在 worktree 读'
 mitigation_refs: []
 opened_at: '2026-11-24T10:53:52.608792+00:00'
-last_reviewed_at: '2026-11-24'
+last_reviewed_at: '2026-12-13'
 next_review_at: '2026-12-08'
 gate_level: none
 history:
@@ -1008,6 +1014,32 @@ history:
   note: Updated description (7088 -> 7694 chars; sha256:1dffb297d370a890edffd1ebf4494b53c5a10edc5d329e4a251dcf13fee3f327
     -> sha256:b62af0eb7d15ba2ea4be3e029c4f8ddd1b30cf6681dee45825e073b2413769f7).
   actor: governance-agent
+- at: '2026-12-09T22:18:04.371164+00:00'
+  action: update_description
+  note: Updated description (7694 -> 8326 chars; sha256:b62af0eb7d15ba2ea4be3e029c4f8ddd1b30cf6681dee45825e073b2413769f7
+    -> sha256:68ed1ef670089a194b615ddf0ee9359f928bfc4b6f31ff0d863f2998e0afb9fd).
+  actor: governance-agent
+- at: '2026-12-13T14:04:19.353370+00:00'
+  action: update_description
+  note: Updated description (8326 -> 9601 chars; sha256:68ed1ef670089a194b615ddf0ee9359f928bfc4b6f31ff0d863f2998e0afb9fd
+    -> sha256:c6ea749ecd3287773912158ffb265099a3f1e3bc47e45a48459fff2124d78c76).
+  actor: governance-agent
+- at: '2026-12-13T14:04:19.424531+00:00'
+  action: revalidate
+  note: Reviewed at 2026-12-13.
+  actor: governance-agent
+- at: '2026-12-13T14:04:19.501901+00:00'
+  action: update_refs
+  note: Updated refs (evidence=11, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:04:19.578052+00:00'
+  action: update_refs
+  note: Updated refs (evidence=12, mitigation=0).
+  actor: governance-agent
+- at: '2026-12-13T14:04:19.650309+00:00'
+  action: update_refs
+  note: Updated refs (evidence=13, mitigation=0).
+  actor: governance-agent
 x1_policy_ref: ''
 x2_freshness: ''
 x3_tier: ''
@@ -1101,7 +1133,29 @@ description: "`evidence_refs` 的「有效证据」语义没有单一定义：�
   \ `close_reason`、\n没有 `evidence_refs` / `resolution_evidence` / `closed_evidence`」**\
   \ ⇒ 该字段集差异\n当前不产生读数差（0 实例）。\n\n判据：`close_reason` 由 broker 注入（`projects/omo/tests/test_omo_debt_closure_fields.py`\n\
   记 kernel 会丢弃它），不是 kernel 字段；两条判定对它是否等价，取决于台账里是否出现\n「仅靠 `close_reason` 撑证据」的终态条目。若将来出现，`verify\
-  \ --mode task` 会先红。\n"
+  \ --mode task` 会先红。\n\n\n## 2026-12-10 复测 —— 两套判定都已收窄, 本条前提基本消解\n\n**终态面 (假阳性那一半)**:\
+  \ `python3 bin/ssot/verify.py --mode task` 实测\n**130/130 completed-verified, rc=0**（本条原记\
+  \ 75/76 / rc=1 / 1 条 RED FLAG;\n总体也从 76 涨到 130）。RED FLAG 不再出现。\n\n**非终态面 (mitigation_refs\
+  \ 当硬条件那一半)**: 代码里那条硬条件**已移除** ——\n`projects/omo/src/omo/omo_debt_metrics.py:109-116`\
+  \ 明确写着「`mitigation_refs` 的必填性\n没有任何权威出处 … 『为空即 stale』不再成立」, 注释直接引本条债 (§2 / §7③)。\n\
+  现在 `evidence_refs` 为空才 stale; `mitigation_refs` 仍作为证据参与存在性/新鲜度检查。\n\n**读数**: `bet-spec-body-drift`\
+  \ 同族工具当前 499 条绑定里 body_drift 7 / mechanical_only 476 /\nunverifiable 16 —— 与本条无关,\
+  \ 仅记口径以免混淆。\n\n**仍未做**: 两套判定**收敛为单一定义**（原 待裁 ①）—— 两处仍各写各的, 只是当下结论一致。\n\n\n## 2026-12-13\
+  \ 复核 —— headline 已不成立; 非终态面 87% stale; 判据**不可在 worktree 里读**\n\n**① 终态面 headline\
+  \ 已消失**: `python3 bin/ssot/verify.py --mode task` ⇒ **145/145 (100%)**, rc=0,\n\
+  `✅ 门禁通过`。本条原写的「76 条终态 / 75 通过 / 1 条 RED FLAG」**已不可复现**（终态面从 76 涨到 145,\nRED FLAG\
+  \ 归零）。\n\n**② 非终态面读数（canonical 检出 `~/Workspace`, 2026-12-13）**: 55 条非终态, **48 stale\
+  \ (87%)**。\n逐 clause 归因（`collect_stale_evidence_item_ids` 的五段判据）:\n\n| clause |\
+  \ 命中 |\n|---|---|\n| `nonexistent`（任一 ref 解析得出但文件不在） | **30** |\n| `mtime_after_review`（ref\
+  \ 的 mtime 晚于 `last_reviewed_at`） | 17 |\n| `no_refs`（evidence_refs 为空） | 1 |\n|\
+  \ 通过 | 7 |\n\n**③ 测量装置警告（本次新发现, 影响本条的可复现性）**: 同一条判据在**新 worktree** 里读数是\n**46/46（100%）**,\
+  \ 其中 `mtime_after_review` 独占 21 —— 因为 `git checkout` 会把所有 ref 的 mtime\n重写成 checkout\
+  \ 时刻, 于是 clause 5 对**每一条**都成立。⇒ **这个判据只能在 canonical 检出里读**,\n在 worktree 里读会把「87%」抬成「100%」并改变归因分布。本条原读数\
+  \ (2026-11-25 的 27/34) 与本次\n(48/55) 都是 canonical 口径, 可比; 任何 worktree 口径的读数**不可与它们对拍**。\n\
+  \n**④ 自报**: 本条 `nonexistent` 的 30 条里, 至少有 3 条是**本 agent 近三次登记时把散文写进\n`evidence_refs`**\
+  \ 造成的 —— `A2-A5-BEATS-READ-STATE-ROOT-NO-WRITER`（3 条散文）、\n`A9-STRATEGY-SOURCE-ROOT-REDIRECTED-BY-OMOSTATION_ROOT`（2\
+  \ 条）、\n`BET-DONE-SPEC-DIGEST-MASS-STALENESS`（2 条, #6168 留下）。即「散文当 ref」不是历史遗留,\n\
+  **今天仍在产生**。这强化了选项 ①（单点定义）的必要性: 只要 `evidence_refs` 还接受散文,\n`nonexistent` 就会一直把这类条目计成陈旧。"
 decision_needed: '待裁（四选一，均属判据口径变更，留 principal）：
 
 

@@ -33,7 +33,7 @@ description: >-
   `watchlist_item_ids: []` / `gate_item_ids: []`，而同一生成器在 origin/main 内容上算出的是
   `backlog_pressure: 3.15` / `debt_health: 0.0` / 3 条 watchlist。两者差了一个**落后约 279 个
   commit 的检出**。生成它的 `com.omostation.omo-debt-refresh` 每小时 :05/:35 跑，命令里
-  **硬编码** `--omo-dir /Users/xiamingxing/Workspace/.omo`。
+  **硬编码** `--omo-dir ~/Workspace/.omo`。
 
   **复核 (2026-11-23, 基线 origin/main@37268397c, fresh worktree ws-debtrefs)** —— 本条假绿的主因**不是**检出落后，而是生成作业每次硬崩：
   `launchctl print gui/$(id -u)/com.omostation.omo-debt-refresh` 给 `runs=112` / `last exit code=1` / `job state=exited`；
@@ -104,7 +104,7 @@ history:
     debt_health: 0.0 / watchlist: ('SUBMODULE-GATEKEEPER-PERSISTENT-RED',
     'PANORAMA-A9-SOURCES-STALE-12D', 'ZHIXING-PUBLISH-EFFECT-PROVENANCE') / gate: ()`。
     **根因链**：`com.omostation.omo-debt-refresh`（launchd，`StartCalendarInterval` = Minute 5 与 35，
-    实测 `runs: 24`）→ 命令硬编码 `--omo-dir /Users/xiamingxing/Workspace/.omo` →
+    实测 `runs: 24`）→ 命令硬编码 `--omo-dir ~/Workspace/.omo` →
     `omo_debt_registry.load_debt_ledger` 只加载 **registry 里已登记** 的条目 → canonical 的
     `.omo/_truth/registry/debt.yaml` 只有 25 条 seed_items，而 `.omo/debt/items/` 下有 39 个 YAML，
     **14 个未登记文件恰好囊括了全部 4 个未终态条目**（`STORAGE-*` ×2、`OMLX-COPIES-CONVERGENCE`、
@@ -129,7 +129,7 @@ history:
     1×`0 1` → `proposal-to-adr.log`；1×`10 2` → `health.log`；
     1×`45 5` → `bin/ssot/check-mcptool-impl-drift.py` → **`.omo/_truth/registry/mcptool-drift-report.yaml`**
     （唯一直接写 `_truth/registry/` 的一条 —— canonical 落后时该漂移报告即陈旧）。
-    **共性**：全部 `cd` 到硬编码的 `/Users/xiamingxing/Workspace`，无一条带「检出新鲜度」守卫。
+    **共性**：全部 `cd` 到硬编码的 `~/Workspace`，无一条带「检出新鲜度」守卫。
     **含义**：本条不是孤例，而是**一类**（读共享 canonical → 派生治理读数/写治理面）；
     canonical 在多 agent 并发下落后是常态，故这 15 条的产物**在任何时刻都可能整体偏旧**。
     裁决时建议按「是否写 `_truth/registry/` 或派生全局读数」分档：写 SSOT 的那些优先。
