@@ -2,11 +2,13 @@
 # bin/gac/gac-compute-onboard.py — eCOS v6 算力网格与大盘网络一体化并网与治理自检工具
 #
 # 整合五大算力通道:
-# 1. cc-switch   (SQLite credentials 导入并网)
-# 2. codexbar    (Homebrew CLI 额度/预算链路自检)
+# 1. magpie      (统一网关、Provider、账户与配额)
+#    cc-switch / codexbar 仅保留兼容入口，不再作为独立依赖
 # 3. models      (Homebrew CLI 模型发现与定价匹配)
 # 4. litellm     ( completions 路由与 API 通达性验证)
 # 5. omlxc       (omlxc 本地推理集群与网关状态审计)
+
+from __future__ import annotations
 
 import json
 import os
@@ -16,6 +18,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 WORKSPACE = Path(__file__).resolve().parents[2]
 
@@ -41,89 +44,131 @@ def run_cmd(args: list[str], timeout: float = 5.0) -> str | None:
         return None
 
 
-def onboard_cc_switch(*, quick: bool = False) -> dict:
-    """导入 cc-switch SQLite 数据库中的全部凭据
+def existing_aetherforge_credential_count(db_path: Path = AF_DB) -> int:
+    """Return the count of existing local credentials without reading values.
 
-    quick=True (pre-commit/--check): 只做路径存在性探测, 跳过 uv run 重导入
-    (DEBT-L0: 禁止用放宽 15s 超时消警, 改为轻量路径).
+    This compatibility read is retained for older local state. Magpie is the
+    active source and this function never imports, rewrites, or exposes keys.
     """
-    print("🔑 [1/5] cc-switch 凭证并网自检...")
-    db_path = Path.home() / "SharedConf" / "CC_Switch" / "cc-switch.db"
-    if not db_path.is_file():
-        return {"status": "FAIL", "reason": f"cc-switch.db 不存在: {db_path}"}
 
+    if not db_path.is_file():
+        return 0
+    try:
+        conn = sqlite3.connect(str(db_path), timeout=1)
+        conn.execute("PRAGMA query_only=ON")
+        row = conn.execute("SELECT count(*) FROM credentials").fetchone()
+        return int(row[0]) if row else 0
+    except (OSError, sqlite3.Error, TypeError, ValueError):
+        return 0
+    finally:
+        try:
+            conn.close()
+        except UnboundLocalError:
+            pass
+
+
+MAGPIE_DEFAULT_URL = "http://127.0.0.1:3425"
+
+
+def _magpie_base_url() -> str:
+    raw = os.environ.get("MAGPIE_BASE_URL", os.environ.get("MAGPIE_URL", MAGPIE_DEFAULT_URL)).rstrip("/")
+    parsed = urlparse(raw)
+    if parsed.scheme not in {"http", "https"} or parsed.username or parsed.password:
+        raise ValueError("MAGPIE_BASE_URL must be an HTTP(S) URL without credentials")
+    if parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError("MAGPIE_BASE_URL must target loopback")
+    return raw
+
+
+def _magpie_gateway_for_report() -> str:
+    try:
+        return _magpie_base_url()
+    except ValueError:
+        return MAGPIE_DEFAULT_URL
+
+
+def _magpie_json(path: str, timeout: float = 5.0) -> dict | None:
+    try:
+        base_url = _magpie_base_url()
+    except ValueError:
+        return None
+    request = urllib.request.Request(
+        f"{base_url}{path}",
+        headers={"Accept": "application/json"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (OSError, urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def onboard_magpie(*, quick: bool = False) -> dict:
+    """检查 Magpie 统一网关与配额入口，不读取或导出任何密钥。"""
+    print("🦉 [1/5] Magpie 统一网关、账户与配额自检...")
+    gateway = _magpie_gateway_for_report()
+    models = _magpie_json("/v1/models", timeout=3.0)
+    if models is None:
+        return {"status": "FAIL", "source": "magpie", "gateway": gateway, "reason": "Magpie /v1/models 不可读"}
+
+    data = models.get("data")
+    if not isinstance(data, list):
+        return {
+            "status": "FAIL",
+            "source": "magpie",
+            "gateway": gateway,
+            "reason": "Magpie /v1/models 返回结构不符合 data[] 契约",
+        }
+    model_count = len(data)
     if quick:
-        # 轻量: 不 spawn uv (常 >2s); 有库即 WARN-OK, 全量导入留给非 --check
-        size = db_path.stat().st_size
         return {
             "status": "OK",
+            "source": "magpie",
+            "gateway": gateway,
+            "model_count": model_count,
             "mode": "quick",
-            "cc_switch_db_bytes": size,
-            "message": "quick path-check only (full import skipped)",
         }
 
-    if not AF_PROJECT.is_dir():
-        return {
-            "status": "WARN",
-            "reason": f"aetherforge project missing: {AF_PROJECT}",
+    quotas = _magpie_json("/v1/magpie/quotas?kept=1", timeout=8.0)
+    quota_data = quotas.get("data") if isinstance(quotas, dict) else None
+    quota_status = "OK" if isinstance(quota_data, list) else "UNKNOWN"
+    providers = sorted(
+        {
+            str(row.get("provider"))
+            for row in quota_data or []
+            if isinstance(row, dict) and row.get("provider")
         }
+    )
+    return {
+        "status": "OK" if quota_status == "OK" else "FAIL",
+        "source": "magpie",
+        "gateway": gateway,
+        "mode": "loopback_gateway",
+        "model_count": model_count,
+        "quota_status": quota_status,
+        "quota_entries": len(quota_data) if isinstance(quota_data, list) else None,
+        "quota_count": len(quota_data) if isinstance(quota_data, list) else 0,
+        "providers": providers,
+        "model_preview": [row.get("id") for row in data[:5] if isinstance(row, dict) and row.get("id")],
+        "kept_quota": True,
+        "message": "cc-switch 与 codexbar 已由 Magpie 接管；旧数据未读取、未迁移。",
+    }
 
-    # 调用 AetherForge python API 导入 (full mode only)
-    cmd = [
-        "uv",
-        "run",
-        "--project",
-        str(AF_PROJECT),
-        "--frozen",
-        "python",
-        "-c",
-        "from llm_gateway.credentials import import_from_cc_switch; print(import_from_cc_switch())",
-    ]
-    out = run_cmd(cmd, timeout=10.0)
-    if out is not None:
-        try:
-            count = int(out.split()[-1])
-            # 查询 credentials.db 的总条数
-            conn = sqlite3.connect(str(AF_DB))
-            total = conn.execute("SELECT count(*) FROM credentials").fetchone()[0]
-            conn.close()
-            return {
-                "status": "OK",
-                "imported_this_time": count,
-                "total_credentials": total,
-            }
-        except Exception as e:
-            return {
-                "status": "OK",
-                "message": f"导入已执行，但解析输出失败: {out} ({e})",
-            }
 
-    return {"status": "FAIL", "reason": "调用 AetherForge import API 失败"}
+def onboard_cc_switch(*, quick: bool = False) -> dict:
+    """兼容旧调用名，实际只走 Magpie。"""
+    result = dict(onboard_magpie(quick=quick))
+    result["replacement_for"] = "cc-switch"
+    return result
 
 
 def onboard_codexbar() -> dict:
-    """检查 codexbar 额度状态命令行"""
-    print("📊 [2/5] codexbar 额度监控自检...")
-    which_bar = run_cmd(["which", "codexbar"])
-    if not which_bar:
-        return {"status": "WARN", "reason": "codexbar CLI 未在系统 PATH 注册"}
-
-    ver = run_cmd(["codexbar", "--version"])
-    # 尝试读取 usage
-    usage = run_cmd(["codexbar", "usage", "--format", "json"], timeout=5.0)
-    usage_data = {}
-    if usage:
-        try:
-            usage_data = json.loads(usage)
-        except Exception:
-            pass
-
-    return {
-        "status": "OK",
-        "version": ver or "unknown",
-        "path": which_bar,
-        "usage_preview": str(usage_data)[:100],
-    }
+    """兼容旧调用名，实际只走 Magpie 配额入口。"""
+    result = dict(onboard_magpie(quick=False))
+    result["replacement_for"] = "codexbar"
+    return result
 
 
 def onboard_models() -> dict:
@@ -293,13 +338,10 @@ def _fast_check() -> int:
     --check 作为本地 gate 的一部分，必须在 15s 内完成，因此只做存在性检查。
     """
     print("🔍 [Compute Onboard Check] 轻量模式：验证算力通道配置就绪...")
-    cc_switch_db = Path.home() / "SharedConf" / "CC_Switch" / "cc-switch.db"
     litellm_config = WORKSPACE / "runtime" / "litellm" / "config.yaml"
 
     checks = [
-        ("cc-switch-db", cc_switch_db.is_file()),
-        ("aetherforge-credentials-db", AF_DB.is_file()),
-        ("codexbar-cli", bool(run_cmd(["which", "codexbar"]))),
+        ("magpie-gateway", _magpie_json("/v1/models", timeout=3.0) is not None),
         ("models-cli", bool(run_cmd(["which", "models"]))),
         ("litellm-config", litellm_config.is_file()),
         ("omlxc-cli", bool(run_cmd(["which", "omlxc"]))),
@@ -321,6 +363,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="AetherForge Compute Onboarding Integration Auditor")
     parser.add_argument("--json", action="store_true", help="输出纯 JSON 格式报告")
     parser.add_argument("--check", action="store_true", help="自检模式（轻量 gate 检查）")
+    parser.add_argument(
+        "--magpie-only",
+        action="store_true",
+        help="仅读取 Magpie 本机网关，跳过可能唤醒节点或执行推理的其他检查",
+    )
     args = parser.parse_args()
 
     is_ci = os.environ.get("GITHUB_ACTIONS") == "true" or os.environ.get("CI") == "true"
@@ -330,15 +377,26 @@ def main() -> int:
         )
         return 0
 
-    # 本地环境缺少算力凭证数据库时跳过，避免在无配置环境阻塞 gate
-    cc_switch_db = Path.home() / "SharedConf" / "CC_Switch" / "cc-switch.db"
-    if args.check and not AF_DB.is_file() and not cc_switch_db.is_file():
-        print("✅ [Compute Onboard Check] 本地算力凭证数据库不存在，跳过物理算力并网检查。")
-        return 0
-
     # --check: 轻量路径 (main _fast_check + DEBT-L0 不放宽超时)
     if args.check:
         return _fast_check()
+
+    if args.magpie_only:
+        old_stdout = sys.stdout
+        if args.json:
+            sys.stdout = sys.stderr
+        try:
+            result = onboard_magpie(quick=False)
+        finally:
+            if args.json:
+                sys.stdout = old_stdout
+        report = {
+            "magpie": result,
+            "replacements": {"cc-switch": "magpie", "codexbar": "magpie"},
+            "scope": "magpie_only",
+        }
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if result["status"] == "OK" else 1
 
     # 如果是 JSON 模式，将所有 onboard 过程 of stdout 物理重定向到 stderr，防止污染 stdout JSON
     old_stdout = sys.stdout
@@ -346,8 +404,7 @@ def main() -> int:
         sys.stdout = sys.stderr
 
     try:
-        cc = onboard_cc_switch(quick=False)
-        cb = onboard_codexbar()
+        magpie = onboard_magpie(quick=False)
         mo = onboard_models()
         lt = onboard_litellm()
         ox = onboard_omlxc()
@@ -355,11 +412,17 @@ def main() -> int:
         if args.json:
             sys.stdout = old_stdout
 
-    report = {"cc-switch": cc, "codexbar": cb, "models": mo, "litellm": lt, "omlxc": ox}
+    report = {
+        "magpie": magpie,
+        "models": mo,
+        "litellm": lt,
+        "omlxc": ox,
+        "replacements": {"cc-switch": "magpie", "codexbar": "magpie"},
+    }
 
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
-        return 0 if cc["status"] == "OK" else 1
+        return 0 if magpie["status"] == "OK" else 1
 
     print("\n╔══════════════════════════════════════════════════════════╗")
     print("║  🌐 AetherForge Compute Onboarding Integration Auditor   ║")
@@ -368,8 +431,7 @@ def main() -> int:
     # 打印最终报告
     print("\n" + "═" * 60)
     print("📋 并网大盘连通性报告:")
-    print(f"  • cc-switch:      [{cc['status']}] {cc.get('total_credentials', 0)} 凭证已导入")
-    print(f"  • codexbar:       [{cb['status']}] {cb.get('version', 'CLI missing')}")
+    print(f"  • magpie:         [{magpie['status']}] {magpie.get('model_count', 0)} 模型 / 配额源 {magpie.get('quota_status', 'UNKNOWN')}")
     print(f"  • models:         [{mo['status']}] {len(mo.get('top_models', []))} 模型可发现")
     print(f"  • litellm:        [{lt['status']}] {lt.get('gateway', 'Offline')}")
     print(
@@ -378,12 +440,12 @@ def main() -> int:
     print("" + "═" * 60 + "\n")
 
     # 如果有硬性 block 错误返回 1
-    is_ok = cc["status"] == "OK"
+    is_ok = magpie["status"] == "OK"
     if is_ok:
         print("✅ AetherForge 算力大盘五大接入渠道并网通过！")
         return 0
     else:
-        print("❌ AetherForge 并网核心项 (cc-switch) 验证失败！")
+        print("❌ AetherForge 并网核心项 (Magpie) 验证失败！")
         return 1
 
 

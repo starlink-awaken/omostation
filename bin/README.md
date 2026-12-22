@@ -155,7 +155,7 @@ last-reviewed: 2026-11-09
 | 脚本 | 功能 |
 |:-----|:-----|
 | `gac/omlxc-node-wakeup.py` | omlxc 从机 WoL Magic Packet 唤醒 (`--node` / `--all`, MAC/IP 读 `docs/project-registry.yaml`) |
-| `gac/gac-compute-onboard.py` | 算力网格一体化并网自检（cc-switch/codexbar/models/litellm/omlxc 五通道） |
+| `gac/gac-compute-onboard.py` | 算力网格一体化并网自检（Magpie/models/litellm/omlxc，Magpie 替代 cc-switch 与 codexbar） |
 
 > **已迁移** (2026-07-07): `omo-health.py` → `omo health dashboard`, `omo-manage` → `omo manage`, `omo-validate` → `omo validate`
 > **已迁移** (2026-07-07): `scripts/omo/cards_x3_metrics.py` → `omo audit cards`, `scripts/omo/vault_x1_audit.py` → `omo audit vault`, `scripts/omo/x2_freshness_audit.py` → `omo audit freshness`
