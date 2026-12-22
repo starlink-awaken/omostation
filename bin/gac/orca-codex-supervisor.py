@@ -19,6 +19,7 @@ import shutil
 import stat
 import subprocess
 import sys
+from datetime import datetime, timezone
 from collections.abc import Callable, Sequence
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -26,6 +27,7 @@ from typing import Any
 SCHEMA = "orca-codex-supervisor/v1"
 IDENTITY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$")
 SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+HUMAN_CONFIRMATION_SCHEMA = "omo.creator-manual-confirmation/v1"
 Command = tuple[str, ...]
 Runner = Callable[[Command, float], tuple[int, str, str]]
 GuardRunner = Callable[[Command, float, str], tuple[int, str, str]]
@@ -124,11 +126,12 @@ def _build_orca_provider_attempt(
     state: str,
     evidence_digest: str,
     previous_attempt: dict[str, Any] | None = None,
+    provider_transport: str = "orca_manual_break_glass",
 ) -> dict[str, Any]:
     try:
         return _provider_contract().build_provider_attempt_receipt(
             provider_id="codex",
-            transport="orca_manual_break_glass",
+            transport=provider_transport,
             route_ref=None,
             binding_receipt=binding_receipt,
             attempt_key=omo_dispatch_id,
@@ -147,6 +150,7 @@ def _settled_orca_provider_attempt(
     omo_dispatch_id: str,
     evidence_digest: str,
     previous_attempt: dict[str, Any],
+    provider_transport: str = "orca_manual_break_glass",
 ) -> dict[str, Any]:
     return _build_orca_provider_attempt(
         binding_receipt=binding_receipt,
@@ -154,6 +158,7 @@ def _settled_orca_provider_attempt(
         state="settled_observed",
         evidence_digest=evidence_digest,
         previous_attempt=previous_attempt,
+        provider_transport=provider_transport,
     )
 
 
@@ -588,6 +593,149 @@ def _failure(
     return receipt
 
 
+def _parse_utc(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
+
+
+def _load_human_confirmation(
+    *,
+    confirmation_ref: str | None,
+    omo_approval_ref: str | None,
+    omo_root: str | None,
+    binding: dict[str, str],
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Validate an explicit, task-bound Creator confirmation before side effects.
+
+    The file is an auditable handoff, not a cryptographic signature. Authenticity
+    still belongs to the OMO approval layer. This adapter only rejects missing,
+    stale, mis-scoped, or tampered confirmation material before it can create
+    an Orca terminal or run a provider command.
+    """
+    if not confirmation_ref or not omo_approval_ref or not omo_root:
+        raise ValueError("human_confirmation_missing")
+    path = Path(confirmation_ref).expanduser()
+    if not path.is_absolute() or path.is_symlink():
+        raise ValueError("human_confirmation_ref_unsafe")
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise ValueError("human_confirmation_unreadable") from exc
+    if len(raw) > 64 * 1024:
+        raise ValueError("human_confirmation_too_large")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("human_confirmation_invalid") from exc
+    if not isinstance(payload, dict) or payload.get("schema") != HUMAN_CONFIRMATION_SCHEMA:
+        raise ValueError("human_confirmation_schema_invalid")
+    if payload.get("status") != "approved" or payload.get("confirmed_by") != "creator":
+        raise ValueError("human_confirmation_not_approved")
+    expected = {
+        "workflow_run_id": binding["workflow_run_id"],
+        "omo_task_id": binding["omo_task_id"],
+        "omo_dispatch_id": binding["omo_dispatch_id"],
+        "packet_id": binding["packet_id"],
+        "packet_hash": binding["packet_hash"],
+        "prompt_digest": binding["prompt_digest"],
+        "operation_level": "L2",
+        "provider_transport": "creator_manual",
+    }
+    for key, value in expected.items():
+        if payload.get(key) != value:
+            raise ValueError("human_confirmation_scope_mismatch")
+    if payload.get("omo_approval_ref") != omo_approval_ref:
+        raise ValueError("human_confirmation_approval_ref_mismatch")
+    approval_path = Path(omo_approval_ref).expanduser()
+    omo_root_path = Path(omo_root).expanduser()
+    trusted_omo_root = os.environ.get("OMO_TRUSTED_ROOT")
+    if not trusted_omo_root:
+        raise ValueError("omo_root_untrusted")
+    if not omo_root_path.is_absolute() or omo_root_path.is_symlink() or not approval_path.is_absolute():
+        raise ValueError("omo_approval_ref_unsafe")
+    try:
+        resolved_root = omo_root_path.resolve(strict=True)
+        trusted_root = Path(trusted_omo_root).expanduser().resolve(strict=True)
+        resolved_approval = approval_path.resolve(strict=True)
+        relative_approval = resolved_approval.relative_to(resolved_root)
+    except (OSError, ValueError) as exc:
+        raise ValueError("omo_approval_ref_unsafe") from exc
+    if resolved_root != trusted_root or (
+        approval_path.is_symlink()
+        or not resolved_root.is_dir()
+        or len(relative_approval.parts) < 3
+        or relative_approval.parts[0:2] != ("workers", "runs")
+        or any((resolved_root / part).is_symlink() for part in relative_approval.parts[:-1])
+    ):
+        raise ValueError("omo_approval_ref_unsafe")
+    try:
+        approval_raw = approval_path.read_bytes()
+    except OSError as exc:
+        raise ValueError("omo_approval_unreadable") from exc
+    try:
+        yaml = importlib.import_module("yaml")
+        approval = yaml.safe_load(approval_raw.decode("utf-8"))
+    except (ImportError, UnicodeDecodeError, ValueError) as exc:
+        raise ValueError("omo_approval_invalid") from exc
+    except Exception as exc:  # PyYAML raises yaml.YAMLError subclasses here.
+        raise ValueError("omo_approval_invalid") from exc
+    if not isinstance(approval, dict):
+        raise ValueError("omo_approval_invalid")
+    if (
+        approval.get("task_id") != binding["omo_task_id"]
+        or approval.get("approval_status") != "granted"
+        or approval.get("approval_scope") != "task.promote_apply"
+        or approval.get("requested_operation_level") != "L2"
+        or approval.get("executor_id") != "creator-manual"
+        or approval.get("principal_id") != "principal:creator"
+        or not isinstance(approval.get("signature"), str)
+        or not approval["signature"]
+        or approval.get("revoked") is not False
+        or approval.get("revoked_at")
+    ):
+        raise ValueError("omo_approval_invalid")
+    signed_at = _parse_utc(approval.get("signed_at"))
+    approval_expires_at = _parse_utc(approval.get("expires_at"))
+    current_time = now or datetime.now(timezone.utc)
+    if (
+        signed_at is None
+        or signed_at > current_time
+        or approval_expires_at is None
+        or approval_expires_at <= current_time
+    ):
+        raise ValueError("omo_approval_expired")
+    approval_digest = "sha256:" + hashlib.sha256(approval_raw).hexdigest()
+    if payload.get("omo_approval_digest") != approval_digest:
+        raise ValueError("omo_approval_digest_mismatch")
+    expires_at = _parse_utc(payload.get("expires_at"))
+    if expires_at is None or expires_at <= (now or datetime.now(timezone.utc)):
+        raise ValueError("human_confirmation_expired")
+    confirmation_id = payload.get("confirmation_id")
+    signature_ref = payload.get("signature_ref")
+    if not isinstance(confirmation_id, str) or not _valid_identity(confirmation_id):
+        raise ValueError("human_confirmation_id_invalid")
+    if not isinstance(signature_ref, str) or not signature_ref:
+        raise ValueError("human_confirmation_signature_missing")
+    unsigned = {key: value for key, value in payload.items() if key != "confirmation_digest"}
+    if payload.get("confirmation_digest") != _digest_payload(unsigned):
+        raise ValueError("human_confirmation_digest_mismatch")
+    return {
+        "confirmation_id": confirmation_id,
+        "confirmation_digest": payload["confirmation_digest"],
+        "omo_approval_ref": omo_approval_ref,
+        "omo_approval_digest": approval_digest,
+        "expires_at": expires_at.isoformat().replace("+00:00", "Z"),
+    }
+
+
 def _response(
     runner: Runner,
     command: Command,
@@ -714,6 +862,10 @@ def start_supervised_codex(
     instruction_binding: dict[str, Any] | None = None,
     runner: Runner = _subprocess_runner,
     guard_runner: GuardRunner | None = None,
+    provider_transport: str = "orca_manual_break_glass",
+    human_confirmation_ref: str | None = None,
+    omo_approval_ref: str | None = None,
+    omo_root: str | None = None,
 ) -> dict[str, Any]:
     """Create one Orca Codex worker and return only supervised transport facts."""
     binding = _binding(
@@ -727,6 +879,17 @@ def start_supervised_codex(
     )
     if binding is None:
         return _failure(binding=None, stage="input", reason="identity_invalid")
+    human_confirmation = None
+    if provider_transport == "creator_manual":
+        try:
+            human_confirmation = _load_human_confirmation(
+                confirmation_ref=human_confirmation_ref,
+                omo_approval_ref=omo_approval_ref,
+                omo_root=omo_root,
+                binding=binding,
+            )
+        except ValueError as exc:
+            return _failure(binding=binding, stage="human_gate", reason=str(exc))
     try:
         binding_receipt = _validate_instruction_binding(
             workspace_root=workspace_root,
@@ -1191,12 +1354,15 @@ def start_supervised_codex(
         "input_accepted": "unproven",
         "model_completion": "unproven",
     }
+    if human_confirmation is not None:
+        receipt["human_confirmation"] = human_confirmation
     try:
         receipt["provider_attempt"] = _build_orca_provider_attempt(
             binding_receipt=binding_receipt,
             omo_dispatch_id=omo_dispatch_id,
             state="awaiting_human_action",
             evidence_digest=_initial_provider_evidence_digest(binding_receipt, omo_dispatch_id),
+            provider_transport=provider_transport,
         )
     except ValueError:
         return _failure(
@@ -1235,6 +1401,10 @@ def collect_supervised_codex(
     runner: Runner = _subprocess_runner,
     guard_runner: GuardRunner | None = None,
     instruction_binding: dict[str, Any] | None = None,
+    provider_transport: str = "orca_manual_break_glass",
+    human_confirmation_ref: str | None = None,
+    omo_approval_ref: str | None = None,
+    omo_root: str | None = None,
 ) -> dict[str, Any]:
     """Collect a settled worker's provenance without retaining transcript content."""
     binding = _binding(
@@ -1254,6 +1424,17 @@ def collect_supervised_codex(
     )
     if binding is None or orca is None:
         return _failure(binding=binding, stage="input", reason="identity_invalid", orca=orca)
+    human_confirmation = None
+    if provider_transport == "creator_manual":
+        try:
+            human_confirmation = _load_human_confirmation(
+                confirmation_ref=human_confirmation_ref,
+                omo_approval_ref=omo_approval_ref,
+                omo_root=omo_root,
+                binding=binding,
+            )
+        except ValueError as exc:
+            return _failure(binding=binding, stage="human_gate", reason=str(exc), orca=orca)
     try:
         binding_receipt = _validate_instruction_binding(
             workspace_root=workspace_root,
@@ -1464,6 +1645,7 @@ def collect_supervised_codex(
                 omo_dispatch_id=omo_dispatch_id,
                 evidence_digest=output_digest,
                 previous_attempt=previous_provider_attempt,
+                provider_transport=provider_transport,
             )
         except ValueError:
             return _failure(
@@ -1574,12 +1756,15 @@ def collect_supervised_codex(
         "completion_receipt_digest": _digest_payload(completion),
         "source_identity_digest": "sha256:" + hashlib.sha256(source_identity.encode("utf-8")).hexdigest(),
     }
+    if human_confirmation is not None:
+        receipt["human_confirmation"] = human_confirmation
     try:
         receipt["provider_attempt"] = _settled_orca_provider_attempt(
             binding_receipt=binding_receipt,
             omo_dispatch_id=omo_dispatch_id,
             evidence_digest=receipt["model_output_digest"],
             previous_attempt=previous_provider_attempt,
+            provider_transport=provider_transport,
         )
     except ValueError:
         return _failure(
@@ -1610,6 +1795,10 @@ def _parser() -> argparse.ArgumentParser:
     start.add_argument("--idempotency-key")
     start.add_argument("--timeout-ms", type=int, default=60_000)
     start.add_argument("--no-runtime-recovery", action="store_true")
+    start.add_argument("--provider-transport", default="orca_manual_break_glass")
+    start.add_argument("--human-confirmation-ref")
+    start.add_argument("--omo-approval-ref")
+    start.add_argument("--omo-root")
     collect = commands.choices["collect"]
     collect.add_argument("--agent-id", required=True)
     collect.add_argument("--canonical-root-digest", required=True)
@@ -1620,6 +1809,10 @@ def _parser() -> argparse.ArgumentParser:
     collect.add_argument("--orca-dispatch-id", required=True)
     collect.add_argument("--terminal-handle", required=True)
     collect.add_argument("--previous-provider-attempt-json", required=True)
+    collect.add_argument("--provider-transport", default="orca_manual_break_glass")
+    collect.add_argument("--human-confirmation-ref")
+    collect.add_argument("--omo-approval-ref")
+    collect.add_argument("--omo-root")
     return parser
 
 
@@ -1648,6 +1841,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             idempotency_key=args.idempotency_key,
             timeout_ms=args.timeout_ms,
             runtime_recovery=not args.no_runtime_recovery,
+            provider_transport=args.provider_transport,
+            human_confirmation_ref=args.human_confirmation_ref,
+            omo_approval_ref=args.omo_approval_ref,
+            omo_root=args.omo_root,
         )
     else:
         try:
@@ -1669,6 +1866,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             orca_dispatch_id=args.orca_dispatch_id,
             terminal_handle=args.terminal_handle,
             previous_provider_attempt=previous_provider_attempt,
+            provider_transport=args.provider_transport,
+            human_confirmation_ref=args.human_confirmation_ref,
+            omo_approval_ref=args.omo_approval_ref,
+            omo_root=args.omo_root,
         )
     print(_canonical_json(receipt))
     return 0 if receipt["ok"] else 1
