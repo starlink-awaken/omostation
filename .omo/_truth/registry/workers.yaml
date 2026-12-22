@@ -327,3 +327,42 @@ workers:
     allowed_operation_level: L1
     write_scope: {mode: task_declared_only}
     concurrency_budget: 2  # 同节点总运行 Worker <=2; 同仓写并发 <=1 (CR-5 授权, Phase 2 admission 后生效)
+
+  # Candidate only. Requires a separate Creator-signed task approval and an
+  # active expiry/revocation record before promotion to production admission.
+  - id: creator-manual
+    enabled: false
+    admission_state: declared
+    provider_ref: creator-manual
+    role: worker
+    class: human_gated
+    transports:
+      manual_confirm:
+        command: 'uv run --with pyyaml python "{workspace_root}/bin/gac/orca-codex-supervisor.py" start --provider-transport creator_manual'
+        worker_ack_protocol: omo-worker-origin-ack/v1
+        provider_conformance:
+          transport_id: creator_manual
+          backend_ref: codex
+          route_ref: null
+          operation_level: L2
+          write_scope: human_gated
+          workspace_admission: verified_independent_clone
+          states: [awaiting_human_action, settled_observed, failed]
+    capabilities: [code_change, test_execution, verification]
+    require_explicit_capabilities: true
+    allowed_operation_level: L2
+    write_scope:
+      mode: human_gated
+      forbidden_paths:
+        - ".omo/state/system.yaml"
+        - ".omo/goals/current.yaml"
+        - "production_database"
+        - "credentials"
+        - "network_configuration"
+    supervision:
+      controller_approval: required
+      provider_review: manual_click_required
+      waiting_state: awaiting_human_action
+      readiness_evidence: settled_worker_done_and_transcript_digest
+      transport_ack_is_readiness: false
+      controller_direct_start_required: true
