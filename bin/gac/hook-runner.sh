@@ -221,6 +221,19 @@ run_hook_pre_commit() {
 run_hook_pre_push() {
   local py="$ROOT/bin/gac/managed-python"
 
+  # 内容等价重写 (filter-repo 瘦身 / rebase 后重放): origin/main..HEAD 的内容净差
+  # 为空, 即本次 push 没有任何内容变更。此时 submodule-sync / submodule-reachability /
+  # mass-deletion / gitlink-ancestry / change-lane-check / write-owner-audit 都假设
+  # 历史线性, 会把整条分支算作变更 (2026-12-22 实测: 10742 个内容未变的文件被属主
+  # 门禁判为手工修改, 三道门禁同时死锁)。这里显式识别并只保留 direct-push-main。
+  local _equiv_base
+  _equiv_base="$(git rev-parse --verify --quiet origin/main 2>/dev/null || true)"
+  if [ -n "$_equiv_base" ] && git diff --quiet "${_equiv_base}..HEAD" 2>/dev/null; then
+    echo "[hook-runner] ⚠️ 内容等价重写 (${_equiv_base}..HEAD 净差为空): 跳过变更类门禁, 仅留 direct-push-main" >&2
+    run_check "direct-push-main" "$py run --profile stdlib -- bin/gac/guard-direct-push-main.py" true 2 || FAILED=1
+    return 0
+  fi
+
   # branch-naming (per push ref)
   run_check "branch-naming" "$py run --profile pyyaml -- bin/gac/check-branch-naming.py --branch $CURRENT_BRANCH --policy .omo/_truth/registry/branch-prefix-policy.yaml" true 3 || FAILED=1
 
