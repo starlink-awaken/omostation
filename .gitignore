@@ -512,3 +512,21 @@ runtime/personal-view/
 !.omo/state/provider-plane.yaml
 !.omo/state/bos-stdio-migrate-candidates.yaml
 !.omo/state/m2-ssot-batch-1.yaml
+
+# 已解耦为独立 git 仓的子项目目录（根仓不再以 gitlink 跟踪；避免嵌套仓显示为未跟踪目录）
+/projects/aetherforge/
+/projects/agora/
+/projects/bus-foundation/
+/projects/cockpit/
+/projects/cockpit-ui/
+/projects/ecos/
+/projects/family-hub/
+/projects/l4-kernel/
+/projects/metaos/
+/projects/model-driven/
+/projects/observability/
+/projects/omlxc/
+/projects/omo/
+/projects/runtime/
+/projects/knowledge/gbrain/
+/projects/knowledge/kairon/
