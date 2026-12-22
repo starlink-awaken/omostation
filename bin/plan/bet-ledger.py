@@ -630,9 +630,17 @@ def load_provider_attempt_profiles(*, workspace: Path = WS) -> dict[str, dict[st
                 or not isinstance(states, list)
                 or not states
                 or any(state not in PROVIDER_ATTEMPT_STATES for state in states)
-                or profile.get("operation_level") not in {"L0", "L1"}
+                or profile.get("operation_level") not in {"L0", "L1", "L2", "L3"}
                 or profile.get("write_scope") not in {"none", "bounded", "human_gated"}
                 or profile.get("workspace_admission") not in {"not_required_read_only", "verified_independent_clone"}
+                or (
+                    profile.get("operation_level") in {"L2", "L3"}
+                    and (
+                        profile.get("write_scope") != "human_gated"
+                        or "awaiting_human_action" not in states
+                        or "failed" not in states
+                    )
+                )
             ):
                 raise ProviderConformanceError("PROVIDER_ATTEMPT_PROFILE_INVALID")
             profiles[transport_id] = {**profile, "states": frozenset(states)}
