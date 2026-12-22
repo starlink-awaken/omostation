@@ -492,60 +492,6 @@ runtime/personal-view/
 # state-plane 不变量门禁与债条目入仓同时失效。`.` 开头只排除直接子项,
 # 必须可追溯的反选逐条补在下面。
 .omo/*
-# ── 治理知识面入仓 (门禁按 code_root 相对路径读取, 见 AGENTS.md SSOT 契约) ──
-# 反选必须放在 `.omo/*` 之后; 且必须重申知识面内的细粒度忽略, 否则反选会
-# 把 `*.jsonl` / `sediment/` / `tasks/done/` 等运行态子面一起放行。
-!.omo/_knowledge/
-.omo/_knowledge/*.jsonl
-.omo/_knowledge/workflow-mesh/
-.omo/_knowledge/evolution-proposals/
-.omo/_knowledge/sediment/
-.omo/_knowledge/sediment-archive/
-.omo/_knowledge/decision-proposals/
-.omo/_knowledge/signals/
-!.omo/_truth/
-.omo/_truth/registry/dependency-baseline.yaml
-!.omo/tasks/
-.omo/tasks/registry/done/
-.omo/tasks/done/
-.omo/tasks/planned/
-!.omo/standards/
-# .omo/cron 是 cron 作业唯一 SSOT (scheduler-compile / ops-cron-install / panorama 读);
-# _archive/operations-2026H1 是人类签名与价值证据 SSOT (registry 依赖 + 审计读)。
-!.omo/cron/
-!.omo/cron/**
-!.omo/_archive/operations-2026H1/
-!.omo/_archive/operations-2026H1/**
-# 以下面被 bin//tests/ 直接引用 (panorama 读 decision-proposals; mof-drift /
-# check-l0-constraints / export-dualtrack 读 tasks/done; ssot-watcher 读写
-# ssot-audit-log; gen-dependency-baseline 读 registry/dependency-baseline;
-# test_in_force_docs_refs / check_conflict_markers 以 plans|notepads 为夹具) ——
-# 剥离会断引用, 故与 index 现状对齐入仓。
-!.omo/_knowledge/decision-proposals/
-!.omo/_knowledge/decision-proposals/**
-!.omo/_archive/
-!.omo/_archive/**
-!.omo/tasks/done/
-!.omo/tasks/done/**
-!.omo/receipts/
-!.omo/receipts/**
-!.omo/plans/
-!.omo/plans/**
-!.omo/notepads/
-!.omo/notepads/**
-!.omo/ssot-audit-log.jsonl
-!.omo/_truth/registry/dependency-baseline.yaml
-!.omo/goals
-!.omo/goals/
-!.omo/AGENTS.md
-!.omo/README.md
-!.omo/INDEX.md
-!.omo/PROJECTS.yaml
-!.omo/DOC-LIFECYCLE.md
-!.omo/constitution.yaml
-!.omo/change-log
-!.omo/affected.json
-!.omo/affected-mos-fix.json
 !.omo/_delivery
 .omo/_delivery/*
 # Spine pipeline emission targets: re-include calibration/events/scene-outcomes for journey-engine.py
