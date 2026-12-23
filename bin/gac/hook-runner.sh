@@ -15,6 +15,11 @@
 
 set -euo pipefail
 
+# 硬超时工具: GNU coreutils 的 gtimeout / timeout。缺失时退回旧行为(无上限)。
+# hook 由 git 拉起时 PATH 可能不含 homebrew, 故显式补上。
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+TIMEOUT_BIN="$(command -v gtimeout 2>/dev/null || command -v timeout 2>/dev/null || true)"
+
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || echo '')"
 if [ -z "$ROOT" ]; then
   echo "[hook-runner] ❌ 不在 git 仓库" >&2
@@ -94,11 +99,20 @@ run_check() {
   local id="$1"
   local script="$2"
   local blocking="${3:-true}"
-  # 第 4 参历史上从未被执行 (但长得像硬超时, 骗过所有人): submodule-reachability
-  # 声明 15s, 暖态实测就要 64s —— 直接改成强制会把每次 push 变成假失败, 所以不启用。
-  # 真实墙上时间边界由被调脚本自己实现 (bin/ssot/submodule-reachability-gate.py:
-  # CMD/FETCH/BUDGET timeout)。这里只保留「预期耗时」作可读文档。
+  # 第 4 参: 声明的「预期耗时」秒数。2026-12-23 起它同时是**墙钟上限的基数**
+  #   (墙钟 = 6 × 声明值, 夹在 [60s, 600s]) —— 声明值多是理想耗时, 暖态实测
+  #   远大于它 (submodule-reachability 声明 15s, 暖态实测 64s+), 不能直接当硬超时。
+  # 为什么必须有硬上限: 2026-12-23 当日 4 次内核 panic, 签名全部是
+  #   panic(cpu N): watchdog timeout: no checkins from watchdogd in 92~94 seconds
+  # 栈快照显示崩溃瞬间物理内存只剩 14.3 MB、压缩器打满 100% 硬上限, 而
+  #   8~13 个并发 git 同时在跑 —— 来源正是本 pre-push 门禁的 git 扇出。
+  #   无上限 ⇒ hook 可以无限跑, 并遗留孤儿 git 继续吃内存。
+  # 超时语义: 「没跑完」≠「发现违规」⇒ 超时降级为 advisory(不阻断 push),
+  #   既不留假失败, 也不让 hook 无限跑 (fail-open 而非 fail-false)。
   local _budget_hint_seconds="${4:-10}"
+  local _wall_limit=$(( _budget_hint_seconds * 6 ))
+  [ "$_wall_limit" -lt 60 ] && _wall_limit=60
+  [ "$_wall_limit" -gt 600 ] && _wall_limit=600
 
   CHECK_COUNT=$((CHECK_COUNT + 1))
   local start_time=$( (perl -MTime::HiRes=time -e 'printf "%d", time()*1_000_000_000' 2>/dev/null || echo 0) )
@@ -111,12 +125,29 @@ run_check() {
 
   local output
   local rc=0
-  output=$(eval "$script" 2>&1) || rc=$?
+  local timed_out=0
+  if [ -n "$TIMEOUT_BIN" ]; then
+    # gtimeout 默认把被调命令放进独立进程组, 超时后**整组**被杀 ⇒ 不留孤儿 git。
+    # (GNU timeout 非 --foreground 模式即新建进程组并向组发信号。)
+    output=$("$TIMEOUT_BIN" --kill-after=5s "${_wall_limit}s" bash -c "$script" 2>&1) || rc=$?
+    if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+      timed_out=1
+      rc=0
+    fi
+  else
+    output=$(eval "$script" 2>&1) || rc=$?
+  fi
 
   local end_time=$( (perl -MTime::HiRes=time -e 'printf "%d", time()*1_000_000_000' 2>/dev/null || echo 0) )
   local elapsed=0
   if [ "$start_time" -gt 0 ] && [ "$end_time" -gt 0 ]; then
     elapsed=$(( (end_time - start_time) / 1000000 ))  # ms
+  fi
+
+  if [ "$timed_out" -eq 1 ]; then
+    echo "[hook-runner] ⏱ [$id] 超时 ${_wall_limit}s 未跑完 —— 按 advisory 处理(未跑完 ≠ 发现违规), 不阻断 push" >&2
+    echo "$output" | sed 's/^/   /' >&2
+    return 0
   fi
 
   if [ $rc -ne 0 ]; then
