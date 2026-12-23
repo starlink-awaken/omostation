@@ -973,15 +973,66 @@ if _unknown_serial_only:  # pragma: no cover - 配置错误提示
     )
 
 
+def _available_ram_gb() -> float:
+    """系统空闲内存 (GB); 取不到时返回 -1.0 (未知, 不猜)。
+
+    判据用 vm_stat 的 free 页 —— 与 2026-12-23 内核 panic 的崩溃水位同源:
+    崩溃瞬间 free = 914 页 = 14.3 MB; 本机日常水位 10~20 GB。
+    不用 inactive 兜底: 崩溃现场 inactive 仍有 57 GB, 但那批文件页被 git
+    映射着、回收不掉, 不能当"可用"算。
+    """
+    try:
+        out = subprocess.run(
+            ["vm_stat"], capture_output=True, text=True, timeout=5
+        ).stdout
+    except Exception:  # noqa: BLE001 - 读不到就当未知, 不猜
+        return -1.0
+    page = 16384
+    free = None
+    for line in out.splitlines():
+        if line.startswith("page size of"):
+            try:
+                page = int(line.split()[3])
+            except (IndexError, ValueError):
+                pass
+        elif line.startswith("Pages free:"):
+            try:
+                free = int(line.split(":", 1)[1].strip().rstrip("."))
+            except (IndexError, ValueError):
+                free = None
+    if free is None:
+        return -1.0
+    return free * page / (1024**3)
+
 def _gate_jobs() -> int:
-    """并行度: GAC_GATE_JOBS 覆盖, 默认 min(8, cpu_count)。<=1 即完全回退串行。"""
+    """并行度: GAC_GATE_JOBS 覆盖, 默认 min(4, cpu_count); 空闲内存不足时回退串行。
+
+    <=1 即完全回退串行。
+
+    2026-12-23: 默认并发 8 → 4, 并加内存水位闸。
+      起因: pre-push 门禁并发扇出 git, 把物理内存压到只剩 14.3 MB,
+      压缩器打满 100% 硬上限 ⇒ watchdogd 90 秒签不到 ⇒ 内核 panic
+      (当日 4 次, 签名 panic(cpu N): watchdog timeout: no checkins from
+      watchdogd in 92~94 seconds; 栈快照里 8~13 个并发 git 各映射 ~87 GB
+      文件页)。
+      并发只改墙钟不改结论 (见本文件 run_checks 的 slots 归位逻辑),
+      所以降并发不改变任何判定结果, 只改耗时。
+    """
     try:
         configured = int(os.environ.get("GAC_GATE_JOBS", "0"))
     except ValueError:
         configured = 0
     if configured > 0:
         return configured
-    return max(1, min(8, os.cpu_count() or 1))
+    avail = _available_ram_gb()
+    if 0 <= avail < 4.0:
+        print(
+            f"[WARN] 空闲内存仅 {avail:.1f} GB (阈值 4 GB) ⇒ 门禁并行度回退串行, "
+            "避免 git 扇出压垮内存 (2026-12-23 内核 panic 治本)",
+            file=sys.stderr,
+        )
+        return 1
+    return max(1, min(4, os.cpu_count() or 1))
 
 
 # Concurrent-write isolation (P79 治本):

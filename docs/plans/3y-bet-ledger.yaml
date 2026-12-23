@@ -52483,6 +52483,68 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y3H2-T6-34
+  title: Pre-push gate hard timeout and memory guard against git fan-out
+  goal: Give every pre-push gate check a real wall-clock ceiling and a memory-aware
+    concurrency fallback, so a gate can no longer fan out unbounded git processes
+    and exhaust physical memory into a watchdogd-checkin kernel panic.
+  status: pending
+  window: Y3H2
+  track: T6-EVOLUTION
+  priority: P1
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: project-code-change
+  underlying_workflow: governance-state-mutation
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-23-pre-push-gate-hard-timeout-and-memory-guard.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-23-pre-push-gate-hard-timeout-and-memory-guard.md
+    spec_version: 1.0.0
+    content_digest: sha256:f19bce578ad64b981926b00e2b7da9dbc951f4c7b14b33c9069b061ac9671ad0
+    decision_ref: decision://accepted/BET-Y3H2-T6-34
+  write_surfaces:
+  - bin/gac/hook-runner.sh
+  - bin/gac/gac-local-gate.py
+  - bin/ssot/submodule-reachability-gate.py
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-23-pre-push-gate-hard-timeout-and-memory-guard.md
+  non_goals:
+  - no change to gate verdict logic, only time and concurrency ceilings
+  - no SSOT registry mutation, so no derived-document regeneration
+  - no new runtime dependency beyond the already installed GNU coreutils
+  - no changes outside the five declared write surfaces
+  done_when:
+  - Every pre-push check runs under a wall-clock ceiling, and a timed-out check
+    is reported as advisory without blocking the push.
+  - A timed-out check leaves no orphan git process behind.
+  - Gate concurrency falls back to serial when available memory is low.
+  - Ledger lint and the touched unit tests pass.
+  verify:
+  - cmd: uv run --with pyyaml bin/plan/bet-ledger.py lint
+    expect: New entry adds no BET validation errors beyond documented baseline
+      governance debt.
+  - cmd: uv run --group test python -m pytest tests/unit/gac/test_gac_local_gate_timeouts.py
+      tests/unit/gac/test_gac_local_gate_parallel.py -q
+    expect: 9 passed, 1 skipped.
+  - cmd: bash -n bin/gac/hook-runner.sh
+    expect: No syntax error.
+  - cmd: git diff --check
+    expect: No whitespace errors.
+  circuit_breaker: If a gate would need to become fail-closed on timeout, or if the
+    timeout semantics would change any existing verdict contract, stop and request
+    a separate BET/authorization.
+  depends_on: []
+  agent_profile_hint: governance-agent
+  track_owner: governance-team
+  feature_keys:
+  - pre-push-gate-hard-timeout
+  objective_refs: []
+  objective_contributes: []
+  expected_kr_contributions: []
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2

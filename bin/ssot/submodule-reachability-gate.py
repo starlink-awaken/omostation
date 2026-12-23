@@ -50,10 +50,47 @@ DEFAULT_PASW_JOBS = 4  # 网络为主: 并发再高只增加 remote 限流/带�
 _NETWORK_DEADLINE: float | None = None
 
 
+def _available_ram_gb() -> float:
+    """系统空闲内存 (GB); 取不到时返回 -1.0 (未知, 不猜)。
+
+    判据用 vm_stat 的 free 页 —— 与 2026-12-23 内核 panic 的崩溃水位同源:
+    崩溃瞬间 free = 914 页 = 14.3 MB; 本机日常水位 10~20 GB。
+    不用 inactive 兜底: 崩溃现场 inactive 仍有 57 GB, 但那批文件页被 git
+    映射着、回收不掉, 不能当"可用"算。
+    """
+    try:
+        out = subprocess.run(
+            ["vm_stat"], capture_output=True, text=True, timeout=5
+        ).stdout
+    except Exception:  # noqa: BLE001 - 读不到就当未知, 不猜
+        return -1.0
+    page = 16384
+    free = None
+    for line in out.splitlines():
+        if line.startswith("page size of"):
+            try:
+                page = int(line.split()[3])
+            except (IndexError, ValueError):
+                pass
+        elif line.startswith("Pages free:"):
+            try:
+                free = int(line.split(":", 1)[1].strip().rstrip("."))
+            except (IndexError, ValueError):
+                free = None
+    if free is None:
+        return -1.0
+    return free * page / (1024**3)
+
 def _pasw_jobs(targets: int) -> int:
     """并发度: `PASW_JOBS` 覆盖, 默认 min(DEFAULT_PASW_JOBS, cpu_count)。<=1 即串行。
 
     上限再取 min(targets) —— 待检子模块少于并发度时不该空转线程。
+
+    2026-12-23: 加内存水位闸 —— 空闲内存 < 4 GB 时回退串行。
+      起因: pre-push 走 --fetch 时并发 fetch 多个子模块, 把物理内存压到只剩
+      14.3 MB, 压缩器打满 100% 硬上限 ⇒ watchdogd 90 秒签不到 ⇒ 内核 panic
+      (当日 4 次)。并发只改墙钟不改结论 (results 按 index 归位), 降并发
+      不改变判定结果。
     """
     try:
         configured = int(os.environ.get("PASW_JOBS", "0"))
@@ -62,6 +99,14 @@ def _pasw_jobs(targets: int) -> int:
     if configured > 0:
         jobs = configured
     else:
+        avail = _available_ram_gb()
+        if 0 <= avail < 4.0:
+            print(
+                f"[WARN] 空闲内存仅 {avail:.1f} GB (阈值 4 GB) ⇒ 子模块检查回退串行, "
+                "避免并发 fetch 压垮内存 (2026-12-23 内核 panic 治本)",
+                file=sys.stderr,
+            )
+            return 1
         jobs = min(DEFAULT_PASW_JOBS, max(1, os.cpu_count() or 1))
     return max(1, min(jobs, max(1, targets)))
 
