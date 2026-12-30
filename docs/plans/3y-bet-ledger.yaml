@@ -52545,6 +52545,95 @@ bets:
   objective_refs: []
   objective_contributes: []
   expected_kr_contributions: []
+- id: BET-Y2Q4-T10-395
+  title: OMOStation deployment readiness wave 1 — reproducible installs and honest measurement
+  goal: Deliver four separately reviewable, fail-honest engineering proposals across
+    OMO, Kairon and root; preserve production and governance boundaries.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-omostation-deployment-readiness-wave1.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-omostation-deployment-readiness-wave1.md
+    spec_version: 1.0.0
+    content_digest: sha256:d43fdec6c399dae44b9ef5731e53afaa924579780a68bae5d9d0fb2685002131
+    decision_ref: decision://accepted/BET-Y2Q4-T10-395
+  write_surfaces:
+  - projects/omo/src/omo/omo_logs.py
+  - projects/omo/tests/test_omo_logs_metrics_coverage.py
+  - projects/omo/uv.lock
+  - projects/knowledge/kairon/packages/kairon-observability/pyproject.toml
+  - projects/knowledge/kairon/packages/kairon-observability/src/kairon_observability/vibeops.py
+  - projects/knowledge/kairon/packages/kairon-observability/tests/test_evaluation_optional.py
+  - projects/knowledge/kairon/packages/kairon-observability/README.md
+  - projects/knowledge/kairon/uv.lock
+  - bin/gac/gac-local-gate.py
+  - tests/unit/gac/test_gac_detached_coverage.py
+  - .github/workflows/audit-rollout-monthly.yml
+  - scripts/audit_rollout_ci_receipt.py
+  - scripts/verify_release_sources.py
+  - tests/unit/gac/test_audit_rollout_ci_receipt.py
+  - tests/unit/gac/test_verify_release_sources.py
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-omostation-deployment-readiness-wave1.md
+  depends_on: []
+  non_goals:
+  - No merge/deployment or production state or service/model mutations.
+  - Do not change T01/F4 protection or the timeout/memory guard scope of BET-Y3H2-T6-34.
+  - No new dispatcher, no historical collector revival, no live evaluation inference.
+  - No marking done based on candidate tests or missing input.
+  done_when:
+  - The four slices have reviewed exact source identities, narrow tested diffs and independent
+    engineering acceptance.
+  - Missing source, missing logs and unmeasured gates are explicitly distinguished from
+    pass.
+  - OMO and Cockpit locked installs are tested in an isolated pinned source layout;
+    cold bootstrap and artifact portability retain separate acceptance.
+  - Production state remains unchanged; merge and actual deployment need separate authorization.
+  verify:
+  - cmd: python3 bin/plan/bet-ledger.py lint
+    expect: No new ledger validation errors.
+  - cmd: git diff --check
+    expect: No whitespace errors.
+  - cmd: python3 -m pytest tests/unit/gac/test_gac_detached_coverage.py tests/unit/gac/test_audit_rollout_ci_receipt.py
+      tests/unit/gac/test_verify_release_sources.py -q
+    expect: Targeted regression tests pass, missing input negative controls report NOT_MEASURED.
+  - cmd: OMOs and Kairon project-local locked install and regression verification (see
+      separate PR receipts)
+    expect: No artificial live acceptance; GitNexus impact/detect changes required for
+      Kairon.
+  circuit_breaker: Stop a slice if capability preflight/claim/graph analysis is blocked,
+    dependencies cannot be pinned, or any proposed change requires production operation;
+    report actual state without bypass.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  agent_profile_hint: governance-agent
+  track_owner: governance-team
+  feature_keys:
+  - deployment-readiness-wave1
+  objective_refs: []
+  objective_contributes: []
+  expected_kr_contributions: []
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -52683,7 +52772,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 642
+  total_bets: 644
   windows:
   - Y1Q1
   - Y1Q2
