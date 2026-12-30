@@ -53137,6 +53137,59 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-404
+  title: OMO planned task ingress interruption integrity
+  goal: Prevent duplicate tasks and false idempotent success after interrupted ingress.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-omo-ingress-interruption-integrity.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-omo-ingress-interruption-integrity.md
+    spec_version: 1.0.0
+    content_digest: sha256:73ea2408b37077421e87fbf93b5e7f6415630bb4f89603deef9c784bfab78903
+    decision_ref: decision://accepted/BET-Y2Q4-T10-404
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-omo-ingress-interruption-integrity.md
+  - projects/omo/src/omo/omo_ingress_task_lifecycle.py
+  - projects/omo/tests/test_omo_ingress_interruption.py
+  depends_on: []
+  non_goals:
+  - No real task dispatch, production state, model calls, or new task authority.
+  - No retrospective evidence fabrication or formal L4 promotion.
+  done_when:
+  - Fault injection prevents duplicate creation and false idempotent success, exact
+    successful retry does not mutate evidence.
+  - Required CI with unchanged baseline failures and exact tree readback; no operational
+    or value claim.
+  verify:
+  - cmd: pytest -q tests/test_omo_ingress_interruption.py tests/test_omo_ingress.py
+    expect: Interruption, identity, audit and existing ingress coverage passes.
+  circuit_breaker: Stop on unexpected external call, unstable identity or required CI
+    failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53275,7 +53328,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 652
+  total_bets: 653
   windows:
   - Y1Q1
   - Y1Q2
