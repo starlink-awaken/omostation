@@ -53007,6 +53007,72 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-402
+  title: Cockpit shutdown outcome and KOS regression contract
+  goal: Distinguish observed child termination from unproven drain and wire verified
+    contract tests into CI.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-cockpit-shutdown-and-kos-regression-contract.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-cockpit-shutdown-and-kos-regression-contract.md
+    spec_version: 1.0.0
+    content_digest: sha256:0f2b9cf1dcd7cdb097190c9d724e068b8a42f5d3ff063039853ee2b9efa0e88f
+    decision_ref: decision://accepted/BET-Y2Q4-T10-402
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-cockpit-shutdown-and-kos-regression-contract.md
+  - README.md
+  - lib/cockpit_dashboard_lifecycle.py
+  - tests/test_start_cockpit_dashboard.py
+  - projects/knowledge/kairon/packages/kos/docs/api-reference.md
+  - projects/knowledge/kairon/packages/kos/docs/openapi.yaml
+  - projects/knowledge/kairon/packages/kos/tests/test_web_app.py
+  - projects/knowledge/kairon/.github/workflows/ci.yml
+  - projects/cockpit/.github/workflows/ci.yml
+  depends_on: []
+  non_goals:
+  - No production host, user data, model, T01/F4, scheduler or timeout expansion.
+  - No assertion of full graceful drain from a process exit, nor weakening existing
+    CI.
+  done_when:
+  - Token-owned short and long request results distinguish within-grace exit from forced
+    kill.
+  - KOS OpenAPI and reference agree with typed 200/503, new regression steps execute
+    in both child CIs.
+  - Exact root and child CI and readback; local host and value evidence separately unmeasured.
+  verify:
+  - cmd: pytest -q tests/test_start_cockpit_dashboard.py
+    expect: Owned lifecycle regressions pass.
+  - cmd: pytest -q packages/kos/tests/test_web_app.py -k health_v1
+    expect: KOS typed readiness and OpenAPI fixture pass.
+  - cmd: pytest -q src/cockpit/tests/test_kos_http_contract.py
+    expect: Cockpit scoped contract pass.
+  circuit_breaker: Stop on changed base, missing required evidence, new regression,
+    or CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53145,7 +53211,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 650
+  total_bets: 651
   windows:
   - Y1Q1
   - Y1Q2

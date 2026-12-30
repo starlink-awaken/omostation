@@ -12,12 +12,48 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bin/runtime/start-cockpit-dashboard.sh"
-FIXTURE = """\nimport http.server,json,os,socket,sys,time\nmode=os.environ.get("FAKE_HEALTH","ok")\nif mode=="sleep":\n    time.sleep(60)\n    raise SystemExit(0)\nclass Handler(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        if self.path=="/assets/app.js":\n            self.send_response(200);self.send_header("Content-Type","application/javascript");self.end_headers();self.wfile.write(b"console.log(1)");return\n        data={"ok":True,"service":"cockpit-dashboard"}\n        mime="application/json"\n        if mode=="wrong": data["service"]="other"\n        if mode=="not-ok": data["ok"]=False\n        if mode=="html": mime="text/html"\n        payload=json.dumps(data).encode() if mime=="application/json" else b"<html>hello</html>"\n        self.send_response(200);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(payload)));self.end_headers();self.wfile.write(payload)\nfd=int(sys.argv[-2]);sock=socket.socket(fileno=fd)\nassert sock.getsockname()[1]==int(sys.argv[-1])==int(os.environ["COCKPIT_DASHBOARD_PORT"])\nserver=http.server.HTTPServer(("127.0.0.1",0),Handler,bind_and_activate=False)\nserver.socket.close();server.socket=sock;server.serve_forever()\n"""
+FIXTURE = """
+import http.server,json,os,signal,socket,sys,threading,time
+from pathlib import Path
+mode=os.environ.get("FAKE_HEALTH","ok")
+if mode=="sleep":
+    time.sleep(60)
+    raise SystemExit(0)
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path=="/assets/app.js":
+            self.send_response(200);self.send_header("Content-Type","application/javascript");self.end_headers();self.wfile.write(b"console.log(1)");return
+        if self.path=="/delayed":
+            Path(os.environ["REQUEST_MARKER"]).write_text("received")
+            time.sleep(float(os.environ["REQUEST_DELAY"]))
+        data={"ok":True,"service":"cockpit-dashboard"}
+        mime="application/json"
+        if mode=="wrong": data["service"]="other"
+        if mode=="not-ok": data["ok"]=False
+        if mode=="html": mime="text/html"
+        payload=json.dumps(data).encode() if mime=="application/json" else b"<html>hello</html>"
+        self.send_response(200);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(payload)));self.end_headers();self.wfile.write(payload)
+        if self.path=="/exit":
+            threading.Thread(target=server.shutdown).start()
+fd=int(sys.argv[-2]);sock=socket.socket(fileno=fd)
+assert sock.getsockname()[1]==int(sys.argv[-1])==int(os.environ["COCKPIT_DASHBOARD_PORT"])
+server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler,bind_and_activate=False)
+server.daemon_threads=False
+server.socket.close();server.socket=sock
+if mode=="drain":
+    def on_term(signum, frame):
+        threading.Thread(target=server.shutdown).start()
+    signal.signal(signal.SIGTERM,on_term)
+server.serve_forever()
+server.server_close()
+raise SystemExit(7 if mode=="exit-error" else 0)
+"""
 
 
 def free_port() -> int:
@@ -62,7 +98,10 @@ def sandbox(tmp_path):
 
 def test_fresh_status_is_read_only(sandbox):
     run, _, workspace, state, _ = sandbox
-    assert run("status")[1]["state"] == "STOPPED"
+    rc, value = run("status")
+    assert rc == 0 and value["state"] == "STOPPED"
+    assert value["termination_outcome"] == "not_started" and value["drain_verified"] is False
+    assert run("stop")[0] == 0
     assert not state.exists() and not (workspace / "runtime").exists()
 
 
@@ -78,7 +117,10 @@ def test_lifecycle_custom_port_state_and_restart(sandbox):
     assert run("start")[1]["already_running"]
     assert json.loads(receipt.read_text())["token"] == first
     assert run("start", PORT=str(free_port()))[0] != 0
-    assert run("stop")[1]["state"] == "STOPPED"
+    rc, stopped = run("stop")
+    assert rc == 0 and stopped["state"] == "STOPPED"
+    assert stopped["termination_outcome"] == "term_requested_exit"
+    assert stopped["drain_verified"] is False and stopped["kill_requested"] is False
     assert run("status")[1]["state"] == "STOPPED"
     assert run("start")[0] == 0
     assert json.loads(receipt.read_text())["token"] != first
@@ -185,3 +227,76 @@ def test_product_requires_and_serves_built_module(sandbox):
     (dist / "assets/app.js").unlink()
     rc, result = run("status")
     assert rc != 0 and result["state"] == "DEGRADED_UI_ASSETS" and result["backend_alive"]
+
+
+def read_http(port, path):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(f"http://127.0.0.1:{port}{path}", timeout=12) as response:
+        return response.status
+
+
+@pytest.mark.parametrize("delay,expected_rc,outcome,exit_code", [
+    (1, 0, "term_requested_exit", 0),
+    (8, 2, "forced_kill", -9),
+])
+def test_stop_inflight_outcome_and_restart(sandbox, tmp_path, delay, expected_rc, outcome, exit_code):
+    run, env, _, _, _ = sandbox
+    marker = tmp_path / "request-received"
+    assert run("start", FAKE_HEALTH="drain", REQUEST_MARKER=str(marker), REQUEST_DELAY=str(delay))[0] == 0
+    port = int(env["PORT"])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(read_http, port, "/delayed")
+        deadline = time.monotonic() + 3
+        while not marker.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert marker.exists() and not pending.done()
+        rc, stopped = run("stop")
+        assert rc == expected_rc and stopped["state"] == "STOPPED"
+        assert stopped["termination_outcome"] == outcome and stopped["last_exit_code"] == exit_code
+        assert stopped["stop_requested"] is True and stopped["term_requested"] is True
+        assert stopped["drain_verified"] is False
+        assert stopped["kill_requested"] is (expected_rc != 0)
+        if expected_rc == 0:
+            assert pending.result() == 200
+        else:
+            with pytest.raises(OSError):
+                pending.result()
+    assert run("status")[1]["termination_outcome"] == outcome
+    assert run("stop")[0] == expected_rc
+    assert run("start")[0] == 0
+
+
+@pytest.mark.parametrize("mode,expected,code", [
+    ("exit-clean", "natural_exit", 0),
+    ("exit-error", "unexpected_exit", 7),
+])
+def test_unsolicited_exit_is_not_a_successful_stop(sandbox, mode, expected, code):
+    run, env, _, _, _ = sandbox
+    assert run("start", FAKE_HEALTH=mode)[0] == 0
+    assert read_http(env["PORT"], "/exit") == 200
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        _, value = run("status")
+        if value["state"] == "FAILED":
+            break
+        time.sleep(0.05)
+    assert value["termination_outcome"] == expected and value["last_exit_code"] == code
+    assert value["stop_requested"] is False
+    rc, result = run("stop")
+    assert rc == 2 and result["state"] == "FAILED"
+    assert result["drain_verified"] is False
+
+
+def test_legacy_terminal_outcome_not_invented(sandbox):
+    run, env, _, state, _ = sandbox
+    runtime = state / "runtime"
+    runtime.mkdir(parents=True)
+    (runtime / "cockpit-dashboard.json").write_text(json.dumps({
+        "schema": "cockpit-dashboard-lifecycle/v1",
+        "token": "a" * 32, "port": int(env["PORT"]),
+        "state": "STOPPED", "exit_code": -15,
+    }))
+    assert run("status")[1]["termination_outcome"] == "not_measured"
+    rc, stopped = run("stop")
+    assert rc == 2 and stopped["state"] == "STOPPED"
+    assert stopped["drain_verified"] is False
