@@ -53544,6 +53544,60 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-411
+  title: Work-Agent guarded control mutation authorization
+  goal: Enforce origin-authorized guarded worker control changes in Work-Agent before
+    cross-project integration.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-worker-control-authorization.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-worker-control-authorization.md
+    spec_version: 1.0.0
+    content_digest: sha256:6d39cf3a2bdb8594356013b714064ca98ea22245f8712f2e4c15cb5ebf4c1561
+    decision_ref: decision://accepted/BET-Y2Q4-T10-411
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-worker-control-authorization.md
+  depends_on: []
+  non_goals:
+  - No actual host/PASW/runtime/production/L4 claim, no real task or process control;
+    no additional dispatcher or auth-disabled migration; separate external repository
+    owner and CI.
+  done_when:
+  - Work-Agent guarded control routes enforce method-bound valid caller origin and durable
+    reservation identity; denied requests cannot mutate or disclose state.
+  - Work-Agent exact isolated test and required CI plus independent source/readback;
+    root exact CI and persisted specification, no formal operational acceptance.
+  verify:
+  - cmd: python3 -B -m unittest discover -s tests -p test_lb_worker_idempotency.py -v
+    expect: In the exact Work-Agent worktree, hermetic guarded control and existing
+      identity/restart tests pass.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write,
+    incomplete proof or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53682,7 +53736,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 659
+  total_bets: 660
   windows:
   - Y1Q1
   - Y1Q2
