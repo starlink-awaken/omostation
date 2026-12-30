@@ -95,8 +95,12 @@ or HTML response. Product mode also checks the built UI asset references and a
 typed response of the principal JavaScript module; missing assets fail closed.
 Use `COCKPIT_BACKEND_ONLY=1` only for an intentional API-only instance, not UI
 readiness. The log and lifecycle receipt live below the state root.
-Stop only requests shutdown of the owned instance. Inspect legacy/ownership
-conflicts before migration. For development use `make check-layers`,
+Stop only requests shutdown of the owned instance. Its receipt describes
+`termination_outcome`, observed exit code and requested TERM/kill. A stop
+returns zero for no instance or an observed exit within the TERM window;
+forced, failed or unmeasured outcomes return nonzero even if `STOPPED`.
+`drain_verified: false` means the supervisor cannot attest to request completion.
+Inspect legacy/ownership conflicts before migration. For development use `make check-layers`,
 `make gac-local-gate`, and project-specific tests. Front-door liveness is not
 proof of knowledge, compute, agent dispatch or other backend readiness.
 
@@ -209,7 +213,10 @@ Cockpit 的依赖解析仍需独立验证锁定。可通过 `PORT` 指定本地�
 覆盖旧 PID 或开放公网监听。状态依赖真实 Cockpit JSON 健康身份，而非 PID/HTML 响应；
 产品模式还要求 UI 构建资源完整且主 JavaScript 模块返回正确类型，资源缺失会明确拒绝启动。
 仅需 API 时可显式设置 `COCKPIT_BACKEND_ONLY=1`，不能据此宣称网页可用。日志和生命周期回执
-位于 state root。停止只请求受管实例退出，旧实例及所有权冲突需先核验。
+位于 state root。停止只请求受管实例退出，回执包含 `termination_outcome`、观察到的退出码
+与 TERM/kill 请求。无实例或 TERM 等待窗口内退出时 stop 返回零；强杀、失败或未测量
+即使状态为 `STOPPED` 也返回非零。 `drain_verified: false` 不证明在途请求全部完成。
+旧实例及所有权冲突需先核验。
 知识、算力和 Agent 派发等后端须独立验收，不能由前端健康推导。开发检查使用
 `make check-layers`、`make gac-local-gate` 和各项目自身测试。
 

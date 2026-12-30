@@ -13,6 +13,7 @@ import http.client
 import json
 import os
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -28,6 +29,10 @@ from repo_root import code_root, state_root
 
 SCHEMA = "cockpit-dashboard-lifecycle/v1"
 TOKEN = re.compile(r"[0-9a-f]{32}\Z")
+TERMINAL_OUTCOMES = frozenset({
+    "term_requested_exit", "term_requested_exit_error", "forced_kill",
+    "kill_attempted_exit", "natural_exit", "unexpected_exit", "supervisor_error",
+})
 SERVER = (
     "import socket,sys,uvicorn; "
     "s=socket.socket(fileno=int(sys.argv[1])); "
@@ -189,6 +194,9 @@ def report(directory: Path) -> dict:
         "state": "STOPPED",
         "running": False,
         "runtime_verified": False,
+        # Termination of a process cannot attest to completion of its requests.
+        "drain_verified": False,
+        "termination_outcome": "not_measured",
         "log": str(directory / "cockpit-dashboard.log"),
     }
     if (directory / "cockpit-dashboard.pid").exists() or (directory / "cockpit-dashboard.pid").is_symlink():
@@ -198,10 +206,27 @@ def report(directory: Path) -> dict:
     if not active(directory):
         if record.get("state") == "STARTING":
             return {**value, "state": "OWNERSHIP_LOST", "port": record["port"]}
+        outcome = record.get("termination_outcome")
+        if not isinstance(outcome, str) or outcome not in TERMINAL_OUTCOMES:
+            outcome = "not_measured" if record else "not_started"
+        if outcome == "term_requested_exit" and not (
+            record.get("stop_requested") is True and record.get("term_requested") is True
+            and record.get("kill_requested") is False and type(record.get("exit_code")) is int
+            and record["exit_code"] in (0, -signal.SIGTERM)
+        ):
+            outcome = "not_measured"
+        if outcome == "forced_kill" and not (
+            record.get("kill_requested") is True and record.get("exit_code") == -signal.SIGKILL
+        ):
+            outcome = "not_measured"
         return {
             **value,
             "state": record.get("state") if record.get("state") in {"FAILED", "STOPPED"} else "STOPPED",
             "last_exit_code": record.get("exit_code"),
+            "termination_outcome": outcome,
+            "stop_requested": record.get("stop_requested") if type(record.get("stop_requested")) is bool else None,
+            "term_requested": record.get("term_requested") if type(record.get("term_requested")) is bool else None,
+            "kill_requested": record.get("kill_requested") if type(record.get("kill_requested")) is bool else None,
         }
     if not record or record.get("state") != "STARTING":
         return {**value, "state": "STARTING_OR_UNVERIFIED"}
@@ -245,7 +270,10 @@ def serve(directory: Path, workspace: Path, interpreter: str, token: str, port: 
     }
     child = None
     stopping = False
-    exit_code = 1
+    term_requested = False
+    kill_requested = False
+    exit_code = None
+    outcome = "supervisor_error"
     try:
         env = {
             **os.environ,
@@ -267,26 +295,65 @@ def serve(directory: Path, workspace: Path, interpreter: str, token: str, port: 
         while child.poll() is None:
             if read(request).get("token") == token:
                 stopping = True
+                term_requested = True
                 child.terminate()
                 try:
                     child.wait(timeout=5)
                 except subprocess.TimeoutExpired:
+                    kill_requested = True
                     child.kill()
                     child.wait(timeout=2)
                 break
             time.sleep(0.15)
         exit_code = child.wait()
-        return 0 if stopping else exit_code
+        if kill_requested:
+            outcome = "forced_kill" if exit_code == -signal.SIGKILL else "kill_attempted_exit"
+        elif stopping:
+            # Uvicorn may re-raise SIGTERM after application shutdown.
+            # This only establishes exit within the TERM window, not drain.
+            outcome = "term_requested_exit" if exit_code in (0, -signal.SIGTERM) else "term_requested_exit_error"
+        else:
+            outcome = "natural_exit" if exit_code == 0 else "unexpected_exit"
+        return 0 if outcome == "term_requested_exit" else (2 if stopping else exit_code)
     except (OSError, subprocess.SubprocessError):
         return 1
     finally:
-        if child is not None and child.poll() is None:
-            child.kill()
-            child.wait()
-        if fd >= 0:
-            os.close(fd)
-        publish(receipt, {**record, "state": "STOPPED" if stopping else "FAILED", "exit_code": exit_code})
-        os.close(lock_fd)  # releasing the inode, never unlinking it
+        try:
+            if child is not None and child.poll() is None:
+                # Still only the child this supervisor owns. Cleanup can fail;
+                # never replace unknown evidence with a successful exit code.
+                kill_requested = True
+                try:
+                    child.kill()
+                    child.wait(timeout=2)
+                except (OSError, subprocess.SubprocessError):
+                    pass
+            if child is not None:
+                exit_code = child.poll()
+            if fd >= 0:
+                os.close(fd)
+            publish(
+                receipt,
+                {**record,
+                 "state": "STOPPED" if stopping and exit_code is not None else "FAILED",
+                 "exit_code": exit_code,
+                 "termination_outcome": outcome,
+                 "stop_requested": stopping,
+                 "term_requested": term_requested,
+                 "kill_requested": kill_requested,
+                 "drain_verified": False},
+            )
+        finally:
+            os.close(lock_fd)  # releasing the inode, never unlinking it
+
+
+def stop_result(value: dict) -> int:
+    """Zero means no instance existed or the owned TERM request reaped its child."""
+    if value["state"] == "STOPPED" and value.get("termination_outcome") in {
+        "not_started", "term_requested_exit",
+    }:
+        return 0
+    return 2
 
 
 def emit(value: dict, as_json: bool) -> None:
@@ -294,6 +361,8 @@ def emit(value: dict, as_json: bool) -> None:
         print(json.dumps(value))
     else:
         print(f"Cockpit Dashboard: {value['state']}" + (f" ({value['url']})" if value.get("url") else ""))
+        if value.get("termination_outcome") not in (None, "not_started") and value.get("state") in {"STOPPED", "FAILED"}:
+            print(f"termination: {value['termination_outcome']}; drain not verified")
         if value.get("reason"):
             print(value["reason"], file=sys.stderr)
         if value.get("log"):
@@ -337,8 +406,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if current["state"] in {"RUNNING", "STOPPED"} else 1
         if args.command == "stop":
             if not active(directory):
-                emit({**current, "state": "STOPPED", "running": False}, args.json)
-                return 0
+                # Retain the prior outcome instead of making repeated stops
+                # erase a forced, unexpected, or unmeasured termination.
+                current = report(directory)
+                emit(current, args.json)
+                return stop_result(current)
             record = owned_record(receipt)
             if not record or record.get("state") != "STARTING":
                 return fail("OWNERSHIP_UNVERIFIED: no signal sent")
@@ -348,8 +420,12 @@ def main(argv: list[str] | None = None) -> int:
                 time.sleep(0.1)
             if active(directory):
                 return fail("STOP_TIMEOUT: no external process signalled")
-            emit(report(directory), args.json)
-            return 0
+            completed = owned_record(receipt)
+            result = report(directory)
+            if completed.get("token") != record["token"] or owned_record(receipt).get("token") != record["token"]:
+                return fail("STOP_OWNERSHIP_CHANGED: requested instance outcome unverified")
+            emit(result, args.json)
+            return stop_result(result)
 
         try:
             port = int(os.environ.get("PORT", os.environ.get("COCKPIT_DASHBOARD_PORT", "8090")))
