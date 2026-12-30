@@ -6,6 +6,8 @@ independent-agent-clone topology.  Subcommands:
 
   create     --agent-id ID --source URL_OR_PATH --destination PATH
              [--revision REF] [--no-submodules]
+  source-bundle --profile governance|governance-aetherforge --pins JSON --destination PATH
+             (source-only; not a clone identity or worker readiness)
   manifest   --clone PATH --output PATH
   verify     --clone PATH --manifest PATH
   changeset  --clone PATH --baseline PATH --output PATH
@@ -4678,6 +4680,58 @@ def cmd_guard(args: argparse.Namespace) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def cmd_source_bundle(args: argparse.Namespace) -> dict:
+    """Materialize a reviewed source bundle without asserting agent identity.
+
+    This is deliberately separate from create/readiness/guard. Those commands
+    still bind worker identity to exact root gitlinks and native evidence.
+    """
+    required = (
+        GOVERNANCE_AETHERFORGE_SUBMODULES
+        if args.profile == GOVERNANCE_AETHERFORGE_PROFILE
+        else GOVERNANCE_SUBMODULES
+    )
+    helper = Path(__file__).resolve().parents[2] / "scripts" / "materialize_release_sources.py"
+    if not helper.is_file() or helper.is_symlink():
+        raise ToolError("source_bundle_tool_missing", "trusted source bundle materializer unavailable", EXIT_USAGE)
+    cmd = [sys.executable, "-I", str(helper), f"--pins={args.pins}", f"--destination={args.destination}"]
+    for path in required:
+        cmd.extend(["--require", path])
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=3600, check=False)
+        report = json.loads(proc.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise ToolError("source_bundle_unavailable", "source-only materialization did not return a receipt",
+                        EXIT_POLICY, {"worker_clone_ready": False}) from exc
+    if not isinstance(report, dict):
+        raise ToolError("source_bundle_invalid_receipt", "source-only receipt is not an object", EXIT_POLICY)
+    if proc.returncode != 0:
+        reason = report.get("reason")
+        safe_reason = reason if isinstance(reason, str) and re.fullmatch(r"[A-Z0-9_]+", reason) else "INCOMPLETE"
+        raise ToolError("source_bundle_incomplete", safe_reason, EXIT_POLICY, {"worker_clone_ready": False})
+    if (
+        report.get("state") != "SOURCE_READY"
+        or report.get("runtime_verified") is not False
+        or report.get("worker_clone_ready") is not False
+        or report.get("production_release") is not False
+        or type(report.get("repos")) is not int
+        or report["repos"] < len(required)
+        or not re.fullmatch(r"[0-9a-f]{64}", str(report.get("manifest_sha256", "")))
+    ):
+        raise ToolError("source_bundle_invalid_receipt", "source-only receipt lacks exact readiness evidence",
+                        EXIT_POLICY, {"worker_clone_ready": False})
+    return {
+        "ok": True,
+        "state": "SOURCE_READY",
+        "profile": args.profile,
+        "repos": report["repos"],
+        "manifest_sha256": report["manifest_sha256"],
+        "runtime_verified": False,
+        "worker_clone_ready": False,
+        "production_release": False,
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agent-clone",
@@ -4719,6 +4773,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="initialize only this root gitlink; repeat for multiple paths",
     )
     p.set_defaults(func=cmd_create)
+
+    p = sub.add_parser("source-bundle", help="compose explicit pinned sources only (no worker identity)")
+    add_common(p)
+    p.add_argument("--profile", choices=("governance", GOVERNANCE_AETHERFORGE_PROFILE), required=True)
+    p.add_argument("--pins", required=True, help="reviewed explicit full-commit source pin JSON")
+    p.add_argument("--destination", required=True, help="fresh exclusive bundle directory")
+    p.set_defaults(func=cmd_source_bundle)
 
     p = sub.add_parser("provenance")
     add_common(p)
