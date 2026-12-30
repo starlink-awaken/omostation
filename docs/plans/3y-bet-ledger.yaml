@@ -52545,6 +52545,210 @@ bets:
   objective_refs: []
   objective_contributes: []
   expected_kr_contributions: []
+- id: BET-Y2Q4-T10-395
+  title: OMOStation deployment readiness wave 1 — reproducible installs and honest measurement
+  goal: Deliver four separately reviewable, fail-honest engineering proposals across
+    OMO, Kairon and root; preserve production and governance boundaries.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-omostation-deployment-readiness-wave1.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-omostation-deployment-readiness-wave1.md
+    spec_version: 1.0.0
+    content_digest: sha256:d43fdec6c399dae44b9ef5731e53afaa924579780a68bae5d9d0fb2685002131
+    decision_ref: decision://accepted/BET-Y2Q4-T10-395
+  write_surfaces:
+  - projects/omo/src/omo/omo_logs.py
+  - projects/omo/tests/test_omo_logs_metrics_coverage.py
+  - projects/omo/uv.lock
+  - projects/knowledge/kairon/packages/kairon-observability/pyproject.toml
+  - projects/knowledge/kairon/packages/kairon-observability/src/kairon_observability/vibeops.py
+  - projects/knowledge/kairon/packages/kairon-observability/tests/test_evaluation_optional.py
+  - projects/knowledge/kairon/packages/kairon-observability/README.md
+  - projects/knowledge/kairon/uv.lock
+  - bin/gac/gac-local-gate.py
+  - tests/unit/gac/test_gac_detached_coverage.py
+  - .github/workflows/audit-rollout-monthly.yml
+  - scripts/audit_rollout_ci_receipt.py
+  - scripts/verify_release_sources.py
+  - tests/unit/gac/test_audit_rollout_ci_receipt.py
+  - tests/unit/gac/test_verify_release_sources.py
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-omostation-deployment-readiness-wave1.md
+  depends_on: []
+  non_goals:
+  - No merge/deployment or production state or service/model mutations.
+  - Do not change T01/F4 protection or the timeout/memory guard scope of BET-Y3H2-T6-34.
+  - No new dispatcher, no historical collector revival, no live evaluation inference.
+  - No marking done based on candidate tests or missing input.
+  done_when:
+  - The four slices have reviewed exact source identities, narrow tested diffs and independent
+    engineering acceptance.
+  - Missing source, missing logs and unmeasured gates are explicitly distinguished from
+    pass.
+  - OMO and Cockpit locked installs are tested in an isolated pinned source layout;
+    cold bootstrap and artifact portability retain separate acceptance.
+  - Production state remains unchanged; merge and actual deployment need separate authorization.
+  verify:
+  - cmd: python3 bin/plan/bet-ledger.py lint
+    expect: No new ledger validation errors.
+  - cmd: git diff --check
+    expect: No whitespace errors.
+  - cmd: python3 -m pytest tests/unit/gac/test_gac_detached_coverage.py tests/unit/gac/test_audit_rollout_ci_receipt.py
+      tests/unit/gac/test_verify_release_sources.py -q
+    expect: Targeted regression tests pass, missing input negative controls report NOT_MEASURED.
+  - cmd: OMOs and Kairon project-local locked install and regression verification (see
+      separate PR receipts)
+    expect: No artificial live acceptance; GitNexus impact/detect changes required for
+      Kairon.
+  circuit_breaker: Stop a slice if capability preflight/claim/graph analysis is blocked,
+    dependencies cannot be pinned, or any proposed change requires production operation;
+    report actual state without bypass.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+  agent_profile_hint: governance-agent
+  track_owner: governance-team
+  feature_keys:
+  - deployment-readiness-wave1
+  objective_refs: []
+  objective_contributes: []
+  expected_kr_contributions: []
+- id: BET-Y2Q4-T10-396
+  title: Register wave 1 audit and source provenance scripts
+  goal: 'Resolve root PR #6280 measured script-registry regression with exactly two
+    native registrations.'
+  status: pending
+  window: Y2Q4
+  track: T10-GOVERNANCE
+  priority: P1
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-wave1-script-registry-reconciliation.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-wave1-script-registry-reconciliation.md
+    spec_version: 1.0.0
+    content_digest: sha256:0c8aae70157272ca159046b270c0e970d8e4de7f47ec41b9ddd9ba5a426cfd01
+    decision_ref: decision://accepted/BET-Y2Q4-T10-396
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-wave1-script-registry-reconciliation.md
+  - bin/_registry/scripts/governance/audit_rollout_ci_receipt.yaml
+  - bin/_registry/scripts/governance/verify_release_sources.yaml
+  depends_on: []
+  non_goals:
+  - No change to gate semantics, production, protected hosts, T01/F4, existing BET evidence
+    or historical docs.
+  - No merge/deployment; same draft PR only.
+  done_when:
+  - Both scripts have unique registrations in the actual successor HEAD tree.
+  - script registry validator and governance orchestrator path-resolution test pass
+    on successor HEAD.
+  - No historical doc issue masking or production changes.
+  verify:
+  - cmd: python3 bin/ssot/script-registry.py validate
+    expect: 766 registered scripts, no missing/orphan/duplicate registrations
+  - cmd: python -m pytest tests/unit/gac/test_governance_orchestrator_paths.py -q
+    expect: path check reaches all five; remote CI exact successor evidence
+  circuit_breaker: Stop if verification needs a different surface or production authority.
+    Do not alter prior work packet; retain draft.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-397
+  title: Align doc-index CI with canonical document warning governance
+  goal: Reconcile duplicate staleness gate with registered canonical warning policy;
+    fail closed and preserve all real findings.
+  status: pending
+  window: Y2Q4
+  track: T10-GOVERNANCE
+  priority: P1
+  appetite: 2 hours
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-doc-index-canonical-governance-alignment.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-doc-index-canonical-governance-alignment.md
+    spec_version: 1.0.0
+    content_digest: sha256:cebe5dfdf0a5881424431648c07f551632fbf09e357408eec7c3d4f8e2b42b44
+    decision_ref: decision://accepted/BET-Y2Q4-T10-397
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-doc-index-canonical-governance-alignment.md
+  - bin/ssot/generate-docs-index.py
+  - .github/workflows/doc-gov-check.yml
+  - .omo/_truth/registry/ci-surfaces.yaml
+  - tests/unit/test_generate_docs_index_check_readonly.py
+  depends_on: []
+  non_goals:
+  - No date farming, policy or budget changes, bypass or suppression of unmatched issues.
+  - No production changes or host operations.
+  done_when:
+  - Canonical governed warnings remain visible and within existing policy; failures
+    and unverified inputs block.
+  - Regression tests, exact source and CI verify; user authorized merge after completion.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_generate_docs_index_check_readonly.py -q
+    expect: positive and negative controls pass
+  - cmd: python3 bin/ssot/generate-docs-index.py --check --respect-governance-baseline
+    expect: successful canonical report, exact matched warning accounting, no unreported
+      errors
+  circuit_breaker: Stop if canonical policy does not authorize the findings or verification
+    is incomplete; do not modify historical stamps or budgets.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -52683,7 +52887,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 642
+  total_bets: 646
   windows:
   - Y1Q1
   - Y1Q2

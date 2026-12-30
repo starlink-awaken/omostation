@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/audit_rollout_ci_receipt.py
+name: Audit Rollout Ci Receipt
+category: governance
+owner: governance-team
+description: "Run the monthly audit only over identified sources; publish a distinct receipt."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-30"

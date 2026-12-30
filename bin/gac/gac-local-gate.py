@@ -6,11 +6,11 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-from collections import Counter
 import os
 import subprocess
 import sys
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
@@ -19,6 +19,7 @@ WORKSPACE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WORKSPACE / "bin" / "lib"))
 from repo_root import projection_read, projection_write_path  # noqa: E402
 from repo_root import state_root as runtime_state_root  # noqa: E402
+
 SGF_POLICY_YAML = (
     WORKSPACE / "projects" / "ecos" / "src" / "ecos" / "ssot" / "mof" / "m1" / "governance" / "sgf-policy.yaml"
 )
@@ -1949,6 +1950,9 @@ def run_gate(
     _state_fingerprint_snapshot = _read_state_fingerprint()
     change_lane_files = change_lane_files_for_scope(scope, files, run_id)
     checks = gate_checks(scope, files, run_id, strict, risk_profile=risk_profile)
+    selected_check_count = len(checks)
+    # Preserve coverage evidence for policy-selected checks omitted before execution.
+    omitted_checks: list[dict[str, object]] = []
     # 子模块解耦后, 一批治理检查的输入在 projects/ecos 等子模块内。CI 干净检出不含子模块时
     # 这些检查无对象可校验 —— 统一跳过 (与子模块侧 CI 各司其职), 不误报。
     if not (WORKSPACE / "projects" / "ecos" / "pyproject.toml").is_file():
@@ -1958,7 +1962,20 @@ def run_gate(
             "error-knowledge-check", "check-dual-track-purity", "check-evidence-freshness",
             "bus-usage-report", "check-index-drift", "mof-capabilities-drift-check",
         }
-        checks = [c for c in checks if (c[0] if isinstance(c, tuple) else c.get("id")) not in _SUBMODULE_INPUT_GATES]
+        runnable = []
+        for name, command in checks:
+            if name in _SUBMODULE_INPUT_GATES:
+                omitted_checks.append({
+                    "name": name,
+                    "reason": "dependencies_unchecked",
+                    "command": " ".join(command),
+                    "required_submodules": ["projects/ecos"],
+                    "unchecked": ["projects/ecos"],
+                    "executed": False,
+                })
+            else:
+                runnable.append((name, command))
+        checks = runnable
     metrics_file = projection_read(
         WORKSPACE, "metrics_store", registry_root=WORKSPACE, state_root=runtime_state_root()
     )[0]
@@ -1968,7 +1985,7 @@ def run_gate(
     finding_topics = extract_finding_topics(results)
     preflight = preflight_report()
     unchecked = set(preflight.get("uninitialized_submodules") or [])
-    not_measured: list[dict[str, object]] = []
+    not_measured: list[dict[str, object]] = list(omitted_checks)
     partial_checks: list[dict[str, object]] = []
     for (name, command), result in zip(checks, results):
         if not isinstance(result, dict):
@@ -2027,11 +2044,29 @@ def run_gate(
 
     # Concurrent-write isolation: 比对所有 check 跑完后的 fingerprint
     drift = _check_drift(_state_fingerprint_snapshot)
+    gate_coverage = gate_coverage_report()
+    interpreter_roots = interpreter_roots_report()
+    if not selected_check_count:
+        coverage_status = "NO_CHECKS_SELECTED"
+    elif (
+        not_measured or partial_checks or not preflight.get("complete")
+        or gate_coverage.get("source") == "default_policy"
+        or interpreter_roots.get("outside_workspace")
+        or any(r.get("skipped") for r in results)
+        or len(results) != selected_check_count
+    ):
+        coverage_status = "INCOMPLETE"
+    else:
+        coverage_status = "SELECTED_CHECKS_MEASURED"
+    # The existing blocking verdict is not a deployment readiness assertion.
     report = {
         "ok": ok,
+        "coverage_status": coverage_status,
+        "selected_check_count": selected_check_count,
+        "executed_check_count": len(results),
         "preflight": preflight,
-        "gate_coverage": gate_coverage_report(),
-        "interpreter_roots": interpreter_roots_report(),
+        "gate_coverage": gate_coverage,
+        "interpreter_roots": interpreter_roots,
         "hard_fails": hard_fails,
         "soft_warns": soft_warns,
         "not_measured": not_measured,
@@ -2131,7 +2166,7 @@ def _print_not_measured(report: dict[str, object]) -> None:
     if not isinstance(items, list) or not items:
         return
     print(
-        f"⏸  {len(items)} 个 check **自报没测成**（缺输入, 不是仓库缺陷, 也不是通过）:",
+        f"⏸  {len(items)} 个 check **没测成**（缺输入或未执行, 不等于通过；阻断语义见 hard_fails）:",
         file=sys.stderr,
     )
     for item in items:
@@ -2156,6 +2191,23 @@ def print_human(
     _print_interpreter_roots(report)
     _print_gate_coverage(report)
     _print_not_measured(report)
+    unmeasured = report.get("not_measured") or []
+    partial = report.get("partial_checks") or []
+    unmeasured_names = {
+        item["name"] for item in unmeasured
+        if item.get("reason") not in NOT_MEASURED_STILL_BLOCKING
+    }
+    coverage_status = report.get("coverage_status")
+    coverage_gaps = bool(
+        unmeasured or partial
+        or coverage_status in {"INCOMPLETE", "NO_CHECKS_SELECTED"}
+        or not (report.get("preflight") or {}).get("complete", True)
+        or not checks_list
+    )
+
+    coverage_label = (
+        "NO_CHECKS_SELECTED" if coverage_status == "NO_CHECKS_SELECTED" else "INCOMPLETE"
+    )
 
     if is_ok and terminal_mode == "slim" and not verbose:
         print("═══ GaC local gate ═══")
@@ -2169,9 +2221,16 @@ def print_human(
                     print(item["stdout"])
                 if item.get("stderr"):
                     print(item["stderr"], file=sys.stderr)
-            tail = f"{len(soft_list)} SOFT WARN"
-        else:
-            tail = "ALL GREEN"
+        summary = []
+        if soft_list:
+            summary.append(f"{len(soft_list)} SOFT WARN")
+        if unmeasured:
+            summary.append(f"{len(unmeasured)} NOT_MEASURED")
+        if partial:
+            summary.append(f"{len(partial)} PARTIAL")
+        if coverage_gaps:
+            summary.append(coverage_label)
+        tail = ", ".join(summary) if summary else "ALL GREEN"
         print(f"GaC local gate: PASS ({checks_count} checks executed, {tail})")
         partial_pass = report.get("partial_checks") or []
         if partial_pass:
@@ -2185,7 +2244,9 @@ def print_human(
     print("═══ GaC local gate ═══")
     print(f"scope={report['scope']} change_lane_files={len(change_lane)}")
     for item in checks_list:
-        if item["ok"]:
+        if item["name"] in unmeasured_names:
+            status = "NOT_MEASURED"
+        elif item["ok"]:
             status = "PASS"
         elif item.get("skipped"):
             status = "SKIP"
@@ -2218,6 +2279,10 @@ def print_human(
         parts.append("FAIL")
     if soft_count:
         parts.append(f"{soft_count} SOFT WARN")
+    if unmeasured:
+        parts.append(f"{len(unmeasured)} NOT_MEASURED")
+    if coverage_gaps:
+        parts.append(coverage_label)
     print("GaC local gate: " + " | ".join(parts))
     partial = report.get("partial_checks") or []
     if partial:

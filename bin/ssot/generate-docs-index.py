@@ -326,7 +326,7 @@ def check_compliance(files: list[dict]) -> list[str]:
                     # 不用硬编码: 注册值是复审节奏的 SSOT, 硬编码 180 与 `.omo/_knowledge/**`
                     # 的 365 冲突, 会把知识面成批误判 (2026-12-21 实测 9 份卡线)。
                     review_days = review_days_for(path)
-                    if (now - updated).days > review_days and f["lifecycle"] != "history":
+                    if (now - updated).days > review_days and f.get("lifecycle") != "history":
                         issues.append(
                             f"[SSOT-STALE] {path}: SSOT {has_date} 未更新 (>{review_days}天)"
                         )
@@ -484,10 +484,84 @@ def generate_inventory(files: list[dict], issues: list[str], orphans: list[str])
     return "\n".join(lines) + "\n"
 
 
+def canonical_warning_paths() -> set[tuple[str, int]]:
+    """Read the authoritative tracked-scope warning decision, never infer a waiver.
+
+    Only stale_review warnings that the canonical checker actually accepted under
+    its existing registered budget may be reconciled. Other index findings and
+    unknown paths remain blocking. Missing/failed/malformed evidence is a failure.
+    """
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "bin/ssot/doc-governance-check.py"),
+         "--scope", "tracked", "--no-new-warnings", "--json"],
+        cwd=ROOT, capture_output=True, text=True, timeout=120,
+    )
+    if result.returncode != 0:
+        raise ValueError(f"canonical document governance failed (exit {result.returncode})")
+    report = json.loads(result.stdout)
+    if not isinstance(report, dict):
+        raise ValueError("canonical document governance report is not an object")
+    baseline = report.get("warning_baseline")
+    summary = report.get("summary")
+    findings = report.get("findings")
+    if (
+        report.get("ok") is not True
+        or report.get("scope") != "tracked"
+        or report.get("no_new_warnings") is not True
+        or report.get("strict") is not False
+        or not isinstance(report.get("files_scanned"), int)
+        or report["files_scanned"] <= 0
+        or not isinstance(report.get("surfaces"), int)
+        or report["surfaces"] <= 0
+        or not isinstance(summary, dict)
+        or summary.get("errors") != 0
+        or not isinstance(baseline, dict)
+        or baseline.get("configured") is not True
+        or baseline.get("mode") != "no-new-warnings"
+        or baseline.get("policy") != "no-new-warnings"
+        or baseline.get("ok") is not True
+        or baseline.get("violations") != []
+        or baseline.get("expired") != []
+        or baseline.get("unbaselined") != []
+        or baseline.get("over_budget") != []
+        or not isinstance(findings, list)
+        or any(not isinstance(f, dict) or f.get("severity") == "error" for f in findings)
+        or summary.get("warnings") != sum(f.get("severity") == "warning" for f in findings)
+    ):
+        raise ValueError("canonical document governance decision missing, incomplete or not accepted")
+    matched = set()
+    for finding in findings:
+        if finding.get("rule") != "stale_review" or finding.get("severity") != "warning":
+            continue
+        path = finding.get("path")
+        evidence = finding.get("evidence")
+        if not isinstance(path, str) or not isinstance(evidence, str):
+            raise ValueError("malformed canonical stale_review finding")
+        threshold = re.fullmatch(r"age=\d+d threshold=(\d+)d", evidence)
+        if not threshold:
+            raise ValueError(f"malformed canonical stale_review evidence: {path}")
+        matched.add((path, int(threshold.group(1))))
+    return matched
+
+
+def reconcile_governed_staleness(blocking: list[str], warnings: set[tuple[str, int]]) -> tuple[list[str], list[str]]:
+    """Keep unmatched dates and non-staleness defects hard; report accepted warnings."""
+    remaining, accepted = [], []
+    for issue in blocking:
+        m = re.fullmatch(r"\[SSOT-STALE\] (.+): SSOT \d{4}-\d{2}-\d{2} 未更新 \(>(\d+)天\)", issue)
+        if m and (m.group(1), int(m.group(2))) in warnings:
+            accepted.append(issue)
+        else:
+            remaining.append(issue)
+    return remaining, accepted
+
+
 def main():
     parser = argparse.ArgumentParser(description="文档索引生成器")
     parser.add_argument("--check", action="store_true", help="合规检查模式，有问题时 exit 1")
     parser.add_argument("--strict", action="store_true", help="严格模式 (UNTYPED 等软信号也计入失败)")
+    parser.add_argument("--respect-governance-baseline", action="store_true",
+                        help="CI: 仅核对已被 canonical no-new-warnings 接受的精确 stale_review warning")
     parser.add_argument("--json", action="store_true", help="输出 JSON 格式")
     parser.add_argument("--fix", action="store_true",
                         help="自愈模式: 批量补 type:ssot 缺失的 owner/last-reviewed (文本级最小 diff)")
@@ -497,6 +571,8 @@ def main():
     parser.add_argument("--date", default=datetime.now().strftime("%Y-%m-%d"),
                         help="--fix 模式补写的 last-reviewed 日期 (默认今天)")
     args = parser.parse_args()
+    if args.respect_governance_baseline and (not args.check or args.strict or args.fix or args.classify):
+        parser.error("--respect-governance-baseline requires --check without --strict/--fix/--classify")
 
     if args.classify:
         try:
@@ -599,9 +675,9 @@ def main():
                     "issues": issues,
                     "orphan_count": len(orphans),
                     "scan_surface": {
-                        "parent_repo": parent_docs,
+                        "parent_repo": len(indexed),
                         "submodules": sub_docs,
-                        "submodules_checked_out": subs_out,
+                        "submodules_checked_out": [p for p in submodule_paths() if (ROOT / p / ".git").exists()],
                     },
                 },
                 ensure_ascii=False,
@@ -614,7 +690,19 @@ def main():
         # UNTYPED 只报告不判 FAIL (与 --help 语义一致)。
         blocking = issues if args.strict else [i for i in issues if not i.startswith("[UNTYPED]")]
         soft_skipped = len(issues) - len(blocking)
+        accepted = []
+        if args.respect_governance_baseline:
+            try:
+                blocking, accepted = reconcile_governed_staleness(blocking, canonical_warning_paths())
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                print(f"[doc-index] FAIL: canonical warning policy could not be verified: {exc}", file=sys.stderr)
+                sys.exit(1)
+            for issue in accepted:
+                print(f"[canonical-warning] {issue}")
+            print(f"[doc-index] {len(accepted)} exact stale_review warnings accepted by registered policy; remain review debt")
         if blocking:
+            for issue in blocking:
+                print(f"[blocking] {issue}")
             print(f"\n[doc-index] FAIL: {len(blocking)} 个合规问题")
             sys.exit(1)
         if soft_skipped:
