@@ -52691,6 +52691,64 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-397
+  title: Align doc-index CI with canonical document warning governance
+  goal: Reconcile duplicate staleness gate with registered canonical warning policy;
+    fail closed and preserve all real findings.
+  status: pending
+  window: Y2Q4
+  track: T10-GOVERNANCE
+  priority: P1
+  appetite: 2 hours
+  risk_level: L2
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-doc-index-canonical-governance-alignment.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-doc-index-canonical-governance-alignment.md
+    spec_version: 1.0.0
+    content_digest: sha256:cebe5dfdf0a5881424431648c07f551632fbf09e357408eec7c3d4f8e2b42b44
+    decision_ref: decision://accepted/BET-Y2Q4-T10-397
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-doc-index-canonical-governance-alignment.md
+  - bin/ssot/generate-docs-index.py
+  - .github/workflows/doc-gov-check.yml
+  - .omo/_truth/registry/ci-surfaces.yaml
+  - tests/unit/test_generate_docs_index_check_readonly.py
+  depends_on: []
+  non_goals:
+  - No date farming, policy or budget changes, bypass or suppression of unmatched issues.
+  - No production changes or host operations.
+  done_when:
+  - Canonical governed warnings remain visible and within existing policy; failures
+    and unverified inputs block.
+  - Regression tests, exact source and CI verify; user authorized merge after completion.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_generate_docs_index_check_readonly.py -q
+    expect: positive and negative controls pass
+  - cmd: python3 bin/ssot/generate-docs-index.py --check --respect-governance-baseline
+    expect: successful canonical report, exact matched warning accounting, no unreported
+      errors
+  circuit_breaker: Stop if canonical policy does not authorize the findings or verification
+    is incomplete; do not modify historical stamps or budgets.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -52829,7 +52887,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 645
+  total_bets: 646
   windows:
   - Y1Q1
   - Y1Q2
