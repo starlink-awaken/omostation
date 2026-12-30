@@ -52634,6 +52634,63 @@ bets:
   objective_refs: []
   objective_contributes: []
   expected_kr_contributions: []
+- id: BET-Y2Q4-T10-396
+  title: Register wave 1 audit and source provenance scripts
+  goal: 'Resolve root PR #6280 measured script-registry regression with exactly two
+    native registrations.'
+  status: pending
+  window: Y2Q4
+  track: T10-GOVERNANCE
+  priority: P1
+  appetite: 2 hours
+  risk_level: L1
+  human_gate: false
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-wave1-script-registry-reconciliation.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-wave1-script-registry-reconciliation.md
+    spec_version: 1.0.0
+    content_digest: sha256:0c8aae70157272ca159046b270c0e970d8e4de7f47ec41b9ddd9ba5a426cfd01
+    decision_ref: decision://accepted/BET-Y2Q4-T10-396
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-wave1-script-registry-reconciliation.md
+  - bin/_registry/scripts/governance/audit_rollout_ci_receipt.yaml
+  - bin/_registry/scripts/governance/verify_release_sources.yaml
+  depends_on: []
+  non_goals:
+  - No change to gate semantics, production, protected hosts, T01/F4, existing BET evidence
+    or historical docs.
+  - No merge/deployment; same draft PR only.
+  done_when:
+  - Both scripts have unique registrations in the actual successor HEAD tree.
+  - script registry validator and governance orchestrator path-resolution test pass
+    on successor HEAD.
+  - No historical doc issue masking or production changes.
+  verify:
+  - cmd: python3 bin/ssot/script-registry.py validate
+    expect: 766 registered scripts, no missing/orphan/duplicate registrations
+  - cmd: python -m pytest tests/unit/gac/test_governance_orchestrator_paths.py -q
+    expect: path check reaches all five; remote CI exact successor evidence
+  circuit_breaker: Stop if verification needs a different surface or production authority.
+    Do not alter prior work packet; retain draft.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -52772,7 +52829,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 644
+  total_bets: 645
   windows:
   - Y1Q1
   - Y1Q2
