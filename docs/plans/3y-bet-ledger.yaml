@@ -53429,6 +53429,62 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-409
+  title: Run-bound full locked source closure in CI
+  goal: Prove actual full locked source closure on CI runner with independent readback
+    and run-bound receipt.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-ci-full-source-closure.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-ci-full-source-closure.md
+    spec_version: 1.0.0
+    content_digest: sha256:2259fdd8a1e3decb5ca8c95a039384b664a4e281f01850218015196ebe382f5a
+    decision_ref: decision://accepted/BET-Y2Q4-T10-409
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-ci-full-source-closure.md
+  - scripts/materialize_release_sources.py
+  - tests/unit/gac/test_materialize_release_sources.py
+  - .github/workflows/governance-check.yml
+  depends_on: []
+  non_goals:
+  - No production/deployment/runtime/PASW/L4 claim, no real tasks/hosts, no weakening
+    required or shadow gates.
+  done_when:
+  - Existing locked source materializer default full scope, independent CI readback
+    bound to immutable manifest/root/run and digest, negative tests fail closed.
+  - Actual exact CI full closure proof, dedicated artifact and required existing tests
+    succeed, no new shadow baseline failures.
+  verify:
+  - cmd: python3 -m pytest tests/unit/gac/test_materialize_release_sources.py tests/unit/gac/test_verify_release_sources.py
+      -q
+    expect: Full CI source and existing composition tests pass.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write,
+    incomplete proof or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53567,7 +53623,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 657
+  total_bets: 658
   windows:
   - Y1Q1
   - Y1Q2
