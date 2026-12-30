@@ -11,6 +11,9 @@ on:
       - ".githooks/**"
       - ".github/workflows/**"
       - ".gitmodules"
+      - "scripts/release-source-lock.json"
+      - "scripts/materialize_release_sources.py"
+      - "scripts/verify_release_sources.py"
       - "Makefile"
       - ".omo/**"
       - "docs/OPC-*.md"
@@ -38,6 +41,9 @@ on:
       - ".githooks/**"
       - ".github/workflows/**"
       - ".gitmodules"
+      - "scripts/release-source-lock.json"
+      - "scripts/materialize_release_sources.py"
+      - "scripts/verify_release_sources.py"
       - "Makefile"
       - ".omo/**"
       - "docs/OPC-*.md"
@@ -1187,6 +1193,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Release source lock input preflight
+        # Detached declarations are not gitlinks: recursive checkout does not
+        # establish child presence. Verify only the committed full pin input
+        # and exact root SHA; source coverage remains NOT_MEASURED here.
+        run: python3 -I scripts/materialize_release_sources.py --lock-preflight
       - name: Install uv
         uses: astral-sh/setup-uv@v4
       - name: Install Python gate deps

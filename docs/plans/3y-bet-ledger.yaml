@@ -53371,6 +53371,64 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-408
+  title: Reproducible release source lock and honest CI inputs
+  goal: Bind all reviewed child source pins to exact checked-out product release source,
+    with typed CI input preflight.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-release-source-lock.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-release-source-lock.md
+    spec_version: 1.0.0
+    content_digest: sha256:636b61683e9433f3d835e877a3f285d3c6fd5ec99c8a19336faa1e7f7ef60dfc
+    decision_ref: decision://accepted/BET-Y2Q4-T10-408
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-release-source-lock.md
+  - scripts/release-source-lock.json
+  - scripts/materialize_release_sources.py
+  - bin/gac/agent-clone.py
+  - tests/unit/gac/test_materialize_release_sources.py
+  - .github/workflows/governance-check.yml
+  depends_on: []
+  non_goals:
+  - No operational L4, real dispatch, production deploy, general Gitlink migration,
+    or weakening of required or shadow gates.
+  done_when:
+  - Versioned complete child pins resolve deterministic exact root manifest, source
+    materialization reuses existing independent verifier.
+  - CI input preflight fails closed and reports source/runtime not measured, actual
+    Git positive and negative fixtures pass.
+  verify:
+  - cmd: python3 -m pytest tests/unit/gac/test_materialize_release_sources.py tests/unit/gac/test_verify_release_sources.py
+      -q
+    expect: Source lock binding and existing composition tests pass.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write,
+    incomplete proof or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53509,7 +53567,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 656
+  total_bets: 657
   windows:
   - Y1Q1
   - Y1Q2

@@ -22,6 +22,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 ROOT_URL = "https://github.com/starlink-awaken/omostation.git"
+LOCK_PATH = "scripts/release-source-lock.json"
+LOCK_SCHEMA = "omo-release-source-lock/v1"
 SHA = re.compile(r"^[0-9a-f]{40}$")
 AUTHORITY = re.compile(r"^https://github\.com/starlink-awaken/[A-Za-z0-9_.-]+\.git$")
 PROJECT = re.compile(r"^projects/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$")
@@ -37,7 +39,7 @@ def require_sha(value: object) -> str:
     return value
 
 
-def validate_pins(raw: bytes) -> dict:
+def parse_unique_json(raw: bytes) -> object:
     try:
 
         def unique(pairs):
@@ -51,6 +53,11 @@ def validate_pins(raw: bytes) -> dict:
         data = json.loads(raw, object_pairs_hook=unique)
     except (UnicodeError, ValueError) as exc:
         raise BundleError("PIN_MANIFEST_INVALID") from exc
+    return data
+
+
+def validate_pins(raw: bytes) -> dict:
+    data = parse_unique_json(raw)
     if not isinstance(data, dict) or set(data) != {"root", "projects"}:
         raise BundleError("PIN_MANIFEST_SHAPE")
     require_sha(data["root"])
@@ -144,6 +151,56 @@ def declarations(root: Path, pins: dict[str, str], *, require_all: bool = False)
     if set(declared) != set(pins):
         raise BundleError("PINS_NOT_DECLARED")
     return declared
+
+
+def resolve_release_lock(root: Path) -> tuple[bytes, dict]:
+    """Bind the committed release input lock to this exact clean root.
+
+    This is a read-only input preflight, not a checkout/source inventory.
+    The root object ID commits the child lock; it is never stored in that lock.
+    """
+    root = root.absolute()
+    if not root.is_dir() or root.resolve() != root or git(root, "rev-parse", "--show-toplevel") != str(root):
+        raise BundleError("LOCK_ROOT_MISMATCH")
+    if git(root, "remote", "get-url", "origin") not in {ROOT_URL, ROOT_URL.removesuffix(".git")}:
+        raise BundleError("LOCK_ROOT_AUTHORITY_MISMATCH")
+    pin = require_sha(git(root, "rev-parse", "HEAD"))
+    if git(root, "status", "--porcelain", "--untracked-files=normal"):
+        raise BundleError("LOCK_ROOT_DIRTY")
+    path = root / LOCK_PATH
+    if not path.is_file() or path.is_symlink() or path.parent.is_symlink():
+        raise BundleError("RELEASE_LOCK_UNAVAILABLE")
+    raw = path.read_bytes()
+    # Compare bytes actually parsed with the committed Git blob. This also
+    # rejects local edits hidden by index flags such as assume-unchanged.
+    blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    if git(root, "rev-parse", f"{pin}:{LOCK_PATH}") != blob:
+        raise BundleError("RELEASE_LOCK_NOT_COMMITTED")
+    lock = parse_unique_json(raw)
+    if not isinstance(lock, dict) or set(lock) != {"schema", "projects"} or lock["schema"] != LOCK_SCHEMA:
+        raise BundleError("RELEASE_LOCK_SHAPE")
+    # Reuse the existing pin schema and declaration/authority validator.
+    manifest = (json.dumps({"root": pin, "projects": lock["projects"]}, sort_keys=True, indent=2) + "\n").encode()
+    pins = validate_pins(manifest)
+    urls = declarations(root, pins["projects"], require_all=True)
+    index = git(root, "ls-tree", "-r", pin)
+    if any(line.startswith("160000 ") for line in index.splitlines()):
+        raise BundleError("LEGACY_GITLINK_PROFILE_REQUIRES_NATIVE_CONTRACT")
+    if git(root, "rev-parse", "HEAD") != pin:
+        raise BundleError("LOCK_ROOT_CHANGED")
+    return manifest, {
+        "schema": "omo-release-source-lock-preflight/v1",
+        "state": "PIN_INPUTS_READY",
+        "layout": "DETACHED_DECLARATIONS",
+        "root_pin": pin,
+        "lock_sha256": hashlib.sha256(raw).hexdigest(),
+        "manifest_sha256": hashlib.sha256(manifest).hexdigest(),
+        "declared_count": len(urls),
+        "source_verification": "NOT_MEASURED",
+        "runtime_verified": False,
+        "worker_clone_ready": False,
+        "production_release": False,
+    }
 
 
 def write_exclusive(path: Path, payload: dict) -> None:
@@ -419,20 +476,36 @@ def _materialize(destination: Path, raw_pins: bytes, required: list[str], *, wor
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--pins", type=Path, required=True)
-    p.add_argument("--destination", type=Path, required=True)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--pins", type=Path)
+    source.add_argument("--release-lock", action="store_true", help="bind the committed release lock to this exact invoking root")
+    source.add_argument("--lock-preflight", action="store_true", help="read-only committed lock validation; no checkout")
+    p.add_argument("--destination", type=Path)
     p.add_argument(
         "--worktree", type=Path, help="existing clean linked agent worktree; destination is a fresh receipt directory"
     )
-    p.add_argument("--require", action="append", required=True)
+    p.add_argument("--require", action="append")
     a = p.parse_args()
+    if a.lock_preflight:
+        if a.destination or a.require or a.worktree:
+            p.error("--lock-preflight is read-only and takes no materialization arguments")
+    elif not a.destination or not a.require:
+        p.error("--destination and --require are required for materialization")
     try:
-        receipt = materialize(a.destination.absolute(), a.pins.read_bytes(), a.require, worktree=a.worktree)
-    except (BundleError, OSError) as exc:
+        if a.lock_preflight or a.release_lock:
+            raw_pins, preflight = resolve_release_lock(Path(__file__).resolve().parents[1])
+            if a.lock_preflight:
+                print(json.dumps(preflight))
+                return 0
+        else:
+            raw_pins = a.pins.read_bytes()
+        receipt = materialize(a.destination.absolute(), raw_pins, a.require, worktree=a.worktree)
+    except (BundleError, OSError, ValueError, configparser.Error) as exc:
         print(
             json.dumps(
                 {
                     "state": "INCOMPLETE",
+                    **({"source_verification": "NOT_MEASURED"} if a.lock_preflight else {}),
                     "runtime_verified": False,
                     "worker_clone_ready": False,
                     "reason": str(exc) if isinstance(exc, BundleError) else type(exc).__name__,

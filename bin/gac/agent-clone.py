@@ -6,7 +6,7 @@ independent-agent-clone topology.  Subcommands:
 
   create     --agent-id ID --source URL_OR_PATH --destination PATH
              [--revision REF] [--no-submodules]
-  source-bundle --profile governance|governance-aetherforge --pins JSON --destination PATH
+  source-bundle --profile governance|governance-aetherforge (--pins JSON | --release-lock) --destination PATH
              (source-only; not a clone identity or worker readiness)
   manifest   --clone PATH --output PATH
   verify     --clone PATH --manifest PATH
@@ -4694,7 +4694,8 @@ def cmd_source_bundle(args: argparse.Namespace) -> dict:
     helper = Path(__file__).resolve().parents[2] / "scripts" / "materialize_release_sources.py"
     if not helper.is_file() or helper.is_symlink():
         raise ToolError("source_bundle_tool_missing", "trusted source bundle materializer unavailable", EXIT_USAGE)
-    cmd = [sys.executable, "-I", str(helper), f"--pins={args.pins}", f"--destination={args.destination}"]
+    pin_option = "--release-lock" if getattr(args, "release_lock", False) else f"--pins={args.pins}"
+    cmd = [sys.executable, "-I", str(helper), pin_option, f"--destination={args.destination}"]
     worktree = getattr(args, "worktree", None)
     if worktree is not None:
         cmd.append(f"--worktree={worktree}")
@@ -4782,7 +4783,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("source-bundle", help="compose explicit pinned sources only (no worker identity)")
     add_common(p)
     p.add_argument("--profile", choices=("governance", GOVERNANCE_AETHERFORGE_PROFILE), required=True)
-    p.add_argument("--pins", required=True, help="reviewed explicit full-commit source pin JSON")
+    pin_input = p.add_mutually_exclusive_group(required=True)
+    pin_input.add_argument("--pins", help="reviewed explicit full-commit source pin JSON")
+    pin_input.add_argument("--release-lock", action="store_true", help="use this exact root's committed release child-pin lock")
     p.add_argument("--destination", required=True, help="fresh exclusive bundle directory")
     p.add_argument("--worktree", help="existing clean linked agent worktree; destination is a fresh external receipt directory")
     p.set_defaults(func=cmd_source_bundle)
