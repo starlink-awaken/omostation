@@ -1757,6 +1757,8 @@ jobs:
         # Actual source-only positive/negative controls; never run a live clone,
         # fetch remote repos, or convert source readiness into worker identity in CI.
         run: python3 -m pytest tests/unit/gac/test_materialize_release_sources.py tests/unit/gac/test_verify_release_sources.py -q
+      - name: Cockpit managed local lifecycle gate
+        run: python3 -m pytest tests/test_start_cockpit_dashboard.py -q
       - name: Root judge batch (shadow tier)
         # 根仓判据的**执行面**: 一次目录级 pytest 调用覆盖 tests/unit 下全部判据。
         # 逐文件白名单只覆盖 119/275 个判据 (BET-Y2Q4-T10-381 实测, 口径 = 「某个

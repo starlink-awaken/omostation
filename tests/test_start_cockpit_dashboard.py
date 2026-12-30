@@ -1,20 +1,14 @@
-"""Tests for bin/runtime/start-cockpit-dashboard.sh.
+"""Real launcher lifecycle controls using an inherited-socket HTTP fixture.
 
-Covers the script's idempotent start/stop/status logic without actually
-launching uvicorn (which is too heavy for unit tests). The tests run
-against a synthetic WORKSPACE pointing at tmp_path, then exercise the
-script's process-management helpers by stubbing `uv` with a `sleep`
-binary that exits 0.
-
-Approach: replace the script's `uv` with a fake binary that sleeps in
-the foreground, so the script's "is_alive after sleep" check works.
+No production services, inference, dependencies, or arbitrary PID signalling.
 """
 
 from __future__ import annotations
 
+import concurrent.futures
+import json
 import os
-import shutil
-import stat
+import socket
 import subprocess
 import sys
 import time
@@ -22,158 +16,155 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "bin" / "runtime" / "start-cockpit-dashboard.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "bin/runtime/start-cockpit-dashboard.sh"
+FIXTURE = """\nimport http.server,json,os,socket,sys,time\nmode=os.environ.get("FAKE_HEALTH","ok")\nif mode=="sleep":\n    time.sleep(60)\n    raise SystemExit(0)\nclass Handler(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        data={"ok":True,"service":"cockpit-dashboard"}\n        mime="application/json"\n        if mode=="wrong": data["service"]="other"\n        if mode=="not-ok": data["ok"]=False\n        if mode=="html": mime="text/html"\n        payload=json.dumps(data).encode() if mime=="application/json" else b"<html>hello</html>"\n        self.send_response(200);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(payload)));self.end_headers();self.wfile.write(payload)\nfd=int(sys.argv[-2]);sock=socket.socket(fileno=fd)\nassert sock.getsockname()[1]==int(sys.argv[-1])==int(os.environ["COCKPIT_DASHBOARD_PORT"])\nserver=http.server.HTTPServer(("127.0.0.1",0),Handler,bind_and_activate=False)\nserver.socket.close();server.socket=sock;server.serve_forever()\n"""
 
 
-def _make_fake_uv(bin_dir: Path) -> Path:
-    """Create a fake uv that sleeps forever in foreground.
-
-    The script does `nohup uv ... &` then `sleep 1` then checks if the
-    PID is still alive. A sleeping foreground process satisfies this.
-    """
-    bin_dir.mkdir(parents=True, exist_ok=True)
-    uv = bin_dir / "uv"
-    uv.write_text(
-        "#!/usr/bin/env bash\n"
-        "exec sleep 300\n",  # long enough that the script's sleep 1 + is_alive check sees it
-        encoding="utf-8",
-    )
-    uv.chmod(0o755)
-    return uv
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
 
 
-def _run(script_argv: list[str], *, workdir: Path, env: dict) -> subprocess.CompletedProcess:
-    proc = subprocess.run(
-        [str(SCRIPT), *script_argv],
-        cwd=workdir,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return proc
+@pytest.fixture
+def sandbox(tmp_path):
+    workspace = tmp_path / "code"
+    project = workspace / "projects/cockpit"
+    interpreter = project / ".venv/bin/python"
+    interpreter.parent.mkdir(parents=True)
+    (project / "pyproject.toml").write_text("[project]\nname='mock-cockpit'\nversion='0.0.0'\n")
+    fixture = tmp_path / "http_fixture.py"
+    fixture.write_text(FIXTURE)
+    interpreter.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{fixture}" "$@"\n')
+    interpreter.chmod(0o755)
+    state = tmp_path / "state"
+    env = {
+        **os.environ,
+        "WORKSPACE": str(workspace),
+        "OMOSTATION_STATE_ROOT": str(state),
+        "PORT": str(free_port()),
+        "COCKPIT_START_TIMEOUT": "2",
+    }
+    env.pop("UV_PROJECT_ENVIRONMENT", None)
 
+    def run(cmd, **extra):
+        process = subprocess.run(
+            [str(SCRIPT), cmd, "--json"], cwd=tmp_path, env={**env, **extra}, capture_output=True, text=True, timeout=15
+        )
+        return process.returncode, json.loads(process.stdout)
 
-def _defaults(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Set up a fake workspace + PATH that the script will use."""
-    bin_dir = tmp_path / "fakebin"
-    _make_fake_uv(bin_dir)
-    env = os.environ.copy()
-    env["PATH"] = f"{bin_dir}:{env['PATH']}"
-    env["WORKSPACE"] = str(tmp_path)
-    env["PORT"] = "18090"  # avoid clashing with any real cockpit on 8090
-    return env, bin_dir
-
-
-def test_status_returns_not_running_when_no_pid_file(tmp_path, monkeypatch):
-    env, _ = _defaults(tmp_path, monkeypatch)
-    proc = _run(["status"], workdir=tmp_path, env=env)
-    assert proc.returncode == 0
-    assert "not running" in proc.stdout
-
-
-def test_start_writes_pid_file(tmp_path, monkeypatch):
-    env, _ = _defaults(tmp_path, monkeypatch)
-    proc = _run(["start"], workdir=tmp_path, env=env)
-    assert proc.returncode == 0, proc.stderr
-    assert "started" in proc.stdout
-    pid_file = tmp_path / "runtime" / "cockpit-dashboard.pid"
-    assert pid_file.exists()
-    pid = int(pid_file.read_text().strip())
-    # the pid must point to a live process
-    os.kill(pid, 0)
-    # cleanup
-    os.kill(pid, 9)
-    pid_file.unlink()
-
-
-def test_start_is_idempotent(tmp_path, monkeypatch):
-    env, _ = _defaults(tmp_path, monkeypatch)
-    first = _run(["start"], workdir=tmp_path, env=env)
-    assert "started" in first.stdout
-    pid_file = tmp_path / "runtime" / "cockpit-dashboard.pid"
-    pid = int(pid_file.read_text().strip())
-
-    second = _run(["start"], workdir=tmp_path, env=env)
-    assert "already running" in second.stdout
-    # pid unchanged
-    assert int(pid_file.read_text().strip()) == pid
-
-    os.kill(pid, 9)
-    pid_file.unlink()
-
-
-def test_stop_kills_running_instance(tmp_path, monkeypatch):
-    env, _ = _defaults(tmp_path, monkeypatch)
-    start = _run(["start"], workdir=tmp_path, env=env)
-    assert "started" in start.stdout
-    pid_file = tmp_path / "runtime" / "cockpit-dashboard.pid"
-    pid = int(pid_file.read_text().strip())
-
-    stop = _run(["stop"], workdir=tmp_path, env=env)
-    assert "stopping" in stop.stdout
-    assert stop.returncode == 0
-    assert not pid_file.exists()
-    # process should be dead
-    import errno
-    with pytest.raises(OSError) as exc:
-        os.kill(pid, 0)
-    assert exc.value.errno == errno.ESRCH
-
-
-def test_stop_when_not_running_is_noop(tmp_path, monkeypatch):
-    env, _ = _defaults(tmp_path, monkeypatch)
-    proc = _run(["stop"], workdir=tmp_path, env=env)
-    assert proc.returncode == 0
-    assert "not running" in proc.stdout
-
-
-def test_status_after_start_reports_running(tmp_path, monkeypatch):
-    env, _ = _defaults(tmp_path, monkeypatch)
-    _run(["start"], workdir=tmp_path, env=env)
-    pid_file = tmp_path / "runtime" / "cockpit-dashboard.pid"
-
-    proc = _run(["status"], workdir=tmp_path, env=env)
-    assert "running" in proc.stdout
-    assert str(pid_file.read_text().strip()) in proc.stdout
-
-    # cleanup
-    pid = int(pid_file.read_text().strip())
-    os.kill(pid, 9)
-    pid_file.unlink()
-
-
-def test_start_fails_when_port_in_use(tmp_path, monkeypatch):
-    env, _ = _defaults(tmp_path, monkeypatch)
-    # Bind a server socket on the same port to simulate it being taken
-    import socket
-
-    port = int(env["PORT"])
-    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server.bind(("127.0.0.1", port))
-    server.listen(1)
     try:
-        proc = _run(["start"], workdir=tmp_path, env=env)
-        assert proc.returncode == 1
-        assert "port" in proc.stderr or "in use" in proc.stderr
+        yield run, env, workspace, state, interpreter
     finally:
-        server.close()
+        run("stop")
 
 
-def test_start_without_uv_fails(tmp_path, monkeypatch):
-    env = os.environ.copy()
-    # Strip uv by using an empty PATH that contains only /usr/bin
-    env["PATH"] = "/usr/bin:/bin"
-    env["WORKSPACE"] = str(tmp_path)
-    env["PORT"] = "18091"
-    proc = _run(["start"], workdir=tmp_path, env=env)
-    assert proc.returncode == 1
-    assert "uv not in PATH" in proc.stderr
+def test_fresh_status_is_read_only(sandbox):
+    run, _, workspace, state, _ = sandbox
+    assert run("status")[1]["state"] == "STOPPED"
+    assert not state.exists() and not (workspace / "runtime").exists()
 
 
-def test_unknown_subcommand_fails(tmp_path, monkeypatch):
-    env, _ = _defaults(tmp_path, monkeypatch)
-    proc = _run(["bogus-cmd"], workdir=tmp_path, env=env)
-    assert proc.returncode == 2
-    assert "usage" in proc.stderr
+def test_lifecycle_custom_port_state_and_restart(sandbox):
+    run, env, workspace, state, _ = sandbox
+    rc, result = run("start")
+    assert rc == 0 and result["running"] and result["state"] == "RUNNING"
+    assert result["port"] == int(env["PORT"]) and result["runtime_verified"] is False
+    assert not (workspace / "runtime").exists()
+    receipt = state / "runtime/cockpit-dashboard.json"
+    first = json.loads(receipt.read_text())["token"]
+    assert run("status")[1]["running"]
+    assert run("start")[1]["already_running"]
+    assert json.loads(receipt.read_text())["token"] == first
+    assert run("start", PORT=str(free_port()))[0] != 0
+    assert run("stop")[1]["state"] == "STOPPED"
+    assert run("status")[1]["state"] == "STOPPED"
+    assert run("start")[0] == 0
+    assert json.loads(receipt.read_text())["token"] != first
+
+
+def test_concurrent_start_reserves_single_instance(sandbox):
+    run, *_ = sandbox
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        values = list(pool.map(lambda _: run("start"), range(2)))
+    assert any(rc == 0 for rc, _ in values)
+    assert run("status")[1]["state"] == "RUNNING"
+    assert sum(p.get("already_running") is False for _, p in values) == 1
+
+
+@pytest.mark.parametrize("mode", ["sleep", "wrong", "html", "not-ok"])
+def test_no_false_ready_and_owned_cleanup(sandbox, mode):
+    run, env, *_ = sandbox
+    rc, value = run("start", FAKE_HEALTH=mode, COCKPIT_START_TIMEOUT="0.7")
+    assert rc != 0 and not value["running"]
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", int(env["PORT"])))
+    assert not run("status")[1]["running"]
+
+
+def test_busy_port_refused_without_touching_owner(sandbox):
+    run, env, *_ = sandbox
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", int(env["PORT"])))
+        other.listen()
+        rc, result = run("start")
+        assert rc != 0 and result["reason"].startswith("PORT_IN_USE")
+        assert other.getsockname()[1] == int(env["PORT"])
+
+
+def test_legacy_pid_never_signalled(sandbox):
+    run, _, _, state, _ = sandbox
+    runtime = state / "runtime"
+    runtime.mkdir(parents=True)
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        (runtime / "cockpit-dashboard.pid").write_text(str(proc.pid))
+        for command in ("start", "stop", "status"):
+            rc, result = run(command)
+            assert rc != 0 and "LEGACY_PID_UNVERIFIED" in result["reason"]
+            assert proc.poll() is None
+    finally:
+        proc.terminate()
+        proc.wait(timeout=3)
+        (runtime / "cockpit-dashboard.pid").unlink()
+
+
+def test_unowned_stale_receipt_fail_closed(sandbox):
+    run, env, _, state, _ = sandbox
+    runtime = state / "runtime"
+    runtime.mkdir(parents=True)
+    (runtime / "cockpit-dashboard.json").write_text(
+        json.dumps(
+            {
+                "schema": "cockpit-dashboard-lifecycle/v1",
+                "token": "a" * 32,
+                "port": int(env["PORT"]),
+                "state": "STARTING",
+            }
+        )
+    )
+    for command in ("start", "status", "stop"):
+        rc, result = run(command)
+        assert rc != 0 and "OWNERSHIP_LOST" in result["reason"]
+    (runtime / "cockpit-dashboard.json").unlink()
+
+
+def test_missing_install_and_invalid_port(sandbox):
+    run, _, _, _, interpreter = sandbox
+    assert run("start", PORT="0")[1]["reason"] == "INVALID_PORT_OR_TIMEOUT"
+    interpreter.unlink()
+    assert run("start")[1]["reason"].startswith("COCKPIT_NOT_INSTALLED")
+
+
+def test_malformed_receipt_fail_closed(sandbox):
+    run, _, _, state, _ = sandbox
+    runtime = state / "runtime"
+    runtime.mkdir(parents=True)
+    path = runtime / "cockpit-dashboard.json"
+    path.write_text("not json")
+    for command in ("start", "status", "stop"):
+        rc, result = run(command)
+        assert rc != 0 and "RECORD_INVALID" in result["reason"]
+        assert path.read_text() == "not json"
+    path.unlink()

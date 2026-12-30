@@ -52816,6 +52816,65 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-399
+  title: Portable product front door and Dashboard lifecycle
+  goal: Make independently composed sources and a truthful local dashboard lifecycle
+    usable on fresh machines.
+  status: pending
+  window: Y2Q4
+  track: T10-GOVERNANCE
+  priority: P1
+  appetite: 4 hours
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-product-frontdoor-lifecycle.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-product-frontdoor-lifecycle.md
+    spec_version: 1.0.0
+    content_digest: sha256:1dd304de6cf0a77555263645f3524454d61884949344cfaeff35a834eab3815a
+    decision_ref: decision://accepted/BET-Y2Q4-T10-399
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-product-frontdoor-lifecycle.md
+  - bin/runtime/start-cockpit-dashboard.sh
+  - bin/lib/cockpit_dashboard_lifecycle.py
+  - tests/test_start_cockpit_dashboard.py
+  - bin/_registry/scripts/runtime/start-cockpit-dashboard.yaml
+  - README.md
+  - .github/workflows/governance-check.yml
+  depends_on: []
+  non_goals:
+  - No production deployment, models, worker identity, T01/F4 or new dispatcher.
+  - No arbitrary PID kill or silent legacy migration.
+  done_when:
+  - Root source front door accurately explains detached exact sources and isolated setup.
+  - Dashboard starts/stops/restarts only its own instance; readiness requires exact
+    JSON health, configured port, separate runtime root.
+  - Real tests and required CI verify valid and invalid paths; runtime scope limitations
+    explicit.
+  verify:
+  - cmd: python3 -m pytest tests/test_start_cockpit_dashboard.py -q
+    expect: Hermetic lifecycle and negative controls pass.
+  circuit_breaker: Stop on unknown or unverified ownership, health, source, port, or
+    test failure. No production action.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -52954,7 +53013,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 647
+  total_bets: 648
   windows:
   - Y1Q1
   - Y1Q2
