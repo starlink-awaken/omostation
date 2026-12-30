@@ -53250,6 +53250,70 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-406
+  title: Agora typed startup and readiness with scoped Cockpit consumer
+  goal: Eliminate false-green startup, collector and wrong-port readiness.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-agora-typed-readiness.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-agora-typed-readiness.md
+    spec_version: 1.0.0
+    content_digest: sha256:49a5c3a46a30d29cd40575aff21aa258f4c03fff1aded8041f313f7e04867857
+    decision_ref: decision://accepted/BET-Y2Q4-T10-406
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-agora-typed-readiness.md
+  - projects/agora/src/agora/server/health_state.py
+  - projects/agora/src/agora/server/mcp.py
+  - projects/agora/src/agora/server/mcp_entry.py
+  - projects/agora/src/agora/server/tools_health.py
+  - projects/agora/src/agora/server/tools_proxy.py
+  - projects/agora/tests/test_gateway_readiness.py
+  - projects/cockpit/src/cockpit/tui/health_probe.py
+  - projects/cockpit/src/cockpit/commands/base.py
+  - projects/cockpit/src/cockpit/tests/test_agora_readiness_probe.py
+  - projects/cockpit/.github/workflows/ci.yml
+  depends_on: []
+  non_goals:
+  - No real backend launch, external alert, network, actual production or protected
+    host operation.
+  - No blanket consumer or downstream readiness promotion.
+  done_when:
+  - Actual route/lifespan isolated boot and collector faults are not ready; live handler
+    independent; valid empty/lazy profile preserved.
+  - Configured token-free typed Cockpit readiness probe refuses wrong service and old
+    tuple.
+  - Required CI and exact source readback; no operational/value claim.
+  verify:
+  - cmd: pytest -q tests/test_gateway_readiness.py tests/test_proxy_startup_isolation.py
+      tests/unit/test_tools_health.py
+    expect: Typed readiness and startup isolation pass.
+  circuit_breaker: Stop on unreviewed side effects, identity ambiguity or required CI
+    failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53388,7 +53452,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 654
+  total_bets: 655
   windows:
   - Y1Q1
   - Y1Q2
