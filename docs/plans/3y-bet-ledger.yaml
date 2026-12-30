@@ -52876,6 +52876,77 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-400
+  title: Product dependency lock and mobile front-door readiness
+  goal: 'Deliver four independently verifiable repository slices: reproducible dependency
+    lock repairs and mobile navigation usability.'
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-product-lock-and-mobile-readiness.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-product-lock-and-mobile-readiness.md
+    spec_version: 1.0.0
+    content_digest: sha256:bdec4be5934df8c5b0209ce8f296b1d1a057ecb836dc7c8c6d59523e5b5cfde0
+    decision_ref: decision://accepted/BET-Y2Q4-T10-400
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-product-lock-and-mobile-readiness.md
+  - projects/runtime/uv.lock
+  - projects/metaos/uv.lock
+  - projects/agora/uv.lock
+  - projects/cockpit-ui/src/components/__tests__/E2E-dashboard-nav.test.tsx
+  - projects/cockpit-ui/src/components/dashboard-layout.css
+  - projects/cockpit-ui/src/components/layout/AppLayout.tsx
+  - projects/cockpit-ui/src/components/layout/Sidebar.tsx
+  - projects/cockpit-ui/src/components/layout/Topbar.tsx
+  - projects/cockpit-ui/src/setupTests.ts
+  - projects/cockpit-ui/src/views/panorama/GatesMatrixView.tsx
+  - projects/cockpit-ui/src/views/panorama/PanoramaMasterView.tsx
+  depends_on: []
+  non_goals:
+  - No production deploy, model load, worker identity, T01/F4, new dispatcher, or force
+    push.
+  - No generated dist fragment or changing artifact/registry rules.
+  done_when:
+  - Exact native registration and scoped claims accepted, four separately reviewed child
+    diffs.
+  - Tracked locks check and locked installs succeed; independent project tests and required
+    CI verified.
+  - UI mobile navigation opens/closes and focus returns; desktop and mobile browser
+    scope and full source-level tests pass.
+  - Merge only on verified exact bases and green required workflows; no production or
+    BET DONE claim.
+  verify:
+  - cmd: uv lock --check && uv sync --locked --no-dev
+    expect: Runtime, MetaOS, Agora actual reviewed dependency resolution succeeds in
+      separate composed checkout.
+  - cmd: bun install --frozen-lockfile && bun run test:unit && bun run build
+    expect: Cockpit UI source tests and build pass; actual mobile/desktop smoke separately.
+  circuit_breaker: Stop if base/head changes, required lock/source/test evidence missing,
+    or CI fails. Leave missing host evidence unmeasured.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53014,7 +53085,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 648
+  total_bets: 649
   windows:
   - Y1Q1
   - Y1Q2
