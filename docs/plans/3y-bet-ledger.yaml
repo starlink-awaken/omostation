@@ -53314,6 +53314,63 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-407
+  title: Existing native worktree source-only composition
+  goal: Replace manual exact child source stitching with explicit no-clobber source-only
+    materialization into linked agent worktree.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-existing-worktree-source-composition.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-existing-worktree-source-composition.md
+    spec_version: 1.0.0
+    content_digest: sha256:7c651d0ccbfbcf7c7f524f2d4c4771a042a497865dad1730fc9131cce35e056c
+    decision_ref: decision://accepted/BET-Y2Q4-T10-407
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-existing-worktree-source-composition.md
+  - scripts/materialize_release_sources.py
+  - bin/gac/agent-clone.py
+  - bin/gac/gac-worktree.sh
+  - tests/unit/gac/test_materialize_release_sources.py
+  depends_on: []
+  non_goals:
+  - No PASW readiness promotion, worker identity, actual host service, deployed state,
+    new task authority or unverified branch.
+  - No broad historical shadow test suppression.
+  done_when:
+  - Clean linked agent worktree attaches full reviewed declared sources with original
+    verifier; negative/retry cases preserve all existing files.
+  - Source-only receipt explicitly cannot establish PASW/runtime/worker readiness. Required
+    CI and exact readback.
+  verify:
+  - cmd: pytest -q tests/unit/gac/test_materialize_release_sources.py
+    expect: Actual Git source-only composition positive and negative fixtures pass.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write,
+    incomplete proof or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53452,7 +53509,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 655
+  total_bets: 656
   windows:
   - Y1Q1
   - Y1Q2

@@ -14,9 +14,11 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT_URL = "https://github.com/starlink-awaken/omostation.git"
@@ -80,7 +82,7 @@ def git_env() -> dict[str, str]:
 def git(root: Path, *args: str, timeout: int = 120) -> str:
     try:
         result = subprocess.run(
-            ["git", "-c", f"core.hooksPath={os.devnull}", *args],
+            ["git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false", *args],
             cwd=root,
             env=git_env(),
             capture_output=True,
@@ -113,7 +115,7 @@ def checkout_exact(path: Path, url: str, pin: str) -> None:
         raise BundleError("CHECKOUT_DIRTY")
 
 
-def declarations(root: Path, pins: dict[str, str]) -> dict[str, str]:
+def declarations(root: Path, pins: dict[str, str], *, require_all: bool = False) -> dict[str, str]:
     cfg = configparser.ConfigParser(strict=True, interpolation=None)
     # The authority is the committed root .gitmodules, not a mutable local
     # file or the caller's Git global configuration.
@@ -137,6 +139,8 @@ def declarations(root: Path, pins: dict[str, str]) -> dict[str, str]:
             if not AUTHORITY.fullmatch(url):
                 raise BundleError("AUTHORITY_NOT_ALLOWED")
             declared[rel] = url
+    if require_all and seen != set(pins):
+        raise BundleError("FULL_WORKTREE_PINS_REQUIRED")
     if set(declared) != set(pins):
         raise BundleError("PINS_NOT_DECLARED")
     return declared
@@ -211,7 +215,103 @@ def validate_proof(proof: object, pins: dict, required: list[str], urls: dict[st
             raise BundleError("VERIFIER_INCOMPLETE_PROOF")
 
 
-def materialize(destination: Path, raw_pins: bytes, required: list[str]) -> dict:
+def validate_existing_worktree(root: Path, pin: str, destination: Path) -> Path:
+    """Recognize a clean linked agent worktree; never alter its branch or root."""
+    root = root.absolute()
+    if not root.is_dir() or root.resolve() != root or not (root / ".git").is_file() or (root / ".git").is_symlink():
+        raise BundleError("WORKTREE_NOT_CANONICAL_LINKED")
+    if git(root, "rev-parse", "--show-toplevel") != str(root):
+        raise BundleError("WORKTREE_ROOT_MISMATCH")
+    gitdir = Path(git(root, "rev-parse", "--path-format=absolute", "--git-dir")).resolve()
+    common = Path(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")).resolve()
+    if gitdir == common or gitdir.parent != common / "worktrees":
+        raise BundleError("WORKTREE_NOT_CANONICAL_LINKED")
+    if destination.is_relative_to(root) or destination.is_relative_to(common):
+        raise BundleError("RECEIPT_MUST_BE_OUTSIDE_WORKTREE_AND_GIT")
+    branch = git(root, "symbolic-ref", "HEAD")
+    if not branch.startswith("refs/heads/agent/"):
+        raise BundleError("WORKTREE_AGENT_BRANCH_REQUIRED")
+    records = git(root, "worktree", "list", "--porcelain", "-z").split("\0\0")
+    expected = {f"worktree {root}", f"HEAD {pin}", f"branch {branch}"}
+    if sum(expected.issubset(set(row.split("\0"))) for row in records) != 1:
+        raise BundleError("WORKTREE_REGISTRATION_OR_PIN_MISMATCH")
+    if git(root, "rev-parse", "HEAD") != pin:
+        raise BundleError("WORKTREE_PIN_MISMATCH")
+    if git(root, "remote", "get-url", "origin") != ROOT_URL:
+        raise BundleError("WORKTREE_AUTHORITY_MISMATCH")
+    if git(root, "status", "--porcelain", "--untracked-files=normal"):
+        raise BundleError("WORKTREE_DIRTY")
+    return gitdir
+
+
+def preflight_projects(root: Path, projects: dict[str, str], *, existing: bool) -> None:
+    """Check every destination before the first child is fetched."""
+    index = git(root, "ls-files", "--stage", "-z")
+    tracked = [
+        (row.split("\t", 1)[0].split()[0], row.split("\t", 1)[1]) for row in index.split("\0") if row and "\t" in row
+    ]
+    links = {path for mode, path in tracked if mode == "160000"}
+    if links.intersection(projects) or (existing and links):
+        raise BundleError("LEGACY_GITLINK_PROFILE_REQUIRES_NATIVE_CONTRACT")
+    for rel in sorted(projects):
+        dest = root / rel
+        cursor = root
+        for part in Path(rel).parts[:-1]:
+            cursor /= part
+            if cursor.is_symlink() or (cursor.exists() and not cursor.is_dir()):
+                raise BundleError("PROJECT_ANCESTOR_COLLISION")
+        if (
+            not dest.resolve().is_relative_to(root.resolve())
+            or dest.exists()
+            or dest.is_symlink()
+            or any(path == rel or path.startswith(rel + "/") or rel.startswith(path + "/") for _, path in tracked)
+        ):
+            raise BundleError("PROJECT_DESTINATION_COLLISION")
+
+
+@contextmanager
+def composition_lock(gitdir: Path):
+    """Serialize this source-only tool within the linked Git worktree metadata.
+
+    This is not a native PASW/agent task lock. Keep the inode to avoid unlink
+    races; flock releases on process exit, even after partial checkout.
+    """
+    try:
+        import fcntl
+    except ImportError as exc:
+        raise BundleError("WORKTREE_COMPOSITION_LOCK_UNSUPPORTED") from exc
+    if not hasattr(os, "O_NOFOLLOW"):
+        raise BundleError("WORKTREE_COMPOSITION_LOCK_UNSUPPORTED")
+    path = gitdir / "omo-source-composition.lock"
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    except OSError as exc:
+        raise BundleError("WORKTREE_COMPOSITION_LOCK_UNAVAILABLE") from exc
+    try:
+        mode = os.fstat(fd)
+        if not stat.S_ISREG(mode.st_mode) or mode.st_nlink != 1:
+            raise BundleError("WORKTREE_COMPOSITION_LOCK_INVALID")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise BundleError("WORKTREE_COMPOSITION_BUSY") from exc
+        yield
+    finally:
+        os.close(fd)
+
+
+def materialize(destination: Path, raw_pins: bytes, required: list[str], *, worktree: Path | None = None) -> dict:
+    if worktree is None:
+        return _materialize(destination, raw_pins, required)
+    pins = validate_pins(raw_pins)
+    if not required or any(r not in pins["projects"] for r in required):
+        raise BundleError("REQUIRED_PIN_MISSING")
+    gitdir = validate_existing_worktree(worktree.absolute(), pins["root"], destination.absolute())
+    with composition_lock(gitdir):
+        return _materialize(destination, raw_pins, required, worktree=worktree)
+
+
+def _materialize(destination: Path, raw_pins: bytes, required: list[str], *, worktree: Path | None = None) -> dict:
     pins = validate_pins(raw_pins)
     if not required or any(r not in pins["projects"] for r in required):
         raise BundleError("REQUIRED_PIN_MISSING")
@@ -219,14 +319,21 @@ def materialize(destination: Path, raw_pins: bytes, required: list[str]) -> dict
     destination = destination.absolute()
     if destination.parent.resolve() != destination.parent or destination.is_symlink():
         raise BundleError("DESTINATION_NOT_CANONICAL")
+    root = worktree.absolute() if worktree is not None else destination / "workspace"
+    if worktree is not None:
+        validate_existing_worktree(root, pins["root"], destination)
     destination.mkdir(exist_ok=False)
-    root = destination / "workspace"
     digest = hashlib.sha256(raw_pins).hexdigest()
     report = {
         "schema": "omo-source-materialization/v1",
         "manifest_sha256": digest,
         "scope": sorted(set(required)),
         "root_pin": pins["root"],
+        **(
+            {"layout": "DETACHED_WORKTREE", "pasw_verified": False, "worktree_root": str(root)}
+            if worktree is not None
+            else {}
+        ),
         "state": "INCOMPLETE",
         "runtime_verified": False,
         "production_release": False,
@@ -237,15 +344,20 @@ def materialize(destination: Path, raw_pins: bytes, required: list[str]) -> dict
     try:
         with pinfile.open("xb") as f:
             f.write(raw_pins)
-        checkout_exact(root, ROOT_URL, pins["root"])
-        urls = declarations(root, pins["projects"])
-        # Existing gitlinks need legacy handling, not accidental shadowing.
-        index = git(root, "ls-files", "--stage")
-        links = {line.split("\t", 1)[1] for line in index.splitlines() if line.startswith("160000 ") and "\t" in line}
-        if links.intersection(pins["projects"]):
-            raise BundleError("LEGACY_GITLINK_PROFILE_REQUIRES_NATIVE_CONTRACT")
+        if worktree is None:
+            checkout_exact(root, ROOT_URL, pins["root"])
+        else:
+            # Recheck after reservation, before any modifications.
+            validate_existing_worktree(root, pins["root"], destination)
+        urls = declarations(root, pins["projects"], require_all=worktree is not None)
+        preflight_projects(root, pins["projects"], existing=worktree is not None)
         for rel, sha in sorted(pins["projects"].items()):
             dest = root / rel
+            ancestor = root
+            for part in Path(rel).parts[:-1]:
+                ancestor /= part
+                if ancestor.is_symlink() or (ancestor.exists() and not ancestor.is_dir()):
+                    raise BundleError("PROJECT_ANCESTOR_COLLISION")
             if not dest.resolve().is_relative_to(root.resolve()) or dest.exists() or dest.is_symlink():
                 raise BundleError("PROJECT_DESTINATION_COLLISION")
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -268,6 +380,8 @@ def materialize(destination: Path, raw_pins: bytes, required: list[str]) -> dict
         if check.returncode:
             raise BundleError("SOURCE_CLOSURE_INCOMPLETE")
         validate_proof(verification, pins, required, urls)
+        if worktree is not None:
+            validate_existing_worktree(root, pins["root"], destination)
         report["state"] = "SOURCE_READY"
         write_exclusive(destination / "receipt.json", report)
         # A ready marker never makes operational claims or overwrites an existing file.
@@ -276,7 +390,13 @@ def materialize(destination: Path, raw_pins: bytes, required: list[str]) -> dict
             {
                 "schema": report["schema"],
                 "state": "SOURCE_READY",
+                **(
+                    {"layout": "DETACHED_WORKTREE", "pasw_verified": False, "worktree_root": str(root)}
+                    if worktree is not None
+                    else {}
+                ),
                 "manifest_sha256": digest,
+                "root_pin": pins["root"],
                 "runtime_verified": False,
                 "worker_clone_ready": False,
                 "production_release": False,
@@ -301,10 +421,13 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--pins", type=Path, required=True)
     p.add_argument("--destination", type=Path, required=True)
+    p.add_argument(
+        "--worktree", type=Path, help="existing clean linked agent worktree; destination is a fresh receipt directory"
+    )
     p.add_argument("--require", action="append", required=True)
     a = p.parse_args()
     try:
-        receipt = materialize(a.destination.absolute(), a.pins.read_bytes(), a.require)
+        receipt = materialize(a.destination.absolute(), a.pins.read_bytes(), a.require, worktree=a.worktree)
     except (BundleError, OSError) as exc:
         print(
             json.dumps(
@@ -321,6 +444,11 @@ def main() -> int:
         json.dumps(
             {
                 "state": receipt["state"],
+                **(
+                    {"layout": "DETACHED_WORKTREE", "pasw_verified": False, "worktree_root": receipt["worktree_root"]}
+                    if a.worktree is not None
+                    else {}
+                ),
                 "repos": len(receipt["repos"]),
                 "manifest_sha256": receipt["manifest_sha256"],
                 "runtime_verified": False,

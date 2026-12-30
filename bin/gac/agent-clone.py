@@ -4695,6 +4695,9 @@ def cmd_source_bundle(args: argparse.Namespace) -> dict:
     if not helper.is_file() or helper.is_symlink():
         raise ToolError("source_bundle_tool_missing", "trusted source bundle materializer unavailable", EXIT_USAGE)
     cmd = [sys.executable, "-I", str(helper), f"--pins={args.pins}", f"--destination={args.destination}"]
+    worktree = getattr(args, "worktree", None)
+    if worktree is not None:
+        cmd.append(f"--worktree={worktree}")
     for path in required:
         cmd.extend(["--require", path])
     try:
@@ -4714,6 +4717,7 @@ def cmd_source_bundle(args: argparse.Namespace) -> dict:
         or report.get("runtime_verified") is not False
         or report.get("worker_clone_ready") is not False
         or report.get("production_release") is not False
+        or (worktree is not None and (report.get("layout") != "DETACHED_WORKTREE" or report.get("pasw_verified") is not False or report.get("worktree_root") != str(Path(worktree).absolute())))
         or type(report.get("repos")) is not int
         or report["repos"] < len(required)
         or not re.fullmatch(r"[0-9a-f]{64}", str(report.get("manifest_sha256", "")))
@@ -4724,6 +4728,7 @@ def cmd_source_bundle(args: argparse.Namespace) -> dict:
         "ok": True,
         "state": "SOURCE_READY",
         "profile": args.profile,
+        **({"layout": "DETACHED_WORKTREE", "pasw_verified": False} if worktree is not None else {}),
         "repos": report["repos"],
         "manifest_sha256": report["manifest_sha256"],
         "runtime_verified": False,
@@ -4779,6 +4784,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--profile", choices=("governance", GOVERNANCE_AETHERFORGE_PROFILE), required=True)
     p.add_argument("--pins", required=True, help="reviewed explicit full-commit source pin JSON")
     p.add_argument("--destination", required=True, help="fresh exclusive bundle directory")
+    p.add_argument("--worktree", help="existing clean linked agent worktree; destination is a fresh external receipt directory")
     p.set_defaults(func=cmd_source_bundle)
 
     p = sub.add_parser("provenance")
