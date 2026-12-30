@@ -53756,6 +53756,57 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-417
+  title: Explicit keyword HTTP index availability
+  goal: Distinguish unavailable keyword index from genuine empty search results and do not serve cache
+    after failed structural readiness.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-keyword-http-availability.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-keyword-http-availability.md
+    spec_version: 1.0.0
+    content_digest: sha256:df3060b91ab7b473368298b60534e8bd31f730f2cbd5586085cf00a7fa73ee4d
+    decision_ref: decision://accepted/BET-Y2Q4-T10-417
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-keyword-http-availability.md
+  - scripts/release-source-lock.json
+  depends_on: []
+  non_goals:
+  - No changes to semantic/hybrid models, real task, remote operations, user data or operational/L4 promotion.
+  done_when:
+  - Explicit keyword HTTP 200 genuinely empty, 503 initialized index unavailable, actual query error and
+    warm failed schema not hidden; existing callers preserved.
+  - Child dedicated CI and verified exact root pin/CI/source closure.
+  verify:
+  - cmd: python -m pytest packages/kos/tests/test_keyword_http_availability.py -q
+    expect: Fixed synthetic keyword availability fixture passes.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write, incomplete proof
+    or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53894,7 +53945,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 663
+  total_bets: 664
   windows:
   - Y1Q1
   - Y1Q2
