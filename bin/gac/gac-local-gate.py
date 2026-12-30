@@ -1774,6 +1774,68 @@ def _uninitialized_submodules() -> list[str]:
     return names
 
 
+def declared_source_preflight() -> dict[str, object]:
+    """Observe declared source topology without asserting release pins or running gates.
+
+    Detached declarations are not Gitlinks. A directory or cached .venv is not an
+    observed repository. Reuse the existing source verifier's read-only identity
+    and Git-root checks; preserve the existing hard/soft gate verdict separately.
+    """
+    verifier_path = Path(__file__).resolve().parents[2] / "scripts" / "verify_release_sources.py"
+    try:
+        spec = importlib.util.spec_from_file_location("_gac_release_source_verifier", verifier_path)
+        if spec is None or spec.loader is None:
+            raise ValueError("source verifier unavailable")
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        declarations = verifier.declarations(WORKSPACE)
+        links = verifier.gitlinks(WORKSPACE)
+        if not declarations:
+            raise ValueError("no declarations")
+        if set(links) - set(declarations):
+            raise ValueError("undeclared Gitlink")
+        rows = []
+        for rel, repo in sorted(declarations.items()):
+            pin = links.get(rel)
+            observed = verifier.observe(WORKSPACE, rel, repo, pin)
+            rows.append({
+                "path": rel,
+                "layout": "GITLINK" if pin else "DETACHED_DECLARATION",
+                "status": observed["status"],
+            })
+        counts = dict(sorted(Counter(row["status"] for row in rows).items()))
+        incomplete = [row["path"] for row in rows if row["status"] not in {"PIN_MATCH", "OBSERVED_UNPINNED"}]
+        return {
+            "scope": "SOURCE_TOPOLOGY_ONLY",
+            "status": "INCOMPLETE" if incomplete else "OBSERVED",
+            "declared_count": len(rows),
+            "gitlink_count": len(links),
+            "detached_count": len(rows) - len(links),
+            "status_counts": counts,
+            "unverified_paths": incomplete,
+            "projects": rows,
+            "release_pin_verified": False,
+            "runtime_verified": False,
+        }
+    except Exception as exc:
+        # Malformed declarations, failed Git observation, or unavailable verifier is
+        # not an empty successful inventory. No raw path/error text in evidence.
+        return {
+            "scope": "SOURCE_TOPOLOGY_ONLY",
+            "status": "NOT_MEASURED",
+            "reason": "DECLARED_SOURCE_TOPOLOGY_UNAVAILABLE",
+            "error_type": type(exc).__name__,
+            "declared_count": None,
+            "gitlink_count": None,
+            "detached_count": None,
+            "status_counts": {},
+            "unverified_paths": [],
+            "projects": [],
+            "release_pin_verified": False,
+            "runtime_verified": False,
+        }
+
+
 def preflight_report() -> dict[str, object]:
     """这棵树的门禁输入是否备齐（子模块 / SGF policy / 生成态）。
 
@@ -1795,6 +1857,13 @@ def preflight_report() -> dict[str, object]:
     if submodules:
         shown = ", ".join(submodules[:5]) + ("…" if len(submodules) > 5 else "")
         reasons.append(f"{len(submodules)} 个子模块未初始化: {shown}")
+    declared_sources = declared_source_preflight()
+    if declared_sources["status"] != "OBSERVED":
+        if declared_sources["status"] == "NOT_MEASURED":
+            reasons.append("declared source topology NOT_MEASURED")
+        else:
+            paths = declared_sources["unverified_paths"]
+            reasons.append(f"declared source topology INCOMPLETE: {len(paths)} unverified checkout(s)")
     missing = [str(p) for p in GENERATED_INPUTS if not (WORKSPACE / p).is_file()]
     if missing:
         reasons.append(f"生成态缺失: {', '.join(missing)}（跑 make state-materialize 供一份）")
@@ -1802,6 +1871,7 @@ def preflight_report() -> dict[str, object]:
         "complete": not reasons,
         "sgf_policy_loaded": sgf_loaded,
         "uninitialized_submodules": submodules,
+        "declared_sources": declared_sources,
         "missing_generated_inputs": missing,
         "reasons": reasons,
     }
