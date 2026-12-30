@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bin/runtime/start-cockpit-dashboard.sh"
-FIXTURE = """\nimport http.server,json,os,socket,sys,time\nmode=os.environ.get("FAKE_HEALTH","ok")\nif mode=="sleep":\n    time.sleep(60)\n    raise SystemExit(0)\nclass Handler(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        data={"ok":True,"service":"cockpit-dashboard"}\n        mime="application/json"\n        if mode=="wrong": data["service"]="other"\n        if mode=="not-ok": data["ok"]=False\n        if mode=="html": mime="text/html"\n        payload=json.dumps(data).encode() if mime=="application/json" else b"<html>hello</html>"\n        self.send_response(200);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(payload)));self.end_headers();self.wfile.write(payload)\nfd=int(sys.argv[-2]);sock=socket.socket(fileno=fd)\nassert sock.getsockname()[1]==int(sys.argv[-1])==int(os.environ["COCKPIT_DASHBOARD_PORT"])\nserver=http.server.HTTPServer(("127.0.0.1",0),Handler,bind_and_activate=False)\nserver.socket.close();server.socket=sock;server.serve_forever()\n"""
+FIXTURE = """\nimport http.server,json,os,socket,sys,time\nmode=os.environ.get("FAKE_HEALTH","ok")\nif mode=="sleep":\n    time.sleep(60)\n    raise SystemExit(0)\nclass Handler(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        if self.path=="/assets/app.js":\n            self.send_response(200);self.send_header("Content-Type","application/javascript");self.end_headers();self.wfile.write(b"console.log(1)");return\n        data={"ok":True,"service":"cockpit-dashboard"}\n        mime="application/json"\n        if mode=="wrong": data["service"]="other"\n        if mode=="not-ok": data["ok"]=False\n        if mode=="html": mime="text/html"\n        payload=json.dumps(data).encode() if mime=="application/json" else b"<html>hello</html>"\n        self.send_response(200);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(payload)));self.end_headers();self.wfile.write(payload)\nfd=int(sys.argv[-2]);sock=socket.socket(fileno=fd)\nassert sock.getsockname()[1]==int(sys.argv[-1])==int(os.environ["COCKPIT_DASHBOARD_PORT"])\nserver=http.server.HTTPServer(("127.0.0.1",0),Handler,bind_and_activate=False)\nserver.socket.close();server.socket=sock;server.serve_forever()\n"""
 
 
 def free_port() -> int:
@@ -44,6 +44,7 @@ def sandbox(tmp_path):
         "OMOSTATION_STATE_ROOT": str(state),
         "PORT": str(free_port()),
         "COCKPIT_START_TIMEOUT": "2",
+        "COCKPIT_BACKEND_ONLY": "1",
     }
     env.pop("UV_PROJECT_ENVIRONMENT", None)
 
@@ -168,3 +169,19 @@ def test_malformed_receipt_fail_closed(sandbox):
         assert rc != 0 and "RECORD_INVALID" in result["reason"]
         assert path.read_text() == "not json"
     path.unlink()
+
+
+def test_product_requires_and_serves_built_module(sandbox):
+    run, _, workspace, _, _ = sandbox
+    assert run("start", COCKPIT_BACKEND_ONLY="0")[1]["reason"].startswith("UI_ASSETS_MISSING")
+    dist = workspace / "projects/cockpit-ui/dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text('<script type="module" src="/assets/app.js"></script>')
+    assert run("start", COCKPIT_BACKEND_ONLY="0")[1]["reason"].startswith("UI_ASSETS_MISSING")
+    (dist / "assets/app.js").write_text("console.log(1)")
+    rc, result = run("start", COCKPIT_BACKEND_ONLY="0")
+    assert rc == 0 and result["ui_mode"] == "product" and result["ui_assets_verified"]
+    assert result["browser_verified"] is False
+    (dist / "assets/app.js").unlink()
+    rc, result = run("status")
+    assert rc != 0 and result["state"] == "DEGRADED_UI_ASSETS" and result["backend_alive"]

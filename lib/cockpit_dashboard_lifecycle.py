@@ -19,8 +19,11 @@ import sys
 import tempfile
 import time
 import uuid
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin" / "lib"))
 from repo_root import code_root, state_root
 
 SCHEMA = "cockpit-dashboard-lifecycle/v1"
@@ -93,6 +96,65 @@ def health(port: int) -> tuple[bool, float]:
         connection.close()
 
 
+class BuildReferences(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.entries: list[tuple[str, str]] = []
+
+    def handle_starttag(self, tag, attrs):
+        row = dict(attrs)
+        if tag == "script" and row.get("type") == "module" and row.get("src"):
+            self.entries.append((row["src"], "module"))
+        elif tag == "link" and row.get("href") and row.get("rel") in {"modulepreload", "stylesheet"}:
+            kind = "style" if row["rel"] == "stylesheet" else "preload"
+            self.entries.append((row["href"], kind))
+
+
+def ui_build(dist: Path) -> tuple[bool, str | None]:
+    """Check the generated HTML's local asset references, not browser usability."""
+    try:
+        index = dist / "index.html"
+        if index.stat().st_size > 256 * 1024:
+            return False, None
+        reader = BuildReferences()
+        reader.feed(index.read_text(encoding="utf-8"))
+        primary = None
+        if len(reader.entries) > 64:
+            return False, None
+        for ref, kind in reader.entries:
+            parsed = urlsplit(ref)
+            if parsed.scheme or parsed.netloc:
+                # External stylesheet is optional; never fetch it from the launcher.
+                if kind == "style":
+                    continue
+                return False, None
+            if not parsed.path.startswith("/assets/") or parsed.query or parsed.fragment:
+                return False, None
+            candidate = (dist / parsed.path.lstrip("/")).resolve()
+            if not candidate.is_relative_to(dist.resolve()) or not candidate.is_file() or candidate.stat().st_size == 0:
+                return False, None
+            if kind == "module" and primary is None:
+                primary = parsed.path
+        return primary is not None, primary
+    except (OSError, UnicodeError, ValueError):
+        return False, None
+
+
+def ui_module_served(port: int, path: str) -> bool:
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=0.6)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        mime = response.getheader("Content-Type", "").partition(";")[0].strip().lower()
+        return (
+            response.status == 200 and mime in {"application/javascript", "text/javascript"} and bool(response.read(1))
+        )
+    except (OSError, http.client.HTTPException):
+        return False
+    finally:
+        connection.close()
+
+
 def lock_open(path: Path, *, create: bool) -> int | None:
     flags = os.O_RDWR | os.O_NOFOLLOW | (os.O_CREAT if create else 0)
     try:
@@ -145,11 +207,23 @@ def report(directory: Path) -> dict:
         return {**value, "state": "STARTING_OR_UNVERIFIED"}
     ok, elapsed = health(record["port"])
     ok = ok and active(directory) and owned_record(receipt).get("token") == record["token"]
-    # This is only front-door HTTP liveness, not system-wide readiness.
+    mode = record.get("ui_mode", "backend-only")
+    present, primary = (
+        ui_build(Path(record["ui_dist"]))
+        if mode == "product" and isinstance(record.get("ui_dist"), str)
+        else (False, None)
+    )
+    ui_ok = bool(ok and present and primary and ui_module_served(record["port"], primary))
+    ready = ok and (mode == "backend-only" or ui_ok)
+    # HTTP + static principal module do not prove browser interaction or backends.
     return {
         **value,
-        "state": "RUNNING" if ok else "STARTING_OR_UNHEALTHY",
-        "running": ok,
+        "state": "RUNNING" if ready else ("DEGRADED_UI_ASSETS" if ok else "STARTING_OR_UNHEALTHY"),
+        "running": ready,
+        "backend_alive": ok,
+        "ui_mode": mode,
+        "ui_assets_verified": ui_ok,
+        "browser_verified": False,
         "port": record["port"],
         "health_ms": round(elapsed, 2),
         "url": f"http://127.0.0.1:{record['port']}",
@@ -166,6 +240,8 @@ def serve(directory: Path, workspace: Path, interpreter: str, token: str, port: 
         "state": "STARTING",
         "workspace": str(workspace),
         "interpreter": str(interpreter),
+        "ui_mode": "backend-only" if os.environ.get("COCKPIT_BACKEND_ONLY") == "1" else "product",
+        "ui_dist": os.environ["COCKPIT_UI_DIST"],
     }
     child = None
     stopping = False
@@ -176,6 +252,7 @@ def serve(directory: Path, workspace: Path, interpreter: str, token: str, port: 
             "COCKPIT_DASHBOARD_PORT": str(port),
             "COCKPIT_DASHBOARD_HOST": "127.0.0.1",
             "OMOSTATION_ROOT": str(workspace),
+            "WORKSPACE": str(workspace),
             "OMOSTATION_STATE_ROOT": str(directory.parent),
         }
         child = subprocess.Popen(
@@ -281,9 +358,16 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError
         except ValueError:
             return fail("INVALID_PORT_OR_TIMEOUT")
+        ui_mode = "backend-only" if os.environ.get("COCKPIT_BACKEND_ONLY") == "1" else "product"
+        ui_root = Path(os.environ.get("COCKPIT_UI_ROOT", str(workspace / "projects/cockpit-ui")))
+        ui_dist = Path(os.environ.get("COCKPIT_UI_DIST", str(ui_root / "dist"))).expanduser()
+        if not ui_dist.is_absolute():
+            ui_dist = workspace / ui_dist
+        ui_dist = ui_dist.resolve()
         if active(directory):
             if (
                 current["running"]
+                and current.get("ui_mode") == ui_mode
                 and current.get("port") == port
                 and owned_record(receipt).get("workspace") == str(workspace)
             ):
@@ -299,6 +383,10 @@ def main(argv: list[str] | None = None) -> int:
         interpreter = venv / "bin/python"
         if not interpreter.is_file() or not os.access(interpreter, os.X_OK):
             return fail("COCKPIT_NOT_INSTALLED: run uv sync --project projects/cockpit --no-dev before starting")
+        if ui_mode == "product" and not ui_build(ui_dist)[0]:
+            return fail(
+                "UI_ASSETS_MISSING: run frozen Bun install and build in projects/cockpit-ui; or explicitly choose COCKPIT_BACKEND_ONLY=1"
+            )
         directory.mkdir(parents=True, exist_ok=True)
         lock = lock_open(directory / "cockpit-dashboard.lock", create=True)
         if lock is None or lock == -1:
@@ -322,6 +410,8 @@ def main(argv: list[str] | None = None) -> int:
                         "state": "STARTING",
                         "workspace": str(workspace),
                         "interpreter": str(interpreter),
+                        "ui_mode": ui_mode,
+                        "ui_dist": str(ui_dist),
                     },
                 )
                 log_fd = os.open(
@@ -346,6 +436,7 @@ def main(argv: list[str] | None = None) -> int:
                         stdout=log_fd,
                         stderr=log_fd,
                         start_new_session=True,
+                        env={**os.environ, "COCKPIT_UI_DIST": str(ui_dist)},
                     )
                 finally:
                     os.close(log_fd)

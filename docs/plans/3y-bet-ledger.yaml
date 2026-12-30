@@ -52836,13 +52836,14 @@ bets:
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-30-product-frontdoor-lifecycle.md
     spec_version: 1.0.0
-    content_digest: sha256:1dd304de6cf0a77555263645f3524454d61884949344cfaeff35a834eab3815a
+    content_digest: sha256:8c4c9a2c012be2e168a15099641b009672280c4c89b204a9e620c1212a230391
     decision_ref: decision://accepted/BET-Y2Q4-T10-399
   write_surfaces:
   - docs/plans/3y-bet-ledger.yaml
   - docs/superpowers/specs/2026-12-30-product-frontdoor-lifecycle.md
   - bin/runtime/start-cockpit-dashboard.sh
-  - bin/lib/cockpit_dashboard_lifecycle.py
+  - lib/cockpit_dashboard_lifecycle.py
+  - lib/README.md
   - tests/test_start_cockpit_dashboard.py
   - bin/_registry/scripts/runtime/start-cockpit-dashboard.yaml
   - README.md
