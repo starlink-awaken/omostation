@@ -52947,6 +52947,66 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-401
+  title: KOS and Cockpit HTTP readiness and scoped retrieval contract
+  goal: Repair real service readiness and explicit zone preservation through the product
+    front door.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-kos-cockpit-health-zone-contract.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-kos-cockpit-health-zone-contract.md
+    spec_version: 1.0.0
+    content_digest: sha256:bac3924ed7a69d2e94c99a070c9617d016ede144bae311525dd7cef48ba3859a
+    decision_ref: decision://accepted/BET-Y2Q4-T10-401
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-kos-cockpit-health-zone-contract.md
+  - projects/knowledge/kairon/packages/kos/src/kos/monitoring.py
+  - projects/knowledge/kairon/packages/kos/src/kos/web/app.py
+  - projects/knowledge/kairon/packages/kos/tests/test_web_app.py
+  - projects/cockpit/src/cockpit/commands/knowledge.py
+  - projects/cockpit/src/cockpit/kos_proxy.py
+  - projects/cockpit/src/cockpit/tests/test_kos_http_contract.py
+  depends_on: []
+  non_goals:
+  - No production deployment, real data, model loads, T01/F4, or new dispatcher.
+  - No expansion of unscoped authorization policy or full integrity scans in health.
+  done_when:
+  - Actual direct and proxy readiness agree; CLI uses typed identity.
+  - Explicit wrong and unknown zones cannot return an unrelated synthetic document.
+  - Independent exact required CI and source readback; no BET DONE until operational
+    and value evidence.
+  verify:
+  - cmd: pytest -q packages/kos/tests/test_web_app.py
+    expect: KOS health positive and negative cases pass.
+  - cmd: pytest -q src/cockpit/tests/test_kos_http_contract.py
+    expect: Proxy and CLI typed health and zone negative controls pass.
+  circuit_breaker: Stop on changed base, missing required evidence, new regressions,
+    or CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53085,7 +53145,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 649
+  total_bets: 650
   windows:
   - Y1Q1
   - Y1Q2
