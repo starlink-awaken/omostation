@@ -306,3 +306,203 @@ def test_worker_guard_does_not_accept_source_only_marker(tmp_path, monkeypatch):
     with pytest.raises(native.ToolError) as err:
         args.func(args)
     assert err.value.reason == "clone_identity_required"
+
+
+# Existing linked agent worktree composition: actual local Git and verifier,
+# no external network, fetched executable, or worker/PASW authority.
+def linked_worktree(sources, tmp_path, *, branch="agent/fixture/t407"):
+    _, pins, original = sources
+    git(original, "remote", "add", "origin", m.ROOT_URL)
+    wt = tmp_path / "linked"
+    git(original, "worktree", "add", "-q", "-b", branch, str(wt), pins["root"])
+    return wt
+
+
+def test_attach_existing_linked_worktree_without_recloning_root(sources, tmp_path, monkeypatch):
+    dest, pins, _ = sources
+    wt = linked_worktree(sources, tmp_path)
+    original = m.checkout_exact
+    called = []
+
+    def spy(path, authority, pin):
+        called.append((path, authority, pin))
+        assert authority != m.ROOT_URL
+        original(path, authority, pin)
+
+    monkeypatch.setattr(m, "checkout_exact", spy)
+    head = git(wt, "rev-parse", "HEAD")
+    branch = git(wt, "symbolic-ref", "HEAD")
+    result = m.materialize(dest, raw(pins), list(PROFILE), worktree=wt)
+    assert result["state"] == "SOURCE_READY"
+    assert result["layout"] == "DETACHED_WORKTREE"
+    assert not result["pasw_verified"] and not result["worker_clone_ready"] and not result["runtime_verified"]
+    assert result["worktree_root"] == str(wt)
+    assert len(called) == len(ALL)
+    assert git(wt, "rev-parse", "HEAD") == head == pins["root"]
+    assert git(wt, "symbolic-ref", "HEAD") == branch
+    assert git(wt, "status", "--porcelain") == ""
+    assert not (dest / "workspace").exists()
+    assert not (wt / ".omo-agent-clone.json").exists()
+    marker = json.loads((dest / "READY.json").read_text())
+    assert marker["layout"] == "DETACHED_WORKTREE" and marker["pasw_verified"] is False
+    assert marker["worktree_root"] == str(wt)
+    assert marker["root_pin"] == pins["root"]
+    assert result["verification"]["required_source_path_gaps"] == []
+    for rel, sha in pins["projects"].items():
+        assert git(wt / rel, "rev-parse", "HEAD") == sha
+    before = (dest / "receipt.json").read_bytes()
+    with pytest.raises((FileExistsError, m.BundleError)):
+        m.materialize(dest, raw(pins), list(PROFILE), worktree=wt)
+    assert (dest / "receipt.json").read_bytes() == before
+    with pytest.raises(m.BundleError, match="PROJECT_DESTINATION_COLLISION"):
+        m.materialize(tmp_path / "second-receipt", raw(pins), list(PROFILE), worktree=wt)
+    assert len(called) == len(ALL)
+
+
+@pytest.mark.parametrize(
+    "failure", ["dirty", "wrong_branch", "wrong_pin", "wrong_origin", "ordinary_clone", "inside_receipt"]
+)
+def test_attach_refuses_invalid_root_before_receipt_or_project_creation(sources, tmp_path, failure, monkeypatch):
+    dest, pins, original = sources
+    if failure == "ordinary_clone":
+        wt = original
+        git(wt, "remote", "add", "origin", m.ROOT_URL)
+    else:
+        wt = linked_worktree(
+            sources, tmp_path, branch="fixture-not-agent" if failure == "wrong_branch" else "agent/fixture/t407"
+        )
+    if failure == "dirty":
+        (wt / "unexpected.txt").write_text("keep")
+    elif failure == "wrong_pin":
+        pins["root"] = "a" * 40
+    elif failure == "wrong_origin":
+        git(wt, "remote", "set-url", "origin", "https://github.com/starlink-awaken/another.git")
+    elif failure == "inside_receipt":
+        dest = wt / "receipt"
+    monkeypatch.setattr(m, "checkout_exact", lambda *a: pytest.fail("must not clone"))
+    with pytest.raises(m.BundleError):
+        m.materialize(dest, raw(pins), list(PROFILE), worktree=wt)
+    assert not dest.exists()
+    assert not (wt / "projects/omo").exists()
+    if failure == "dirty":
+        assert (wt / "unexpected.txt").read_text() == "keep"
+
+
+@pytest.mark.parametrize("collision", ["file", "ancestor_symlink", "existing_child", "missing_pin"])
+def test_attach_preflight_all_destinations_before_clone(sources, tmp_path, collision, monkeypatch):
+    dest, pins, _ = sources
+    wt = linked_worktree(sources, tmp_path)
+    if collision == "ancestor_symlink":
+        elsewhere = tmp_path / "outside"
+        elsewhere.mkdir()
+        (wt / "projects").symlink_to(elsewhere, target_is_directory=True)
+        # Ignored path ancestor may appear as untracked; either fails before mutation.
+    elif collision == "missing_pin":
+        pins["projects"].pop("projects/bus-foundation")
+    else:
+        path = wt / "projects/omo"
+        path.parent.mkdir()
+        if collision == "file":
+            path.write_text("never clobber")
+        else:
+            path.mkdir()
+            (path / "sentinel").write_text("never clobber")
+    monkeypatch.setattr(m, "checkout_exact", lambda *a: pytest.fail("preflight must reject before any clone"))
+    with pytest.raises(m.BundleError):
+        m.materialize(dest, raw(pins), list(PROFILE), worktree=wt)
+    assert not (dest / "READY.json").exists()
+    assert not (wt / "projects/agora").exists()
+    if collision == "existing_child":
+        assert (wt / "projects/omo/sentinel").read_text() == "never clobber"
+
+
+def test_existing_worktree_rejects_native_gitlink(sources, tmp_path, monkeypatch):
+    dest, pins, root = sources
+    git(root, "update-index", "--add", "--cacheinfo", "160000," + pins["projects"]["projects/omo"] + ",projects/omo")
+    git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "gitlink")
+    pins["root"] = git(root, "rev-parse", "HEAD")
+    wt = linked_worktree(sources, tmp_path)
+    monkeypatch.setattr(m, "checkout_exact", lambda *a: pytest.fail("legacy gitlink"))
+    with pytest.raises(m.BundleError, match="LEGACY_GITLINK"):
+        m.materialize(dest, raw(pins), list(PROFILE), worktree=wt)
+    assert not (dest / "READY.json").exists()
+
+
+def test_partial_attach_is_not_ready_and_reentry_never_clobbers(sources, tmp_path, monkeypatch):
+    dest, pins, _ = sources
+    wt = linked_worktree(sources, tmp_path)
+    original = m.checkout_exact
+    calls = []
+
+    def interrupt(path, authority, pin):
+        calls.append(path)
+        if path.name == "cockpit":
+            raise m.BundleError("FIXTURE_INTERRUPTED")
+        original(path, authority, pin)
+
+    monkeypatch.setattr(m, "checkout_exact", interrupt)
+    with pytest.raises(m.BundleError, match="FIXTURE_INTERRUPTED"):
+        m.materialize(dest, raw(pins), list(PROFILE), worktree=wt)
+    assert not (dest / "READY.json").exists()
+    assert json.loads((dest / "failure.json").read_text())["state"] == "INCOMPLETE"
+    old = git(wt / "projects/agora", "rev-parse", "HEAD")
+    with pytest.raises(m.BundleError, match="PROJECT_DESTINATION_COLLISION"):
+        m.materialize(tmp_path / "new-receipt", raw(pins), list(PROFILE), worktree=wt)
+    assert git(wt / "projects/agora", "rev-parse", "HEAD") == old
+    assert len(calls) == 3
+
+
+def test_existing_worktree_busy_lock_rejects_before_clone(sources, tmp_path, monkeypatch):
+    dest, pins, _ = sources
+    wt = linked_worktree(sources, tmp_path)
+    gitdir = m.validate_existing_worktree(wt, pins["root"], dest)
+    monkeypatch.setattr(m, "checkout_exact", lambda *a: pytest.fail("busy worktree"))
+    with m.composition_lock(gitdir):
+        with pytest.raises(m.BundleError, match="WORKTREE_COMPOSITION_BUSY"):
+            m.materialize(dest, raw(pins), list(PROFILE), worktree=wt)
+    assert not dest.exists()
+
+
+def test_native_worktree_cli_does_not_promote_pasw(monkeypatch, tmp_path):
+    calls = []
+    worktree = tmp_path / "agent"
+
+    def mock_run(cmd, **kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(
+            cmd,
+            0,
+            json.dumps(
+                {
+                    "state": "SOURCE_READY",
+                    "repos": 16,
+                    "manifest_sha256": "a" * 64,
+                    "layout": "DETACHED_WORKTREE",
+                    "worktree_root": str(worktree),
+                    "pasw_verified": False,
+                    "runtime_verified": False,
+                    "worker_clone_ready": False,
+                    "production_release": False,
+                }
+            ),
+            "",
+        )
+
+    monkeypatch.setattr(native.subprocess, "run", mock_run)
+    args = native.build_parser().parse_args(
+        [
+            "source-bundle",
+            "--profile",
+            "governance",
+            "--pins",
+            "pins.json",
+            "--worktree",
+            str(worktree),
+            "--destination",
+            "external-receipt",
+        ]
+    )
+    result = args.func(args)
+    assert f"--worktree={worktree}" in calls[-1]
+    assert result["state"] == "SOURCE_READY" and result["pasw_verified"] is False
+    assert result["worker_clone_ready"] is False and "canonical_root" not in result

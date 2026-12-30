@@ -1012,6 +1012,10 @@ case "$cmd" in
       worktree_submodule_health_check "$wt"
       if ! pasw_create "$wt" "$session"; then
         echo "❌ PASW isolation 未完整建立; 保留现有 worktree 供诊断/重试: $wt" >&2
+        if [ "$(git -C "$wt" ls-files --stage | awk '$1=="160000"{n++} END{print n+0}')" = "0" ] && [ -f "$wt/.gitmodules" ]; then
+          echo "   detached declarations: use agent-clone.py source-bundle --profile governance --pins REVIEWED_FULL_PINS --worktree '$wt' --destination NEW_EXTERNAL_RECEIPT_DIR --json" >&2
+          echo "   SOURCE_READY is source-only, NOT PASW/worker/runtime readiness; claim remains failed." >&2
+        fi
         exit 1
       fi
     fi
