@@ -67,10 +67,73 @@ def _git(*args: str, cwd: Path | None = None) -> str:
     return result.stdout.strip()
 
 
-def get_submodules() -> list[str]:
-    output = _git("config", "--file", ".gitmodules", "--get-regexp", "path")
-    return [line.split()[-1] for line in output.splitlines() if line.strip()]
+class GitLayoutError(RuntimeError):
+    """The selected root surface could not be measured."""
 
+
+def _checked_git(*args: str, allow_no_matches: bool = False) -> str:
+    try:
+        result = subprocess.run(
+            ["git", *args], cwd=REPO_ROOT, env=_git_env(None),
+            capture_output=True, text=True, check=False, timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise GitLayoutError("GIT_LAYOUT_UNAVAILABLE") from exc
+    if result.returncode != 0:
+        if allow_no_matches and result.returncode == 1 and not result.stdout and not result.stderr:
+            return ""
+        raise GitLayoutError("GIT_LAYOUT_READ_FAILED")
+    return result.stdout
+
+
+def get_submodules(from_head: bool = False) -> list[str]:
+    # Read declarations from the same selected root surface as the pointers.
+    # Missing/malformed input is not equivalent to a valid empty declaration list.
+    ref = "HEAD:.gitmodules" if from_head else ":.gitmodules"
+    _checked_git("cat-file", "-e", ref)
+    output = _checked_git(
+        "config", "--null", "--blob", ref, "--get-regexp", r"^submodule\..*\.path$",
+        allow_no_matches=True,
+    )
+    paths = []
+    for row in output.split("\0"):
+        if not row:
+            continue
+        if "\n" not in row:
+            raise GitLayoutError("GIT_DECLARATION_MALFORMED")
+        _, path = row.split("\n", 1)
+        candidate = Path(path)
+        if (not path or candidate.is_absolute() or candidate.as_posix() != path
+                or any(part in {".", ".."} for part in path.split("/"))
+                or "\n" in path or path in paths):
+            raise GitLayoutError("GIT_DECLARATION_MALFORMED")
+        paths.append(path)
+    return paths
+
+
+def get_gitlink_inventory(from_head: bool = False) -> dict[str, str]:
+    """Checked snapshot of actual 160000 entries. Neither error nor conflict is empty."""
+    output = _checked_git("ls-tree", "-r", "-z", "HEAD") if from_head else _checked_git("ls-files", "--stage", "-z")
+    links = {}
+    for row in output.split("\0"):
+        if not row:
+            continue
+        try:
+            meta, path = row.split("\t", 1)
+            mode, value, last = meta.split()
+        except ValueError as exc:
+            raise GitLayoutError("GIT_LAYOUT_MALFORMED") from exc
+        if not from_head and last != "0":
+            raise GitLayoutError("GIT_INDEX_UNMERGED")
+        if mode != "160000":
+            continue
+        if from_head and value != "commit":
+            raise GitLayoutError("GIT_LAYOUT_MALFORMED")
+        sha = last if from_head else value
+        if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha) or path in links:
+            raise GitLayoutError("GIT_LAYOUT_MALFORMED")
+        links[path] = sha
+    return links
 
 def get_gitlink(sub_path: str, from_head: bool = False) -> str | None:
     if from_head:
@@ -251,6 +314,17 @@ def fix_pointer(sub_path: str, apply: bool = False, *, fetch: bool = True) -> st
     return f"would fix -> {origin_main[:12]}"
 
 
+def report_layout_failure(args: argparse.Namespace, reason: str) -> int:
+    if args.json:
+        print(json.dumps({
+            "results": [], "diverged": 0, "behind": 0, "scope_status": "INCOMPLETE",
+            "coverage": None, "source_verification": "NOT_MEASURED", "reason": reason,
+        }, indent=2))
+    else:
+        print(f"  INCOMPLETE: selected root Gitlink layout not measured ({reason})")
+    return 2
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="子模块指针漂移检测")
     parser.add_argument("--fix", action="store_true", help="显示修复建议")
@@ -265,7 +339,13 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    submodules = get_submodules()
+    try:
+        submodules = get_submodules(args.from_head)
+        gitlinks = get_gitlink_inventory(args.from_head)
+        if set(gitlinks) - set(submodules):
+            raise GitLayoutError("UNDECLARED_GITLINK")
+    except GitLayoutError as exc:
+        return report_layout_failure(args, str(exc))
     results = []
     diverged = []
     behind = []
@@ -274,9 +354,16 @@ def main() -> int:
     sampled_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")  # noqa: UP017
 
     for sub in sorted(submodules):
-        r = check_drift(sub, from_head=args.from_head, fetch=not args.no_fetch)
-        if r is None:
-            continue
+        if sub not in gitlinks:
+            r = {
+                "submodule": sub, "status": "skip", "layout": "DETACHED_DECLARATION",
+                "reason": "gitlink pointer not applicable; source lock verification is separate",
+            }
+        else:
+            r = check_drift(sub, from_head=args.from_head, fetch=not args.no_fetch)
+            if r is None or (r.get("gitlink") is not None and r["gitlink"] != gitlinks[sub][:12]):
+                return report_layout_failure(args, "GITLINK_SNAPSHOT_CHANGED_OR_UNAVAILABLE")
+            r["layout"] = "GITLINK"
         r["sampled_at"] = sampled_at
         results.append(r)
         if r["status"] == "DIVERGED":
@@ -284,15 +371,40 @@ def main() -> int:
         elif r["status"] == "behind":
             behind.append(r)
 
+    # Before scoring or any write, make sure the selected root surface did
+    # not change during the external child probes.
+    try:
+        if get_submodules(args.from_head) != submodules or get_gitlink_inventory(args.from_head) != gitlinks:
+            return report_layout_failure(args, "GITLINK_SNAPSHOT_CHANGED_OR_UNAVAILABLE")
+        targets = diverged + (behind if args.strict else [])
+        if args.apply and targets:
+            index_links = get_gitlink_inventory(False)
+            if any(index_links.get(r["submodule"]) != gitlinks[r["submodule"]] for r in targets):
+                return report_layout_failure(args, "FIX_INDEX_GITLINK_MISMATCH")
+    except GitLayoutError as exc:
+        return report_layout_failure(args, str(exc))
     if args.fix or args.apply:
-        for r in diverged + (behind if args.strict else []):
+        for r in targets:
             fix_msg = fix_pointer(r["submodule"], apply=args.apply, fetch=not args.no_fetch)
             r["fix"] = fix_msg
 
+    measured = sum(r["layout"] == "GITLINK" and r["status"] not in {"skip", "unverifiable"} for r in results)
+    coverage = {
+        "root_surface": "HEAD" if args.from_head else "INDEX",
+        "declared_count": len(submodules),
+        "gitlink_count": len(gitlinks),
+        "detached_declaration_count": len(submodules) - len(gitlinks),
+        "measured_gitlink_count": measured,
+        "unmeasured_gitlink_count": len(gitlinks) - measured,
+    }
+    scope_status = "NOT_APPLICABLE" if not gitlinks else ("MEASURED" if measured == len(gitlinks) else "PARTIAL")
     if args.json:
         print(
             json.dumps(
-                {"results": results, "diverged": len(diverged), "behind": len(behind)},
+                {
+                    "results": results, "diverged": len(diverged), "behind": len(behind),
+                    "scope_status": scope_status, "coverage": coverage, "source_verification": "NOT_MEASURED",
+                },
                 indent=2,
             )
         )
@@ -307,7 +419,7 @@ def main() -> int:
             elif status == "ahead":
                 print(f"  OK {sub}: {r['gitlink']} (ahead of origin/main {r['origin_main']}, non-blocking)")
             elif status == "unverifiable":
-                print(f"  OK {sub}: {r['gitlink']} (shallow — ancestry unverifiable, non-blocking)")
+                print(f"  UNMEASURED {sub}: {r['gitlink']} (shallow — ancestry unverifiable, non-blocking)")
             elif status == "DIVERGED":
                 print(
                     f"  FAIL {sub}: {r['gitlink']} NOT on origin/main {r['origin_main']}"
@@ -329,9 +441,12 @@ def main() -> int:
         ahead_n = sum(1 for r in results if r["status"] == "ahead")
         unverifiable_n = sum(1 for r in results if r["status"] == "unverifiable")
         print(
-            f"  Total: {total} submodules | {aligned} aligned | {ahead_n} ahead | "
-            f"{unverifiable_n} unverifiable | {len(behind)} behind | {len(diverged)} DIVERGED"
+            f"  Total: {total} declarations | {len(gitlinks)} Gitlinks | "
+            f"{coverage['detached_declaration_count']} detached declarations | "
+            f"{aligned} aligned | {ahead_n} ahead | {unverifiable_n} unverifiable | "
+            f"{len(behind)} behind | {len(diverged)} DIVERGED"
         )
+        print(f"  Gitlink coverage: {scope_status} ({measured}/{len(gitlinks)} measured); source verification NOT_MEASURED")
 
     if diverged:
         if not args.json:
@@ -346,7 +461,14 @@ def main() -> int:
         return 1
 
     if not args.json:
-        print("\n  ALL ALIGNED" if not behind else f"\n  No divergence ({len(behind)} behind, non-blocking)")
+        if scope_status == "NOT_APPLICABLE":
+            print("\n  NOT_APPLICABLE: no actual Gitlink pointer to compare")
+        elif scope_status == "PARTIAL":
+            print("\n  PARTIAL: no measured divergence; some applicable Gitlinks are unmeasured")
+        elif all(r["layout"] != "GITLINK" or r["status"] == "aligned" for r in results):
+            print("\n  ALL APPLICABLE GITLINKS ALIGNED")
+        else:
+            print(f"\n  No divergence ({len(behind)} behind, other reachable pointers non-blocking)")
     return 0
 
 
