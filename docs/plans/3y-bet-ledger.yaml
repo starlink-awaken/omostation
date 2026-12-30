@@ -53190,6 +53190,66 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-405
+  title: OMO task source readback and scoped CLI
+  goal: Provide safe task lookup, actionable receipt paths and state-isolated CLI.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-omo-task-source-readback.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-omo-task-source-readback.md
+    spec_version: 1.0.0
+    content_digest: sha256:a88b6c00cd0fa45cd5793773ed6188eff7ed1fbcd778e60da9e9501757a39ef1
+    decision_ref: decision://accepted/BET-Y2Q4-T10-405
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-omo-task-source-readback.md
+  - docs/superpowers/specs/2026-12-30-integrated-product-acceptance-proposal.md
+  - projects/omo/src/omo/omo_ingress_task_lookup.py
+  - projects/omo/src/omo/omo_ingress_task_lifecycle.py
+  - projects/omo/src/omo/omo_task.py
+  - projects/omo/src/omo/cli.py
+  - projects/omo/tests/test_omo_task_source_lookup.py
+  depends_on: []
+  non_goals:
+  - No actual dispatch, external communication, production state, new authority or automated
+    historical repair.
+  - No formal maturity promotion or public commercial launch.
+  done_when:
+  - Read-only lookup distinguishes complete, incomplete, conflict, reliable scoped absence
+    and unknown with unchanged state.
+  - CLI evidence validation and actual receipt location correct; isolated root and dashboard
+    refresh routing verified.
+  - Required CI and exact source readback; no operational/value claim.
+  verify:
+  - cmd: pytest -q tests/test_omo_task_source_lookup.py tests/test_omo_ingress_interruption.py
+      tests/test_omo_task_cli.py
+    expect: Native lookup, evidence, isolation, existing task lifecycle pass.
+  circuit_breaker: Stop on state leakage, unauthorized write, identity ambiguity or
+    required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53328,7 +53388,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 653
+  total_bets: 654
   windows:
   - Y1Q1
   - Y1Q2
