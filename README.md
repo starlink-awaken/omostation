@@ -60,23 +60,45 @@ It is organized as a **5+4+1+1 layered architecture**:
 
 ### Quick Start
 
+On a new Linux/macOS machine, install Git, Python 3.13 and uv; TypeScript
+projects also require Bun. A root Git clone is not a complete installation:
+check the committed `.gitmodules` and actual gitlinks. Detached declarations
+need reviewed exact commit pins, not a recursive clone or unreviewed latest branches.
+
 ```bash
-# Clone with submodules
-git clone --recursive https://github.com/starlink-awaken/omostation.git
-cd omostation
-
-# Run the full local gate
-make ci-local-fast
-
-# Or run specific checks
-make check-layers        #  Layer dependency validation
-make ssot-status         #  SSOT file change tracking
-make gac-local-gate      #  Full governance-as-code gate
-
-# Run project tests
-cd projects/knowledge/kairon && make test-diff
-cd projects/knowledge/gbrain && bun test
+# With a trusted root checkout and reviewed exact JSON pins:
+python3 bin/gac/agent-clone.py source-bundle --profile governance \
+  --pins /absolute/review-pins.json --destination /absolute/new-bundle --json
+# For an entire product candidate, use scripts/materialize_release_sources.py
+# with --require repeated for every declared source.
 ```
+
+`SOURCE_READY` is exact source identity and selected dependency closure only,
+not an installed product or dispatch-ready worker. Try the Cockpit front door
+using a fresh local state root:
+
+```bash
+cd /absolute/new-bundle/workspace
+export OMOSTATION_STATE_ROOT=/absolute/new-local-state
+uv sync --project projects/cockpit --no-dev
+(cd projects/cockpit-ui && bun install --frozen-lockfile && bun run build)
+bash bin/runtime/start-cockpit-dashboard.sh start --json
+bash bin/runtime/start-cockpit-dashboard.sh status --json
+# Open the reported loopback URL.
+bash bin/runtime/start-cockpit-dashboard.sh stop --json
+```
+
+Cockpit dependency resolution needs separate lock verification. Set `PORT` to
+choose a local port. Start never installs dependencies or overwrites legacy PID
+records; status requires the true Cockpit JSON health identity, not just a PID
+or HTML response. Product mode also checks the built UI asset references and a
+typed response of the principal JavaScript module; missing assets fail closed.
+Use `COCKPIT_BACKEND_ONLY=1` only for an intentional API-only instance, not UI
+readiness. The log and lifecycle receipt live below the state root.
+Stop only requests shutdown of the owned instance. Inspect legacy/ownership
+conflicts before migration. For development use `make check-layers`,
+`make gac-local-gate`, and project-specific tests. Front-door liveness is not
+proof of knowledge, compute, agent dispatch or other backend readiness.
 
 ### Governance Tools
 
@@ -158,22 +180,38 @@ MIT © [starlink-awaken](https://github.com/starlink-awaken)
 
 ### 快速开始
 
+新 Linux/macOS 机器先安装 Git、Python 3.13 和 uv，TypeScript 项目另需 Bun。
+根仓克隆不等于完整安装：以已提交的 `.gitmodules` 和实际 Git gitlink 为准；独立声明
+的子仓须使用已审查的固定提交清单，不要把递归克隆或未经审查的最新分支当成发布包。
+
 ```bash
-git clone --recursive https://github.com/starlink-awaken/omostation.git
-cd omostation
-
-# 本地全部门
-make ci-local-fast
-
-# 或运行特定检查
-make check-layers        #  分层依赖验证
-make ssot-status         #  SSOT 变更追踪
-make gac-local-gate      #  全量治理-as-Code 门禁
-
-# 项目测试
-cd projects/knowledge/kairon && make test-diff
-cd projects/knowledge/gbrain && bun test
+# 在可信根仓中使用明确的根仓与子仓完整 SHA 清单
+python3 bin/gac/agent-clone.py source-bundle --profile governance \
+  --pins /absolute/review-pins.json --destination /absolute/new-bundle --json
+# 全产品候选使用 scripts/materialize_release_sources.py，逐一 --require 所有声明子仓。
 ```
+
+`SOURCE_READY` 只证明精确源码身份与所选依赖闭包，不等于安装、原生 worker 或运行态就绪。
+首次试用统一人类入口 Cockpit，请与现有环境隔离：
+
+```bash
+cd /absolute/new-bundle/workspace
+export OMOSTATION_STATE_ROOT=/absolute/new-local-state
+uv sync --project projects/cockpit --no-dev
+(cd projects/cockpit-ui && bun install --frozen-lockfile && bun run build)
+bash bin/runtime/start-cockpit-dashboard.sh start --json
+bash bin/runtime/start-cockpit-dashboard.sh status --json
+# 打开命令实际报告的本机回环 URL。
+bash bin/runtime/start-cockpit-dashboard.sh stop --json
+```
+
+Cockpit 的依赖解析仍需独立验证锁定。可通过 `PORT` 指定本地端口；启动不会隐式安装依赖、
+覆盖旧 PID 或开放公网监听。状态依赖真实 Cockpit JSON 健康身份，而非 PID/HTML 响应；
+产品模式还要求 UI 构建资源完整且主 JavaScript 模块返回正确类型，资源缺失会明确拒绝启动。
+仅需 API 时可显式设置 `COCKPIT_BACKEND_ONLY=1`，不能据此宣称网页可用。日志和生命周期回执
+位于 state root。停止只请求受管实例退出，旧实例及所有权冲突需先核验。
+知识、算力和 Agent 派发等后端须独立验收，不能由前端健康推导。开发检查使用
+`make check-layers`、`make gac-local-gate` 和各项目自身测试。
 
 ### 治理工具
 

@@ -22,3 +22,14 @@ CLI retains registry resolution, bounded binding-file reading, and redacted
 error receipts in `bin/capability-sync.py`; direct pure contracts live in
 `tests/test_capability_trace_binding.py`, while CLI compatibility remains in
 `tests/test_capability_sync.py`.
+
+## Cockpit dashboard lifecycle
+
+`cockpit_dashboard_lifecycle.py` is the shared standard-library lifecycle implementation
+behind the existing `bin/runtime/start-cockpit-dashboard.sh` and its Make targets. It
+uses Unix file locks, a pre-bound loopback socket, typed HTTP health and a token-scoped
+stop request to control only its own child. Product mode checks built HTML references
+and a typed principal JavaScript response; explicit API-only mode is not UI acceptance.
+Runtime receipts/logs follow the state root.
+The library does not introduce a separate public CLI, supervisor service, installer or
+worker readiness declaration. Downstream assertions: `tests/test_start_cockpit_dashboard.py`.
