@@ -1,0 +1,21 @@
+{
+  "projects": {
+    "projects/aetherforge": "5b409870b9d2d3df9d298f1d377d89264d4e35bd",
+    "projects/agora": "d71f47047b4fb7d207b11a4213fd37cfbe237183",
+    "projects/bus-foundation": "14bb5a82bfc0338a74fc22ed698a0dde135e6a18",
+    "projects/cockpit": "3bce8a65e59d785f78a5563fd796b7717f33c54f",
+    "projects/cockpit-ui": "db649d6d41d3fb2262dd90ecfaa692398edaa25d",
+    "projects/ecos": "f58d5615c2a4e2f70275091b1e69d748b9c174c3",
+    "projects/family-hub": "30155cc4f988c341431e525e1f140d24acb2c90e",
+    "projects/knowledge/gbrain": "98edd7dc7d5d9c1f746415b9a41848e75d7156eb",
+    "projects/knowledge/kairon": "1d3f6bdf7a1adf16860aca8c8efca266a1619f04",
+    "projects/l4-kernel": "bbcf54d10ff46b6d9edff3a85161f0b1482952d4",
+    "projects/metaos": "855dfc4d620979c1b2ddec5732b6454f5501a000",
+    "projects/model-driven": "095cab7d63f5df4f55a2a57680297d81c451bf97",
+    "projects/observability": "4609e43bd4785633dae2723e4e15000bc1dcd9a1",
+    "projects/omlxc": "f4efe88ee116cf4a7d75bfb8ab46d52e2cc79775",
+    "projects/omo": "0f4f413a7cb59b3134d2101d866df46c34485515",
+    "projects/runtime": "14307fcbd15b5dd7663d8119b014b8b8e696a0a9"
+  },
+  "schema": "omo-release-source-lock/v1"
+}

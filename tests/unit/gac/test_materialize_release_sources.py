@@ -506,3 +506,132 @@ def test_native_worktree_cli_does_not_promote_pasw(monkeypatch, tmp_path):
     assert f"--worktree={worktree}" in calls[-1]
     assert result["state"] == "SOURCE_READY" and result["pasw_verified"] is False
     assert result["worker_clone_ready"] is False and "canonical_root" not in result
+
+
+def lock_root(sources):
+    dest, pins, root = sources
+    git(root, "remote", "add", "origin", m.ROOT_URL)
+    lock = root / m.LOCK_PATH
+    lock.write_bytes(raw({"schema": m.LOCK_SCHEMA, "projects": pins["projects"]}))
+    return dest, pins, root, lock
+
+
+def test_committed_lock_binds_exact_root_and_existing_verifier(sources):
+    dest, pins, root, lock = lock_root(sources)
+    sha = commit(root)
+    bound, report = m.resolve_release_lock(root)
+    assert json.loads(bound) == {"root": sha, "projects": pins["projects"]}
+    assert report["state"] == "PIN_INPUTS_READY" and report["declared_count"] == len(ALL)
+    assert report["source_verification"] == "NOT_MEASURED"
+    assert report["runtime_verified"] is report["worker_clone_ready"] is report["production_release"] is False
+    assert git(root, "status", "--porcelain") == ""
+    assert m.resolve_release_lock(root) == (bound, report)
+    # Root-only changes bind a new manifest, never self-reference the lock.
+    (root / "README.md").write_text("new root")
+    new_sha = commit(root)
+    updated, updated_report = m.resolve_release_lock(root)
+    assert json.loads(updated)["root"] == new_sha != sha
+    assert updated_report["manifest_sha256"] != report["manifest_sha256"]
+    assert updated_report["lock_sha256"] == report["lock_sha256"]
+    # Exact composition uses the same bytes and independent closure judge.
+    receipt = m.materialize(dest, updated, list(PROFILE))
+    assert receipt["state"] == "SOURCE_READY"
+    assert updated_report["manifest_sha256"] == receipt["manifest_sha256"]
+    assert len(receipt["repos"]) == len(ALL)
+    assert lock.read_bytes() == raw({"schema": m.LOCK_SCHEMA, "projects": pins["projects"]})
+
+
+@pytest.mark.parametrize("defect,reason", [
+    ("missing", "FULL_WORKTREE_PINS_REQUIRED"),
+    ("extra", "FULL_WORKTREE_PINS_REQUIRED"),
+    ("branch", "PIN_INVALID"),
+    ("root_self", "RELEASE_LOCK_SHAPE"),
+    ("duplicate", "PIN_MANIFEST_DUPLICATE_KEY"),
+    ("schema", "RELEASE_LOCK_SHAPE"),
+    ("origin", "AUTHORITY_NOT_ALLOWED"),
+])
+def test_lock_fail_closed_on_committed_bad_inputs(sources, defect, reason):
+    dest, pins, root, lock = lock_root(sources)
+    data = {"schema": m.LOCK_SCHEMA, "projects": dict(pins["projects"])}
+    if defect == "missing":
+        data["projects"].pop(ALL[-1])
+    elif defect == "extra":
+        data["projects"]["projects/not-declared"] = "b" * 40
+    elif defect == "branch":
+        data["projects"][ALL[0]] = "main"
+    elif defect == "root_self":
+        data["root"] = pins["root"]
+    elif defect == "schema":
+        data["schema"] = "unknown"
+    elif defect == "origin":
+        modules = root / ".gitmodules"
+        modules.write_text(modules.read_text().replace(url(ALL[0]), "https://example.invalid/other.git"))
+    lock.write_bytes(raw(data) if defect != "duplicate" else b'{"schema":"omo-release-source-lock/v1","projects":{},"projects":{}}')
+    commit(root)
+    with pytest.raises(m.BundleError, match=reason):
+        m.resolve_release_lock(root)
+    assert not dest.exists()
+
+
+def test_lock_root_dirty_or_hidden_change_and_wrong_origin(sources):
+    _, _, root, lock = lock_root(sources)
+    commit(root)
+    original = lock.read_bytes()
+    lock.write_bytes(original + b" ")
+    with pytest.raises(m.BundleError, match="LOCK_ROOT_DIRTY"):
+        m.resolve_release_lock(root)
+    git(root, "update-index", "--assume-unchanged", m.LOCK_PATH)
+    with pytest.raises(m.BundleError, match="RELEASE_LOCK_NOT_COMMITTED"):
+        m.resolve_release_lock(root)
+    lock.write_bytes(original)
+    git(root, "update-index", "--no-assume-unchanged", m.LOCK_PATH)
+    git(root, "remote", "set-url", "origin", "https://example.invalid/omostation.git")
+    with pytest.raises(m.BundleError, match="LOCK_ROOT_AUTHORITY_MISMATCH"):
+        m.resolve_release_lock(root)
+
+
+def test_lock_legacy_gitlink_rejected_without_checkout(sources):
+    _, pins, root, _ = lock_root(sources)
+    commit(root)
+    git(root, "update-index", "--add", "--cacheinfo", f"160000,{pins['projects'][ALL[0]]},{ALL[0]}")
+    git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "legacy gitlink")
+    # A real Gitlink can exist in the index with no child checkout.
+    (root / ALL[0]).mkdir(parents=True)
+    with pytest.raises(m.BundleError, match="LEGACY_GITLINK_PROFILE_REQUIRES_NATIVE_CONTRACT"):
+        m.resolve_release_lock(root)
+
+
+def test_native_release_lock_option_is_explicit_and_exclusive(monkeypatch):
+    calls = []
+
+    def mock_run(cmd, **kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({
+            "state": "SOURCE_READY", "repos": 16, "manifest_sha256": "a" * 64,
+            "runtime_verified": False, "worker_clone_ready": False, "production_release": False,
+        }), "")
+
+    monkeypatch.setattr(native.subprocess, "run", mock_run)
+    args = ["source-bundle", "--profile", "governance", "--release-lock", "--destination", "new"]
+    parsed = native.build_parser().parse_args(args)
+    assert parsed.func(parsed)["state"] == "SOURCE_READY"
+    assert "--release-lock" in calls[-1]
+    assert not any(x.startswith("--pins") for x in calls[-1])
+    with pytest.raises(SystemExit):
+        native.build_parser().parse_args(args + ["--pins", "other.json"])
+
+
+def test_lock_preflight_cli_is_read_only(sources, monkeypatch, capsys):
+    dest, _, root, _ = lock_root(sources)
+    sha = commit(root)
+    monkeypatch.setattr(m, "__file__", str(root / "scripts/materialize_release_sources.py"))
+    monkeypatch.setattr(sys, "argv", ["materialize_release_sources.py", "--lock-preflight"])
+    assert m.main() == 0
+    proof = json.loads(capsys.readouterr().out)
+    assert proof["root_pin"] == sha and proof["source_verification"] == "NOT_MEASURED"
+    assert not dest.exists()
+    assert git(root, "status", "--porcelain") == ""
+    monkeypatch.setattr(sys, "argv", ["materialize_release_sources.py", "--lock-preflight", "--destination", str(dest)])
+    with pytest.raises(SystemExit):
+        m.main()
+    assert not dest.exists()
