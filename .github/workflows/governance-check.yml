@@ -1753,6 +1753,10 @@ jobs:
         # "skip slot scan" 就跳过主任务, 门禁照常绿)。AST 剔除 docstring, 含合成违规自证。
         # 实测 4 pass。
         run: python3 -m pytest tests/unit/gac/test_required_submodules_coverage.py -q
+      - name: source composition and native CLI boundary gate
+        # Actual source-only positive/negative controls; never run a live clone,
+        # fetch remote repos, or convert source readiness into worker identity in CI.
+        run: python3 -m pytest tests/unit/gac/test_materialize_release_sources.py tests/unit/gac/test_verify_release_sources.py -q
       - name: Root judge batch (shadow tier)
         # 根仓判据的**执行面**: 一次目录级 pytest 调用覆盖 tests/unit 下全部判据。
         # 逐文件白名单只覆盖 119/275 个判据 (BET-Y2Q4-T10-381 实测, 口径 = 「某个

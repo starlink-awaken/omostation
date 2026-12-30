@@ -52749,6 +52749,73 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-398
+  title: Native source-only composition for detached agent sources
+  goal: Integrate proven exact-pin materialization as a non-dispatchable agent-clone
+    source bundle, preserve legacy gitlink contract.
+  status: pending
+  window: Y2Q4
+  track: T10-GOVERNANCE
+  priority: P1
+  appetite: 4 hours
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-native-source-bundle-composition.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-native-source-bundle-composition.md
+    spec_version: 1.0.0
+    content_digest: sha256:9e105d5e4eb9701e6939ace19703d50b048fe53864f94e805d0d83ca290cd2da
+    decision_ref: decision://accepted/BET-Y2Q4-T10-398
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-native-source-bundle-composition.md
+  - bin/gac/agent-clone.py
+  - scripts/materialize_release_sources.py
+  - bin/_registry/scripts/governance/materialize_release_sources.yaml
+  - bin/_registry/scripts/governance/agent-clone.yaml
+  - tests/unit/gac/test_materialize_release_sources.py
+  - .github/workflows/governance-check.yml
+  depends_on: []
+  non_goals:
+  - No production/worker identity, service or model operation; SOURCE_READY is not runtime-ready.
+  - No legacy gitlink contract change or new dispatcher.
+  - No source latest fallback, no fetched script execution, no destructive overwrite.
+  done_when:
+  - Exact reviewed manifest materializes selected profile and source closure into new
+    destination.
+  - Legacy gitlink create/guard/readiness remain unchanged; rejected inputs/fake readiness
+    cannot pass.
+  - Native script registration, required CI test wiring, fresh exact source proof and
+    actual CI on final head.
+  verify:
+  - cmd: python3 -m pytest tests/unit/gac/test_materialize_release_sources.py tests/unit/gac/test_verify_release_sources.py
+      -q
+    expect: positive and negative controls pass
+  - cmd: python3 bin/gac/agent-clone.py source-bundle --profile governance --pins <reviewed
+      exact manifest> --destination <new isolated directory> --json
+    expect: source-only exact 11 repositories, receipt verifies; native guard rejects
+      worker clone identity
+  circuit_breaker: Stop for unknown origins/paths, missing pins/closure, legacy gitlinks,
+    dirty or existing destinations, unverified source proof, or required gate failure.
+    No production action.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -52887,7 +52954,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 646
+  total_bets: 647
   windows:
   - Y1Q1
   - Y1Q2
