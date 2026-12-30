@@ -474,12 +474,106 @@ def _materialize(destination: Path, raw_pins: bytes, required: list[str], *, wor
         raise BundleError(report["reason"]) from exc
 
 
+def validate_ci_context(preflight: dict, required_root: str, run_id: str, run_attempt: str) -> None:
+    if (not SHA.fullmatch(required_root) or preflight.get("root_pin") != required_root
+            or not re.fullmatch(r"[1-9][0-9]*", run_id)
+            or not re.fullmatch(r"[1-9][0-9]*", run_attempt)):
+        raise BundleError("CI_SOURCE_CONTEXT_MISMATCH")
+
+
+def bind_ci_source_proof(
+    destination: Path, preflight: dict, required_root: str, run_id: str, run_attempt: str,
+) -> dict:
+    """Bind a full source-only receipt to an exact CI run; no live readiness claims.
+
+    Read back separately using the trusted invoking checkout's verifier. Only the
+    small evidence files (never the downloaded source) are meant for CI artifacts.
+    """
+    validate_ci_context(preflight, required_root, run_id, run_attempt)
+    pinfile = destination / "review-pins.json"
+    pins_raw = pinfile.read_bytes()
+    pins = validate_pins(pins_raw)
+    digest = hashlib.sha256(pins_raw).hexdigest()
+    required = sorted(pins["projects"])
+    receipt_raw = (destination / "receipt.json").read_bytes()
+    receipt = parse_unique_json(receipt_raw)
+    ready_raw = (destination / "READY.json").read_bytes()
+    ready = parse_unique_json(ready_raw)
+    if (pins["root"] != required_root or digest != preflight.get("manifest_sha256")
+            or preflight.get("declared_count") != len(required)
+            or preflight.get("schema") != "omo-release-source-lock-preflight/v1"
+            or preflight.get("state") != "PIN_INPUTS_READY"
+            or preflight.get("source_verification") != "NOT_MEASURED"
+            or any(preflight.get(flag) is not False for flag in (
+                "runtime_verified", "worker_clone_ready", "production_release"))
+            or not re.fullmatch(r"[0-9a-f]{64}", str(preflight.get("lock_sha256", "")))
+            or not isinstance(receipt, dict) or not isinstance(ready, dict)):
+        raise BundleError("CI_SOURCE_RECEIPT_MISMATCH")
+    for row in (receipt, ready):
+        if (row.get("schema") != "omo-source-materialization/v1"
+                or row.get("state") != "SOURCE_READY"
+                or row.get("root_pin") != required_root
+                or row.get("manifest_sha256") != digest
+                or any(row.get(flag) is not False for flag in (
+                    "runtime_verified", "worker_clone_ready", "production_release"))):
+            raise BundleError("CI_SOURCE_RECEIPT_MISMATCH")
+    if receipt.get("scope") != required:
+        raise BundleError("CI_SOURCE_SCOPE_INCOMPLETE")
+    rows = receipt.get("repos")
+    if (not isinstance(rows, list) or len(rows) != len(required)
+            or any(not isinstance(row, dict) for row in rows)
+            or sorted(rows, key=lambda row: str(row.get("path"))) != [
+                {"path": rel, "sha": pins["projects"][rel], "state": "PIN_MATCH"} for rel in required
+            ]):
+        raise BundleError("CI_SOURCE_SCOPE_INCOMPLETE")
+    workspace = destination / "workspace"
+    urls = declarations(workspace, pins["projects"], require_all=True)
+    validate_proof(receipt.get("verification"), pins, required, urls)
+    # Independent readback from the invoking checkout, never the fetched root.
+    verifier = Path(__file__).resolve().with_name("verify_release_sources.py")
+    if not verifier.is_file() or verifier.is_symlink():
+        raise BundleError("TRUSTED_VERIFIER_MISSING")
+    check = subprocess.run(
+        [sys.executable, "-I", str(verifier), "--root", str(workspace), "--pins", str(pinfile)],
+        cwd=workspace, env=git_env(), capture_output=True, text=True, timeout=180, check=False,
+    )
+    if check.returncode:
+        raise BundleError("CI_SOURCE_READBACK_FAILED")
+    inventory = parse_unique_json(check.stdout.encode("utf-8"))
+    validate_proof(inventory, pins, required, urls)
+    if inventory.get("tracked_gitlinks") != 0 or inventory.get("declared_projects") != len(required):
+        raise BundleError("CI_SOURCE_SCOPE_INCOMPLETE")
+    write_exclusive(destination / "ci-readback.json", inventory)
+    write_exclusive(destination / "ci-preflight.json", preflight)
+    proof = {
+        "schema": "omo-ci-source-closure/v1",
+        "state": "SOURCE_READY",
+        "scope": "ALL_DECLARED_SOURCE_REPOS",
+        "run_id": run_id,
+        "run_attempt": run_attempt,
+        "root_pin": required_root,
+        "lock_sha256": preflight["lock_sha256"],
+        "manifest_sha256": digest,
+        "receipt_sha256": hashlib.sha256(receipt_raw).hexdigest(),
+        "ready_sha256": hashlib.sha256(ready_raw).hexdigest(),
+        "preflight_sha256": hashlib.sha256((destination / "ci-preflight.json").read_bytes()).hexdigest(),
+        "readback_sha256": hashlib.sha256((destination / "ci-readback.json").read_bytes()).hexdigest(),
+        "declared_count": len(required),
+        "source_verification": "MATCH_SELECTED_SCOPE",
+        "runtime_verified": False,
+        "worker_clone_ready": False,
+        "production_release": False,
+    }
+    write_exclusive(destination / "ci-proof.json", proof)
+    return proof
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--pins", type=Path)
     source.add_argument("--release-lock", action="store_true", help="bind the committed release lock to this exact invoking root")
     source.add_argument("--lock-preflight", action="store_true", help="read-only committed lock validation; no checkout")
+    source.add_argument("--ci-closure", action="store_true", help="full locked source proof bound to the exact GitHub run and attempt")
     p.add_argument("--destination", type=Path)
     p.add_argument(
         "--worktree", type=Path, help="existing clean linked agent worktree; destination is a fresh receipt directory"
@@ -489,23 +583,39 @@ def main() -> int:
     if a.lock_preflight:
         if a.destination or a.require or a.worktree:
             p.error("--lock-preflight is read-only and takes no materialization arguments")
-    elif not a.destination or not a.require:
-        p.error("--destination and --require are required for materialization")
+    elif not a.destination or (a.pins and not a.require):
+        p.error("--destination is required; explicit --pins also requires --require")
+    if a.ci_closure and (a.require or a.worktree):
+        p.error("--ci-closure requires full locked scope in a fresh source bundle")
+    source_attempted = False
     try:
-        if a.lock_preflight or a.release_lock:
+        if a.lock_preflight or a.release_lock or a.ci_closure:
             raw_pins, preflight = resolve_release_lock(Path(__file__).resolve().parents[1])
             if a.lock_preflight:
                 print(json.dumps(preflight))
                 return 0
         else:
             raw_pins = a.pins.read_bytes()
-        receipt = materialize(a.destination.absolute(), raw_pins, a.require, worktree=a.worktree)
-    except (BundleError, OSError, ValueError, configparser.Error) as exc:
+        if a.ci_closure:
+            context = (os.environ.get("EXPECTED_ROOT_SHA", ""), os.environ.get("GITHUB_RUN_ID", ""),
+                       os.environ.get("GITHUB_RUN_ATTEMPT", ""))
+            validate_ci_context(preflight, *context)
+        required = a.require or sorted(validate_pins(raw_pins)["projects"])
+        destination = a.destination.absolute()
+        source_attempted = True
+        receipt = materialize(destination, raw_pins, required, worktree=a.worktree)
+        if a.ci_closure:
+            print(json.dumps(bind_ci_source_proof(destination, preflight, *context)))
+            return 0
+    except (BundleError, OSError, ValueError, configparser.Error, subprocess.SubprocessError) as exc:
         print(
             json.dumps(
                 {
                     "state": "INCOMPLETE",
-                    **({"source_verification": "NOT_MEASURED"} if a.lock_preflight else {}),
+                    **(
+                        {"source_verification": "INCOMPLETE" if source_attempted else "NOT_MEASURED"}
+                        if a.lock_preflight or a.ci_closure else {}
+                    ),
                     "runtime_verified": False,
                     "worker_clone_ready": False,
                     "reason": str(exc) if isinstance(exc, BundleError) else type(exc).__name__,

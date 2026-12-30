@@ -635,3 +635,115 @@ def test_lock_preflight_cli_is_read_only(sources, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         m.main()
     assert not dest.exists()
+
+
+def resolved_test_release(sources, monkeypatch):
+    dest, _, root, _ = lock_root(sources)
+    sha = commit(root)
+    manifest, preflight = m.resolve_release_lock(root)
+    monkeypatch.setattr(m, "resolve_release_lock", lambda _: (manifest, preflight))
+    return dest, sha, manifest, preflight
+
+
+def test_release_lock_default_full_scope(sources, monkeypatch, capsys):
+    dest, sha, _, _ = resolved_test_release(sources, monkeypatch)
+    monkeypatch.setattr(sys, "argv", ["materializer", "--release-lock", "--destination", str(dest)])
+    assert m.main() == 0
+    assert json.loads(capsys.readouterr().out)["state"] == "SOURCE_READY"
+    receipt = json.loads((dest / "receipt.json").read_bytes())
+    assert receipt["scope"] == sorted(ALL)
+    assert sorted(receipt["verification"]["declared_path_closure"]) == sorted(ALL)
+    assert receipt["root_pin"] == sha
+    assert receipt["runtime_verified"] is False
+    monkeypatch.setattr(sys, "argv", ["materializer", "--pins", "manual.json", "--destination", "other"])
+    with pytest.raises(SystemExit):
+        m.main()
+
+
+def test_ci_full_closure_actual_git_and_run_bound_digests(sources, monkeypatch, capsys):
+    import hashlib
+
+    dest, sha, raw_manifest, preflight = resolved_test_release(sources, monkeypatch)
+    monkeypatch.setenv("EXPECTED_ROOT_SHA", sha)
+    monkeypatch.setenv("GITHUB_RUN_ID", "123")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    monkeypatch.setattr(sys, "argv", ["materializer", "--ci-closure", "--destination", str(dest)])
+    assert m.main() == 0
+    proof = json.loads(capsys.readouterr().out)
+    assert proof == json.loads((dest / "ci-proof.json").read_bytes())
+    assert proof["state"] == "SOURCE_READY" and proof["scope"] == "ALL_DECLARED_SOURCE_REPOS"
+    assert proof["run_id"] == "123" and proof["run_attempt"] == "2"
+    assert proof["root_pin"] == sha and proof["declared_count"] == len(ALL)
+    assert proof["source_verification"] == "MATCH_SELECTED_SCOPE"
+    assert proof["runtime_verified"] is proof["worker_clone_ready"] is proof["production_release"] is False
+    assert proof["manifest_sha256"] == hashlib.sha256(raw_manifest).hexdigest()
+    assert json.loads((dest / "ci-preflight.json").read_bytes()) == preflight
+    assert preflight["source_verification"] == "NOT_MEASURED"
+    independent = json.loads((dest / "ci-readback.json").read_bytes())
+    assert independent["root"]["observed_sha"] == sha
+    assert sorted(independent["required"]) == sorted(ALL)
+    assert all(row["status"] == "PIN_MATCH" and row["dirty"] is False for row in independent["projects"])
+    for filename, field in [
+        ("receipt.json", "receipt_sha256"), ("READY.json", "ready_sha256"),
+        ("ci-preflight.json", "preflight_sha256"), ("ci-readback.json", "readback_sha256"),
+    ]:
+        assert hashlib.sha256((dest / filename).read_bytes()).hexdigest() == proof[field]
+    original = (dest / "ci-proof.json").read_bytes()
+    assert m.main() == 2
+    failed = json.loads(capsys.readouterr().out)
+    assert failed["state"] == failed["source_verification"] == "INCOMPLETE"
+    assert (dest / "ci-proof.json").read_bytes() == original
+
+
+@pytest.mark.parametrize("bad", ["root", "run", "attempt"])
+def test_ci_wrong_context_fails_before_io(sources, monkeypatch, capsys, bad):
+    dest, sha, _, _ = resolved_test_release(sources, monkeypatch)
+    monkeypatch.setenv("EXPECTED_ROOT_SHA", "a" * 40 if bad == "root" else sha)
+    monkeypatch.setenv("GITHUB_RUN_ID", "" if bad == "run" else "123")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "0" if bad == "attempt" else "1")
+    monkeypatch.setattr(sys, "argv", ["materializer", "--ci-closure", "--destination", str(dest)])
+    assert m.main() == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result["reason"] == "CI_SOURCE_CONTEXT_MISMATCH"
+    assert result["source_verification"] == "NOT_MEASURED"
+    assert not dest.exists()
+
+
+@pytest.mark.parametrize("bad", ["scope", "marker", "duplicate", "dirty"])
+def test_ci_binding_rejects_partial_or_tampered_receipt_and_real_drift(sources, monkeypatch, bad):
+    dest, sha, manifest, preflight = resolved_test_release(sources, monkeypatch)
+    m.materialize(dest, manifest, sorted(ALL))
+    filename = "READY.json" if bad == "marker" else "receipt.json"
+    data = json.loads((dest / filename).read_bytes())
+    if bad == "scope":
+        data["scope"].pop()
+    elif bad == "marker":
+        data["root_pin"] = "a" * 40
+    elif bad == "duplicate":
+        data["repos"][-1] = data["repos"][0]
+    else:
+        (dest / "workspace" / ALL[0] / "README.md").write_text("real tracked child drift")
+    if bad != "dirty":
+        (dest / filename).write_bytes(raw(data))
+    with pytest.raises(m.BundleError, match="CI_SOURCE_SCOPE_INCOMPLETE|CI_SOURCE_RECEIPT_MISMATCH|CI_SOURCE_READBACK_FAILED"):
+        m.bind_ci_source_proof(dest, preflight, sha, "123", "1")
+    assert not (dest / "ci-proof.json").exists()
+
+
+def test_ci_wiring_full_gate_is_required_and_artifact_has_only_evidence():
+    import yaml
+
+    workflow = yaml.safe_load((ROOT / ".github/workflows/governance-check.yml").read_text())
+    steps = workflow["jobs"]["governance-verify"]["steps"]
+    gate = next(s for s in steps if s.get("id") == "locked-source")
+    assert not gate.get("continue-on-error", False) and "if" not in gate
+    assert gate["timeout-minutes"] <= 8
+    assert "mktemp -d" in gate["run"] and "--ci-closure --destination" in gate["run"]
+    assert "pull_request.head.sha" in gate["env"]["EXPECTED_ROOT_SHA"]
+    artifact = next(s for s in steps if s.get("name") == "Upload full source-only closure evidence")["with"]
+    paths = artifact["path"].splitlines()
+    assert {p.rsplit("/", 1)[-1] for p in paths} == {
+        "ci-proof.json", "ci-preflight.json", "ci-readback.json", "review-pins.json", "receipt.json", "READY.json"
+    }
+    assert all("*" not in p and "/workspace/" not in p for p in paths)
+    assert artifact["if-no-files-found"] == "error"

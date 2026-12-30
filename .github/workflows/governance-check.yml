@@ -1198,6 +1198,33 @@ jobs:
         # establish child presence. Verify only the committed full pin input
         # and exact root SHA; source coverage remains NOT_MEASURED here.
         run: python3 -I scripts/materialize_release_sources.py --lock-preflight
+      - name: Full locked release source closure
+        id: locked-source
+        timeout-minutes: 8
+        env:
+          EXPECTED_ROOT_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        # No cached source, recursive gitlink assumption or executing fetched
+        # scripts. The trusted materializer independently verifies every pin,
+        # path dependency and run-bound receipt in a new runner-temp bundle.
+        run: |
+          set -euo pipefail
+          proof_dir="$(mktemp -d "${RUNNER_TEMP%/}/omo-source-closure.XXXXXX")"
+          bundle="$proof_dir/bundle"
+          python3 -I scripts/materialize_release_sources.py --ci-closure --destination "$bundle"
+          echo "bundle=$bundle" >> "$GITHUB_OUTPUT"
+      - name: Upload full source-only closure evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: omo-source-closure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.locked-source.outputs.bundle }}/ci-proof.json
+            ${{ steps.locked-source.outputs.bundle }}/ci-preflight.json
+            ${{ steps.locked-source.outputs.bundle }}/ci-readback.json
+            ${{ steps.locked-source.outputs.bundle }}/review-pins.json
+            ${{ steps.locked-source.outputs.bundle }}/receipt.json
+            ${{ steps.locked-source.outputs.bundle }}/READY.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Install uv
         uses: astral-sh/setup-uv@v4
       - name: Install Python gate deps
