@@ -53598,6 +53598,59 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-412
+  title: Guarded worker cancellation evidence and capacity fencing
+  goal: Fence late worker launch and retain capacity until cancellation evidence is
+    sufficient.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-worker-cancel-integrity.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-worker-cancel-integrity.md
+    spec_version: 1.0.0
+    content_digest: sha256:d6490afdf797ed6c0314785f8ecb79cad2c3b835ffc397b6ca0a03e2f4c4d621
+    decision_ref: decision://accepted/BET-Y2Q4-T10-412
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-worker-cancel-integrity.md
+  depends_on: []
+  non_goals:
+  - No real host/worker/task/process operation, no new dispatcher, no actual production/PASW/runtime/L4
+    claim. Existing authorization and feature-off preserved.
+  done_when:
+  - Confirmed pre-execution cancellation fences late launch; claimed execution retains
+    capacity while no exit proof; durable terminal requires exact evidence.
+  - Independent Work-Agent exact CI and root governance; failure/readback evidence reported
+    separately from operational acceptance.
+  verify:
+  - cmd: python3 -B -m unittest discover -s tests -p test_lb_worker_idempotency.py -v
+    expect: In exact external Work-Agent worktree, hermetic control/cancellation and
+      prior identity tests pass.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write,
+    incomplete proof or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53736,7 +53789,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 660
+  total_bets: 661
   windows:
   - Y1Q1
   - Y1Q2
