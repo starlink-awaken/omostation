@@ -1795,6 +1795,10 @@ jobs:
         # Actual source-only positive/negative controls; never run a live clone,
         # fetch remote repos, or convert source readiness into worker identity in CI.
         run: python3 -m pytest tests/unit/gac/test_materialize_release_sources.py tests/unit/gac/test_verify_release_sources.py -q
+      - name: Gitlink layout and history regression gate
+        # An empty Gitlink set is not an aligned detached project collection;
+        # prove the selected layout, real Git history, and existing consumers.
+        run: python3 -m pytest tests/unit/gac/test_check_submodule_pointer_drift.py tests/unit/gac/test_check_submodule_rewind.py tests/unit/test_submodule_drift_content.py tests/unit/gac/test_ssot_guardian_submodule_diagnosis.py -q
       - name: Cockpit managed local lifecycle gate
         run: python3 -m pytest tests/test_start_cockpit_dashboard.py -q
       - name: Root judge batch (shadow tier)

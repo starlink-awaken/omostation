@@ -94,56 +94,43 @@ class TestGetPreviousPointer:
         spec.loader.exec_module(mod)
         return mod
 
-    def _last_touching_commit(self, path: str) -> str:
-        out = subprocess.run(
-            ["git", "log", "--first-parent", "-1", "--format=%H", "--", path],
-            capture_output=True,
-            text=True,
-            cwd=REPO_ROOT,
-        ).stdout.strip()
-        assert out, f"no commit touches {path}"
-        return out
-
-    def _gitlink_at(self, commit: str, path: str) -> str:
-        out = subprocess.run(
-            ["git", "ls-tree", commit, "--", path],
-            capture_output=True,
-            text=True,
-            cwd=REPO_ROOT,
-        ).stdout.strip()
-        # format: 160000 commit <sha>\t<path>
-        parts = out.split()
-        assert len(parts) >= 3 and parts[0] == "160000" and parts[1] == "commit", (
-            f"expected gitlink line, got: {out!r}"
-        )
-        return parts[2]
-
-    def test_returns_gitlink_pointer_not_commit_sha(self):
+    def _remove_real_gitlink(self, tmp_path, monkeypatch):
         mod = self._load_module()
-        path = "projects/ecos"
-        commit = self._last_touching_commit(path)
-        expected_pointer = self._gitlink_at(commit, path)
+        parent = TestRangeGateBehindVsRewind._fixture(tmp_path)
+        g = TestRangeGateBehindVsRewind._g
+        path = "sub"
+        parent_pin_commit = g(parent, "rev-parse", "HEAD").stdout.strip()
+        child_pin = g(parent / path, "rev-parse", "HEAD").stdout.strip()
+        tree = g(parent, "ls-tree", parent_pin_commit, "--", path).stdout.strip()
+        assert tree.split()[:3] == ["160000", "commit", child_pin]
+        # Remove only the actual index Gitlink, retaining the declaration and
+        # child object history. This is the current detached-root topology.
+        g(parent, "update-index", "--force-remove", path)
+        g(parent, "commit", "-m", "remove actual gitlink")
+        removal_commit = g(parent, "rev-parse", "HEAD").stdout.strip()
+        assert g(parent, "ls-tree", removal_commit, "--", path).stdout == ""
+        assert g(parent, "log", "--first-parent", "-1", "--format=%H", "--", path).stdout.strip() == removal_commit
+        monkeypatch.setattr(mod, "REPO_ROOT", parent)
+        assert path not in mod.get_current_gitlinks()
+        return mod, path, child_pin, parent_pin_commit, removal_commit
 
+    def test_returns_gitlink_pointer_not_commit_sha(self, tmp_path, monkeypatch):
+        mod, path, child_pin, parent_pin_commit, removal_commit = self._remove_real_gitlink(tmp_path, monkeypatch)
         result = mod.get_previous_pointer(path)
+        assert result == child_pin
+        assert result != parent_pin_commit and result != removal_commit
 
-        assert result is not None
-        # The returned value MUST be the gitlink pointer, not the main-repo commit SHA.
-        assert result == expected_pointer, (
-            f"get_previous_pointer returned {result!r} but expected gitlink pointer "
-            f"{expected_pointer!r} at commit {commit}"
-        )
-        assert result != commit, (
-            f"get_previous_pointer returned the main-repo commit SHA {result!r}; "
-            "it must return the submodule pointer value instead"
-        )
-
-    def test_returns_40_hex_sha(self):
+    def test_returns_40_hex_sha(self, tmp_path, monkeypatch):
         import re
 
-        mod = self._load_module()
-        result = mod.get_previous_pointer("projects/ecos")
-        assert result is not None
+        mod, path, child_pin, _, _ = self._remove_real_gitlink(tmp_path, monkeypatch)
+        result = mod.get_previous_pointer(path)
+        assert result == child_pin
         assert re.fullmatch(r"[0-9a-f]{40}", result), f"not a 40-hex SHA: {result!r}"
+
+    def test_no_previous_gitlink_is_not_measured_as_pointer(self, tmp_path, monkeypatch):
+        mod, _, _, _, _ = self._remove_real_gitlink(tmp_path, monkeypatch)
+        assert mod.get_previous_pointer("never-a-gitlink") is None
 
 
 class TestToleranceLayerDetection:

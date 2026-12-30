@@ -53485,6 +53485,65 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-410
+  title: Honest Gitlink layout coverage and history regression
+  goal: Distinguish detached declarations from actual Gitlink comparison; correct history
+    regression with deterministic real Git fixtures.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-30-gitlink-layout-coverage.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-30-gitlink-layout-coverage.md
+    spec_version: 1.0.0
+    content_digest: sha256:2f75c99bebf4a68c01d99a588db87574156f113c6d6fabacbc2d5fe189bc6654
+    decision_ref: decision://accepted/BET-Y2Q4-T10-410
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-30-gitlink-layout-coverage.md
+  - bin/gac/check-submodule-pointer-drift.py
+  - tests/unit/gac/test_check_submodule_pointer_drift.py
+  - tests/unit/gac/test_check_submodule_rewind.py
+  - .github/workflows/governance-check.yml
+  depends_on: []
+  non_goals:
+  - No actual host/PASW/runtime/production/L4 claim, no real child rewinds or source-pin
+    update, no weakening of existing shadow, strict or source closure gates.
+  done_when:
+  - Actual detached declaration coverage is not applicable, never falsely aligned; checked
+    selected Gitlink inventory and legacy drift verdicts/strict write scope tested.
+  - Actual real Git history fixture proves correct child SHA despite removal; exact
+    required CI and two fewer historical shadow failures with no new failures.
+  verify:
+  - cmd: python3 -m pytest tests/unit/gac/test_check_submodule_pointer_drift.py tests/unit/gac/test_check_submodule_rewind.py
+      tests/unit/test_submodule_drift_content.py tests/unit/gac/test_ssot_guardian_submodule_diagnosis.py
+      -q
+    expect: Gitlink layout and history regression plus dependent actual Git fixtures
+      pass.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write,
+    incomplete proof or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53623,7 +53682,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 658
+  total_bets: 659
   windows:
   - Y1Q1
   - Y1Q2

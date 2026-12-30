@@ -60,6 +60,9 @@ def test_json_output():
     assert "behind" in data
     assert isinstance(data["results"], list)
     assert len(data["results"]) > 0
+    assert data["coverage"]["declared_count"] == len(data["results"])
+    assert data["coverage"]["gitlink_count"] + data["coverage"]["detached_declaration_count"] == len(data["results"])
+    assert data["source_verification"] == "NOT_MEASURED"
 
 
 def test_fix_dry_run():
@@ -181,7 +184,8 @@ def test_main_attaches_sampled_at_to_every_result(
 ) -> None:
     """每条结果都带采样时刻 —— 判决依赖「查 origin/main 的那一刻它在哪」。"""
     mod = _load_module()
-    monkeypatch.setattr(mod, "get_submodules", lambda: ["projects/omo", "projects/ecos"])
+    monkeypatch.setattr(mod, "get_submodules", lambda from_head=False: ["projects/omo", "projects/ecos"])
+    monkeypatch.setattr(mod, "get_gitlink_inventory", lambda from_head=False: {"projects/omo": "a" * 40, "projects/ecos": "a" * 40})
     monkeypatch.setattr(
         mod,
         "check_drift",
@@ -196,3 +200,177 @@ def test_main_attaches_sampled_at_to_every_result(
     assert len(out["results"]) == 2
     assert all(r["sampled_at"] for r in out["results"])
     assert out["results"][0]["sampled_at"] == out["results"][1]["sampled_at"]
+
+
+def _fixture_git(root, *args):
+    run = subprocess.run(
+        ["git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", *args],
+        cwd=root, capture_output=True, text=True, check=True,
+    )
+    return run.stdout.strip()
+
+
+@pytest.fixture
+def mixed_gitlink_layout(tmp_path):
+    parent = tmp_path / "parent"
+    parent.mkdir()
+    _fixture_git(parent, "init", "-b", "main")
+    real = parent / "projects" / "real"
+    detached = parent / "projects" / "detached"
+    for child in (real, detached):
+        child.mkdir(parents=True)
+        _fixture_git(child, "init", "-b", "main")
+        (child / "README.md").write_text(child.name)
+        _fixture_git(child, "add", "README.md")
+        _fixture_git(child, "commit", "-m", "child")
+        _fixture_git(child, "update-ref", "refs/remotes/origin/main", "HEAD")
+    child_pin = _fixture_git(real, "rev-parse", "HEAD")
+    (parent / ".gitmodules").write_text(
+        '[submodule "real"]\n\tpath = projects/real\n\turl = https://github.com/starlink-awaken/real.git\n'
+        '[submodule "detached"]\n\tpath = projects/detached\n\turl = https://github.com/starlink-awaken/detached.git\n'
+    )
+    (parent / ".gitignore").write_text("projects/detached/\n")
+    _fixture_git(parent, "add", ".gitmodules", ".gitignore")
+    _fixture_git(parent, "update-index", "--add", "--cacheinfo", f"160000,{child_pin},projects/real")
+    _fixture_git(parent, "commit", "-m", "mixed selected layout")
+    return parent, real, detached, child_pin
+
+
+def _invoke_fixture(mod, monkeypatch, capsys, root, *args):
+    monkeypatch.setattr(mod, "REPO_ROOT", root)
+    monkeypatch.setattr(sys, "argv", ["drift", "--json", "--no-fetch", *args])
+    rc = mod.main()
+    return rc, json.loads(capsys.readouterr().out)
+
+
+def test_mixed_layout_counts_real_pin_and_detached_without_probe(mixed_gitlink_layout, monkeypatch, capsys):
+    parent, real, detached, pin = mixed_gitlink_layout
+    mod = _load_module()
+    actual = mod.get_submodule_origin_main
+    calls = []
+
+    def observe(path, *, fetch=True):
+        calls.append((path, fetch))
+        return actual(path, fetch=fetch)
+
+    monkeypatch.setattr(mod, "get_submodule_origin_main", observe)
+    rc, report = _invoke_fixture(mod, monkeypatch, capsys, parent)
+    assert rc == 0 and report["scope_status"] == "MEASURED"
+    assert report["coverage"] == {
+        "root_surface": "INDEX", "declared_count": 2, "gitlink_count": 1,
+        "detached_declaration_count": 1, "measured_gitlink_count": 1, "unmeasured_gitlink_count": 0,
+    }
+    by_path = {r["submodule"]: r for r in report["results"]}
+    assert by_path["projects/real"]["status"] == "aligned"
+    assert by_path["projects/real"]["gitlink"] == pin[:12]
+    assert by_path["projects/real"]["layout"] == "GITLINK"
+    assert by_path["projects/detached"]["layout"] == "DETACHED_DECLARATION"
+    assert by_path["projects/detached"]["status"] == "skip"
+    assert calls == [("projects/real", False)]
+    assert report["source_verification"] == "NOT_MEASURED"
+
+
+def test_selected_index_vs_head_and_no_apply_on_detached(mixed_gitlink_layout, monkeypatch, capsys):
+    parent, real, detached, pin = mixed_gitlink_layout
+    # The real child remains physically checked out after the index deletes its Gitlink.
+    _fixture_git(parent, "update-index", "--force-remove", "projects/real")
+    initial_tree = _fixture_git(parent, "write-tree")
+    mod = _load_module()
+    actual = mod.get_submodule_origin_main
+    calls = []
+
+    def observe(path, *, fetch=True):
+        calls.append(path)
+        return actual(path, fetch=fetch)
+
+    monkeypatch.setattr(mod, "get_submodule_origin_main", observe)
+    rc, report = _invoke_fixture(mod, monkeypatch, capsys, parent, "--strict", "--fix", "--apply")
+    assert rc == 0 and report["scope_status"] == "NOT_APPLICABLE"
+    assert report["coverage"]["gitlink_count"] == 0
+    assert report["coverage"]["detached_declaration_count"] == 2
+    assert all(r["status"] == "skip" and "fix" not in r for r in report["results"])
+    assert calls == []
+    assert _fixture_git(parent, "write-tree") == initial_tree
+    assert _fixture_git(real, "rev-parse", "HEAD") == pin
+    monkeypatch.setattr(sys, "argv", ["drift", "--no-fetch"])
+    assert mod.main() == 0
+    out = capsys.readouterr().out
+    assert "NOT_APPLICABLE" in out and "ALL ALIGNED" not in out
+    rc, head_report = _invoke_fixture(mod, monkeypatch, capsys, parent, "--from-head")
+    assert rc == 0 and head_report["coverage"]["root_surface"] == "HEAD"
+    assert head_report["coverage"]["gitlink_count"] == 1
+    assert calls == ["projects/real"]
+    # A behind real Gitlink in HEAD does not authorize recreating a removed
+    # index Gitlink even when the legacy repair switch is used.
+    (real / "README.md").write_text("new child")
+    _fixture_git(real, "add", "README.md")
+    _fixture_git(real, "commit", "-m", "new child")
+    _fixture_git(real, "update-ref", "refs/remotes/origin/main", "HEAD")
+    rc, refused = _invoke_fixture(mod, monkeypatch, capsys, parent, "--from-head", "--strict", "--apply")
+    assert rc == 2 and refused["reason"] == "FIX_INDEX_GITLINK_MISMATCH"
+    assert _fixture_git(parent, "write-tree") == initial_tree
+
+
+def test_unmeasured_gitlink_not_all_aligned(mixed_gitlink_layout, monkeypatch, capsys):
+    parent, real, _, _ = mixed_gitlink_layout
+    _fixture_git(real, "update-ref", "-d", "refs/remotes/origin/main")
+    mod = _load_module()
+    rc, report = _invoke_fixture(mod, monkeypatch, capsys, parent)
+    assert rc == 0 and report["scope_status"] == "PARTIAL"
+    assert report["coverage"]["unmeasured_gitlink_count"] == 1
+    assert report["coverage"]["measured_gitlink_count"] == 0
+    monkeypatch.setattr(sys, "argv", ["drift", "--no-fetch"])
+    assert mod.main() == 0
+    out = capsys.readouterr().out
+    assert "PARTIAL" in out and "ALL ALIGNED" not in out
+
+
+def test_checked_root_git_error_is_incomplete_not_empty(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "not-a-repo"
+    root.mkdir()
+    mod = _load_module()
+    rc, report = _invoke_fixture(mod, monkeypatch, capsys, root)
+    assert rc == 2 and report["scope_status"] == "INCOMPLETE"
+    assert report["coverage"] is None and report["source_verification"] == "NOT_MEASURED"
+
+
+def test_unregistered_actual_gitlink_is_incomplete(mixed_gitlink_layout, monkeypatch, capsys):
+    parent, _, _, pin = mixed_gitlink_layout
+    _fixture_git(parent, "update-index", "--add", "--cacheinfo", f"160000,{pin},projects/undeclared")
+    mod = _load_module()
+    rc, report = _invoke_fixture(mod, monkeypatch, capsys, parent)
+    assert rc == 2 and report["reason"] == "UNDECLARED_GITLINK" and report["coverage"] is None
+
+
+def test_actual_unmerged_index_is_incomplete(mixed_gitlink_layout, monkeypatch, capsys):
+    parent, _, _, pin = mixed_gitlink_layout
+    _fixture_git(parent, "update-index", "--force-remove", "projects/real")
+    subprocess.run(
+        ["git", "update-index", "--index-info"],
+        input=f"160000 {pin} 1\tprojects/real\n160000 {pin} 2\tprojects/real\n",
+        text=True, cwd=parent, check=True, capture_output=True,
+    )
+    mod = _load_module()
+    rc, report = _invoke_fixture(mod, monkeypatch, capsys, parent)
+    assert rc == 2 and report["reason"] == "GIT_INDEX_UNMERGED" and report["coverage"] is None
+
+
+def test_real_gitlink_strict_behind_policy_and_dry_run_preserved(mixed_gitlink_layout, monkeypatch, capsys):
+    parent, real, _, pin = mixed_gitlink_layout
+    (real / "README.md").write_text("advance")
+    _fixture_git(real, "add", "README.md")
+    _fixture_git(real, "commit", "-m", "advance")
+    _fixture_git(real, "update-ref", "refs/remotes/origin/main", "HEAD")
+    prior_tree = _fixture_git(parent, "write-tree")
+    mod = _load_module()
+    rc, report = _invoke_fixture(mod, monkeypatch, capsys, parent)
+    assert rc == 0 and report["behind"] == 1
+    assert report["coverage"]["measured_gitlink_count"] == 1
+    rc, strict = _invoke_fixture(mod, monkeypatch, capsys, parent, "--strict", "--fix")
+    assert rc == 1 and strict["behind"] == 1
+    rows = {r["submodule"]: r for r in strict["results"]}
+    assert rows["projects/real"]["status"] == "behind"
+    assert rows["projects/real"]["gitlink"] == pin[:12]
+    assert rows["projects/real"]["fix"].startswith("would fix ->")
+    assert "fix" not in rows["projects/detached"]
+    assert _fixture_git(parent, "write-tree") == prior_tree
