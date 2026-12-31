@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/source_object_transport.py
+name: Source Object Transport
+category: governance
+owner: governance-team
+description: "Pack and restore reviewed source-only local Git objects using native source closure; no remote checkout or runtime activation."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-31"

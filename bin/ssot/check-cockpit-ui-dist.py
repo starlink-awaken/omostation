@@ -1,67 +1,59 @@
 #!/usr/bin/env python3
-"""Governance checker and builder for cockpit-ui static asset alignment."""
+"""Read-only governance checker for a materialized Cockpit UI distribution."""
 
+import argparse
+import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-configured_dist = os.environ.get("COCKPIT_UI_DIST", "").strip()
-if configured_dist:
-    configured_path = Path(configured_dist).expanduser()
-    COCKPIT_UI_DIR = configured_path.parent if configured_path.name == "dist" else configured_path
-else:
-    COCKPIT_UI_DIR = WORKSPACE / "projects" / "cockpit-ui"
-DIST_INDEX = COCKPIT_UI_DIR / "dist" / "index.html"
+sys.path.insert(0, str(WORKSPACE))
+from lib.cockpit_dashboard_lifecycle import ui_build
 
 
-def try_build() -> bool:
-    print("ℹ cockpit-ui static assets (dist/index.html) missing. Attempting self-heal build...")
+def check(workspace: Path, env: dict[str, str]) -> dict:
+    configured = env.get("COCKPIT_UI_DIST", "").strip()
+    configured_root = env.get("COCKPIT_UI_ROOT", "").strip()
+    root = Path(configured_root).expanduser() if configured_root else workspace / "projects/cockpit-ui"
+    if not root.is_absolute():
+        root = workspace / root
+    dist = Path(configured).expanduser() if configured else root / "dist"
+    if not dist.is_absolute():
+        dist = workspace / dist
+    base = {
+        "schema": "cockpit-ui-dist-check/v1",
+        "ok": False,
+        "build_performed": False,
+        "browser_verified": False,
+        "runtime_verified": False,
+    }
+    if not (configured or configured_root) and not (root / "package.json").is_file():
+        return {**base, "status": "NOT_MEASURED", "measured": False, "reason": "dependencies_unchecked"}
+    valid, _ = ui_build(dist)
+    return {
+        **base,
+        "status": "PASS" if valid else "FAIL",
+        "ok": valid,
+        "measured": True,
+        "reason": None if valid else "UI_ASSETS_MISSING_OR_INVALID",
+    }
 
-    # 尝试使用 bun 或是 npm 进行构建
-    managers = [("bun", ["bun", "run", "build"]), ("npm", ["npm", "run", "build"])]
 
-    for name, cmd in managers:
-        try:
-            # 检查命令是否存在
-            subprocess.run(["which", cmd[0]], capture_output=True, check=True)
-            print(f"🚀 Found {name}. Running '{' '.join(cmd)}' in {COCKPIT_UI_DIR}...")
-
-            # 运行 build 进程
-            res = subprocess.run(cmd, cwd=COCKPIT_UI_DIR, capture_output=True, text=True, check=False)
-            if res.returncode == 0:
-                print(f"✅ Successfully built cockpit-ui static assets using {name}!")
-                return True
-            else:
-                print(f"⚠️ {name} build failed: {res.stderr}")
-        except Exception:
-            pass
-
-    return False
-
-
-def main() -> int:
-    if not COCKPIT_UI_DIR.is_dir():
-        print(f"⏭️  Skip: cockpit-ui directory not found at {COCKPIT_UI_DIR} (not a submodule, not in CI)")
-        return 0
-
-    if DIST_INDEX.is_file():
-        print("✅ cockpit-ui static assets are aligned and present in dist/.")
-        return 0
-
-    # 如果不存在，尝试自愈构建
-    if try_build() and DIST_INDEX.is_file():
-        return 0
-
-    # 如果自愈构建失败，抛出错误并提供明确的人工干预指南
-    print("\n🚨 ARCHITECTURE FAULT: cockpit-ui static assets (dist/index.html) are missing!")
-    print("   This causes FastAPI / dashboard web console to return 404 Not Found.")
-    print("👉 Human decision needed: Please navigate to projects/cockpit-ui and execute:")
-    print("   1) bun install (or npm install)")
-    print("   2) bun run build (or npm run build)")
-
-    return 1
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    result = check(WORKSPACE, os.environ)
+    if args.json:
+        print(json.dumps(result))
+    elif result["status"] == "PASS":
+        print("Cockpit UI build references are present; browser and runtime are not measured.")
+    elif result["status"] == "NOT_MEASURED":
+        print("NOT_MEASURED: Cockpit UI source not materialized.")
+    else:
+        print("FAIL: missing or invalid UI build assets; use an explicitly reviewed build or prebuilt artifact.")
+    return 1 if result["status"] == "FAIL" else 0
 
 
 if __name__ == "__main__":

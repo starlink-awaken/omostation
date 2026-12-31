@@ -88,6 +88,23 @@ claim. A linked source tree can contain site-bound symbolic links; never follow 
 restore automatically based on the audit. After a separately controlled restoration, use
 `verify_release_sources.py` against the reviewed pins before dependency staging.
 
+For transport to an offline machine, prefer the minimal verified local Git object package:
+
+```bash
+python3 scripts/source_object_transport.py pack --bundle /absolute/new-bundle \
+  --destination /absolute/source-objects.tar.gz
+# On the destination machine, run the trusted release tool from the reviewed root:
+python3 scripts/source_object_transport.py restore --archive /absolute/source-objects.tar.gz \
+  --expected-sha256 "$EXPECTED_TRANSPORT_SHA256" --expected-root "$EXPECTED_ROOT_SHA" \
+  --destination /absolute/new-restored-bundle
+```
+
+It archives only reviewed pack/index data and a hash-bound manifest, not archived Git
+configuration, hooks or working-tree links. Restore uses local-only Git and reuses the
+existing source materializer/verifier/READY receipt; no runtime or service is started.
+The exact checkout may still contain tracked symbolic link declarations that must not
+be followed automatically. Use the restored bundle for independent dependency staging.
+
 `SOURCE_READY` is exact source identity and selected dependency closure only,
 not an installed product or dispatch-ready worker. Try the Cockpit front door
 using a fresh local state root:
@@ -226,6 +243,19 @@ python3 scripts/audit_release_transport.py --archive /absolute/source-bundle.tar
 ```
 
 `ARCHIVE_REVIEWED` 不代表安全解压或 Git 身份复验；构建源码可能含站点绑定符号链接，不自动跟随或还原。受控还原后仍需用 `verify_release_sources.py` 复核精确源码身份。
+
+向离线机器运输时，优先使用固定 Git 对象最小包：
+
+```bash
+python3 scripts/source_object_transport.py pack --bundle /absolute/new-bundle \
+  --destination /absolute/source-objects.tar.gz
+# 目标机器使用已审阅的还原工具：
+python3 scripts/source_object_transport.py restore --archive /absolute/source-objects.tar.gz \
+  --expected-sha256 "$EXPECTED_TRANSPORT_SHA256" --expected-root "$EXPECTED_ROOT_SHA" \
+  --destination /absolute/new-restored-bundle
+```
+
+归档只携带已验证的 pack/index 数据及哈希绑定清单，不归档 Git 配置、钩子或工作树链接。还原仅使用本地 Git，复用既有源码物化器、独立验证器与 READY 回执，不启动运行服务。精确检出仍可能包含受版本控制的符号链接声明，不自动跟随；还原后再独立进行依赖 staging。
 
 `SOURCE_READY` 只证明精确源码身份与所选依赖闭包，不等于安装、原生 worker 或运行态就绪。
 首次试用统一人类入口 Cockpit，请与现有环境隔离：

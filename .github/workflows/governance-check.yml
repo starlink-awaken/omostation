@@ -16,6 +16,7 @@ on:
       - "scripts/verify_release_sources.py"
       - "scripts/prepare_cockpit_release_dependencies.py"
       - "scripts/audit_release_transport.py"
+      - "scripts/source_object_transport.py"
       - "scripts/release-dependencies/**"
       - "Makefile"
       - ".omo/**"
@@ -49,6 +50,7 @@ on:
       - "scripts/verify_release_sources.py"
       - "scripts/prepare_cockpit_release_dependencies.py"
       - "scripts/audit_release_transport.py"
+      - "scripts/source_object_transport.py"
       - "scripts/release-dependencies/**"
       - "Makefile"
       - ".omo/**"
@@ -1253,6 +1255,10 @@ jobs:
         # bin/cockpit 本有「缺 rich 就 re-exec 到 projects/cockpit/.venv」的自愈, 但那个
         # venv 是 gitignore 的本机产物, CI 干净检出里不存在 ⇒ 自愈不触发, 必须显式装。
         run: pip install pyyaml pydantic pytest pytest-timeout rich
+      - name: Read-only Cockpit UI build observation contracts
+        run: python3 -m pytest tests/unit/gac/test_cockpit_ui_dist_read_only.py -q
+      - name: Local source object transport restoration contracts
+        run: python3 -m pytest tests/unit/test_source_object_transport.py -q
       - name: Source transport structural audit contracts
         run: python3 -m pytest tests/unit/test_audit_release_transport.py -q
       - name: Cockpit release dependency staging contract tests

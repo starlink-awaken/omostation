@@ -79,7 +79,7 @@ DEFAULT_POLICY = {
         {"id": "test-mcp-kos", "command": ["bin/ssot/test-mcp-kos.py"]},
         {
             "id": "check-cockpit-ui-dist",
-            "command": ["bin/ssot/check-cockpit-ui-dist.py"],
+            "command": ["bin/ssot/check-cockpit-ui-dist.py", "--json"],
         },
         {"id": "agent-workflow-lint", "command": ["bin/agent-workflow.py", "lint"]},
         {
@@ -441,6 +441,7 @@ REQUIRED_COMMAND_FLAGS: dict[str, tuple[str, ...]] = {
     # 策略优先于 DEFAULT_POLICY ⇒ 生效命令没有 --json, 它自报的 measured 永远读不到
     # (2026-12-15 实测: 生效命令 ['bin/ssot/doc-link-check.py'])。
     "doc-link-check": ("--json",),
+    "check-cockpit-ui-dist": ("--json",),
     # 它的两个子检查输入面不同命: collab-dualtrack.yaml 被跟踪(CI 在),
     # brief 投影在 .omo/state/runtime/(gitignore) ⇒ CI 缺席。带 --json 才能把
     # `partial: true` + `parts` 吐出来, 让「brief 那半边没跑」在报告里显形。
