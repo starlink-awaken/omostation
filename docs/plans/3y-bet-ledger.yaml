@@ -53905,6 +53905,55 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-439
+  title: Knowledge receipt release source closure
+  goal: Preserve durable receipt identity across two source release generations through the existing explicit state root while binding the reviewed Cockpit release.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-knowledge-receipt-release-source-closure.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-knowledge-receipt-release-source-closure.md
+    spec_version: 1.0.0
+    content_digest: sha256:e088fa303790d007550b56434e49f809be9b26bee4bab4288912f50975916c34
+    decision_ref: decision://accepted/BET-Y2Q4-T10-439
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-knowledge-receipt-release-source-closure.md
+  - scripts/release-source-lock.json
+  depends_on: []
+  non_goals:
+  - No new project declarations, historical receipt migration, VM change, production state, model invocation, real dispatch, or formal L4 promotion.
+  done_when:
+  - Reviewed exact Cockpit main CI and synthetic cross-generation durable receipt check pass; only declared Cockpit pin updated.
+  - Native source closure and required root CI verified; inherited findings visible.
+  verify:
+  - cmd: python3 scripts/materialize_release_sources.py --lock-preflight
+    expect: Committed release-lock declarations validated without operational claims.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write, incomplete proof
+    or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54043,7 +54092,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 666
+  total_bets: 667
   windows:
   - Y1Q1
   - Y1Q2
