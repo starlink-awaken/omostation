@@ -1,7 +1,7 @@
 ---
 type: ssot
 schema_version: specification/v1
-spec_version: 1.0.0
+spec_version: 1.0.1
 title: Root productization and shadow regression remediation
 bet_id: BET-Y2Q4-T10-451
 status: accepted
@@ -18,3 +18,7 @@ Integrate T451–T453 root source candidates against the exact current release p
 - Root paths and isolated tests: retire an unused checkout-pinned helper; the real architecture SSOT-index reader does not fall back to code root when the state-root resolver fails. Distinguish portable retired plist declarations from installed payloads without reactivation. Determine dependency ownership by the exact declared prefix; stale exemptions in materialized dependencies remain failures and root violations remain detectable. The managed-runtime hook fixture tests a genuine isolated changed ref, retaining the existing blocking failure assertion.
 
 The three local source drafts total 115 selected passing tests and one skip. Re-run these on the exact new root candidate; independently check the complete locked source receipt, required root CI and actual shadow results. Expect nine previously identified failures to disappear without dropping or weakening them; any new failure or unexplained measurement difference stops acceptance. Runtime deployment, machine configuration, actual worker dispatch, task creation, service authorization, value, and Creator/L4 certification are not included.
+
+## Measured shrink-only write-plane baseline adjustment
+
+The independently re-run unchanged scanner on the parent and candidate identifies exactly one removed stale checkout-pinned pair: `bin/gac/architecture-check.py` / `.omo/state/system.yaml`. The removed helper had no callers; the actual SSOT index read now uses the call-time resolver and emits a missing-observation warning if the resolver is unavailable. The `.omo/state` bucket shrinks 72 to 71, gated sites/pairs/files shrink 135/129/93 to 134/128/92, and the family-removal control shrinks 111/129 to 110/128. All other marker buckets are unchanged. Re-sign the existing exact shrink-only census only for this paid-off pair, preserve every detector and equality assertion, and re-run all three affected tests and the full write-plane test file. This pending source change does not alter prior historical accepted specifications or claim operational authority.
