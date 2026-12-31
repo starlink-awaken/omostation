@@ -1,12 +1,12 @@
 {
   "schema": "omostation-cockpit-dependency-candidate/v1",
-  "source_lock_sha256": "03eb805c7bf5d01fcfe6c8cbefe63998c5fcad6f031790b6d15b51db25742b23",
+  "source_lock_sha256": "9663c1dabda8ac7750aadd12084f25cdc6ffde7b8558e6272d1868f9f9c20bed",
   "source_projects": {
     "projects/aetherforge": "5b409870b9d2d3df9d298f1d377d89264d4e35bd",
     "projects/agora": "d71f47047b4fb7d207b11a4213fd37cfbe237183",
     "projects/bus-foundation": "14bb5a82bfc0338a74fc22ed698a0dde135e6a18",
-    "projects/cockpit": "5355276c76ee8b27a80620a39487bcdbc88cb98b",
-    "projects/cockpit-ui": "873594d239e46884dc9e40ed080960b4a6ba3bd1",
+    "projects/cockpit": "46cc7859a2ea99bbd27af234432bd0846994af7f",
+    "projects/cockpit-ui": "35ec8546075084604073fc93466737e19815911d",
     "projects/ecos": "f58d5615c2a4e2f70275091b1e69d748b9c174c3",
     "projects/family-hub": "30155cc4f988c341431e525e1f140d24acb2c90e",
     "projects/knowledge/gbrain": "98edd7dc7d5d9c1f746415b9a41848e75d7156eb",
@@ -58,7 +58,7 @@
       "name": "cockpit",
       "path": "projects/cockpit",
       "owner": "projects/cockpit",
-      "owner_sha": "5355276c76ee8b27a80620a39487bcdbc88cb98b"
+      "owner_sha": "46cc7859a2ea99bbd27af234432bd0846994af7f"
     },
     {
       "name": "ecos",
@@ -147,8 +147,8 @@
   "cold_offline_install_count": 149,
   "cold_package_versions_identical": true,
   "cold_package_compatibility_pass": true,
-  "cold_wheelhouse_zip_sha256": "ab6cc587edb63ec9efdfbc6ec8f83b72510ad148bb190c1481c4ae6f4e74a192",
-  "cold_wheelhouse_manifest_sha256": "fe4609acce469a048f1101150d0fbffa42b1cd3b8c396719191f68cf91177eaa",
+  "cold_wheelhouse_zip_sha256": "a50e207b46b7be73a88bcf6a98dd1e8855d600a2df7090eef0b2f26763111700",
+  "cold_wheelhouse_manifest_sha256": "ab79c7ece28ece59a16e4cbf29109909ceba92e3ea59216ad312c9709d5b9821",
   "cold_passive_actual_bff": {
     "health_http": 200,
     "router_health_http": 200,
@@ -159,7 +159,10 @@
     "lifespan_started": false,
     "cockpit_origin_in_installed_env": true,
     "static_files_expected": 111,
-    "static_files_byte_matched": 111
+    "static_files_byte_matched": 111,
+    "external_work_agent_coverage_synthetic": "OBSERVED_AND_EXPIRED_STALE",
+    "external_work_agent_producer_head": "1af86bfd4cfb429b638bb57307ec068f8a264a5f",
+    "unrelated_host_observations_isolated": true
   },
   "static_platform_artifact_audit": [
     {
@@ -190,14 +193,16 @@
     }
   ],
   "rehearsal_source_update": {
-    "previous_cockpit_pin": "4e693a08a231f16245e74ae9eb1f97c3b36e4840",
-    "current_cockpit_pin": "5355276c76ee8b27a80620a39487bcdbc88cb98b",
+    "previous_cockpit_pin": "5355276c76ee8b27a80620a39487bcdbc88cb98b",
+    "current_cockpit_pin": "46cc7859a2ea99bbd27af234432bd0846994af7f",
+    "previous_cockpit_ui_pin": "873594d239e46884dc9e40ed080960b4a6ba3bd1",
+    "static_cockpit_ui_pin": "35ec8546075084604073fc93466737e19815911d",
     "prior_registry_resolution_check": "uv lock --check --offline 165 records exact unchanged SHA",
     "old_wheel_hashes_reverified_and_reused": 148,
     "new_local_wheels_built": 1,
     "new_cold_offline_install_count": 149,
     "prior_online_and_warm_install_measurements_retained_as_historical": true,
-    "static_cockpit_ui_pin": "873594d239e46884dc9e40ed080960b4a6ba3bd1",
+    "static_builds_byte_identical": true,
     "runtime_verified": false
   }
 }
