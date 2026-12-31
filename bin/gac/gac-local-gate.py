@@ -428,6 +428,7 @@ REQUIRED_COMMAND_FLAGS: dict[str, tuple[str, ...]] = {
     "check-evidence-honest-closure": ("--json",),
     "current-state-coherence": ("--json",),
     "debt-staleness": ("--json",),
+    "debt-integrity-check": ("--json",),
     "service-config-drift": ("--json",),
     "service-config-validate": ("--json",),
     # 2026-12-15 补 2 条: 两件都是 `gate: true` 的阻断档, 但输入面全在 gitignore 面
@@ -2029,7 +2030,9 @@ def run_gate(
         _SUBMODULE_INPUT_GATES = {
             "governance-evolution", "mof-state-bridge", "m4-bootstrap-reflex",
             "dependency-baseline-drift", "governance-semantic-gate", "test-gac-engine",
-            "error-knowledge-check", "check-dual-track-purity", "check-evidence-freshness",
+            # Dual-track purity is root-local: tracked registry remains checkable even
+            # when ecos is absent. Its own JSON reports a missing brief as partial.
+            "error-knowledge-check", "check-evidence-freshness",
             "bus-usage-report", "check-index-drift", "mof-capabilities-drift-check",
         }
         runnable = []

@@ -279,7 +279,13 @@ def test_tracked_hooks_execute_python_calls_through_the_managed_runtime(tmp_path
         path = repo / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
-    push_line = f"refs/heads/feature {head} refs/heads/feature {head}\n"
+    # Exercise the content-changing pre-push path, not an unchanged ref fixture.
+    (repo / "tracked.txt").write_text("root\nchanged\n", encoding="utf-8")
+    _git(repo, "add", "tracked.txt")
+    _git(repo, "commit", "-m", "synthetic change")
+    changed_head = _git(repo, "rev-parse", "HEAD")
+    assert changed_head != head
+    push_line = f"refs/heads/feature {changed_head} refs/heads/feature {head}\n"
     pre_push = subprocess.run(
         ["bash", str(hooks / "pre-push")],
         cwd=repo,

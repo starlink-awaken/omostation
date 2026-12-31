@@ -21,6 +21,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -87,7 +89,8 @@ def test_human_output_says_partial(tmp_path, monkeypatch, capsys) -> None:
     assert "brief" in out
 
 
-def test_gate_wiring_and_partial_surface(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("contaminated", [False, True])
+def test_gate_wiring_and_partial_surface(tmp_path, monkeypatch, contaminated) -> None:
     """接线 + 消费：门禁给这件补 `--json`，并把 `partial` 收进 `partial_checks`。"""
     spec = importlib.util.spec_from_file_location(
         "gate_partial", ROOT / "bin" / "gac" / "gac-local-gate.py"
@@ -103,23 +106,29 @@ def test_gate_wiring_and_partial_surface(tmp_path, monkeypatch) -> None:
     result = {
         "name": "check-dual-track-purity",
         "command": "bin/gac/check-dual-track-purity.py --json",
-        "ok": True,
-        "returncode": 0,
+        "ok": not contaminated,
+        "returncode": 1 if contaminated else 0,
         "skipped": False,
         "stdout": json.dumps(
             {
-                "ok": True,
+                "ok": not contaminated,
                 "measured": True,
                 "partial": True,
                 "parts": {"brief": {"measured": False, "reason": "missing_input"}},
-                "findings": [],
+                "findings": [{"kind": "throughput_contamination"}] if contaminated else [],
             }
         ),
         "stderr": "",
         "duration_ms": 1,
     }
+    # A detached root may lack ecos, but the tracked dual-track registry is root-local.
+    monkeypatch.setattr(mod, "WORKSPACE", tmp_path)
+    assert not (tmp_path / "projects" / "ecos" / "pyproject.toml").exists()
+    entrypoint = tmp_path / "bin/gac/check-dual-track-purity.py"
+    entrypoint.parent.mkdir(parents=True)
+    entrypoint.write_bytes((ROOT / "bin/gac/check-dual-track-purity.py").read_bytes())
     monkeypatch.setattr(mod, "gate_checks", lambda *a, **k: (("check-dual-track-purity", result["command"].split()),))
-    monkeypatch.setattr(mod, "run_checks", lambda checks: [result])
+    monkeypatch.setattr(mod, "run_checks", lambda checks: [result] if any(name == result["name"] for name, _ in checks) else [])
     monkeypatch.setattr(mod, "change_lane_files_for_scope", lambda *a, **k: [])
     monkeypatch.setattr(mod, "_read_state_fingerprint", lambda: {})
     monkeypatch.setattr(mod, "_check_drift", lambda snap: None)
@@ -139,4 +148,7 @@ def test_gate_wiring_and_partial_surface(tmp_path, monkeypatch) -> None:
             "parts": {"brief": {"measured": False, "reason": "missing_input"}},
         }
     ]
-    assert report["hard_fails"] == [], "partial 不得翻转阻断语义"
+    assert not any(row["name"] == "check-dual-track-purity" for row in report["not_measured"])
+    assert report["executed_check_count"] == 1
+    assert report["ok"] is (not contaminated)
+    assert report["hard_fails"] == ([result] if contaminated else []), "partial 不得翻转阻断语义"
