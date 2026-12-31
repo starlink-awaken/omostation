@@ -93,3 +93,27 @@ A failed invocation may leave an isolated partial destination; do not reuse it. 
 `ARTIFACTS_VERIFIED` result is source/artifact evidence, not installation or operational
 readiness. Read the reported platform compatibility before installing the wheelhouse on
 an appropriately isolated, matching CPython/Linux environment.
+
+## Passive post-install smoke evidence
+
+After completing an explicitly approved isolated offline installation, run the
+read-only smoke checker with the new virtualenv's Python interpreter and a new
+separate destination (not inside the source, artifacts or virtualenv):
+
+```bash
+/absolute/new-venv/bin/python -I scripts/verify_cockpit_passive_install.py \
+  --bundle /absolute/verified-artifact-set/source \
+  --wheelhouse /absolute/verified-artifact-set/wheelhouse \
+  --ui-artifact /absolute/verified-artifact-set/ui \
+  --ui-manifest-sha256 <reviewed-manifest-sha256> \
+  --destination /absolute/new-passive-smoke
+```
+
+It reuses the artifact verifier; verifies the actual installed package set and
+origin; imports the BFF under fresh isolated state, home and config; fences
+external socket/process calls via Python audit events (not an OS sandbox); and performs in-memory HTTP probes on the
+installed app and reviewed built UI without application lifespan. The result
+`PASSIVE_INSTALL_VERIFIED` is actual installed-artifact and passive route evidence,
+not service runtime, availability, worker, backup/recovery or L4 certification.
+It never installs, launches or dispatches; a failure should be investigated in a
+new isolated destination.
