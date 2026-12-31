@@ -54530,6 +54530,56 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-465
+  title: Cockpit passive coverage release composition
+  goal: Integrate accepted Cockpit and Cockpit UI exact source pins with atomic dependency binding and isolated offline validation.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-passive-coverage-release-rebind.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-passive-coverage-release-rebind.md
+    spec_version: 1.0.0
+    content_digest: sha256:57ea3170fafd30e1f1152c3c70baf2a96eb06d01596316916b3fb942d7c5b04a
+    decision_ref: decision://accepted/BET-Y2Q4-T10-465
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-passive-coverage-release-rebind.md
+  - scripts/release-source-lock.json
+  - scripts/release-dependencies/cockpit-manifest.json
+  depends_on: []
+  non_goals:
+  - No actual lifecycle, task dispatch, host changes, authority promotion, formal L4 or business-value certification.
+  done_when:
+  - Both child main pins and root dependency lock are atomically verified with independent source/dependency proof and exact native root required
+    checks.
+  - Fresh Linux offline installation and actual passive BFF/UI readback succeed without lifecycle or host observations.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py tests/unit/test_source_object_transport.py -q
+    expect: Native dependency and source transport contracts pass.
+  circuit_breaker: Stop on source, wheel or manifest digest mismatch, dirty source, unexpected write or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54668,7 +54718,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 678
+  total_bets: 679
   windows:
   - Y1Q1
   - Y1Q2
