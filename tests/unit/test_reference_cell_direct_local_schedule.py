@@ -68,8 +68,8 @@ def test_reference_cell_smoke_plist_uses_fresh_main_and_attempt_evidence() -> No
     attempts_root = arguments[arguments.index("--attempts-root") + 1]
     assert code_root == "~/.local/share/zhixing-dashboard/code-main"
     assert attempts_root == "~/agents/codex-agent-os-reference-cell/attempts"
-    assert Path(code_root).expanduser() == HOME / ".local/share/zhixing-dashboard/code-main"
-    assert Path(attempts_root).expanduser() == HOME / "agents/codex-agent-os-reference-cell/attempts"
+    assert str(Path(code_root).expanduser()) == str(HOME / ".local/share/zhixing-dashboard/code-main")
+    assert str(Path(attempts_root).expanduser()) == str(HOME / "agents/codex-agent-os-reference-cell/attempts")
     assert arguments[arguments.index("--omo-src") + 1] == str(root / "projects/omo/src")
     path = variables["PATH"].split(":")
     assert "~/.local/bin" in path
