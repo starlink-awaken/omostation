@@ -14,6 +14,8 @@ on:
       - "scripts/release-source-lock.json"
       - "scripts/materialize_release_sources.py"
       - "scripts/verify_release_sources.py"
+      - "scripts/prepare_cockpit_release_dependencies.py"
+      - "scripts/release-dependencies/**"
       - "Makefile"
       - ".omo/**"
       - "docs/OPC-*.md"
@@ -44,6 +46,8 @@ on:
       - "scripts/release-source-lock.json"
       - "scripts/materialize_release_sources.py"
       - "scripts/verify_release_sources.py"
+      - "scripts/prepare_cockpit_release_dependencies.py"
+      - "scripts/release-dependencies/**"
       - "Makefile"
       - ".omo/**"
       - "docs/OPC-*.md"
@@ -1225,6 +1229,20 @@ jobs:
             ${{ steps.locked-source.outputs.bundle }}/READY.json
           if-no-files-found: error
           retention-days: 14
+      - name: Verify and stage locked Cockpit dependency input
+        env:
+          RELEASE_BUNDLE: ${{ steps.locked-source.outputs.bundle }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/prepare_cockpit_release_dependencies.py --bundle "$RELEASE_BUNDLE" --stage > "$RELEASE_BUNDLE/dependency-proof.json"
+          cat "$RELEASE_BUNDLE/dependency-proof.json"
+      - name: Upload dependency lock verification evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: omo-cockpit-dependency-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.locked-source.outputs.bundle }}/dependency-proof.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Install uv
         uses: astral-sh/setup-uv@v4
       - name: Install Python gate deps
@@ -1233,6 +1251,8 @@ jobs:
         # bin/cockpit 本有「缺 rich 就 re-exec 到 projects/cockpit/.venv」的自愈, 但那个
         # venv 是 gitignore 的本机产物, CI 干净检出里不存在 ⇒ 自愈不触发, 必须显式装。
         run: pip install pyyaml pydantic pytest pytest-timeout rich
+      - name: Cockpit release dependency staging contract tests
+        run: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py -q
       - name: BET spec binding lint contract tests
         run: python3 -m pytest tests/test_spec_binding_lint.py -q
       - name: ADR-0456 B1 call-time write-plane gate
