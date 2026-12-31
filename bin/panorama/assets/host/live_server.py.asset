@@ -61,6 +61,27 @@ GET_READ_OPERATIONS = frozenset({
 DEFAULT_PORT = 43191
 AETHERFORGE_PROXY = os.environ.get("ZHIXING_AI_PROXY", "http://127.0.0.1:9290")
 
+# 2A: 允许经 GES (:18640) 以 iframe 内嵌本服务。限定枚举的 GES origin，
+# 不再使用全局 X-Frame-Options: DENY / frame-ancestors 'none'。
+GES_FRAME_ANCESTORS = tuple(
+    origin.strip()
+    for origin in os.environ.get(
+        "ZHIXING_GES_FRAME_ANCESTORS",
+        "http://127.0.0.1:18640 http://localhost:18640 "
+        "http://mobile-mac-01.starling-lungfish.ts.net:18640",
+    ).split()
+    if origin.strip()
+)
+# 1B: tailnet serve 透传 MagicDNS Host 头；仅放行这些主机名（端口仍须等于监听端口）。
+TAILNET_HOSTS = tuple(
+    host.strip()
+    for host in os.environ.get(
+        "ZHIXING_TAILNET_HOSTS",
+        "mobile-mac-01.starling-lungfish.ts.net",
+    ).split(",")
+    if host.strip()
+)
+
 # ── 算力端点: 缓存 / 限流 / 模型白名单 ──────────────────────
 _compute_cache: dict = {"live": None, "live_until": 0.0, "models_whitelist": None,
                         "whitelist_until": 0.0, "gateway_key": None, "gateway_key_until": 0.0}
@@ -1948,8 +1969,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; manifest-src 'self'")
+        frame_ancestors = " ".join(GES_FRAME_ANCESTORS) if GES_FRAME_ANCESTORS else "'none'"
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors " + frame_ancestors + "; form-action 'none'; manifest-src 'self'")
         for name, value in headers.items():
             self.send_header(name, value)
         self.end_headers()
@@ -1984,7 +2005,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _allowed(self):
         hosts = self.headers.get_all("Host", [])
-        allowed = {"127.0.0.1:" + str(self.server.server_port), "localhost:" + str(self.server.server_port)}
+        port = str(self.server.server_port)
+        allowed = {"127.0.0.1:" + port, "localhost:" + port}
+        allowed.update(host + ":" + port for host in TAILNET_HOSTS)
         if len(hosts) != 1 or hosts[0] not in allowed:
             self._json(403, {"error": "local_host_required"})
             return False
