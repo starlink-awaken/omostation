@@ -99,6 +99,47 @@ def validate_lock(lock: bytes, manifest: dict, workspace: Path, projects: dict) 
 
 
 
+def _host_targets_linux_cpython313() -> bool:
+    return (sys.platform == "linux" and platform.machine().lower() in {"x86_64", "amd64"}
+            and platform.python_implementation() == "CPython" and sys.version_info[:2] == (3, 13))
+
+
+def _platform_tags_api():
+    """Optional read-only PEP 425/Python wheel tag support; never install it implicitly."""
+    try:
+        from packaging.tags import sys_tags
+        from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+    except ImportError:
+        return None
+    return sys_tags, parse_wheel_filename, InvalidWheelFilename
+
+
+def _wheel_tag_coverage(names: set[str]) -> dict:
+    if not _host_targets_linux_cpython313():
+        return {"target_platform_compatible": False, "target_platform_verification": "TARGET_MISMATCH",
+                "wheel_tags_matched": None, "wheel_tags_unmatched": None}
+    api = _platform_tags_api()
+    if api is None:
+        return {"target_platform_compatible": None, "target_platform_verification": "NOT_MEASURED",
+                "wheel_tags_matched": None, "wheel_tags_unmatched": None}
+    sys_tags, parse_wheel_filename, invalid_filename = api
+    supported = set(sys_tags())
+    if not supported:
+        return {"target_platform_compatible": None, "target_platform_verification": "NOT_MEASURED",
+                "wheel_tags_matched": None, "wheel_tags_unmatched": None}
+    matched = 0
+    for name in names:
+        try:
+            *_, tags = parse_wheel_filename(name)
+        except invalid_filename as exc:
+            raise DependencyError("INVALID_WHEELHOUSE_FILENAME") from exc
+        matched += bool(supported.intersection(tags))
+    compatible = matched == len(names)
+    return {"target_platform_compatible": compatible,
+            "target_platform_verification": "WHEEL_TAGS_MATCHED" if compatible else "WHEEL_TAGS_MISMATCH",
+            "wheel_tags_matched": matched, "wheel_tags_unmatched": len(names) - matched}
+
+
 def verify_wheelhouse(directory: Path, manifest: dict) -> dict:
     """Hash-check an extracted, reviewed wheelhouse without installing packages."""
     directory = directory.absolute()
@@ -111,6 +152,7 @@ def verify_wheelhouse(directory: Path, manifest: dict) -> dict:
     if not isinstance(data, dict):
         raise DependencyError("INVALID_WHEELHOUSE_MANIFEST")
     if (data.get("schema") != "omo-linux-cpython313-wheelhouse/v1"
+        or data.get("target") != "Linux x86_64 CPython 3.13.5"
         or data.get("source_lock_sha256") != manifest.get("source_lock_sha256")
         or data.get("universal_lock_sha256") != manifest.get("universal_lock_sha256")
         or data.get("wheel_count") != manifest.get("cold_offline_install_count")):
@@ -138,10 +180,8 @@ def verify_wheelhouse(directory: Path, manifest: dict) -> dict:
             raise DependencyError("WHEELHOUSE_FILE_DIGEST_MISMATCH")
     if {f.name for f in directory.glob("*.whl")} != expected:
         raise DependencyError("WHEELHOUSE_UNEXPECTED_FILES")
-    compatible = (sys.platform == "linux" and platform.machine().lower() in {"x86_64", "amd64"}
-                  and platform.python_implementation() == "CPython" and sys.version_info[:2] == (3, 13))
-    return {"wheelhouse_verified": True, "wheel_count": len(expected), "target": data.get("target"),
-            "target_platform_compatible": compatible, "installation_performed": False}
+    return {"wheelhouse_verified": True, "wheel_count": len(expected), "target": data["target"],
+            **_wheel_tag_coverage(expected), "installation_performed": False}
 
 def prepare(bundle: Path, *, stage: bool = False, wheelhouse: Path | None = None) -> dict:
     bundle = bundle.absolute()
