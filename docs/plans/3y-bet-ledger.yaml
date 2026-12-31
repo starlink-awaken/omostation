@@ -54239,8 +54239,8 @@ bets:
   spec_ref: docs/superpowers/specs/2026-12-31-cockpit-release-dependency-closure.md
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-31-cockpit-release-dependency-closure.md
-    spec_version: 1.0.0
-    content_digest: sha256:2bd2914281ab1e22c62ebc6bb14a3c9c8d3880273848de7b85675289c2d9e3ca
+    spec_version: 1.0.1
+    content_digest: sha256:ea47f7b941a8b2a45c13d30b0ef9eebb6af5e51acdb7d91a790c9a36d68f2b4d
     decision_ref: decision://accepted/BET-Y2Q4-T10-454
   write_surfaces:
   - docs/plans/3y-bet-ledger.yaml
@@ -54248,6 +54248,7 @@ bets:
   - README.md
   - .github/workflows/governance-check.yml
   - scripts/prepare_cockpit_release_dependencies.py
+  - bin/_registry/scripts/governance/prepare_cockpit_release_dependencies.yaml
   - scripts/release-dependencies/README.md
   - scripts/release-dependencies/cockpit.uv.lock
   - scripts/release-dependencies/cockpit-manifest.json
