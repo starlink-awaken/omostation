@@ -54377,6 +54377,55 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-460
+  title: Wheelhouse platform tag coverage
+  goal: Distinguish hash-verified offline wheelhouse from real wheel ABI and platform-tag compatibility.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-wheelhouse-platform-tag-coverage.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-wheelhouse-platform-tag-coverage.md
+    spec_version: 1.0.0
+    content_digest: sha256:fd61716f48c3a5710e30871c13a47e6126fe9860de5eb2386b2a005e88b11ccc
+    decision_ref: decision://accepted/BET-Y2Q4-T10-460
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-wheelhouse-platform-tag-coverage.md
+  - scripts/prepare_cockpit_release_dependencies.py
+  - tests/unit/test_prepare_cockpit_release_dependencies.py
+  - scripts/release-dependencies/README.md
+  depends_on: []
+  non_goals:
+  - No package installs, host changes, deployment, runtime proof or formal L4 promotion by the verifier.
+  done_when:
+  - Explicit supported-tag intersections match the actual reviewed Linux wheelhouse; missing or incompatible tags cannot produce a pass.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py -q
+    expect: Existing hash checks and real tag coverage fixture contracts pass.
+  circuit_breaker: Stop on unverified artifact identity, malformed wheel filename, incorrect target label, or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54515,7 +54564,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 675
+  total_bets: 676
   windows:
   - Y1Q1
   - Y1Q2
