@@ -103,7 +103,7 @@ admission -> StepDispatched -> worker ACK/lease -> timeout/reclaim -> evidence/v
 | Persona | `bos://persona/` | 人格与个人知识桥 |
 | Capability | `bos://capability/` | 工具、运行时能力、执行面 |
 
-服务清单的机器可读地图：[`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml)。文档**不复制**服务计数与路由清单。
+服务清单的机器可读地图：[`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml)（按发布锁 materialize 后可读）。文档**不复制**服务计数与路由清单。
 
 ### 3.4 信息.flow 角色与「道法术器 / 脊面运行模式」
 
@@ -291,7 +291,7 @@ projects/ecos/ → 协议平面：MOF 与 L0 约束
 | 阶段 / 健康 / 活跃任务 | `.omo/state/system.yaml`（需物化） |
 | 项目元数据与计数 | [`docs/project-registry.yaml`](docs/project-registry.yaml) |
 | 能力域与能力项 | [`docs/FUNCTIONAL-CAPABILITY-MAP.md`](docs/FUNCTIONAL-CAPABILITY-MAP.md) |
-| BOS 服务与路由 | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) |
+| BOS 服务与路由 | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml)（按发布锁 materialize 后可读） |
 | 端口 | [`protocols/port-registry.yaml`](protocols/port-registry.yaml) |
 | 治理规则 | [`.omo/_truth/registry/governance-checks.yaml`](.omo/_truth/registry/governance-checks.yaml) |
 | 决策 | [`.omo/_knowledge/decisions/INDEX.md`](.omo/_knowledge/decisions/INDEX.md) |

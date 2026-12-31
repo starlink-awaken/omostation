@@ -24,12 +24,12 @@ status: active
 | Runtime state, health, active tasks | [`bin/lib/repo_root.py`](bin/lib/repo_root.py) → `state_file_read()` for `.omo/state/system.yaml` (untracked generated file — materialize with `python3 bin/gac/materialize-system-state.py` on a clean checkout) · [runtime projection registry](.omo/_truth/registry/runtime-projections.yaml); generated files may be absent until materialized |
 | Current goals | [`.omo/goals/current.yaml`](.omo/goals/current.yaml) |
 | Project metadata | [`docs/project-registry.yaml`](docs/project-registry.yaml) |
-| BOS services | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) |
+| BOS services | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) (materialize locked sources first) |
 | Ports | [`protocols/port-registry.yaml`](protocols/port-registry.yaml) |
 | Vault paths (iCloud/local) | [`protocols/vault-paths.yaml`](protocols/vault-paths.yaml) |
 | X-axis guarantees | [`protocols/x-axis-registry.yaml`](protocols/x-axis-registry.yaml) |
 | Governance surfaces | [`.omo/standards/omo-governance-surfaces.md`](.omo/standards/omo-governance-surfaces.md) |
-| L0 constraints | [`projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml`](projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml) |
+| L0 constraints | [`projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml`](projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml) (materialize locked sources first) |
 | GaC rules (X1-X4) | [`.omo/_truth/registry/governance-checks.yaml`](.omo/_truth/registry/governance-checks.yaml) |
 | Agent workflows | [`.omo/_truth/registry/agent-workflows/`](.omo/_truth/registry/agent-workflows/) |
 | Runtime projection registry | [`.omo/_truth/registry/runtime-projections.yaml`](.omo/_truth/registry/runtime-projections.yaml) |
@@ -38,10 +38,10 @@ status: active
 | ADR index & process | [`.omo/_knowledge/decisions/INDEX.md`](.omo/_knowledge/decisions/INDEX.md) · [process standard](.omo/standards/adr-process.md) |
 | Registry index (all registries) | [`.omo/_truth/registry/INDEX.md`](.omo/_truth/registry/INDEX.md) |
 | Documentation ownership | [`.omo/standards/doc-ssot-contract.md`](.omo/standards/doc-ssot-contract.md) |
-| MOF M3 元元模型 | [`projects/ecos/src/ecos/ssot/mof/m3.yaml`](projects/ecos/src/ecos/ssot/mof/m3.yaml) |
-| MOF M1 governance 实例 | [`projects/ecos/src/ecos/ssot/mof/m1/governance/`](projects/ecos/src/ecos/ssot/mof/m1/governance/) |
+| MOF M3 元元模型 | [`projects/ecos/src/ecos/ssot/mof/m3.yaml`](projects/ecos/src/ecos/ssot/mof/m3.yaml)（按发布锁 materialize 后可读） |
+| MOF M1 governance 实例 | [`projects/ecos/src/ecos/ssot/mof/m1/governance/`](projects/ecos/src/ecos/ssot/mof/m1/governance/)（按发布锁 materialize 后可读） |
 | MOF capabilities | [`.omo/_truth/registry/mof-capabilities.yaml`](.omo/_truth/registry/mof-capabilities.yaml) |
-| MOF tooling (compiler/bridge/predictive) | [`projects/ecos/src/ecos/ssot/tools/`](projects/ecos/src/ecos/ssot/tools/) · `mof-scan` · `mof-bridge-match` · `mof-predictive-loop` · `ecos-constraint-compiler` |
+| MOF tooling (compiler/bridge/predictive) | [`projects/ecos/src/ecos/ssot/tools/`](projects/ecos/src/ecos/ssot/tools/)（按发布锁 materialize 后可读） · `mof-scan` · `mof-bridge-match` · `mof-predictive-loop` · `ecos-constraint-compiler` |
 | P74 workflow solidification (ADR-0130) | [`.omo/_knowledge/decisions/0130-p74-workflow-solidification.md`](.omo/_knowledge/decisions/0130-p74-workflow-solidification.md) |
 | 知识网关 L3-I0 解耦 + 事件索引管道 (ADR-0294) | [`.omo/_knowledge/decisions/0294-knowledge-gateway-decoupling-and-event-pipeline.md`](.omo/_knowledge/decisions/0294-knowledge-gateway-decoupling-and-event-pipeline.md) |
 | Memory OS 控制面 (ADR-0372) | [`.omo/_knowledge/decisions/0372-memory-os-control-plane.md`](.omo/_knowledge/decisions/0372-memory-os-control-plane.md) · [architecture](docs/architecture/memory-os.md) · [registry](.omo/_truth/registry/memory-os.yaml) |
@@ -117,7 +117,7 @@ Do not introduce a new top-level human or agent entry without updating the relev
 | Persona | `bos://persona/` | Persona and personal knowledge bridges |
 | Capability | `bos://capability/` | Tools, runtime capabilities, execution surfaces |
 
-The complete machine-readable service map is [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml). Markdown should reference that file rather than duplicating service counts or route inventories.
+The complete machine-readable service map is [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) (materialize locked sources first). Markdown should reference that file rather than duplicating service counts or route inventories.
 
 ### 4.1 External Connection Fabric
 

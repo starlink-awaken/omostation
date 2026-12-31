@@ -124,9 +124,12 @@ def test_panorama_refresh_plist_interval_matches_registry_cron() -> None:
 
 def test_panorama_refresh_launchd_path_includes_multica_user_local_bin() -> None:
     payload = _payload(REFRESH_PLIST)
-    user_local_bin = str(Path.home() / ".local" / "bin")
+    # This is a portable retired declaration, not an installed launchd payload.
+    job = _job("panorama-dashboard-refresh")
+    assert job["status"] == "retired" and job["reality"] == "declared_only"
     path = payload["EnvironmentVariables"]["PATH"].split(":")
-    assert user_local_bin in path
+    assert "~/.local/bin" in path
+    assert str(Path.home() / ".local" / "bin") in [str(Path(part).expanduser()) for part in path]
     assert "/opt/homebrew/bin" in path
 
 

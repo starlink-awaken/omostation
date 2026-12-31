@@ -62,7 +62,7 @@ Agent Brief 的 `work_state.readings` 并列展示台账产出量、目标能力
 | BOS 路由实现 | `projects/agora/src/agora/mcp/resolver/services.py` |
 | 项目边界与调用链 | 各项目 `ARCHITECTURE.md` / `CALLCHAIN.md` / `BOUNDARY.md` |
 
-> 治理 SSOT 完整链: [契约](../.omo/standards/omo-governance-surfaces.md) · [注册表](../.omo/_truth/registry/omo-governance-surfaces.yaml) · [X1 策略](../.omo/_truth/x1-governance-policies.yaml) · [L0 约束](../projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml)
+> 治理 SSOT 完整链: [契约](../.omo/standards/omo-governance-surfaces.md) · [注册表](../.omo/_truth/registry/omo-governance-surfaces.yaml) · [X1 策略](../.omo/_truth/x1-governance-policies.yaml) · [L0 约束](../projects/ecos/src/ecos/ssot/registry/L0-constraints.yaml)（按发布锁 materialize 后可读）
 
 ---
 
@@ -350,29 +350,29 @@ script / wrapper / cron
 
 | 项目 | 层 | 文档入口 |
 |:--|:--|:--|
-| agora | I0 | [ARCHITECTURE.md](../projects/agora/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/agora/CALLCHAIN.md) · [BOUNDARY.md](../projects/agora/BOUNDARY.md) |
-| cockpit | L3 | [ARCHITECTURE.md](../projects/cockpit/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/cockpit/CALLCHAIN.md) · [BOUNDARY.md](../projects/cockpit/BOUNDARY.md) |
-| kairon | L2 | [ARCHITECTURE.md](../projects/knowledge/kairon/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/knowledge/kairon/CALLCHAIN.md) · [BOUNDARY.md](../projects/knowledge/kairon/BOUNDARY.md) |
-| gbrain | L2 | [ARCHITECTURE.md](../projects/knowledge/gbrain/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/knowledge/gbrain/CALLCHAIN.md) · [BOUNDARY.md](../projects/knowledge/gbrain/BOUNDARY.md) |
-| omo | L2 | [ARCHITECTURE.md](../projects/omo/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/omo/CALLCHAIN.md) · [BOUNDARY.md](../projects/omo/BOUNDARY.md) |
-| metaos | L2 | [ARCHITECTURE.md](../projects/metaos/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/metaos/CALLCHAIN.md) · [BOUNDARY.md](../projects/metaos/BOUNDARY.md) |
-| runtime | L1 | [ARCHITECTURE.md](../projects/runtime/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/runtime/CALLCHAIN.md) · [BOUNDARY.md](../projects/runtime/BOUNDARY.md) |
-| ecos | L0 | [ARCHITECTURE.md](../projects/ecos/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/ecos/CALLCHAIN.md) · [BOUNDARY.md](../projects/ecos/BOUNDARY.md) |
-| aetherforge | X | [ARCHITECTURE.md](../projects/aetherforge/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/aetherforge/CALLCHAIN.md) · [BOUNDARY.md](../projects/aetherforge/BOUNDARY.md) |
-| aetherforge-swarm-ext | X | **ARCHIVED** — 快照在 `/_archived/aetherforge-swarm-ext/`，扩展已并入 [aetherforge/src/aetherforge/swarm](../projects/aetherforge/src/aetherforge/swarm/) |
+| agora | I0 | [ARCHITECTURE.md](../projects/agora/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/agora/CALLCHAIN.md) · [BOUNDARY.md](../projects/agora/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| cockpit | L3 | [ARCHITECTURE.md](../projects/cockpit/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/cockpit/CALLCHAIN.md) · [BOUNDARY.md](../projects/cockpit/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| kairon | L2 | [ARCHITECTURE.md](../projects/knowledge/kairon/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/knowledge/kairon/CALLCHAIN.md) · [BOUNDARY.md](../projects/knowledge/kairon/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| gbrain | L2 | [ARCHITECTURE.md](../projects/knowledge/gbrain/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/knowledge/gbrain/CALLCHAIN.md) · [BOUNDARY.md](../projects/knowledge/gbrain/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| omo | L2 | [ARCHITECTURE.md](../projects/omo/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/omo/CALLCHAIN.md) · [BOUNDARY.md](../projects/omo/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| metaos | L2 | [ARCHITECTURE.md](../projects/metaos/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/metaos/CALLCHAIN.md) · [BOUNDARY.md](../projects/metaos/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| runtime | L1 | [ARCHITECTURE.md](../projects/runtime/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/runtime/CALLCHAIN.md) · [BOUNDARY.md](../projects/runtime/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| ecos | L0 | [ARCHITECTURE.md](../projects/ecos/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/ecos/CALLCHAIN.md) · [BOUNDARY.md](../projects/ecos/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| aetherforge | X | [ARCHITECTURE.md](../projects/aetherforge/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/aetherforge/CALLCHAIN.md) · [BOUNDARY.md](../projects/aetherforge/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| aetherforge-swarm-ext | X | **ARCHIVED** — 快照在 `/_archived/aetherforge-swarm-ext/`，扩展已并入 [aetherforge/src/aetherforge/swarm](../projects/aetherforge/src/aetherforge/swarm/)（按发布锁 materialize 后可读） |
 | agora-dashboard | L3 | **LEGACY SNAPSHOT** — 独立入口已收敛；快照在 `_archived/agora-dashboard/` |
-| bus-foundation | X | [ARCHITECTURE.md](../projects/bus-foundation/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/bus-foundation/CALLCHAIN.md) · [BOUNDARY.md](../projects/bus-foundation/BOUNDARY.md) |
+| bus-foundation | X | [ARCHITECTURE.md](../projects/bus-foundation/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/bus-foundation/CALLCHAIN.md) · [BOUNDARY.md](../projects/bus-foundation/BOUNDARY.md)（按发布锁 materialize 后可读） |
 | c2g | X | **LOCAL-ONLY** — 未在 `.gitmodules` 注册，仅部分成员本地 clone（CI 跳过，见 `kairon-ci.yml` 注释） |
-| compute-mesh | L1 | **ARCHIVED** — 快照在 `/_archived/compute-mesh/`，能力已并入 [aetherforge/packages/mesh](../projects/aetherforge/packages/mesh/) |
-| family-hub | X | [ARCHITECTURE.md](../projects/family-hub/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/family-hub/CALLCHAIN.md) · [BOUNDARY.md](../projects/family-hub/BOUNDARY.md) |
+| compute-mesh | L1 | **ARCHIVED** — 快照在 `/_archived/compute-mesh/`，能力已并入 [aetherforge/packages/mesh](../projects/aetherforge/packages/mesh/)（按发布锁 materialize 后可读） |
+| family-hub | X | [ARCHITECTURE.md](../projects/family-hub/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/family-hub/CALLCHAIN.md) · [BOUNDARY.md](../projects/family-hub/BOUNDARY.md)（按发布锁 materialize 后可读） |
 | hermes-console | L3 | **ARCHIVED** — 项目已移除（L3 入口能力已收敛到 cockpit/agora）；历史 projects/hermes-console/ARCHITECTURE.md |
-| l4-kernel | L4 | [ARCHITECTURE.md](../projects/l4-kernel/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/l4-kernel/CALLCHAIN.md) · [BOUNDARY.md](../projects/l4-kernel/BOUNDARY.md) |
-| llm-gateway | X | **ARCHIVED** — 快照在 `/_archived/llm-gateway/`，能力已并入 [aetherforge/packages/gateway](../projects/aetherforge/packages/gateway/) |
-| model-driven | M0 | [ARCHITECTURE.md](../projects/model-driven/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/model-driven/CALLCHAIN.md) · [BOUNDARY.md](../projects/model-driven/BOUNDARY.md) |
-| observability | X | [ARCHITECTURE.md](../projects/observability/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/observability/CALLCHAIN.md) · [BOUNDARY.md](../projects/observability/BOUNDARY.md) |
+| l4-kernel | L4 | [ARCHITECTURE.md](../projects/l4-kernel/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/l4-kernel/CALLCHAIN.md) · [BOUNDARY.md](../projects/l4-kernel/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| llm-gateway | X | **ARCHIVED** — 快照在 `/_archived/llm-gateway/`，能力已并入 [aetherforge/packages/gateway](../projects/aetherforge/packages/gateway/)（按发布锁 materialize 后可读） |
+| model-driven | M0 | [ARCHITECTURE.md](../projects/model-driven/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/model-driven/CALLCHAIN.md) · [BOUNDARY.md](../projects/model-driven/BOUNDARY.md)（按发布锁 materialize 后可读） |
+| observability | X | [ARCHITECTURE.md](../projects/observability/ARCHITECTURE.md) · [CALLCHAIN.md](../projects/observability/CALLCHAIN.md) · [BOUNDARY.md](../projects/observability/BOUNDARY.md)（按发布锁 materialize 后可读） |
 | toolbox | X | **EXTERNAL** — 非 git 子模块，通过 `bos://capability/` 暴露 3 个 L3 实例 (见 project-registry.yaml) |
 | omo-debt | L2 | **LOCAL-ONLY** — 未在 `.gitmodules` 注册，仅部分成员本地 clone（CI 跳过） |
 | spaces | L0/L1 | [ARCHITECTURE.md](../spaces/ARCHITECTURE.md) · [CALLCHAIN.md](../spaces/CALLCHAIN.md) · [BOUNDARY.md](../spaces/BOUNDARY.md) |
-| swarm-engine | X | **ARCHIVED** — 快照在 `/_archived/swarm-engine/`，能力已并入 [aetherforge/src/aetherforge/swarm](../projects/aetherforge/src/aetherforge/swarm/) |
+| swarm-engine | X | **ARCHIVED** — 快照在 `/_archived/swarm-engine/`，能力已并入 [aetherforge/src/aetherforge/swarm](../projects/aetherforge/src/aetherforge/swarm/)（按发布锁 materialize 后可读） |
 
 *最后更新: 2026-06-30 · 本文只保留全景骨架与指针，不再维护运行时快照*

@@ -18,21 +18,25 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 from contextlib import redirect_stdout
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "bin" / "gac" / "debt-integrity-check.py"
 
 
-def _load_module(workspace: Path, registry: Path):
+def _load_module(workspace: Path, registry: Path, *, isolate: bool = True):
     spec = importlib.util.spec_from_file_location("debt_integrity_check", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.WORKSPACE = workspace
     module.DEBT_REGISTRY = registry
+    if isolate:
+        module.state_root = lambda: workspace
     return module
 
 
@@ -41,6 +45,13 @@ def _run(module) -> tuple[int, str]:
     with redirect_stdout(buf):
         rc = module.main()
     return rc, buf.getvalue()
+
+
+def _run_json(module) -> tuple[int, dict]:
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        rc = module.main(["--json"])
+    return rc, json.loads(buf.getvalue())
 
 
 def _make_workspace(tmp_path: Path, item_names: list[str], seed_names: list[str]) -> tuple[Path, Path]:
@@ -68,12 +79,24 @@ def _make_workspace(tmp_path: Path, item_names: list[str], seed_names: list[str]
     return tmp_path, registry
 
 
+def test_aligned_fixture_is_measured(tmp_path) -> None:
+    workspace, registry = _make_workspace(tmp_path, ["A.yaml", "B.yaml"], ["A.yaml", "B.yaml"])
+    module = _load_module(workspace, registry)
+    rc, report = _run_json(module)
+    assert rc == 0 and report["ok"] is True and report["measured"] is True
+    assert report["registered_count"] == 2
+    assert report["missing"] == report["orphans"] == []
+
+
 def test_real_repository_is_aligned_and_green() -> None:
     """真实仓库: 两个方向都对齐 —— 检测器没空转的自证。"""
-    module = _load_module(ROOT, ROOT / ".omo" / "_truth" / "registry" / "debt.yaml")
-    rc, out = _run(module)
-    assert rc == 0, out
-    assert "every items/*.yaml is registered" in out
+    module = _load_module(ROOT, ROOT / ".omo" / "_truth" / "registry" / "debt.yaml", isolate=False)
+    rc, report = _run_json(module)
+    if report["measured"] is False:
+        assert report["reason"] == "missing_input"
+        pytest.skip("Live debt items absent: integrity unmeasured")
+    assert rc == 0, report
+    assert report["registered_count"] > 0 and report["missing"] == report["orphans"] == []
 
 
 def test_reverse_direction_names_the_orphan(tmp_path: Path) -> None:
@@ -113,3 +136,68 @@ def test_empty_seed_items_is_rejected(tmp_path: Path) -> None:
     rc, out = _run(module)
     assert rc == 1
     assert "debt system is empty" in out
+
+
+def test_missing_implicit_state_is_not_measured(tmp_path, monkeypatch):
+    workspace, registry = _make_workspace(tmp_path, [], ["A.yaml"])
+    (workspace / ".omo" / "debt" / "items").rmdir()
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    module = _load_module(workspace, registry)
+    rc, report = _run_json(module)
+    assert rc == 0 and report["measured"] is False
+    assert report["reason"] == "missing_input"
+    assert report["registered_count"] == 1
+
+
+def test_declared_missing_state_is_still_defect(tmp_path, monkeypatch):
+    workspace, registry = _make_workspace(tmp_path, [], ["A.yaml"])
+    (workspace / ".omo" / "debt" / "items").rmdir()
+    monkeypatch.setenv("OMOSTATION_STATE_ROOT", str(workspace))
+    module = _load_module(workspace, registry)
+    rc, report = _run_json(module)
+    assert rc == 1 and report["measured"] is True and report["ok"] is False
+    assert report["missing"] == [".omo/debt/items/A.yaml"]
+
+
+def test_gate_consumes_structured_unmeasured_without_hiding_missing_registry(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("debt_gate", ROOT / "bin/gac/gac-local-gate.py")
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    assert "--json" in gate.REQUIRED_COMMAND_FLAGS["debt-integrity-check"]
+    effective = {row["id"]: row["command"] for row in gate.GATES_LIST}
+    assert "--json" in effective["debt-integrity-check"]
+
+    workspace, registry = _make_workspace(tmp_path, [], ["A.yaml"])
+    (workspace / ".omo/debt/items").rmdir()
+    monkeypatch.delenv("OMOSTATION_STATE_ROOT", raising=False)
+    monkeypatch.delenv("OMOSTATION_HOME", raising=False)
+    module = _load_module(workspace, registry)
+    rc, report = _run_json(module)
+    assert rc == 0
+    assert gate._declared_not_measured({"stdout": json.dumps(report)}) == "missing_input"
+    registry.unlink()
+    rc, report = _run_json(module)
+    assert rc == 1
+    assert gate._declared_not_measured({"stdout": json.dumps(report)}) is None
+
+
+def test_configured_state_resolver_failure_does_not_fall_back(tmp_path, monkeypatch):
+    workspace, registry = _make_workspace(tmp_path, ["A.yaml"], ["A.yaml"])
+    monkeypatch.setenv("OMOSTATION_STATE_ROOT", str(tmp_path / "different"))
+    module = _load_module(workspace, registry)
+    module.state_root = None
+    rc, report = _run_json(module)
+    assert rc == 1 and report["findings"] == ["state_root_resolver_unavailable"]
+
+
+def test_registered_path_must_resolve_to_real_item_in_state_root(tmp_path):
+    workspace, registry = _make_workspace(tmp_path / "state", [], ["A.yaml"])
+    outside = tmp_path / "A.yaml"
+    outside.write_text("id: outside\n")
+    item = workspace / ".omo/debt/items/A.yaml"
+    item.symlink_to(outside)
+    module = _load_module(workspace, registry)
+    rc, report = _run_json(module)
+    assert rc == 1 and report["measured"] is True
+    assert report["missing"] == [".omo/debt/items/A.yaml"]

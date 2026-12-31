@@ -400,3 +400,25 @@ def test_module_load_is_side_effect_free(name, rel, declared_state_root):
 
     assert state_target.read_bytes() == before_bytes
     assert _checkout_state() == checkout_bytes
+
+
+def test_architecture_index_observes_declared_root_not_checkout(tmp_path, monkeypatch):
+    checkout = tmp_path / "checkout"
+    _materialize_checkout_copy(checkout, {"health_score": 42})
+    a = tmp_path / "state-a"
+    b = tmp_path / "state-b"
+    _materialize_checkout_copy(a, {"health_score": 10})
+    module = _load("architecture_root_observer", "bin/gac/architecture-check.py")
+    monkeypatch.setattr(module, "WORKSPACE", checkout)
+    core = {"core_documents": {"state": {"path": STATE_REL}}, "standards": {"s": {}}, "registries": {"r": {}}}
+    before = (checkout / STATE_REL).read_bytes()
+    for root, expected_missing in ((a, False), (b, True), (a, False)):
+        monkeypatch.setenv(STATE_ROOT_ENV, str(root))
+        errors, warnings = module.check_ssot_index(core)
+        assert not errors
+        assert any("运行态文档暂缺" in warning for warning in warnings) == expected_missing
+    monkeypatch.setattr(module, "state_root", None)
+    errors, warnings = module.check_ssot_index(core)
+    assert not errors
+    assert any("运行态文档暂缺" in warning and "resolver" in warning for warning in warnings)
+    assert (checkout / STATE_REL).read_bytes() == before

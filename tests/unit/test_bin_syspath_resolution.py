@@ -28,12 +28,12 @@ BET: BET-Y2Q4-T10-235（收尾轮）
 from __future__ import annotations
 
 import os
-
-import pytest
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 # 只认这一种形状，且**段数不限**：`parents[K] / "a"` 与 `parents[K] / "a" / "b"` 都要命中。
@@ -90,8 +90,24 @@ def _gitlink_paths() -> set[str]:
     return set(GITMODULES.findall(f.read_text(encoding="utf-8"))) if f.is_file() else set()
 
 
+def _declared_owner(rel: str, declarations: set[str]) -> str | None:
+    # The matching owner, not an arbitrary member of the unordered declaration set.
+    return max((p for p in declarations if rel == p or rel.startswith(p + "/")),
+               key=len, default=None)
+
+
 def _under_gitlink(rel: str) -> bool:
-    return any(rel == p or rel.startswith(p + "/") for p in _gitlink_paths())
+    return _declared_owner(rel, _gitlink_paths()) is not None
+
+
+def _missing_site_is_unmaterialized(rel: str, root: Path, declarations: set[str]) -> bool:
+    owner = _declared_owner(rel, declarations)
+    if owner is None:
+        return False
+    checkout = root / owner
+    # A clean detached source tree has no owner directory (or an empty gitlink
+    # placeholder). A nonempty owner without the expected file is stale evidence.
+    return not checkout.exists() or (checkout.is_dir() and not any(checkout.iterdir()))
 
 
 def _canonical_rel(rel: str) -> str:
@@ -240,8 +256,7 @@ def test_dependency_allowlist_cannot_exempt_root_plane():
             # 区分两种缺席: ① gitlink 根本没检出 (目录不在) ⇒ **检出形态**, 跳过;
             # ② gitlink 检出了但文件不在 ⇒ 那才是「名单陈旧」, 照旧红。
             # 不区分的话, 任何未 init 子模块的新检出都会红这一条, 而 CI 递归检出所以绿。
-            owner = next((g for g in gitlinks if _under_gitlink(rel)), None)
-            assert owner is None or (ROOT / owner).exists(), f"{rel} 已不存在，名单陈旧"
+            assert _missing_site_is_unmaterialized(rel, ROOT, gitlinks), f"{rel} 已不存在，名单陈旧"
             continue
         hits = [(i, s, n) for p, i, s, n in _sites(site) if p == site]
         assert (idx, sub, name) in hits, f"{rel} 的这条站点已变，名单要跟着改"
@@ -448,3 +463,22 @@ def test_scan_plane_is_the_whole_checkout():
         assert _classify(*hits[0]) == "arith-bug"
     finally:
         outside.unlink(missing_ok=True)
+
+
+
+def test_missing_owned_site_distinguishes_exact_absent_owner_from_stale_entry(tmp_path):
+    declarations = {"projects/ecos", "projects/omo", "projects/knowledge/kairon"}
+    rel = "projects/omo/tests/unit/fixture.py"
+    assert _declared_owner(rel, declarations) == "projects/omo"
+    assert _declared_owner("bin/gac/fixture.py", declarations) is None
+    assert _missing_site_is_unmaterialized(rel, tmp_path, declarations)
+    # An unrelated materialized project must not affect this owner.
+    (tmp_path / "projects/ecos").mkdir(parents=True)
+    (tmp_path / "projects/ecos/pyproject.toml").touch()
+    assert _missing_site_is_unmaterialized(rel, tmp_path, declarations)
+    owner = tmp_path / "projects/omo"
+    owner.mkdir(parents=True)
+    assert _missing_site_is_unmaterialized(rel, tmp_path, declarations)
+    (owner / "pyproject.toml").touch()
+    assert not _missing_site_is_unmaterialized(rel, tmp_path, declarations)
+    assert not _missing_site_is_unmaterialized("bin/gac/fixture.py", tmp_path, declarations)

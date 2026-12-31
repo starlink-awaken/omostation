@@ -18,7 +18,7 @@ status: active
 | Current phase, health, active tasks | `.omo/state/system.yaml` (untracked generated file — materialize with `python3 bin/gac/materialize-system-state.py` on a clean checkout) |
 | Project metadata and counts | [`docs/project-registry.yaml`](docs/project-registry.yaml) |
 | Full architecture contracts | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
-| BOS routes | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) |
+| BOS routes | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) (materialize locked sources first) |
 | Ports | [`protocols/port-registry.yaml`](protocols/port-registry.yaml) |
 
 ## Layers
@@ -39,7 +39,7 @@ python3 "bin/mof/project-layer-index.py" --write
 | Persona | `bos://persona/` | Persona and personal-knowledge bridges |
 | Capability | `bos://capability/` | Tools, runtime execution, capability registry |
 
-The concrete service inventory belongs to [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml).
+The concrete service inventory belongs to [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) (materialize locked sources first).
 
 ## X-Axis Guarantees
 

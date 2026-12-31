@@ -23,7 +23,7 @@ last_updated: 2026-09-03
 | 架构契约与依赖方向 | [`ARCHITECTURE.md`](../ARCHITECTURE.md) |
 | 项目元数据 | [`docs/project-registry.yaml`](project-registry.yaml) |
 | 派生层级表 | [`docs/generated/project-layer-index.md`](generated/project-layer-index.md) |
-| BOS 服务清单 | [`projects/agora/etc/bos-services.yaml`](../projects/agora/etc/bos-services.yaml) |
+| BOS 服务清单 | [`projects/agora/etc/bos-services.yaml`](../projects/agora/etc/bos-services.yaml)（按发布锁 materialize 后可读） |
 | 系统全景与 BOS 路由 | [`docs/PANORAMA.md`](PANORAMA.md) |
 | 调用链白盒 | [`docs/I0-AGORA-CALLCHAIN.md`](I0-AGORA-CALLCHAIN.md) |
 | 架构演进路线 | [`docs/ARCHITECTURE-EVOLUTION.md`](ARCHITECTURE-EVOLUTION.md) |
@@ -40,14 +40,14 @@ entry surfaces -> routing mesh -> engines/runtime/protocol -> governed state and
 
 | Layer | Role | Projects |
 |------|------|----------|
-| L4 | 自我层 / 纯文档上下文 | [`l4-kernel`](../projects/l4-kernel/ARCHITECTURE.md) |
-| L3 | 入口层（CLI / MCP / Web） | [`cockpit`](../projects/cockpit/ARCHITECTURE.md) |
-| L2 | 内核（治理 / 引擎 / 记忆） | [`omo`](../projects/omo/ARCHITECTURE.md) · [`kairon`](../projects/knowledge/kairon/ARCHITECTURE.md) · [`gbrain`](../projects/knowledge/gbrain/ARCHITECTURE.md) · [`metaos`](../projects/metaos/ARCHITECTURE.md) |
-| L1 | 运行时（健康 / 调度 / KEI） | [`runtime`](../projects/runtime/ARCHITECTURE.md) |
-| L0 | 协议（MOF / M1 节点 / M2 类型 / 工具链） | [`ecos`](../projects/ecos/ARCHITECTURE.md) |
-| I0 | 织层（MCP Hub / BOS 路由） | [`agora`](../projects/agora/ARCHITECTURE.md) |
-| M0 | 制造面（模型驱动生成） | [`model-driven`](../projects/model-driven/ARCHITECTURE.md) |
-| X  | 横切（网关 / 总线 / 观测 / 债务 / 家庭） | [`aetherforge`](../projects/aetherforge/ARCHITECTURE.md) · [`bus-foundation`](../projects/bus-foundation/ARCHITECTURE.md) · `c2g` · [`observability`](../projects/observability/ARCHITECTURE.md) · `omo-debt` · [`family-hub`](../projects/family-hub/ARCHITECTURE.md) |
+| L4 | 自我层 / 纯文档上下文 | [`l4-kernel`](../projects/l4-kernel/ARCHITECTURE.md)（按发布锁 materialize 后可读） |
+| L3 | 入口层（CLI / MCP / Web） | [`cockpit`](../projects/cockpit/ARCHITECTURE.md)（按发布锁 materialize 后可读） |
+| L2 | 内核（治理 / 引擎 / 记忆） | [`omo`](../projects/omo/ARCHITECTURE.md) · [`kairon`](../projects/knowledge/kairon/ARCHITECTURE.md) · [`gbrain`](../projects/knowledge/gbrain/ARCHITECTURE.md) · [`metaos`](../projects/metaos/ARCHITECTURE.md)（按发布锁 materialize 后可读） |
+| L1 | 运行时（健康 / 调度 / KEI） | [`runtime`](../projects/runtime/ARCHITECTURE.md)（按发布锁 materialize 后可读） |
+| L0 | 协议（MOF / M1 节点 / M2 类型 / 工具链） | [`ecos`](../projects/ecos/ARCHITECTURE.md)（按发布锁 materialize 后可读） |
+| I0 | 织层（MCP Hub / BOS 路由） | [`agora`](../projects/agora/ARCHITECTURE.md)（按发布锁 materialize 后可读） |
+| M0 | 制造面（模型驱动生成） | [`model-driven`](../projects/model-driven/ARCHITECTURE.md)（按发布锁 materialize 后可读） |
+| X  | 横切（网关 / 总线 / 观测 / 债务 / 家庭） | [`aetherforge`](../projects/aetherforge/ARCHITECTURE.md) · [`bus-foundation`](../projects/bus-foundation/ARCHITECTURE.md) · `c2g` · [`observability`](../projects/observability/ARCHITECTURE.md) · `omo-debt` · [`family-hub`](../projects/family-hub/ARCHITECTURE.md)（按发布锁 materialize 后可读） |
 
 ## Workspace Diagram
 
