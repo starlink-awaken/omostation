@@ -54426,6 +54426,110 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-461
+  title: Read-only Cockpit UI distribution check
+  goal: Keep governance UI observation separate from build activation and fail on observed invalid public assets.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-readonly-cockpit-ui-dist-check.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-readonly-cockpit-ui-dist-check.md
+    spec_version: 1.0.0
+    content_digest: sha256:5cc4925c07405143e77b3ee8f3c5409c2724dfbcc1e94e038e805e7c69a46d31
+    decision_ref: decision://accepted/BET-Y2Q4-T10-461
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-readonly-cockpit-ui-dist-check.md
+  - bin/ssot/check-cockpit-ui-dist.py
+  - bin/gac/gac-local-gate.py
+  - lib/cockpit_dashboard_lifecycle.py
+  - bin/_registry/scripts/governance/check-cockpit-ui-dist.yaml
+  - tests/unit/gac/test_cockpit_ui_dist_read_only.py
+  - .github/workflows/governance-check.yml
+  depends_on: []
+  non_goals:
+  - No production, real service activation, task dispatch, protected host change or formal L4 adoption.
+  done_when:
+  - Exact source engineering tests and existing root required gates and independent source proofs pass without new shadow failure or implicit side effects.
+  verify:
+  - cmd: python3 -m pytest tests/unit/gac/test_cockpit_ui_dist_read_only.py -q
+    expect: Existing and new isolated source contracts pass.
+  circuit_breaker: Stop on scope collision, archive/digest/source mismatch, unexpected write, new shadow failure or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-462
+  title: Local source object transport and native restoration
+  goal: Transport exact full source closure without archived working-tree links, configuration or hooks and restore through the existing native source authority.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-local-source-object-transport.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-local-source-object-transport.md
+    spec_version: 1.0.0
+    content_digest: sha256:d8d014be1fa2be4bebf465f801c84ea90f9a34c9562145634658243eb2a011d4
+    decision_ref: decision://accepted/BET-Y2Q4-T10-462
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-local-source-object-transport.md
+  - README.md
+  - scripts/source_object_transport.py
+  - scripts/materialize_release_sources.py
+  - bin/_registry/scripts/governance/source_object_transport.yaml
+  - tests/unit/test_source_object_transport.py
+  - .github/workflows/governance-check.yml
+  depends_on: []
+  non_goals:
+  - No production, real service activation, task dispatch, protected host change or formal L4 adoption.
+  done_when:
+  - Exact source engineering tests and existing root required gates and independent source proofs pass without new shadow failure or implicit side effects.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_source_object_transport.py -q
+    expect: Existing and new isolated source contracts pass.
+  circuit_breaker: Stop on scope collision, archive/digest/source mismatch, unexpected write, new shadow failure or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54564,7 +54668,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 676
+  total_bets: 678
   windows:
   - Y1Q1
   - Y1Q2
