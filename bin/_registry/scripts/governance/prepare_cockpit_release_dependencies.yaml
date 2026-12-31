@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/prepare_cockpit_release_dependencies.py
+name: Prepare Cockpit Release Dependencies
+category: governance
+owner: governance-team
+description: "Validate or stage the reviewed Cockpit dependency lock in a fresh source bundle; never install or launch."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-31"
