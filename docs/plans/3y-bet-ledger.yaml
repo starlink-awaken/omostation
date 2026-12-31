@@ -54683,6 +54683,108 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-473
+  title: Indexer lifecycle Cockpit release composition
+  goal: Bind newly accepted Cockpit and UI exact source with atomic dependency provenance and isolated release proof.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-indexer-lifecycle-release-rebind.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-indexer-lifecycle-release-rebind.md
+    spec_version: 1.0.0
+    content_digest: sha256:f243d618a7b2cb61fefa1c5217a58d2413127379cd99bd7a2a5c938fdefa7ea8
+    decision_ref: decision://accepted/BET-Y2Q4-T10-473
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-indexer-lifecycle-release-rebind.md
+  - scripts/release-source-lock.json
+  - scripts/release-dependencies/cockpit-manifest.json
+  depends_on: []
+  non_goals:
+  - No production changes, real network/provider requests, background worker or task dispatch, platform extrapolation, formal L4 or value promotion.
+  done_when:
+  - Exact accepted child main source/dependency proof and hermetic regression tests pass, real isolated offline package/HTTP smoke evidence and
+    full native CI verified.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py tests/unit/test_verify_cockpit_offline_release.py -q
+    expect: Native isolated engineering contract tests pass.
+  circuit_breaker: Stop on unexpected source/artifact mismatch, runtime/authority changes, dirty source, unrelated writes or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-475
+  title: Passive installed Cockpit release acceptance smoke
+  goal: Verify existing exact installed package set and actual passive BFF/static asset HTTP contract with isolated state and process I/O fence.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-passive-installed-release-smoke.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-passive-installed-release-smoke.md
+    spec_version: 1.0.0
+    content_digest: sha256:dc1b0d7500d65c07155977e8060fbfaa69eb67874d2e2dbc567dd558a8dea81f
+    decision_ref: decision://accepted/BET-Y2Q4-T10-475
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-passive-installed-release-smoke.md
+  - scripts/verify_cockpit_passive_install.py
+  - tests/unit/test_verify_cockpit_passive_install.py
+  - bin/_registry/scripts/governance/verify_cockpit_passive_install.yaml
+  - .github/workflows/governance-check.yml
+  - scripts/release-dependencies/README.md
+  depends_on:
+  - BET-Y2Q4-T10-469
+  non_goals:
+  - No production changes, real network/provider requests, background worker or task dispatch, platform extrapolation, formal L4 or value promotion.
+  done_when:
+  - Exact accepted child main source/dependency proof and hermetic regression tests pass, real isolated offline package/HTTP smoke evidence and
+    full native CI verified.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_verify_cockpit_passive_install.py -q
+    expect: Native isolated engineering contract tests pass.
+  circuit_breaker: Stop on unexpected source/artifact mismatch, runtime/authority changes, dirty source, unrelated writes or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54821,7 +54923,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 681
+  total_bets: 683
   windows:
   - Y1Q1
   - Y1Q2

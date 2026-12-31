@@ -16,6 +16,7 @@ on:
       - "scripts/verify_release_sources.py"
       - "scripts/prepare_cockpit_release_dependencies.py"
       - "scripts/verify_cockpit_offline_release.py"
+      - "scripts/verify_cockpit_passive_install.py"
       - "scripts/audit_release_transport.py"
       - "scripts/source_object_transport.py"
       - "scripts/release-dependencies/**"
@@ -51,6 +52,7 @@ on:
       - "scripts/verify_release_sources.py"
       - "scripts/prepare_cockpit_release_dependencies.py"
       - "scripts/verify_cockpit_offline_release.py"
+      - "scripts/verify_cockpit_passive_install.py"
       - "scripts/audit_release_transport.py"
       - "scripts/source_object_transport.py"
       - "scripts/release-dependencies/**"
@@ -1267,6 +1269,8 @@ jobs:
         run: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py -q
       - name: Cockpit offline three-artifact verification contracts
         run: python3 -m pytest tests/unit/test_verify_cockpit_offline_release.py -q
+      - name: Cockpit passive installed release smoke contracts
+        run: python3 -m pytest tests/unit/test_verify_cockpit_passive_install.py -q
       - name: BET spec binding lint contract tests
         run: python3 -m pytest tests/test_spec_binding_lint.py -q
       - name: ADR-0456 B1 call-time write-plane gate
