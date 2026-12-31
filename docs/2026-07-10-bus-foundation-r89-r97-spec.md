@@ -560,7 +560,7 @@ Phase C (week 13):
 - [Workspace 详细架构](./ARCHITECTURE-DETAILED-MAP.md) — bus-foundation 在 eCOS v6 的位置
 - [Governance Evolution Roadmap](./GOVERNANCE-EVOLUTION-ROADMAP.md) — 治理迭代节奏
 - [eCOS v6 Vision](./VISION-ROADMAP.md) — 蜂群式 AI 超级大脑愿景
-- [Bus-foundation 内部 RETRY-OWNERSHIP.md](../projects/bus-foundation/src/bus_foundation/RETRY-OWNERSHIP.md) — retry 责任边界
+- [Bus-foundation 内部 RETRY-OWNERSHIP.md](../projects/bus-foundation/src/bus_foundation/RETRY-OWNERSHIP.md)（按发布锁 materialize 后可读） — retry 责任边界
 
 ---
 

@@ -221,7 +221,7 @@ OMO `CompensationStarted/WorkflowRecovered` 投影，以及原有 receipt -> `Ev
 #### 6.2.1 工程 dogfood 端到端验收
 
 Phase 17 增加了一个隔离的工程 dogfood 验收器
-[`test_workflow_mesh_task_dogfood.py`](../projects/omo/tests/test_workflow_mesh_task_dogfood.py)。它使用临时
+[`test_workflow_mesh_task_dogfood.py`](../projects/omo/tests/test_workflow_mesh_task_dogfood.py)（按发布锁 materialize 后可读）。它使用临时
 OMO 工作区和受控的本地 worker 注册，不调用外部 provider、不读取私人业务资料，实际走过：
 
 `create_planned_task -> promote_task_to_active -> dispatch_admitted_workflow -> WorkerAcknowledged ->

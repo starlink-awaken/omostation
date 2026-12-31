@@ -42,21 +42,21 @@ eCOS 架构沿以下稳定向量演进（方向由 [`ARCHITECTURE.md`](../ARCHIT
 
 | Project | Layer | Boundary Doc | 暴露面 | 上游 | 下游 |
 |---------|-------|--------------|--------|------|------|
-| [`agora`](../projects/agora/BOUNDARY.md) | I0 | BOUNDARY | MCP Hub / BOS URI 路由 / 反向代理 | ecos, runtime | kairon, gbrain, omo, metaos, runtime, l4-kernel, cockpit |
-| [`cockpit`](../projects/cockpit/BOUNDARY.md) | L3 | BOUNDARY | CLI / Web / MCP 客户端 | agora, omo | agora, omo |
-| [`kairon`](../projects/knowledge/kairon/BOUNDARY.md) | L2 | BOUNDARY | 引擎（minerva/kos/eidos/iris/ontoderive） | gbrain, ecos | gbrain |
-| [`gbrain`](../projects/knowledge/gbrain/BOUNDARY.md) | L2 | BOUNDARY | 记忆 / 向量存储 / memu | kairon, runtime | kairon |
-| [`omo`](../projects/omo/BOUNDARY.md) | L2 | BOUNDARY | 治理内核 / broker / lint / audit | ecos | .omo state plane |
-| [`metaos`](../projects/metaos/BOUNDARY.md) | L2 | BOUNDARY | 元操作系统 / 调度 | ecos, runtime | runtime |
-| [`runtime`](../projects/runtime/BOUNDARY.md) | L1 | BOUNDARY | 运行时 / 健康监控 / KEI | ecos | observability |
-| [`ecos`](../projects/ecos/BOUNDARY.md) | L0 | BOUNDARY | MOF / L0 约束 / SSOT 注册表 | — | 全栈（协议根） |
-| [`aetherforge`](../projects/aetherforge/BOUNDARY.md) | X | BOUNDARY | 网关 / 调度 / 锻造 | runtime, ecos | runtime |
-| [`bus-foundation`](../projects/bus-foundation/BOUNDARY.md) | X | BOUNDARY | 总线 / 基础设施 | runtime, ecos | runtime |
+| [`agora`](../projects/agora/BOUNDARY.md)（按发布锁 materialize 后可读） | I0 | BOUNDARY | MCP Hub / BOS URI 路由 / 反向代理 | ecos, runtime | kairon, gbrain, omo, metaos, runtime, l4-kernel, cockpit |
+| [`cockpit`](../projects/cockpit/BOUNDARY.md)（按发布锁 materialize 后可读） | L3 | BOUNDARY | CLI / Web / MCP 客户端 | agora, omo | agora, omo |
+| [`kairon`](../projects/knowledge/kairon/BOUNDARY.md)（按发布锁 materialize 后可读） | L2 | BOUNDARY | 引擎（minerva/kos/eidos/iris/ontoderive） | gbrain, ecos | gbrain |
+| [`gbrain`](../projects/knowledge/gbrain/BOUNDARY.md)（按发布锁 materialize 后可读） | L2 | BOUNDARY | 记忆 / 向量存储 / memu | kairon, runtime | kairon |
+| [`omo`](../projects/omo/BOUNDARY.md)（按发布锁 materialize 后可读） | L2 | BOUNDARY | 治理内核 / broker / lint / audit | ecos | .omo state plane |
+| [`metaos`](../projects/metaos/BOUNDARY.md)（按发布锁 materialize 后可读） | L2 | BOUNDARY | 元操作系统 / 调度 | ecos, runtime | runtime |
+| [`runtime`](../projects/runtime/BOUNDARY.md)（按发布锁 materialize 后可读） | L1 | BOUNDARY | 运行时 / 健康监控 / KEI | ecos | observability |
+| [`ecos`](../projects/ecos/BOUNDARY.md)（按发布锁 materialize 后可读） | L0 | BOUNDARY | MOF / L0 约束 / SSOT 注册表 | — | 全栈（协议根） |
+| [`aetherforge`](../projects/aetherforge/BOUNDARY.md)（按发布锁 materialize 后可读） | X | BOUNDARY | 网关 / 调度 / 锻造 | runtime, ecos | runtime |
+| [`bus-foundation`](../projects/bus-foundation/BOUNDARY.md)（按发布锁 materialize 后可读） | X | BOUNDARY | 总线 / 基础设施 | runtime, ecos | runtime |
 | `c2g` | X | BOUNDARY | 入场面（策略→任务） | omo, ecos | omo |
-| [`family-hub`](../projects/family-hub/BOUNDARY.md) | X | BOUNDARY | 家庭管理 / 生活记录 | cockpit, agora | — |
-| [`l4-kernel`](../projects/l4-kernel/BOUNDARY.md) | L4 | BOUNDARY | 自我层 / 纯文档上下文 | — | cockpit（上下文） |
-| [`model-driven`](../projects/model-driven/BOUNDARY.md) | M0 | BOUNDARY | 模型驱动生成 | ecos | ecos |
-| [`observability`](../projects/observability/BOUNDARY.md) | X | BOUNDARY | 观测 / 指标 / 日志 | runtime | — |
+| [`family-hub`](../projects/family-hub/BOUNDARY.md)（按发布锁 materialize 后可读） | X | BOUNDARY | 家庭管理 / 生活记录 | cockpit, agora | — |
+| [`l4-kernel`](../projects/l4-kernel/BOUNDARY.md)（按发布锁 materialize 后可读） | L4 | BOUNDARY | 自我层 / 纯文档上下文 | — | cockpit（上下文） |
+| [`model-driven`](../projects/model-driven/BOUNDARY.md)（按发布锁 materialize 后可读） | M0 | BOUNDARY | 模型驱动生成 | ecos | ecos |
+| [`observability`](../projects/observability/BOUNDARY.md)（按发布锁 materialize 后可读） | X | BOUNDARY | 观测 / 指标 / 日志 | runtime | — |
 | `omo-debt` | X | BOUNDARY | 债务追踪 | omo | omo |
 
 ## Archived Projects
@@ -64,7 +64,7 @@ eCOS 架构沿以下稳定向量演进（方向由 [`ARCHITECTURE.md`](../ARCHIT
 | Project | Status | Successor |
 |---------|--------|-----------|
 | hermes-console | ARCHIVED | 入口能力收敛到 `cockpit` / `agora`（见 [`docs/PANORAMA.md`](PANORAMA.md)） |
-| llm-gateway | ARCHIVED | 快照在 `/_archived/llm-gateway/`，能力并入 [`aetherforge/packages/gateway`](../projects/aetherforge/packages/gateway/) |
+| llm-gateway | ARCHIVED | 快照在 `/_archived/llm-gateway/`，能力并入 [`aetherforge/packages/gateway`](../projects/aetherforge/packages/gateway/)（按发布锁 materialize 后可读） |
 
 ## Dependency Direction Contract
 

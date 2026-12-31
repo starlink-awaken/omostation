@@ -1,7 +1,7 @@
 ---
 type: ssot
 owner: governance-team
-last_updated: 2026-12-16
+last_updated: 2026-12-31
 last-reviewed: 2026-12-16
 lifecycle: entry
 status: active
@@ -53,7 +53,7 @@ It is organized as a **5+4+1+1 layered architecture**:
 | Audience | Entry | Source of Truth |
 |----------|-------|-----------------|
 | Human CLI/Web | `cockpit` | [`protocols/port-registry.yaml`](protocols/port-registry.yaml) |
-| AI Agent | `agora` MCP with `bos://` URIs | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) |
+| AI Agent | `agora` MCP with `bos://` URIs | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) (materialize locked sources first) |
 | Agent workflow | `bin/agent-workflow.py` | [`.omo/_truth/registry/agent-workflows/`](.omo/_truth/registry/agent-workflows/) |
 | Runtime state | `omo state sync` | `.omo/state/system.yaml` (untracked generated file — materialize with `python3 bin/gac/materialize-system-state.py` on a clean checkout) |
 | Governance | `omo` CLI/MCP | [`.omo/_truth/registry/governance-checks.yaml`](.omo/_truth/registry/governance-checks.yaml) |
@@ -66,11 +66,13 @@ check the committed `.gitmodules` and actual gitlinks. Detached declarations
 need reviewed exact commit pins, not a recursive clone or unreviewed latest branches.
 
 ```bash
-# With a trusted root checkout and reviewed exact JSON pins:
-python3 bin/gac/agent-clone.py source-bundle --profile governance \
-  --pins /absolute/review-pins.json --destination /absolute/new-bundle --json
-# For an entire product candidate, use scripts/materialize_release_sources.py
-# with --require repeated for every declared source.
+# Optional alternative: limited governance source bundle (different fresh destination)
+# python3 bin/gac/agent-clone.py source-bundle --profile governance \
+#   --pins /absolute/review-pins.json --destination /absolute/governance-bundle --json
+# Full declared source closure from this root commit's reviewed lock:
+python3 scripts/materialize_release_sources.py --lock-preflight
+python3 scripts/materialize_release_sources.py --release-lock \
+  --destination /absolute/new-bundle
 ```
 
 `SOURCE_READY` is exact source identity and selected dependency closure only,
@@ -177,7 +179,7 @@ MIT © [starlink-awaken](https://github.com/starlink-awaken)
 | 受众 | 入口 | 权威来源 |
 |------|------|----------|
 | 人类 CLI/Web | `cockpit` | [`protocols/port-registry.yaml`](protocols/port-registry.yaml) |
-| AI Agent | `agora` MCP + `bos://` URI | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) |
+| AI Agent | `agora` MCP + `bos://` URI | [`projects/agora/etc/bos-services.yaml`](projects/agora/etc/bos-services.yaml) (materialize locked sources first) |
 | Agent 工作流 | `bin/agent-workflow.py` | [`.omo/_truth/registry/agent-workflows/`](.omo/_truth/registry/agent-workflows/) |
 | 运行态状态 | `omo state sync` | `.omo/state/system.yaml`（未跟踪的生成文件 —— 干净检出上先用 `python3 bin/gac/materialize-system-state.py` 物化） |
 | 治理操作 | `omo` CLI/MCP | [`.omo/_truth/registry/governance-checks.yaml`](.omo/_truth/registry/governance-checks.yaml) |
@@ -189,10 +191,13 @@ MIT © [starlink-awaken](https://github.com/starlink-awaken)
 的子仓须使用已审查的固定提交清单，不要把递归克隆或未经审查的最新分支当成发布包。
 
 ```bash
-# 在可信根仓中使用明确的根仓与子仓完整 SHA 清单
-python3 bin/gac/agent-clone.py source-bundle --profile governance \
-  --pins /absolute/review-pins.json --destination /absolute/new-bundle --json
-# 全产品候选使用 scripts/materialize_release_sources.py，逐一 --require 所有声明子仓。
+# 可选替代：仅治理源码包，使用不同的全新目录
+# python3 bin/gac/agent-clone.py source-bundle --profile governance \
+#   --pins /absolute/review-pins.json --destination /absolute/governance-bundle --json
+# 从当前根仓提交的已审查发布锁物化完整声明源码闭包：
+python3 scripts/materialize_release_sources.py --lock-preflight
+python3 scripts/materialize_release_sources.py --release-lock \
+  --destination /absolute/new-bundle
 ```
 
 `SOURCE_READY` 只证明精确源码身份与所选依赖闭包，不等于安装、原生 worker 或运行态就绪。

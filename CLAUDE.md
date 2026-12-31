@@ -1,7 +1,7 @@
 ---
 type: ssot
 owner: governance-team
-last_updated: 2026-12-08
+last_updated: 2026-12-31
 last-reviewed: 2026-11-24
 lifecycle: entry
 status: active
@@ -9,7 +9,6 @@ status: active
 
 # CLAUDE.md — omostation AI Context Loader
 
-> 最后更新: 2026-09-17
 > Purpose: session startup protocol for AI agents.
 > Detailed engineering rules live in [`AGENTS.md`](AGENTS.md).
 > Stable architecture contracts live in [`ARCHITECTURE.md`](ARCHITECTURE.md).
@@ -19,8 +18,8 @@ status: active
 
 `omostation` is the root workspace for **eCOS v6**: a multi-project workspace for knowledge engineering, agent governance, BOS service routing, runtime orchestration, and personal/work knowledge operations.
 
-- **Shape**: a polyglot monorepo. Sub-projects live under `projects/*` and are mostly independent git submodules — Python via `uv`, TypeScript via `bun`, plus Docker. Each sub-project has its own `AGENTS.md` / `CLAUDE.md` and may expose project-local build commands; read its guidance before editing.
-- **Architecture skeleton** (concepts only — full contracts in [`ARCHITECTURE.md`](ARCHITECTURE.md)): the `5+4+1+1` layering (L0 protocol → L1 runtime → L2 kernel → L3 entry → L4 docs), the `X1-X4` governance axes, and BOS URI domain routing. Binding runtime grammar is **道法术器 (DFSQ)** nested on MOF plus **脊面运行模式 (SFOP)** slots — [`docs/architecture/dao-fa-shu-qi.md`](docs/architecture/dao-fa-shu-qi.md) and [`docs/architecture/os-operating-pattern-v1.md`](docs/architecture/os-operating-pattern-v1.md). Agents must obey slot grammar (unique Mesh dispatcher, no parallel OS) rather than adding AGE-v2/resident/BCOS as a second control plane. Layer/project placement → [`docs/generated/project-layer-index.md`](docs/generated/project-layer-index.md); BOS domains → ARCHITECTURE.md §4; entry surfaces → ARCHITECTURE.md §3.
+- **Shape**: a polyglot monorepo. Sub-projects live under `projects/*` as independent declared source repositories (verify actual gitlinks before choosing a materialization method); the committed release lock pins reviewed exact sources — Python via `uv`, TypeScript via `bun`, plus Docker. Each sub-project has its own `AGENTS.md` / `CLAUDE.md` and may expose project-local build commands; read its guidance before editing.
+- **Architecture skeleton** (concepts only — full contracts in [`ARCHITECTURE.md`](ARCHITECTURE.md)): the `5+4+1+1` layering (L0 protocol → L1 runtime → L2 kernel → L3 entry → L4 self (l4-kernel)), the `X1-X4` governance axes, and BOS URI domain routing. Binding runtime grammar is **道法术器 (DFSQ)** nested on MOF plus **脊面运行模式 (SFOP)** slots — [`docs/architecture/dao-fa-shu-qi.md`](docs/architecture/dao-fa-shu-qi.md) and [`docs/architecture/os-operating-pattern-v1.md`](docs/architecture/os-operating-pattern-v1.md). Agents must obey slot grammar (unique Mesh dispatcher, no parallel OS) rather than adding AGE-v2/resident/BCOS as a second control plane. Layer/project placement → [`docs/generated/project-layer-index.md`](docs/generated/project-layer-index.md); BOS domains → ARCHITECTURE.md §4; entry surfaces → ARCHITECTURE.md §3.
 - **Document division of labor** (orthogonal SSOT — each doc owns one dimension):
 
   - runtime facts → machine-readable SSOT (`.omo/state/system.yaml` — untracked generated file, materialize with `python3 bin/gac/materialize-system-state.py`; `docs/project-registry.yaml`, `protocols/*-registry.yaml`)
@@ -264,7 +263,7 @@ Run broader tests only when the edited surface warrants them. Documentation-only
 
 - **frontmatter UTC 时区**：`last-reviewed` 必须用 UTC 当天或更早 → 否则 gac-gate FAIL（PITFALL-004）
 - **mergeStateStatus**：值是 `CLEAN`/`BLOCKED`/`DIRTY`（非 `MERGEABLE`）
-- **worktree 创建后立即** `git submodule update --init` → 防指针回退
+- **worktree 创建后**：先核对实际 Git gitlinks；只有真实 gitlink 才按指针初始化。独立声明源码使用当前提交的发布锁和 materialize 命令，不把缺失子仓误当成指针回退。
 - **并发 agent 争用**：`git stash push -u` → `checkout main` → `pull --ff-only`
 - **Diff 工具 ref 解析**：CI 只有 `origin/main`，工具已加 `_resolve_ref` fallback
 - **不为并发 agent 的 BET 写 retro/closeout**
