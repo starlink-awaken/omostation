@@ -1,0 +1,190 @@
+{
+  "schema": "omostation-cockpit-dependency-candidate/v1",
+  "source_lock_sha256": "981d33cdb8cd48167764cdeba4521f6de1154cdc98afd6f4d9387df86706b49c",
+  "source_projects": {
+    "projects/aetherforge": "5b409870b9d2d3df9d298f1d377d89264d4e35bd",
+    "projects/agora": "d71f47047b4fb7d207b11a4213fd37cfbe237183",
+    "projects/bus-foundation": "14bb5a82bfc0338a74fc22ed698a0dde135e6a18",
+    "projects/cockpit": "4e693a08a231f16245e74ae9eb1f97c3b36e4840",
+    "projects/cockpit-ui": "873594d239e46884dc9e40ed080960b4a6ba3bd1",
+    "projects/ecos": "f58d5615c2a4e2f70275091b1e69d748b9c174c3",
+    "projects/family-hub": "30155cc4f988c341431e525e1f140d24acb2c90e",
+    "projects/knowledge/gbrain": "98edd7dc7d5d9c1f746415b9a41848e75d7156eb",
+    "projects/knowledge/kairon": "1371ba15a382c83dbc68b690cc0da0573e7a1320",
+    "projects/l4-kernel": "ebc08bb925ef649855f8650ea6d8192241cde90d",
+    "projects/metaos": "855dfc4d620979c1b2ddec5732b6454f5501a000",
+    "projects/model-driven": "095cab7d63f5df4f55a2a57680297d81c451bf97",
+    "projects/observability": "4609e43bd4785633dae2723e4e15000bc1dcd9a1",
+    "projects/omlxc": "f4efe88ee116cf4a7d75bfb8ab46d52e2cc79775",
+    "projects/omo": "6cb190056f2b9f4de77e767a085ff67c10b2695b",
+    "projects/runtime": "14307fcbd15b5dd7663d8119b014b8b8e696a0a9"
+  },
+  "universal_lock_sha256": "837880a85a6996fd41d5b7ddf6d27da7bc4402076bbf648d61fb45c2cf49711d",
+  "requirements_export_sha256": "9055be5b03722464af0edc0ca3f3f92b80c638cc2ae30633b68d133d590c026e",
+  "package_count": 165,
+  "registry_package_records": 149,
+  "local_sources": [
+    {
+      "name": "aetherforge",
+      "path": "projects/aetherforge",
+      "owner": "projects/aetherforge",
+      "owner_sha": "5b409870b9d2d3df9d298f1d377d89264d4e35bd"
+    },
+    {
+      "name": "aetherforge-gateway",
+      "path": "projects/aetherforge/packages/gateway",
+      "owner": "projects/aetherforge",
+      "owner_sha": "5b409870b9d2d3df9d298f1d377d89264d4e35bd"
+    },
+    {
+      "name": "aetherforge-mesh",
+      "path": "projects/aetherforge/packages/mesh",
+      "owner": "projects/aetherforge",
+      "owner_sha": "5b409870b9d2d3df9d298f1d377d89264d4e35bd"
+    },
+    {
+      "name": "agora",
+      "path": "projects/agora",
+      "owner": "projects/agora",
+      "owner_sha": "d71f47047b4fb7d207b11a4213fd37cfbe237183"
+    },
+    {
+      "name": "bus-foundation",
+      "path": "projects/bus-foundation",
+      "owner": "projects/bus-foundation",
+      "owner_sha": "14bb5a82bfc0338a74fc22ed698a0dde135e6a18"
+    },
+    {
+      "name": "cockpit",
+      "path": "projects/cockpit",
+      "owner": "projects/cockpit",
+      "owner_sha": "4e693a08a231f16245e74ae9eb1f97c3b36e4840"
+    },
+    {
+      "name": "ecos",
+      "path": "projects/ecos",
+      "owner": "projects/ecos",
+      "owner_sha": "f58d5615c2a4e2f70275091b1e69d748b9c174c3"
+    },
+    {
+      "name": "eidos",
+      "path": "projects/knowledge/kairon/packages/eidos",
+      "owner": "projects/knowledge/kairon",
+      "owner_sha": "1371ba15a382c83dbc68b690cc0da0573e7a1320"
+    },
+    {
+      "name": "family-hub",
+      "path": "projects/family-hub",
+      "owner": "projects/family-hub",
+      "owner_sha": "30155cc4f988c341431e525e1f140d24acb2c90e"
+    },
+    {
+      "name": "kairon-observability",
+      "path": "projects/knowledge/kairon/packages/kairon-observability",
+      "owner": "projects/knowledge/kairon",
+      "owner_sha": "1371ba15a382c83dbc68b690cc0da0573e7a1320"
+    },
+    {
+      "name": "kairon-utils",
+      "path": "projects/knowledge/kairon/packages/kairon-utils",
+      "owner": "projects/knowledge/kairon",
+      "owner_sha": "1371ba15a382c83dbc68b690cc0da0573e7a1320"
+    },
+    {
+      "name": "kos",
+      "path": "projects/knowledge/kairon/packages/kos",
+      "owner": "projects/knowledge/kairon",
+      "owner_sha": "1371ba15a382c83dbc68b690cc0da0573e7a1320"
+    },
+    {
+      "name": "l4-kernel",
+      "path": "projects/l4-kernel",
+      "owner": "projects/l4-kernel",
+      "owner_sha": "ebc08bb925ef649855f8650ea6d8192241cde90d"
+    },
+    {
+      "name": "metaos",
+      "path": "projects/metaos",
+      "owner": "projects/metaos",
+      "owner_sha": "855dfc4d620979c1b2ddec5732b6454f5501a000"
+    },
+    {
+      "name": "model-driven",
+      "path": "projects/model-driven",
+      "owner": "projects/model-driven",
+      "owner_sha": "095cab7d63f5df4f55a2a57680297d81c451bf97"
+    },
+    {
+      "name": "omo",
+      "path": "projects/omo",
+      "owner": "projects/omo",
+      "owner_sha": "6cb190056f2b9f4de77e767a085ff67c10b2695b"
+    }
+  ],
+  "uv_version": "uv 0.13.15 (x86_64-unknown-linux-gnu)",
+  "tested_platform": "Linux x86_64 CPython 3.13.5",
+  "online_installed": 149,
+  "warm_cache_offline_installed": 149,
+  "installed_identical": true,
+  "passive_actual_bff": {
+    "health_http": 200,
+    "router_health_http": 200,
+    "total": 49,
+    "loaded": 49,
+    "critical_failed": 0,
+    "degraded": 0,
+    "startup_report": "ready",
+    "lifespan_started": false
+  },
+  "source_only_and_dependency_rehearsal": true,
+  "other_platforms_tested": false,
+  "cold_airgap_wheelhouse_proven": false,
+  "build_toolchain_fully_locked": false,
+  "runtime_service_readiness": false,
+  "production_deployment": false,
+  "formal_l4": false,
+  "cold_offline_wheelhouse_verified": true,
+  "cold_offline_install_count": 149,
+  "cold_package_versions_identical": true,
+  "cold_package_compatibility_pass": true,
+  "cold_wheelhouse_zip_sha256": "79977cfbb8bcaceda2119b916d10020e43e5f0742bcf075fe71d571f591bfddd",
+  "cold_wheelhouse_manifest_sha256": "77a573addae9c266bc398b0ec2841a92f3a7733a328e55ecf8589423fc3e18de",
+  "cold_passive_actual_bff": {
+    "health_http": 200,
+    "router_health_http": 200,
+    "total": 49,
+    "loaded": 49,
+    "critical_failed": 0,
+    "degraded": 0,
+    "lifespan_started": false,
+    "cockpit_origin_in_installed_env": true
+  },
+  "static_platform_artifact_audit": [
+    {
+      "target": "linux_x86_64_actual_python_tags",
+      "applicable_registry_requirements": 133,
+      "wheel_compatible_count": 132,
+      "sdist_build_required": [
+        {
+          "name": "jieba",
+          "version": "0.42.1"
+        }
+      ],
+      "no_compatible_artifact": [],
+      "wheel_tag_analysis_only": true
+    },
+    {
+      "target": "macos_14_arm64_static_only",
+      "applicable_registry_requirements": 138,
+      "wheel_compatible_count": 137,
+      "sdist_build_required": [
+        {
+          "name": "jieba",
+          "version": "0.42.1"
+        }
+      ],
+      "no_compatible_artifact": [],
+      "wheel_tag_analysis_only": true
+    }
+  ]
+}

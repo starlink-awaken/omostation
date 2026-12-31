@@ -82,7 +82,8 @@ using a fresh local state root:
 ```bash
 cd /absolute/new-bundle/workspace
 export OMOSTATION_STATE_ROOT=/absolute/new-local-state
-uv sync --project projects/cockpit --no-dev
+python3 scripts/prepare_cockpit_release_dependencies.py --bundle /absolute/new-bundle --stage
+uv sync --project projects/cockpit --locked --no-dev
 (cd projects/cockpit-ui && bun install --frozen-lockfile && bun run build)
 bash bin/runtime/start-cockpit-dashboard.sh start --json
 bash bin/runtime/start-cockpit-dashboard.sh status --json
@@ -90,7 +91,11 @@ bash bin/runtime/start-cockpit-dashboard.sh status --json
 bash bin/runtime/start-cockpit-dashboard.sh stop --json
 ```
 
-Cockpit dependency resolution needs separate lock verification. Set `PORT` to
+Cockpit dependency staging is separate from source closure: the root-owned lock and
+manifest bind the exact source lock, and staging refuses a stale or different lock.
+The version-bound Linux wheelhouse has passed a cold offline dependency install; the
+build toolchain, macOS and runtime service acceptance remain separate evidence.
+See [release dependency contract](scripts/release-dependencies/README.md). Set `PORT` to
 choose a local port. Start never installs dependencies or overwrites legacy PID
 records; status requires the true Cockpit JSON health identity, not just a PID
 or HTML response. Product mode also checks the built UI asset references and a
@@ -206,7 +211,8 @@ python3 scripts/materialize_release_sources.py --release-lock \
 ```bash
 cd /absolute/new-bundle/workspace
 export OMOSTATION_STATE_ROOT=/absolute/new-local-state
-uv sync --project projects/cockpit --no-dev
+python3 scripts/prepare_cockpit_release_dependencies.py --bundle /absolute/new-bundle --stage
+uv sync --project projects/cockpit --locked --no-dev
 (cd projects/cockpit-ui && bun install --frozen-lockfile && bun run build)
 bash bin/runtime/start-cockpit-dashboard.sh start --json
 bash bin/runtime/start-cockpit-dashboard.sh status --json
@@ -214,7 +220,7 @@ bash bin/runtime/start-cockpit-dashboard.sh status --json
 bash bin/runtime/start-cockpit-dashboard.sh stop --json
 ```
 
-Cockpit 的依赖解析仍需独立验证锁定。可通过 `PORT` 指定本地端口；启动不会隐式安装依赖、
+Cockpit 依赖锁由根仓维护，并绑定精确源码发布锁；独立源码包验证后才允许写入未跟踪的匹配依赖锁。Linux wheelhouse 已通过冷缓存离线依赖安装，构建工具链、macOS 和运行态服务验收仍需独立证据。详见[发布依赖契约](scripts/release-dependencies/README.md)。可通过 `PORT` 指定本地端口；启动不会隐式安装依赖、
 覆盖旧 PID 或开放公网监听。状态依赖真实 Cockpit JSON 健康身份，而非 PID/HTML 响应；
 产品模式还要求 UI 构建资源完整且主 JavaScript 模块返回正确类型，资源缺失会明确拒绝启动。
 仅需 API 时可显式设置 `COCKPIT_BACKEND_ONLY=1`，不能据此宣称网页可用。日志和生命周期回执
