@@ -135,7 +135,8 @@ SPEC_MARKER_READINGS = {
     # 同日 scene-journey-connector 还掉最后 1 条: 状态面从 `--root`(检出根) 改经
     # state_root() 调用时刻解析, 模块级的 STATE_FILE 探针常量随之删除 (探针用例改为
     # 断言检出侧逐字节不变) ⇒ 73 → 72。
-    ".omo/state": 72,
+    # 2026-12-31 T451: remove the unused architecture-check checkout-pinned helper, measured 72→71.
+    ".omo/state": 71,
     # 2026-11-29: cross-domain-trend / predictive-governance 的默认输出改经
     # state_root() 调用时刻解析（.pr 5710），两处站点离开「钉检出根」集合 ⇒ 97→95。
     # 2026-12-02: debt-predictor 的 metrics 默认读面改经 projection_read ⇒ 95→94。
@@ -151,9 +152,9 @@ SPEC_MARKER_READINGS = {
 # 差额 3 站点 / 2 对全在 `bin/panorama/panorama-collect.py`，即 OUT_DIR 与 collect_alerts
 # 第二读点（`ROOT / "runtime/dashboard/data.json"` 两处）—— 它们此前钉检出根，现在跟随
 # OUTPUT_ROOT/DATA_JSON。文件数不变（该文件另有 3 处仍钉检出根）。
-SPEC_GATED_SITES = 135   # 2026-11-29: 160→158; 2026-12-02: debt-predictor ⇒ 158→157; 2026-12-03: anomaly-detector/alert-router ⇒ 157→154; 同日 metrics_store 写读面迁移 ⇒ 154→148; 2026-12-11: 4 写者改走调用时刻 state_root() + scene-journey-connector 状态面拆出 ⇒ 136→135
-SPEC_GATED_PAIRS = 129    # 152→150; 2026-12-02 →149; 2026-12-03 anomaly ⇒146; 同日 metrics_store ⇒141; 2026-12-11 同上 ⇒130→129
-SPEC_GATED_FILES = 93     # 106→105; 2026-12-03 anomaly ⇒103; 同日 metrics_store ⇒99; 2026-12-11 同上 ⇒94→93
+SPEC_GATED_SITES = 134   # 2026-11-29: 160→158; 2026-12-02: debt-predictor ⇒ 158→157; 2026-12-03: anomaly-detector/alert-router ⇒ 157→154; 同日 metrics_store 写读面迁移 ⇒ 154→148; 2026-12-11: 4 写者改走调用时刻 state_root() + scene-journey-connector 状态面拆出 ⇒ 136→135
+SPEC_GATED_PAIRS = 128    # 152→150; 2026-12-02 →149; 2026-12-03 anomaly ⇒146; 同日 metrics_store ⇒141; 2026-12-11 同上 ⇒130→129
+SPEC_GATED_FILES = 92     # 106→105; 2026-12-03 anomaly ⇒103; 同日 metrics_store ⇒99; 2026-12-11 同上 ⇒94→93
 
 # 2026-10-13 由 BET-Y2Q4-T10-250 的扫描生成的登记面（(文件, 拼出的相对路径) 去重）。
 # 还掉一处债 = 从这份名单里删掉那一行，且必须同时改掉那个脚本；名单只减不增。
@@ -178,7 +179,6 @@ BASELINE_WRITESPANE_PAIRS = frozenset(
         ('bin/gac/agent-presence.py', 'runtime/agents'),
         ('bin/gac/agent-presence.py', 'runtime/coordination'),
         ('bin/gac/anti-pattern-detector.py', '.omo/state/agent-tick-daemon.jsonl'),
-        ('bin/gac/architecture-check.py', '.omo/state/system.yaml'),
         ('bin/gac/ast-blast-radius.py', 'runtime/omo/architecture_graph.sqlite3'),
         ('bin/gac/ast-index-bootstrap.py', 'runtime/omo/architecture_graph.sqlite3'),
                         ('bin/gac/auto-fix-loop.py', '.omo/state/agent-cell/cell_states.json'),
@@ -972,7 +972,8 @@ def test_family_table_is_load_bearing_and_single_sourced(monkeypatch):
     # 同日: metrics_store 写读面迁移 ⇒ (128, 146) → (123, 141)。
     # 2026-12-11: 4 个写者改走调用时刻 state_root() 解析 ⇒ (123, 141) → (117, 135)。
     # 同日: scene-journey-connector 状态面拆出 ⇒ (112, 130) → (111, 129)。
-    assert (len(after), len(before)) == (111, 129), (len(after), len(before))
+    # 2026-12-31 T451: one measured dead checkout-pinned architecture helper removed (111/129 → 110/128).
+    assert (len(after), len(before)) == (110, 128), (len(after), len(before))
 
 
 
