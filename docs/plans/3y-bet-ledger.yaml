@@ -54580,6 +54580,109 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-467
+  title: Static Cockpit UI artifact binding verification
+  goal: Bind the exact static UI artifact to the existing source/dependency authority and reject stale mismatched bytes before staging.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-ui-artifact-binding-verification.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-ui-artifact-binding-verification.md
+    spec_version: 1.0.0
+    content_digest: sha256:df891890cf177f879e66f7ba6455d67cf4476ed9f11d256f94a7d92276d06f24
+    decision_ref: decision://accepted/BET-Y2Q4-T10-467
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-ui-artifact-binding-verification.md
+  - scripts/prepare_cockpit_release_dependencies.py
+  - tests/unit/test_prepare_cockpit_release_dependencies.py
+  - bin/_registry/scripts/governance/prepare_cockpit_release_dependencies.yaml
+  depends_on: []
+  non_goals:
+  - No actual service lifecycle, installation by the verifier, network operations, task dispatch, business-value claim or formal L4 claim.
+  done_when:
+  - Exact source and dependency/UI artifacts verified through their existing authority, hermetic tests and real isolated archive rehearsal pass,
+    full required CI and independent source/dependency artifacts verified.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py -q
+    expect: Exact hermetic source contract tests pass.
+  circuit_breaker: Stop on artifact/source mismatch, unexpected write, invalid path, scope collision or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-469
+  title: One-command offline release artifact-set verification
+  goal: Compose existing source restoration and exact dependency/UI validation into one bounded fresh-directory operator procedure.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-offline-artifact-set-verification.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-offline-artifact-set-verification.md
+    spec_version: 1.0.0
+    content_digest: sha256:21109fa3396e736529e8a4860b505ad1f19d4341aca0324d8f4d1bb9c7728b19
+    decision_ref: decision://accepted/BET-Y2Q4-T10-469
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-offline-artifact-set-verification.md
+  - scripts/verify_cockpit_offline_release.py
+  - tests/unit/test_verify_cockpit_offline_release.py
+  - bin/_registry/scripts/governance/verify_cockpit_offline_release.yaml
+  - .github/workflows/governance-check.yml
+  - scripts/release-dependencies/README.md
+  depends_on:
+  - BET-Y2Q4-T10-467
+  non_goals:
+  - No actual service lifecycle, installation by the verifier, network operations, task dispatch, business-value claim or formal L4 claim.
+  done_when:
+  - Exact source and dependency/UI artifacts verified through their existing authority, hermetic tests and real isolated archive rehearsal pass,
+    full required CI and independent source/dependency artifacts verified.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_verify_cockpit_offline_release.py -q
+    expect: Exact hermetic source contract tests pass.
+  circuit_breaker: Stop on artifact/source mismatch, unexpected write, invalid path, scope collision or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54718,7 +54821,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 679
+  total_bets: 681
   windows:
   - Y1Q1
   - Y1Q2
