@@ -4,7 +4,6 @@ from pathlib import Path
 
 import yaml
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SERVICES = ROOT / ".omo/_truth/registry/services.yaml"
 SERVICE_ID = "omostation.reference-cell-direct-local-smoke"
@@ -62,10 +61,19 @@ def test_reference_cell_smoke_plist_uses_fresh_main_and_attempt_evidence() -> No
     assert arguments == declared
     assert arguments[-1] == "--json"
     assert payload["WorkingDirectory"] == arguments[arguments.index("--code-root") + 1]
-    assert arguments[arguments.index("--code-root") + 1] == str(HOME / ".local/share/zhixing-dashboard/code-main")
-    assert arguments[arguments.index("--attempts-root") + 1] == str(HOME / "agents/codex-agent-os-reference-cell/attempts")
+    # Portable retired snapshot only. An installed plist would require materialized
+    # absolute paths, but this service is intentionally disabled and not generated.
+    assert service["enabled"] is False and service["generate"] is False
+    code_root = arguments[arguments.index("--code-root") + 1]
+    attempts_root = arguments[arguments.index("--attempts-root") + 1]
+    assert code_root == "~/.local/share/zhixing-dashboard/code-main"
+    assert attempts_root == "~/agents/codex-agent-os-reference-cell/attempts"
+    assert Path(code_root).expanduser() == HOME / ".local/share/zhixing-dashboard/code-main"
+    assert Path(attempts_root).expanduser() == HOME / "agents/codex-agent-os-reference-cell/attempts"
     assert arguments[arguments.index("--omo-src") + 1] == str(root / "projects/omo/src")
-    assert str(HOME / ".local/bin") in variables["PATH"].split(":")
+    path = variables["PATH"].split(":")
+    assert "~/.local/bin" in path
+    assert str(HOME / ".local/bin") in [str(Path(part).expanduser()) for part in path]
 
 
 def test_smoke_module_exposes_safe_schema() -> None:
