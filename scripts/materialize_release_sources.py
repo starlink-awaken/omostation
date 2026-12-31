@@ -368,10 +368,23 @@ def materialize(destination: Path, raw_pins: bytes, required: list[str], *, work
         return _materialize(destination, raw_pins, required, worktree=worktree)
 
 
-def _materialize(destination: Path, raw_pins: bytes, required: list[str], *, worktree: Path | None = None) -> dict:
+def _materialize(destination: Path, raw_pins: bytes, required: list[str], *, worktree: Path | None = None,
+                 checkout=None, transport_provenance: dict | None = None) -> dict:
     pins = validate_pins(raw_pins)
     if not required or any(r not in pins["projects"] for r in required):
         raise BundleError("REQUIRED_PIN_MISSING")
+    if (checkout is None) != (transport_provenance is None):
+        raise BundleError("OFFLINE_TRANSPORT_PROVENANCE_REQUIRED")
+    if checkout is not None and (
+        worktree is not None or not isinstance(transport_provenance, dict)
+        or set(transport_provenance) != {"schema", "archive_sha256", "local_only"}
+        or transport_provenance.get("schema") != "omo-source-objects-minimal/v1"
+        or transport_provenance.get("local_only") is not True
+        or not isinstance(transport_provenance.get("archive_sha256"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", transport_provenance["archive_sha256"])
+    ):
+        raise BundleError("OFFLINE_TRANSPORT_REQUIRES_FRESH_RECEIPT")
+    checkout = checkout or checkout_exact
     # mkdir is a no-clobber reservation; consumers must require the READY receipt.
     destination = destination.absolute()
     if destination.parent.resolve() != destination.parent or destination.is_symlink():
@@ -396,13 +409,14 @@ def _materialize(destination: Path, raw_pins: bytes, required: list[str], *, wor
         "production_release": False,
         "worker_clone_ready": False,
         "repos": [],
+        **({"transport_provenance": transport_provenance} if transport_provenance is not None else {}),
     }
     pinfile = destination / "review-pins.json"
     try:
         with pinfile.open("xb") as f:
             f.write(raw_pins)
         if worktree is None:
-            checkout_exact(root, ROOT_URL, pins["root"])
+            checkout(root, ROOT_URL, pins["root"])
         else:
             # Recheck after reservation, before any modifications.
             validate_existing_worktree(root, pins["root"], destination)
@@ -418,7 +432,7 @@ def _materialize(destination: Path, raw_pins: bytes, required: list[str], *, wor
             if not dest.resolve().is_relative_to(root.resolve()) or dest.exists() or dest.is_symlink():
                 raise BundleError("PROJECT_DESTINATION_COLLISION")
             dest.parent.mkdir(parents=True, exist_ok=True)
-            checkout_exact(dest, urls[rel], sha)
+            checkout(dest, urls[rel], sha)
             report["repos"].append({"path": rel, "sha": sha, "state": "PIN_MATCH"})
         # Invoke only the verifier from the *invoking* trusted checkout.
         # The downloaded workspace is data, never an executable authority.
