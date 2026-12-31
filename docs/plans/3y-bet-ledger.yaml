@@ -54150,6 +54150,76 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-451
+  title: Root productization and shadow regression remediation
+  goal: Correct root release navigation, honest coverage, state-root integrity and fixture errors underlying nine inherited shadow failures.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-root-productization-shadow-remediation.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-root-productization-shadow-remediation.md
+    spec_version: 1.0.0
+    content_digest: sha256:531d454e3d2b3797ab6d8ef5babcb70f9b0c352a3c98651d29db6d36f0986fe8
+    decision_ref: decision://accepted/BET-Y2Q4-T10-451
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-root-productization-shadow-remediation.md
+  - ARCHITECTURE.md
+  - CLAUDE.md
+  - LAYER-INDEX.md
+  - README.md
+  - WHITEPAPER.md
+  - docs/2026-07-10-bus-foundation-r89-r97-spec.md
+  - docs/ARCHITECTURE-DIAGRAM.md
+  - docs/ARCHITECTURE-EVOLUTION.md
+  - docs/PANORAMA.md
+  - docs/STRATEGY-3YEAR-PANORAMA.md
+  - docs/STRATEGY-INDEX.md
+  - docs/VISION-ROADMAP.md
+  - docs/WORKFLOW-MESH-IMPLEMENTATION.md
+  - bin/gac/gac-local-gate.py
+  - bin/gac/debt-integrity-check.py
+  - tests/unit/gac/test_debt_integrity_check.py
+  - tests/unit/gac/test_partial_measured.py
+  - bin/gac/architecture-check.py
+  - tests/unit/test_system_yaml_write_plane.py
+  - tests/unit/test_panorama_runtime_scheduler.py
+  - tests/unit/test_reference_cell_direct_local_schedule.py
+  - tests/unit/test_bin_syspath_resolution.py
+  - tests/unit/gac/test_managed_python_runtime.py
+  depends_on: []
+  non_goals:
+  - No source-pin change, weakened gate, dispatch, runtime deployment, launchd activation, production or VM change, model invocation, or formal L4 promotion.
+  done_when:
+  - Exact previously named failures are corrected with robust positive and negative tests; no new failing shadow test or unexplained loss of coverage.
+  - Existing root CI and source-only closure pass; unmeasured data remains explicitly reported.
+  verify:
+  - cmd: python3 scripts/materialize_release_sources.py --lock-preflight
+    expect: Unchanged committed release lock is valid; no operational claim.
+  circuit_breaker: Stop on scope collision, missing dependency evidence, unexpected gate change, unexpected write, new shadow failure or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54288,7 +54358,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 671
+  total_bets: 672
   windows:
   - Y1Q1
   - Y1Q2
