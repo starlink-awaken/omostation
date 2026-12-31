@@ -54168,8 +54168,8 @@ bets:
   spec_ref: docs/superpowers/specs/2026-12-31-root-productization-shadow-remediation.md
   accepted_specifications:
   - spec_ref: repo://docs/superpowers/specs/2026-12-31-root-productization-shadow-remediation.md
-    spec_version: 1.0.0
-    content_digest: sha256:531d454e3d2b3797ab6d8ef5babcb70f9b0c352a3c98651d29db6d36f0986fe8
+    spec_version: 1.0.1
+    content_digest: sha256:721009e148205f7aee9f78adce247af55da0eca661a78233bd29e1786222ff11
     decision_ref: decision://accepted/BET-Y2Q4-T10-451
   write_surfaces:
   - docs/plans/3y-bet-ledger.yaml
@@ -54193,6 +54193,7 @@ bets:
   - tests/unit/gac/test_partial_measured.py
   - bin/gac/architecture-check.py
   - tests/unit/test_system_yaml_write_plane.py
+  - tests/unit/test_writeplane_root_pin.py
   - tests/unit/test_panorama_runtime_scheduler.py
   - tests/unit/test_reference_cell_direct_local_schedule.py
   - tests/unit/test_bin_syspath_resolution.py
