@@ -53807,6 +53807,55 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-427
+  title: Observation release source closure
+  goal: Bind reviewed observation contracts into the root release without conflating source readiness with operational evidence.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-observation-release-source-closure.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-observation-release-source-closure.md
+    spec_version: 1.0.0
+    content_digest: sha256:c24cb656df652923951c4a35d92470435244b25ba5fd7052a6ade0b5d24e69fe
+    decision_ref: decision://accepted/BET-Y2Q4-T10-427
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-observation-release-source-closure.md
+  - scripts/release-source-lock.json
+  depends_on: []
+  non_goals:
+  - No undeclared pins, production service or user data, real dispatch, model invocation or operational/L4 promotion.
+  done_when:
+  - Exact reviewed child merge-source CI and root declared source closure with fixed synthetic contract regressions.
+  - Required root CI and existing shadow findings honestly reported.
+  verify:
+  - cmd: python3 scripts/materialize_release_sources.py --lock-preflight
+    expect: Committed release-lock schema and coverage validate without checkout or runtime claims.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write, incomplete proof
+    or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53945,7 +53994,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 664
+  total_bets: 665
   windows:
   - Y1Q1
   - Y1Q2
