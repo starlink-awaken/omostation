@@ -110,8 +110,8 @@ class BuildReferences(HTMLParser):
         row = dict(attrs)
         if tag == "script" and row.get("type") == "module" and row.get("src"):
             self.entries.append((row["src"], "module"))
-        elif tag == "link" and row.get("href") and row.get("rel") in {"modulepreload", "stylesheet"}:
-            kind = "style" if row["rel"] == "stylesheet" else "preload"
+        elif tag == "link" and row.get("href") and row.get("rel") in {"modulepreload", "stylesheet", "icon"}:
+            kind = {"stylesheet": "style", "modulepreload": "preload", "icon": "icon"}[row["rel"]]
             self.entries.append((row["href"], kind))
 
 
@@ -119,7 +119,7 @@ def ui_build(dist: Path) -> tuple[bool, str | None]:
     """Check the generated HTML's local asset references, not browser usability."""
     try:
         index = dist / "index.html"
-        if index.stat().st_size > 256 * 1024:
+        if index.is_symlink() or not index.is_file() or index.stat().st_size > 256 * 1024:
             return False, None
         reader = BuildReferences()
         reader.feed(index.read_text(encoding="utf-8"))
@@ -133,10 +133,16 @@ def ui_build(dist: Path) -> tuple[bool, str | None]:
                 if kind == "style":
                     continue
                 return False, None
-            if not parsed.path.startswith("/assets/") or parsed.query or parsed.fragment:
+            root_icon = kind == "icon" and parsed.path in {"/favicon.ico", "/favicon.svg", "/icons.svg"}
+            if (not parsed.path.startswith("/assets/") and not root_icon) or parsed.query or parsed.fragment:
                 return False, None
-            candidate = (dist / parsed.path.lstrip("/")).resolve()
-            if not candidate.is_relative_to(dist.resolve()) or not candidate.is_file() or candidate.stat().st_size == 0:
+            if parsed.path.startswith("/assets/") and (dist / "assets").is_symlink():
+                return False, None
+            if kind == "module" and not parsed.path.endswith((".js", ".mjs")):
+                return False, None
+            raw_candidate = dist / parsed.path.lstrip("/")
+            candidate = raw_candidate.resolve()
+            if raw_candidate.is_symlink() or not candidate.is_relative_to(dist.resolve()) or not candidate.is_file() or candidate.stat().st_size == 0:
                 return False, None
             if kind == "module" and primary is None:
                 primary = parsed.path
