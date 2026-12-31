@@ -1,11 +1,11 @@
 {
   "schema": "omostation-cockpit-dependency-candidate/v1",
-  "source_lock_sha256": "981d33cdb8cd48167764cdeba4521f6de1154cdc98afd6f4d9387df86706b49c",
+  "source_lock_sha256": "03eb805c7bf5d01fcfe6c8cbefe63998c5fcad6f031790b6d15b51db25742b23",
   "source_projects": {
     "projects/aetherforge": "5b409870b9d2d3df9d298f1d377d89264d4e35bd",
     "projects/agora": "d71f47047b4fb7d207b11a4213fd37cfbe237183",
     "projects/bus-foundation": "14bb5a82bfc0338a74fc22ed698a0dde135e6a18",
-    "projects/cockpit": "4e693a08a231f16245e74ae9eb1f97c3b36e4840",
+    "projects/cockpit": "5355276c76ee8b27a80620a39487bcdbc88cb98b",
     "projects/cockpit-ui": "873594d239e46884dc9e40ed080960b4a6ba3bd1",
     "projects/ecos": "f58d5615c2a4e2f70275091b1e69d748b9c174c3",
     "projects/family-hub": "30155cc4f988c341431e525e1f140d24acb2c90e",
@@ -58,7 +58,7 @@
       "name": "cockpit",
       "path": "projects/cockpit",
       "owner": "projects/cockpit",
-      "owner_sha": "4e693a08a231f16245e74ae9eb1f97c3b36e4840"
+      "owner_sha": "5355276c76ee8b27a80620a39487bcdbc88cb98b"
     },
     {
       "name": "ecos",
@@ -147,8 +147,8 @@
   "cold_offline_install_count": 149,
   "cold_package_versions_identical": true,
   "cold_package_compatibility_pass": true,
-  "cold_wheelhouse_zip_sha256": "79977cfbb8bcaceda2119b916d10020e43e5f0742bcf075fe71d571f591bfddd",
-  "cold_wheelhouse_manifest_sha256": "77a573addae9c266bc398b0ec2841a92f3a7733a328e55ecf8589423fc3e18de",
+  "cold_wheelhouse_zip_sha256": "ab6cc587edb63ec9efdfbc6ec8f83b72510ad148bb190c1481c4ae6f4e74a192",
+  "cold_wheelhouse_manifest_sha256": "fe4609acce469a048f1101150d0fbffa42b1cd3b8c396719191f68cf91177eaa",
   "cold_passive_actual_bff": {
     "health_http": 200,
     "router_health_http": 200,
@@ -157,7 +157,9 @@
     "critical_failed": 0,
     "degraded": 0,
     "lifespan_started": false,
-    "cockpit_origin_in_installed_env": true
+    "cockpit_origin_in_installed_env": true,
+    "static_files_expected": 111,
+    "static_files_byte_matched": 111
   },
   "static_platform_artifact_audit": [
     {
@@ -186,5 +188,16 @@
       "no_compatible_artifact": [],
       "wheel_tag_analysis_only": true
     }
-  ]
+  ],
+  "rehearsal_source_update": {
+    "previous_cockpit_pin": "4e693a08a231f16245e74ae9eb1f97c3b36e4840",
+    "current_cockpit_pin": "5355276c76ee8b27a80620a39487bcdbc88cb98b",
+    "prior_registry_resolution_check": "uv lock --check --offline 165 records exact unchanged SHA",
+    "old_wheel_hashes_reverified_and_reused": 148,
+    "new_local_wheels_built": 1,
+    "new_cold_offline_install_count": 149,
+    "prior_online_and_warm_install_measurements_retained_as_historical": true,
+    "static_cockpit_ui_pin": "873594d239e46884dc9e40ed080960b4a6ba3bd1",
+    "runtime_verified": false
+  }
 }

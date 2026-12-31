@@ -75,6 +75,19 @@ python3 scripts/materialize_release_sources.py --release-lock \
   --destination /absolute/new-bundle
 ```
 
+When the source bundle is transported as an archive, preflight it **without extraction**
+against the expected externally recorded digest and root commit:
+
+```bash
+python3 scripts/audit_release_transport.py --archive /absolute/source-bundle.tar.gz \
+  --expected-sha256 "$EXPECTED_TRANSPORT_SHA256" --expected-root "$EXPECTED_ROOT_SHA"
+```
+
+`ARCHIVE_REVIEWED` is structural transport evidence, not a Git identity or safe extraction
+claim. A linked source tree can contain site-bound symbolic links; never follow them or
+restore automatically based on the audit. After a separately controlled restoration, use
+`verify_release_sources.py` against the reviewed pins before dependency staging.
+
 `SOURCE_READY` is exact source identity and selected dependency closure only,
 not an installed product or dispatch-ready worker. Try the Cockpit front door
 using a fresh local state root:
@@ -204,6 +217,15 @@ python3 scripts/materialize_release_sources.py --lock-preflight
 python3 scripts/materialize_release_sources.py --release-lock \
   --destination /absolute/new-bundle
 ```
+
+源码包跨机器运输时，从受信任的独立记录取得压缩包 SHA-256 与根仓 SHA，先做只读结构审计：
+
+```bash
+python3 scripts/audit_release_transport.py --archive /absolute/source-bundle.tar.gz \
+  --expected-sha256 "$EXPECTED_TRANSPORT_SHA256" --expected-root "$EXPECTED_ROOT_SHA"
+```
+
+`ARCHIVE_REVIEWED` 不代表安全解压或 Git 身份复验；构建源码可能含站点绑定符号链接，不自动跟随或还原。受控还原后仍需用 `verify_release_sources.py` 复核精确源码身份。
 
 `SOURCE_READY` 只证明精确源码身份与所选依赖闭包，不等于安装、原生 worker 或运行态就绪。
 首次试用统一人类入口 Cockpit，请与现有环境隔离：

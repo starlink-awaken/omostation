@@ -54277,6 +54277,155 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-457
+  title: Source transport archive structural audit
+  goal: Audit an explicitly hash-pinned archive before restoration, preserving site-bound link evidence without extraction.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-source-transport-audit.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-source-transport-audit.md
+    spec_version: 1.0.0
+    content_digest: sha256:af44aa3b1bc4b6ec0a1167b3ebdbab745bdfec1c65582428d5063f59a675e820
+    decision_ref: decision://accepted/BET-Y2Q4-T10-457
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-source-transport-audit.md
+  - README.md
+  - scripts/audit_release_transport.py
+  - bin/_registry/scripts/governance/audit_release_transport.yaml
+  - tests/unit/test_audit_release_transport.py
+  - .github/workflows/governance-check.yml
+  depends_on: []
+  non_goals:
+  - No service activation, live deployment, real task dispatch, production data handling, or formal L4 promotion.
+  done_when:
+  - Scoped source evidence is reproduced in the exact candidate and all required CI checks and independent source proofs pass with no new shadow failure.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_audit_release_transport.py -q
+    expect: Existing read-only source engineering gate passes; no operational claim.
+  circuit_breaker: Stop on source, archive or dependency identity mismatch, unexpected write, missing evidence or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-459
+  title: Cockpit static UI release source rebind
+  goal: Pin the verified Cockpit static resource fix and preserve reproducible dependency identity with a rebuilt cold wheel.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-cockpit-ui-release-rebind.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-cockpit-ui-release-rebind.md
+    spec_version: 1.0.0
+    content_digest: sha256:c0af77f2c11e01f315f72d3e565b6c2d6dc81cdb71885a6813d8929e8b868083
+    decision_ref: decision://accepted/BET-Y2Q4-T10-459
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-cockpit-ui-release-rebind.md
+  - scripts/release-source-lock.json
+  - scripts/release-dependencies/cockpit-manifest.json
+  - scripts/release-dependencies/README.md
+  depends_on: []
+  non_goals:
+  - No service activation, live deployment, real task dispatch, production data handling, or formal L4 promotion.
+  done_when:
+  - Scoped source evidence is reproduced in the exact candidate and all required CI checks and independent source proofs pass with no new shadow failure.
+  verify:
+  - cmd: python3 scripts/materialize_release_sources.py --lock-preflight
+    expect: Existing read-only source engineering gate passes; no operational claim.
+  circuit_breaker: Stop on source, archive or dependency identity mismatch, unexpected write, missing evidence or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
+- id: BET-Y2Q4-T10-460
+  title: Wheelhouse platform tag coverage
+  goal: Distinguish hash-verified offline wheelhouse from real wheel ABI and platform-tag compatibility.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-wheelhouse-platform-tag-coverage.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-wheelhouse-platform-tag-coverage.md
+    spec_version: 1.0.0
+    content_digest: sha256:fd61716f48c3a5710e30871c13a47e6126fe9860de5eb2386b2a005e88b11ccc
+    decision_ref: decision://accepted/BET-Y2Q4-T10-460
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-wheelhouse-platform-tag-coverage.md
+  - scripts/prepare_cockpit_release_dependencies.py
+  - tests/unit/test_prepare_cockpit_release_dependencies.py
+  - scripts/release-dependencies/README.md
+  depends_on: []
+  non_goals:
+  - No package installs, host changes, deployment, runtime proof or formal L4 promotion by the verifier.
+  done_when:
+  - Explicit supported-tag intersections match the actual reviewed Linux wheelhouse; missing or incompatible tags cannot produce a pass.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py -q
+    expect: Existing hash checks and real tag coverage fixture contracts pass.
+  circuit_breaker: Stop on unverified artifact identity, malformed wheel filename, incorrect target label, or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54415,7 +54564,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 673
+  total_bets: 676
   windows:
   - Y1Q1
   - Y1Q2

@@ -23,8 +23,11 @@ candidate; no old lock may be silently reused.
 4. For the separately delivered Linux wheelhouse, extract it into a fresh location,
    then add `--wheelhouse <extracted-wheelhouse>` to the verification command. The
    verifier checks its version-bound manifest, all 149 wheel digests and sizes, and the
-   hashed requirements list; it reports whether the current interpreter has the target
-   platform tag. It never installs the wheels.
+   hashed requirements list. On the declared Linux CPython family it intersects each
+   wheel filename's ABI/platform tags with the actual local interpreter tags (optional
+   `packaging` module); unavailable tag API is explicitly `NOT_MEASURED` / null,
+   target mismatch or any unmatched wheel is false. A hash match is not platform or
+   install readiness. It never installs the wheels.
 5. From the isolated bundle workspace, the operator may run
    `uv sync --project projects/cockpit --locked --no-dev` and separately build Cockpit UI
    with its existing frozen Bun lock. The dependency stage itself performs no network or
@@ -51,3 +54,7 @@ health is separate. The macOS arm64 wheel-tag exercise was static only.
 Do not manually modify the lock or its manifest to make a stale or incomplete bundle pass.
 Re-resolve against the new pinned sources, review dependency provenance and run the
 platform-specific acceptance checks before updating the versioned release candidate.
+
+## Reviewed Cockpit static UI refresh
+
+The current source lock advances only Cockpit to the reviewed static resource delivery fix. The dependency metadata and the universal resolution were re-checked offline; the universal lock and third-party requirements did not change. The updated Linux wheelhouse retains the 148 other exact hash-verified wheels and rebuilds the Cockpit wheel from its new fixed source. A fresh empty-cache, no-index, hash-constrained install reproduced the same 149 distribution names and versions; the installed BFF loaded 49/49 routers and returned all 111 independently rebuilt static UI files byte-identically without starting application lifespan. Prior online and warm-cache evidence remains historical; the new cold-wheel evidence binds the current source lock. This is not a full runtime, Mac installation, operating system image or production release certificate.

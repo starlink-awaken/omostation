@@ -158,6 +158,15 @@ def test_wheelhouse_verification_checks_exact_bytes_and_extras(bundle, tmp_path)
     result = prepare.prepare(bundle, wheelhouse=folder)
     assert result["wheelhouse_verified"] is True and result["wheel_count"] == 1
     assert result["install_performed"] is False
+    wrong = json.dumps({**wm, "target": "unreviewed platform"}).encode()
+    (folder / "wheelhouse-manifest.json").write_bytes(wrong)
+    m["cold_wheelhouse_manifest_sha256"] = _sha(wrong)
+    manifest_path.write_text(json.dumps(m))
+    with pytest.raises(prepare.DependencyError, match="WHEELHOUSE_BINDING_MISMATCH"):
+        prepare.prepare(bundle, wheelhouse=folder)
+    (folder / "wheelhouse-manifest.json").write_bytes(raw)
+    m["cold_wheelhouse_manifest_sha256"] = _sha(raw)
+    manifest_path.write_text(json.dumps(m))
     (folder / fname).write_bytes(b"x" * len(content))
     with pytest.raises(prepare.DependencyError, match="WHEELHOUSE_FILE_DIGEST_MISMATCH"):
         prepare.prepare(bundle, wheelhouse=folder, stage=True)
@@ -166,3 +175,31 @@ def test_wheelhouse_verification_checks_exact_bytes_and_extras(bundle, tmp_path)
     (folder / "extra.whl").write_bytes(b"extra")
     with pytest.raises(prepare.DependencyError, match="WHEELHOUSE_UNEXPECTED_FILES"):
         prepare.prepare(bundle, wheelhouse=folder)
+
+
+def test_wheel_tags_require_real_abi_and_platform_matches(monkeypatch):
+    from packaging.tags import Tag
+    from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+
+    monkeypatch.setattr(prepare, '_host_targets_linux_cpython313', lambda: True)
+    monkeypatch.setattr(prepare, '_platform_tags_api', lambda: (
+        lambda: [Tag('cp313', 'cp313', 'manylinux_2_17_x86_64'), Tag('py3', 'none', 'any')],
+        parse_wheel_filename, InvalidWheelFilename))
+    compatible = {'demo-1-py3-none-any.whl', 'native-1-cp313-cp313-manylinux_2_17_x86_64.whl'}
+    r = prepare._wheel_tag_coverage(compatible)
+    assert r['target_platform_compatible'] is True and r['wheel_tags_matched'] == 2
+    r = prepare._wheel_tag_coverage(compatible | {'native-2-cp313-cp313-manylinux_2_28_x86_64.whl'})
+    assert r['target_platform_compatible'] is False and r['wheel_tags_unmatched'] == 1
+    assert r['target_platform_verification'] == 'WHEEL_TAGS_MISMATCH'
+    with pytest.raises(prepare.DependencyError, match='INVALID_WHEELHOUSE_FILENAME'):
+        prepare._wheel_tag_coverage({'bad.whl'})
+
+
+def test_platform_verification_missing_never_guesses(monkeypatch):
+    monkeypatch.setattr(prepare, '_host_targets_linux_cpython313', lambda: True)
+    monkeypatch.setattr(prepare, '_platform_tags_api', lambda: None)
+    r = prepare._wheel_tag_coverage({'demo-1-py3-none-any.whl'})
+    assert r['target_platform_compatible'] is None and r['target_platform_verification'] == 'NOT_MEASURED'
+    monkeypatch.setattr(prepare, '_host_targets_linux_cpython313', lambda: False)
+    r = prepare._wheel_tag_coverage({'demo-1-py3-none-any.whl'})
+    assert r['target_platform_compatible'] is False and r['target_platform_verification'] == 'TARGET_MISMATCH'

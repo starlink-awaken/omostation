@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/audit_release_transport.py
+name: Audit Release Transport
+category: governance
+owner: governance-team
+description: "Read-only structural check of an explicitly hash-pinned source transport archive; never extracts or follows links."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-31"
