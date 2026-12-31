@@ -23,8 +23,11 @@ candidate; no old lock may be silently reused.
 4. For the separately delivered Linux wheelhouse, extract it into a fresh location,
    then add `--wheelhouse <extracted-wheelhouse>` to the verification command. The
    verifier checks its version-bound manifest, all 149 wheel digests and sizes, and the
-   hashed requirements list; it reports whether the current interpreter has the target
-   platform tag. It never installs the wheels.
+   hashed requirements list. On the declared Linux CPython family it intersects each
+   wheel filename's ABI/platform tags with the actual local interpreter tags (optional
+   `packaging` module); unavailable tag API is explicitly `NOT_MEASURED` / null,
+   target mismatch or any unmatched wheel is false. A hash match is not platform or
+   install readiness. It never installs the wheels.
 5. From the isolated bundle workspace, the operator may run
    `uv sync --project projects/cockpit --locked --no-dev` and separately build Cockpit UI
    with its existing frozen Bun lock. The dependency stage itself performs no network or
