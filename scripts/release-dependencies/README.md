@@ -51,3 +51,7 @@ health is separate. The macOS arm64 wheel-tag exercise was static only.
 Do not manually modify the lock or its manifest to make a stale or incomplete bundle pass.
 Re-resolve against the new pinned sources, review dependency provenance and run the
 platform-specific acceptance checks before updating the versioned release candidate.
+
+## Reviewed Cockpit static UI refresh
+
+The current source lock advances only Cockpit to the reviewed static resource delivery fix. The dependency metadata and the universal resolution were re-checked offline; the universal lock and third-party requirements did not change. The updated Linux wheelhouse retains the 148 other exact hash-verified wheels and rebuilds the Cockpit wheel from its new fixed source. A fresh empty-cache, no-index, hash-constrained install reproduced the same 149 distribution names and versions; the installed BFF loaded 49/49 routers and returned all 111 independently rebuilt static UI files byte-identically without starting application lifespan. Prior online and warm-cache evidence remains historical; the new cold-wheel evidence binds the current source lock. This is not a full runtime, Mac installation, operating system image or production release certificate.
