@@ -28,7 +28,16 @@ candidate; no old lock may be silently reused.
    `packaging` module); unavailable tag API is explicitly `NOT_MEASURED` / null,
    target mismatch or any unmatched wheel is false. A hash match is not platform or
    install readiness. It never installs the wheels.
-5. From the isolated bundle workspace, the operator may run
+5. For the separately delivered, already-extracted static Cockpit UI artifact, add
+   `--ui-artifact <absolute-ui-artifact-directory> --ui-manifest-sha256 <reviewed-sha256>`.
+   Obtain the expected SHA256 from the separate reviewed delivery receipt, not from the
+   extracted artifact itself. The verifier checks the artifact manifest's exact source
+   lock, UI Git pin and tree, Bun lock and package manifest, complete `dist/` file list,
+   sizes and hashes. A stale UI from a different release blocks before dependency
+   staging, even if its own hashes are valid. No extraction, build, browser execution or
+   service lifecycle occurs. The resulting `ui_artifact_verified` is an artifact-byte
+   and source-binding statement, not proof of build reproducibility or runtime readiness.
+6. From the isolated bundle workspace, the operator may run
    `uv sync --project projects/cockpit --locked --no-dev` and separately build Cockpit UI
    with its existing frozen Bun lock. The dependency stage itself performs no network or
    installation. For the verified Linux wheelhouse, an operator may instead create a
@@ -55,6 +64,32 @@ Do not manually modify the lock or its manifest to make a stale or incomplete bu
 Re-resolve against the new pinned sources, review dependency provenance and run the
 platform-specific acceptance checks before updating the versioned release candidate.
 
-## Reviewed Cockpit static UI refresh
+## Release source refresh discipline
 
-The current source lock advances only Cockpit to the reviewed static resource delivery fix. The dependency metadata and the universal resolution were re-checked offline; the universal lock and third-party requirements did not change. The updated Linux wheelhouse retains the 148 other exact hash-verified wheels and rebuilds the Cockpit wheel from its new fixed source. A fresh empty-cache, no-index, hash-constrained install reproduced the same 149 distribution names and versions; the installed BFF loaded 49/49 routers and returned all 111 independently rebuilt static UI files byte-identically without starting application lifespan. Prior online and warm-cache evidence remains historical; the new cold-wheel evidence binds the current source lock. This is not a full runtime, Mac installation, operating system image or production release certificate.
+The exact current Cockpit and Cockpit UI pins and their source-bound dependency evidence belong to `../release-source-lock.json` and `cockpit-manifest.json`. A reviewed source update may reuse unchanged wheels only after hash and resolution verification, rebuild the changed local source wheel, and repeat the isolated cold-install and passive BFF/UI acceptance checks. Prior online and warm-cache evidence remains historical; new cold-wheel evidence binds the current source lock. This is not a full runtime, Mac installation, operating system image or production release certificate.
+
+## One-command three-archive verification
+
+From the trusted checked-out release tooling, use this optional offline transport helper
+with separately reviewed SHA256 values and root commit, not values inferred solely from
+the downloaded files:
+
+```bash
+python3 -I scripts/verify_cockpit_offline_release.py \
+  --source-archive /absolute/source-objects.tar.gz --source-sha <sha256> \
+  --root-pin <root-git-sha> \
+  --wheelhouse-archive /absolute/wheelhouse.zip --wheelhouse-sha <sha256> \
+  --ui-archive /absolute/static-ui.zip --ui-sha <sha256> \
+  --ui-manifest-sha <reviewed-manifest-sha256> \
+  --destination /absolute/new-isolated-directory
+```
+
+Use an unused destination whose parent exists. It restores `source/` using the existing
+source authority and extracts only the expected regular members into `wheelhouse/` and
+`ui/`. The wheelhouse ZIP digest is additionally bound to the restored root manifest;
+the existing dependency/UI verifier checks the extracted artifacts. `--stage` is an
+optional explicit request to write only the exact ignored dependency lock into `source/`.
+A failed invocation may leave an isolated partial destination; do not reuse it. An
+`ARTIFACTS_VERIFIED` result is source/artifact evidence, not installation or operational
+readiness. Read the reported platform compatibility before installing the wheelhouse on
+an appropriately isolated, matching CPython/Linux environment.
