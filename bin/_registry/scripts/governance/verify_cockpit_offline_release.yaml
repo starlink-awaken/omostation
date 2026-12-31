@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/verify_cockpit_offline_release.py
+name: Verify Cockpit Offline Release Artifact Set
+category: governance
+owner: governance-team
+description: "Restore three explicitly hash-reviewed offline transport archives into a fresh directory and delegate exact source/dependency/UI verification to their native authorities; never install or launch."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-31"
