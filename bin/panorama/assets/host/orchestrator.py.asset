@@ -562,7 +562,11 @@ class RefreshOrchestrator:
                 ["git", "-C", str(producer_root), "rev-parse", "HEAD:projects/omo"],
                 capture_output=True, text=True, timeout=10, check=False,
             )
-            if pin.returncode != 0 or pin.stdout.strip() != revision.omo_gitlink_oid:
+            if pin.returncode == 0:
+                if pin.stdout.strip() != revision.omo_gitlink_oid:
+                    raise ValueError("managed_omo_gitlink_mismatch")
+            elif revision.omo_gitlink_oid != "0" * 40:
+                # 0c048d89c 剥离 projects/* 后 HEAD 无 projects/omo: 只接受全零哨兵。
                 raise ValueError("managed_omo_gitlink_mismatch")
             bound = personal_value.PersonalValueCollector(
                 code_root=producer_root, workspace_root=ledger_root,

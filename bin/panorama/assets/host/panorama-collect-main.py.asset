@@ -491,6 +491,11 @@ def collect_projection_producer_identity(*, code_root: Path = CODE_ROOT) -> dict
     for name in ("omo", "ecos"):
         relative = f"projects/{name}"
         tree_entry = _git_stdout(root, "ls-tree", "HEAD", relative).split()
+        if not tree_entry:
+            # 2026-12-19 0c048d89c 起 projects/* 子模块已剥离出代码仓 (HEAD 树中无该路径)。
+            # 身份字段仍是 40 位十六进制, 用全零 OID 明示「本版无 gitlink」而不是伪造 pin。
+            submodule_oids[name] = "0" * 40
+            continue
         if (
             len(tree_entry) < 3
             or tree_entry[1] != "commit"
