@@ -17,6 +17,7 @@ import re
 import sys
 import tempfile
 import tomllib
+import unicodedata
 from pathlib import Path
 
 
@@ -183,7 +184,141 @@ def verify_wheelhouse(directory: Path, manifest: dict) -> dict:
     return {"wheelhouse_verified": True, "wheel_count": len(expected), "target": data["target"],
             **_wheel_tag_coverage(expected), "installation_performed": False}
 
-def prepare(bundle: Path, *, stage: bool = False, wheelhouse: Path | None = None) -> dict:
+
+UI_MANIFEST_LIMIT = 1024 * 1024
+UI_FILES_LIMIT = 10_000
+UI_BYTES_LIMIT = 512 * 1024 * 1024
+
+
+def _unique_json(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise DependencyError("UI_DUPLICATE_MANIFEST_KEY")
+        obj[key] = value
+    return obj
+
+
+def _ui_parts(name: str) -> tuple[str, ...]:
+    if (not isinstance(name, str) or not name or len(name) > 4096
+        or "\\" in name or ":" in name or any(ord(c) < 32 or ord(c) == 127 for c in name)):
+        raise DependencyError("UI_NONCANONICAL_PATH")
+    parts = tuple(name.split("/"))
+    if len(parts) > 128 or any(part in {"", ".", ".."} for part in parts):
+        raise DependencyError("UI_NONCANONICAL_PATH")
+    return parts
+
+
+def _ui_file_hash(path: Path, maximum: int, expected_size: int | None = None) -> str:
+    if path.resolve() != path or not path.is_file() or path.is_symlink():
+        raise DependencyError("UI_REGULAR_FILE_REQUIRED")
+    with path.open("rb") as stream:
+        first = os.fstat(stream.fileno())
+        if first.st_size > maximum or (expected_size is not None and first.st_size != expected_size):
+            raise DependencyError("UI_FILE_SIZE_MISMATCH")
+        total = 0
+        h = hashlib.sha256()
+        while block := stream.read(128 * 1024):
+            total += len(block)
+            if total > maximum:
+                raise DependencyError("UI_FILE_SIZE_MISMATCH")
+            h.update(block)
+        last = os.fstat(stream.fileno())
+        if (total != first.st_size or (first.st_ino, first.st_size, first.st_mtime_ns) !=
+                (last.st_ino, last.st_size, last.st_mtime_ns)) or path.resolve() != path:
+            raise DependencyError("UI_FILE_CHANGED")
+    return h.hexdigest()
+
+
+def verify_ui_artifact(directory: Path, expected_manifest_sha: str, workspace: Path,
+                       projects: dict, source_lock_sha: str) -> dict:
+    """Verify an extracted UI artifact against an independently supplied digest and exact source.
+
+    This does not build, extract or certify the artifact's runtime or reproducibility.
+    Use only a fresh private extracted artifact and verified source bundle.
+    """
+    directory = directory.absolute()
+    manifest_path = directory / "ui-static-manifest.json"
+    dist = directory / "dist"
+    if (directory.resolve() != directory or not directory.is_dir() or dist.resolve() != dist
+            or not dist.is_dir() or not re.fullmatch(r"[0-9a-f]{64}", expected_manifest_sha or "")):
+        raise DependencyError("UI_ARTIFACT_AND_EXPECTED_DIGEST_REQUIRED")
+    if manifest_path.resolve() != manifest_path or not manifest_path.is_file():
+        raise DependencyError("UI_MANIFEST_REQUIRED")
+    with manifest_path.open("rb") as stream:
+        raw = stream.read(UI_MANIFEST_LIMIT + 1)
+    if len(raw) > UI_MANIFEST_LIMIT or digest(raw) != expected_manifest_sha:
+        raise DependencyError("UI_MANIFEST_DIGEST_MISMATCH")
+    data = json.loads(raw, object_pairs_hook=_unique_json)
+    ui = workspace / "projects/cockpit-ui"
+    pin = projects.get("projects/cockpit-ui")
+    if not isinstance(data, dict) or not isinstance(pin, str) or ui.resolve() != ui:
+        raise DependencyError("UI_SOURCE_UNVERIFIED")
+    code, tree = verifier.git(ui, "rev-parse", "HEAD^{tree}")
+    if (data.get("schema") != "omo-cockpit-ui-static-artifact/v1"
+            or data.get("source_release_lock_sha256") != source_lock_sha
+            or data.get("source_pin") != pin or code != 0
+            or not re.fullmatch(r"[0-9a-f]{40}", tree.strip()) or data.get("source_tree") != tree.strip()
+            or data.get("bun_lock_sha256") != _ui_file_hash(ui / "bun.lock", UI_MANIFEST_LIMIT * 8)
+            or data.get("package_manifest_sha256") != _ui_file_hash(ui / "package.json", UI_MANIFEST_LIMIT)):
+        raise DependencyError("UI_SOURCE_BINDING_MISMATCH")
+    files = data.get("files")
+    if (not isinstance(files, dict) or not 1 <= len(files) <= UI_FILES_LIMIT
+            or type(data.get("file_count")) is not int or data["file_count"] != len(files)
+            or "index.html" not in files):
+        raise DependencyError("UI_MANIFEST_COVERAGE_MISMATCH")
+    aliases = {}
+    total = 0
+    for name, record in files.items():
+        parts = _ui_parts(name)
+        for depth in range(1, len(parts) + 1):
+            prefix = parts[:depth]
+            folded = tuple(unicodedata.normalize("NFC", item).casefold() for item in prefix)
+            if aliases.setdefault(folded, prefix) != prefix:
+                raise DependencyError("UI_PATH_ALIAS")
+        if (not isinstance(record, dict) or type(record.get("size")) is not int or record["size"] < 0
+                or not isinstance(record.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", record["sha256"])):
+            raise DependencyError("UI_INVALID_FILE_RECORD")
+        total += record["size"]
+        if total > UI_BYTES_LIMIT:
+            raise DependencyError("UI_ARTIFACT_SIZE_LIMIT")
+    if type(data.get("total_bytes")) is not int or data["total_bytes"] != total:
+        raise DependencyError("UI_MANIFEST_SIZE_MISMATCH")
+    observed = set()
+    directory_count = 0
+
+    def raise_walk_error(error):
+        raise error
+    for folder, dirs, names in os.walk(dist, followlinks=False, onerror=raise_walk_error):
+        parent = Path(folder)
+        directory_count += len(dirs)
+        if directory_count > UI_FILES_LIMIT:
+            raise DependencyError("UI_DIRECTORY_LIMIT")
+        for name in dirs:
+            child = parent / name
+            if child.resolve() != child or child.is_symlink() or not child.is_dir():
+                raise DependencyError("UI_DIRECTORY_NOT_CANONICAL")
+        for name in names:
+            item = parent / name
+            rel = item.relative_to(dist).as_posix()
+            if rel not in files or rel in observed:
+                raise DependencyError("UI_ARTIFACT_UNEXPECTED_FILE")
+            observed.add(rel)
+            record = files[rel]
+            if _ui_file_hash(item, record["size"], record["size"]) != record["sha256"]:
+                raise DependencyError("UI_FILE_DIGEST_MISMATCH")
+    if observed != set(files):
+        raise DependencyError("UI_ARTIFACT_MISSING_FILE")
+    return {"ui_artifact_verified": True, "ui_source_pin": pin,
+            "ui_manifest_sha256": expected_manifest_sha, "ui_file_count": len(observed),
+            "ui_total_bytes": total, "ui_build_reproducibility_verified": False,
+            "ui_browser_verified": False}
+
+
+def prepare(bundle: Path, *, stage: bool = False, wheelhouse: Path | None = None,
+            ui_artifact: Path | None = None, ui_manifest_sha256: str | None = None) -> dict:
+    if (ui_artifact is None) != (ui_manifest_sha256 is None):
+        raise DependencyError("UI_ARTIFACT_AND_EXPECTED_DIGEST_REQUIRED")
     bundle = bundle.absolute()
     if bundle.resolve() != bundle or not bundle.is_dir():
         raise DependencyError("BUNDLE_NOT_CANONICAL")
@@ -233,6 +368,8 @@ def prepare(bundle: Path, *, stage: bool = False, wheelhouse: Path | None = None
         raise DependencyError("REQUIREMENTS_DIGEST_MISMATCH")
     counts = validate_lock(lock, manifest, workspace, projects)
     wheelhouse_report = verify_wheelhouse(wheelhouse, manifest) if wheelhouse is not None else {}
+    ui_report = (verify_ui_artifact(ui_artifact, ui_manifest_sha256, workspace, projects, digest(source_lock))
+                 if ui_artifact is not None else {})
     target = workspace / "projects/cockpit/uv.lock"
     if target.parent.resolve() != target.parent or target.is_symlink():
         raise DependencyError("LOCK_TARGET_NOT_CANONICAL")
@@ -263,6 +400,7 @@ def prepare(bundle: Path, *, stage: bool = False, wheelhouse: Path | None = None
         "dependency_lock_sha256": digest(lock),
         **counts,
         **wheelhouse_report,
+        **ui_report,
         "install_performed": False,
         "runtime_verified": False,
         "production_release": False,
@@ -274,9 +412,12 @@ def main() -> int:
     parser.add_argument("--bundle", required=True, type=Path, help="Fresh source materializer destination")
     parser.add_argument("--stage", action="store_true", help="Exclusively place uv.lock in the verified clone")
     parser.add_argument("--wheelhouse", type=Path, help="Optional extracted wheelhouse to verify only")
+    parser.add_argument("--ui-artifact", type=Path, help="Optional extracted static UI artifact; never extracts or builds")
+    parser.add_argument("--ui-manifest-sha256", help="Independently reviewed UI manifest SHA256; required with --ui-artifact")
     args = parser.parse_args()
     try:
-        print(json.dumps(prepare(args.bundle, stage=args.stage, wheelhouse=args.wheelhouse), indent=2))
+        print(json.dumps(prepare(args.bundle, stage=args.stage, wheelhouse=args.wheelhouse,
+                                 ui_artifact=args.ui_artifact, ui_manifest_sha256=args.ui_manifest_sha256), indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"state": "BLOCKED", "reason": str(exc) if isinstance(exc, DependencyError) else type(exc).__name__,

@@ -203,3 +203,89 @@ def test_platform_verification_missing_never_guesses(monkeypatch):
     monkeypatch.setattr(prepare, '_host_targets_linux_cpython313', lambda: False)
     r = prepare._wheel_tag_coverage({'demo-1-py3-none-any.whl'})
     assert r['target_platform_compatible'] is False and r['target_platform_verification'] == 'TARGET_MISMATCH'
+
+
+@pytest.fixture
+def ui_artifact(tmp_path, monkeypatch):
+    workspace = tmp_path / "verified-workspace"
+    ui = workspace / "projects/cockpit-ui"
+    ui.mkdir(parents=True)
+    (ui / "bun.lock").write_text("synthetic locked dependencies")
+    (ui / "package.json").write_text('{}')
+    artifact = tmp_path / "artifact"
+    (artifact / "dist/assets").mkdir(parents=True)
+    (artifact / "dist/index.html").write_text("<html><script src='/assets/main.js'></script></html>")
+    (artifact / "dist/assets/main.js").write_text("const value = 42;")
+    files = {f.relative_to(artifact / "dist").as_posix(): {"size": f.stat().st_size, "sha256": _sha(f.read_bytes())}
+             for f in (artifact / "dist").rglob("*") if f.is_file()}
+    manifest = {"schema": "omo-cockpit-ui-static-artifact/v1", "source_release_lock_sha256": "b" * 64,
+                "source_pin": "a" * 40, "source_tree": "c" * 40,
+                "bun_lock_sha256": _sha((ui / "bun.lock").read_bytes()),
+                "package_manifest_sha256": _sha((ui / "package.json").read_bytes()),
+                "file_count": len(files), "total_bytes": sum(f["size"] for f in files.values()), "files": files}
+    (artifact / "ui-static-manifest.json").write_text(json.dumps(manifest))
+    monkeypatch.setattr(prepare.verifier, "git", lambda *a, **k: (0, "c" * 40))
+    return artifact, workspace, manifest
+
+
+def _ui_verify(fixture, *, rewrite=True, expected=None):
+    artifact, workspace, manifest = fixture
+    path = artifact / "ui-static-manifest.json"
+    if rewrite:
+        path.write_text(json.dumps(manifest))
+    expected = expected or _sha(path.read_bytes())
+    return prepare.verify_ui_artifact(artifact, expected, workspace, {"projects/cockpit-ui": "a" * 40}, "b" * 64)
+
+
+def test_ui_artifact_exact_byte_match_no_runtime_or_build_proof(ui_artifact):
+    artifact, _, _ = ui_artifact
+    before = {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in artifact.rglob("*") if f.is_file()}
+    result = _ui_verify(ui_artifact, rewrite=False)
+    assert result["ui_artifact_verified"] is True and result["ui_file_count"] == 2
+    assert result["ui_build_reproducibility_verified"] is False and result["ui_browser_verified"] is False
+    assert before == {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in before}
+
+
+@pytest.mark.parametrize("key,bad", [("source_pin", "d"*40), ("source_tree", "d"*40),
+                                      ("source_release_lock_sha256", "d"*64), ("bun_lock_sha256", "d"*64)])
+def test_ui_artifact_other_release_pin_tree_or_lock_blocked(ui_artifact, key, bad):
+    ui_artifact[2][key] = bad
+    with pytest.raises(prepare.DependencyError, match="UI_SOURCE_BINDING_MISMATCH"):
+        _ui_verify(ui_artifact)
+
+
+def test_ui_requires_reviewed_manifest_digest(ui_artifact):
+    with pytest.raises(prepare.DependencyError, match="UI_MANIFEST_DIGEST_MISMATCH"):
+        _ui_verify(ui_artifact, expected="d"*64)
+
+
+@pytest.mark.parametrize("variant,reason", [("changed", "UI_FILE_DIGEST_MISMATCH"), ("missing", "UI_ARTIFACT_MISSING_FILE"),
+                                           ("extra", "UI_ARTIFACT_UNEXPECTED_FILE"), ("symlink", "UI_DIRECTORY_NOT_CANONICAL")])
+def test_ui_file_set_and_bytes_verified(ui_artifact, variant, reason):
+    artifact, _, _ = ui_artifact
+    target = artifact / "dist/assets/main.js"
+    if variant == "changed":
+        target.write_bytes(b"x" * target.stat().st_size)
+    elif variant == "missing":
+        target.unlink()
+    elif variant == "extra":
+        (artifact / "dist/extra.txt").write_text("extra")
+    else:
+        (artifact / "dist/external").symlink_to(artifact.parent, target_is_directory=True)
+    with pytest.raises(prepare.DependencyError, match=reason):
+        _ui_verify(ui_artifact)
+
+
+def test_ui_case_alias_rejected(ui_artifact):
+    manifest = ui_artifact[2]
+    manifest["files"]["INDEX.HTML"] = manifest["files"]["index.html"]
+    manifest["file_count"] += 1
+    manifest["total_bytes"] += manifest["files"]["INDEX.HTML"]["size"]
+    with pytest.raises(prepare.DependencyError, match="UI_PATH_ALIAS"):
+        _ui_verify(ui_artifact)
+
+
+def test_ui_both_options_required_before_any_staging(bundle):
+    with pytest.raises(prepare.DependencyError, match="UI_ARTIFACT_AND_EXPECTED_DIGEST_REQUIRED"):
+        prepare.prepare(bundle, stage=True, ui_artifact=bundle)
+    assert not (bundle / "workspace/projects/cockpit/uv.lock").exists()
