@@ -54221,6 +54221,61 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-454
+  title: Cockpit release dependency closure
+  goal: Verify and stage a reproducible dependency lock against exact source closure and emit independent CI evidence without service activation.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-cockpit-release-dependency-closure.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-cockpit-release-dependency-closure.md
+    spec_version: 1.0.0
+    content_digest: sha256:2bd2914281ab1e22c62ebc6bb14a3c9c8d3880273848de7b85675289c2d9e3ca
+    decision_ref: decision://accepted/BET-Y2Q4-T10-454
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-cockpit-release-dependency-closure.md
+  - README.md
+  - .github/workflows/governance-check.yml
+  - scripts/prepare_cockpit_release_dependencies.py
+  - scripts/release-dependencies/README.md
+  - scripts/release-dependencies/cockpit.uv.lock
+  - scripts/release-dependencies/cockpit-manifest.json
+  - scripts/release-dependencies/cockpit-requirements.txt
+  - tests/unit/test_prepare_cockpit_release_dependencies.py
+  depends_on: []
+  non_goals:
+  - No runtime activation, production installation, real worker dispatch, source-pin change, or formal L4 promotion.
+  done_when:
+  - Exact released source and dependency identity are verified; fixture tests and distinct required CI proof pass without weakening existing gates.
+  - Cold Linux package evidence and macOS artifact-only coverage are explicitly distinguished; operational and value claims remain unproven.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py -q
+    expect: Positive and negative staging contracts pass.
+  circuit_breaker: Stop on pinned source mismatch, dependency identity mismatch, unexpected writes, missing CI proof or new shadow failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -54359,7 +54414,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 672
+  total_bets: 673
   windows:
   - Y1Q1
   - Y1Q2
