@@ -53856,6 +53856,55 @@ bets:
       value:
         status: NOT_PROVEN
         evidence: {}
+- id: BET-Y2Q4-T10-431
+  title: Offline UI release source closure
+  goal: Bind the reviewed self-contained UI release to the root source lock while preserving physical acceptance provenance.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-offline-ui-release-source-closure.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-offline-ui-release-source-closure.md
+    spec_version: 1.0.0
+    content_digest: sha256:18304cc09b21b3a4169507c568c1cadcc1e8827556545c6fa8a703b8b4dbc0b9
+    decision_ref: decision://accepted/BET-Y2Q4-T10-431
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-offline-ui-release-source-closure.md
+  - scripts/release-source-lock.json
+  depends_on: []
+  non_goals:
+  - No new project declarations, physical VM modification, production state, model invocation, real dispatch, or L4 promotion.
+  done_when:
+  - Reviewed exact UI main CI and built offline assets/browser smoke verified; only declared UI pin updated.
+  - Native source closure and required root CI verified; inherited findings visible.
+  verify:
+  - cmd: python3 scripts/materialize_release_sources.py --lock-preflight
+    expect: Committed release-lock declarations validated without operational claims.
+  circuit_breaker: Stop on collision, mismatched pin or authority, unexpected write, incomplete proof
+    or required CI failure.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -53994,7 +54043,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 665
+  total_bets: 666
   windows:
   - Y1Q1
   - Y1Q2
