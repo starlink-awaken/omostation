@@ -54659,7 +54659,8 @@ bets:
 - id: BET-Y2Q4-T10-469
   title: One-command offline release artifact-set verification
   goal: Compose existing source restoration and exact dependency/UI validation into one bounded fresh-directory operator procedure.
-  status: pending
+  status: done
+  done_at: 2027-01-01
   window: Y2Q4
   track: T10-PLATFORM
   priority: P1
@@ -54700,17 +54701,40 @@ bets:
   circuit_breaker: Stop on artifact/source mismatch, unexpected write, invalid path, scope collision or required CI failure.
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@2d25506b056d014edddb982505d12221b290fd73
+          tests:
+            ref: receipt://docs/reports/2027-01-01-t469-offline-artifact-set-closeout.md
+            sha256: sha256:b60cff113e0e5b03225e9fa293f486ba357c874b32830ea1777213c5b71a16a8
+          diff:
+            ref: receipt://docs/reports/2027-01-01-t469-offline-artifact-set-closeout.md
+            sha256: sha256:b60cff113e0e5b03225e9fa293f486ba357c874b32830ea1777213c5b71a16a8
+          rollback:
+            ref: receipt://docs/reports/2027-01-01-t469-offline-artifact-set-closeout.md
+            sha256: sha256:b60cff113e0e5b03225e9fa293f486ba357c874b32830ea1777213c5b71a16a8
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2027-01-01-t469-offline-artifact-set-closeout.md
+            sha256: sha256:b60cff113e0e5b03225e9fa293f486ba357c874b32830ea1777213c5b71a16a8
+          fresh_receipt:
+            ref: receipt://docs/reports/2027-01-01-t469-offline-artifact-set-closeout.md
+            sha256: sha256:b60cff113e0e5b03225e9fa293f486ba357c874b32830ea1777213c5b71a16a8
+          replay:
+            ref: receipt://docs/reports/2027-01-01-t469-offline-artifact-set-closeout.md
+            sha256: sha256:b60cff113e0e5b03225e9fa293f486ba357c874b32830ea1777213c5b71a16a8
+          cleanup:
+            ref: receipt://docs/reports/2027-01-01-t469-offline-artifact-set-closeout.md
+            sha256: sha256:b60cff113e0e5b03225e9fa293f486ba357c874b32830ea1777213c5b71a16a8
       value:
         status: NOT_PROVEN
         evidence: {}
+    overall_state: delivery_accepted
 - id: BET-Y2Q4-T10-473
   title: Indexer lifecycle Cockpit release composition
   goal: Bind newly accepted Cockpit and UI exact source with atomic dependency provenance and isolated release proof.
