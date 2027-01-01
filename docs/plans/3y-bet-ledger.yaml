@@ -54867,7 +54867,8 @@ bets:
   title: Explicit isolated Cockpit offline release installer
   goal: Productize the verified offline artifact install as an explicit new environment
     with truthful passive evidence.
-  status: pending
+  status: done
+  done_at: 2027-01-01
   window: Y2Q4
   track: T10-PLATFORM
   priority: P1
@@ -54913,17 +54914,40 @@ bets:
     destination, failed child, missing evidence, or unapproved runtime change.
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@bacfc9abb8aaec9b49eb8288868b4593d32c2cf3
+          tests:
+            ref: receipt://docs/reports/2027-01-01-t480-offline-installer-evidence.md
+            sha256: sha256:8e4ad848168647e26c43d61191370e6e406961de6b43ca53a0a99ef87d93c770
+          diff:
+            ref: receipt://docs/reports/2027-01-01-t480-offline-installer-evidence.md
+            sha256: sha256:8e4ad848168647e26c43d61191370e6e406961de6b43ca53a0a99ef87d93c770
+          rollback:
+            ref: receipt://docs/reports/2027-01-01-t480-offline-installer-evidence.md
+            sha256: sha256:8e4ad848168647e26c43d61191370e6e406961de6b43ca53a0a99ef87d93c770
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2027-01-01-t480-offline-installer-evidence.md
+            sha256: sha256:8e4ad848168647e26c43d61191370e6e406961de6b43ca53a0a99ef87d93c770
+          fresh_receipt:
+            ref: receipt://docs/reports/2027-01-01-t480-offline-installer-evidence.md
+            sha256: sha256:8e4ad848168647e26c43d61191370e6e406961de6b43ca53a0a99ef87d93c770
+          replay:
+            ref: receipt://docs/reports/2027-01-01-t480-offline-installer-evidence.md
+            sha256: sha256:8e4ad848168647e26c43d61191370e6e406961de6b43ca53a0a99ef87d93c770
+          cleanup:
+            ref: receipt://docs/reports/2027-01-01-t480-offline-installer-evidence.md
+            sha256: sha256:8e4ad848168647e26c43d61191370e6e406961de6b43ca53a0a99ef87d93c770
       value:
         status: NOT_PROVEN
         evidence: {}
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
