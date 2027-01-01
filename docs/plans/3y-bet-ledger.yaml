@@ -54948,6 +54948,70 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-481
+  title: Kairon PDF extraction release composition
+  goal: Bind the accepted Kairon PDF fix to exact reviewed Cockpit release artifacts
+    with four local package identities and isolated install proof.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2027-01-01-kairon-release-rebind.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2027-01-01-kairon-release-rebind.md
+    spec_version: 1.0.0
+    content_digest: sha256:a2f32dc8a03c4f1e7a18579afe8ae713f8d37343036949c4871a1ef5b3882e68
+    decision_ref: decision://accepted/BET-Y2Q4-T10-481
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2027-01-01-kairon-release-rebind.md
+  - scripts/release-source-lock.json
+  - scripts/release-dependencies/cockpit-manifest.json
+  - scripts/release-dependencies/cockpit.uv.lock
+  - scripts/release-dependencies/cockpit-requirements.txt
+  - scripts/release-dependencies/README.md
+  - tests/unit/test_prepare_cockpit_release_dependencies.py
+  - docs/reports/2027-01-01-t481-kairon-release-rebind-evidence.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-481.md
+  depends_on:
+  - BET-Y2Q4-T10-480
+  non_goals:
+  - No production, real data or DB migration, host/VM/network changes, service activation,
+    task or worker dispatch, model or OCR invocation, formal L4 or value promotion.
+  done_when:
+  - Exact Kairon new pin and four local wheels are bound to reviewed new source/dependency/UI
+    identities; all other source pins unchanged; actual fresh universal resolver, cold
+    installer, synthetic PDF contract, old same-version negative, cleanup receipt and
+    full native CI accepted.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py tests/unit/test_verify_cockpit_offline_release.py
+      tests/unit/test_install_cockpit_offline_release.py tests/unit/test_source_object_transport.py
+      -q
+    expect: Native hermetic source/dependency/installer contract regression tests pass;
+      dedicated Linux case and actual scoped artifact proof preserved.
+  circuit_breaker: Stop on source mismatch, unbound artifact or wheel, missing evidence,
+    runtime or authority change, unsupported platform, or failed required gate.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -55086,7 +55150,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 684
+  total_bets: 685
   windows:
   - Y1Q1
   - Y1Q2
