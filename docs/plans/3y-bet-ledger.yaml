@@ -54583,7 +54583,8 @@ bets:
 - id: BET-Y2Q4-T10-467
   title: Static Cockpit UI artifact binding verification
   goal: Bind the exact static UI artifact to the existing source/dependency authority and reject stale mismatched bytes before staging.
-  status: pending
+  status: done
+  done_at: 2027-01-01
   window: Y2Q4
   track: T10-PLATFORM
   priority: P1
@@ -54621,17 +54622,40 @@ bets:
   circuit_breaker: Stop on artifact/source mismatch, unexpected write, invalid path, scope collision or required CI failure.
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@2d25506b056d014edddb982505d12221b290fd73
+          tests:
+            ref: receipt://docs/reports/2027-01-01-t467-ui-verify-closeout.md
+            sha256: sha256:fb925e44e748809b7e5031717822d14c8013c5171d0b6d9f1a8843d9921be4fb
+          diff:
+            ref: receipt://docs/reports/2027-01-01-t467-ui-verify-closeout.md
+            sha256: sha256:fb925e44e748809b7e5031717822d14c8013c5171d0b6d9f1a8843d9921be4fb
+          rollback:
+            ref: receipt://docs/reports/2027-01-01-t467-ui-verify-closeout.md
+            sha256: sha256:fb925e44e748809b7e5031717822d14c8013c5171d0b6d9f1a8843d9921be4fb
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2027-01-01-t467-ui-verify-closeout.md
+            sha256: sha256:fb925e44e748809b7e5031717822d14c8013c5171d0b6d9f1a8843d9921be4fb
+          fresh_receipt:
+            ref: receipt://docs/reports/2027-01-01-t467-ui-verify-closeout.md
+            sha256: sha256:fb925e44e748809b7e5031717822d14c8013c5171d0b6d9f1a8843d9921be4fb
+          replay:
+            ref: receipt://docs/reports/2027-01-01-t467-ui-verify-closeout.md
+            sha256: sha256:fb925e44e748809b7e5031717822d14c8013c5171d0b6d9f1a8843d9921be4fb
+          cleanup:
+            ref: receipt://docs/reports/2027-01-01-t467-ui-verify-closeout.md
+            sha256: sha256:fb925e44e748809b7e5031717822d14c8013c5171d0b6d9f1a8843d9921be4fb
       value:
         status: NOT_PROVEN
         evidence: {}
+    overall_state: delivery_accepted
 - id: BET-Y2Q4-T10-469
   title: One-command offline release artifact-set verification
   goal: Compose existing source restoration and exact dependency/UI validation into one bounded fresh-directory operator procedure.
