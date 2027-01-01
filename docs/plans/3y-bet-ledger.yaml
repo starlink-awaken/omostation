@@ -54863,6 +54863,65 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-480
+  title: Explicit isolated Cockpit offline release installer
+  goal: Productize the verified offline artifact install as an explicit new environment
+    with truthful passive evidence.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2026-12-31-explicit-offline-release-install.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2026-12-31-explicit-offline-release-install.md
+    spec_version: 1.0.0
+    content_digest: sha256:4590fdc0b08798dd46a14745b083da34eb0e6d74a1e20fa570def3749114221b
+    decision_ref: decision://accepted/BET-Y2Q4-T10-480
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2026-12-31-explicit-offline-release-install.md
+  - scripts/install_cockpit_offline_release.py
+  - tests/unit/test_install_cockpit_offline_release.py
+  - bin/_registry/scripts/governance/install_cockpit_offline_release.yaml
+  - .github/workflows/governance-check.yml
+  - scripts/release-dependencies/README.md
+  depends_on:
+  - BET-Y2Q4-T10-475
+  non_goals:
+  - No existing environment replacement, production, host or VM changes, live service
+    activation, model access, real task/worker dispatch, L4 or value promotion.
+  done_when:
+  - Exact source/artifact authority and passive smoke consumer bound; synthetic contract
+    tests and real Linux local-uv fixture run pass; full native CI verified; full exact
+    wheelhouse wrapper rehearsal with installed-byte identity, persistent interpreter
+    and passive HTTP separately recorded before release operational acceptance.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_install_cockpit_offline_release.py -q
+    expect: Native isolated contract tests pass; Linux uv case run under dedicated CI
+      gate.
+  circuit_breaker: Stop on source/artifact mismatch, unsupported platform, existing
+    destination, failed child, missing evidence, or unapproved runtime change.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -55001,7 +55060,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 683
+  total_bets: 684
   windows:
   - Y1Q1
   - Y1Q2
