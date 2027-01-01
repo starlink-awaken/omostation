@@ -54787,7 +54787,8 @@ bets:
 - id: BET-Y2Q4-T10-475
   title: Passive installed Cockpit release acceptance smoke
   goal: Verify existing exact installed package set and actual passive BFF/static asset HTTP contract with isolated state and process I/O fence.
-  status: pending
+  status: done
+  done_at: 2027-01-01
   window: Y2Q4
   track: T10-PLATFORM
   priority: P1
@@ -54828,17 +54829,40 @@ bets:
   circuit_breaker: Stop on unexpected source/artifact mismatch, runtime/authority changes, dirty source, unrelated writes or required CI failure.
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@31350a527171437b11bdac626fff9eb68814add5
+          tests:
+            ref: receipt://docs/reports/2027-01-01-t475-passive-installed-smoke-closeout.md
+            sha256: sha256:a43dbec544853c7060eb187a5509311834d9da7e85c2516aca9ac614c456d93e
+          diff:
+            ref: receipt://docs/reports/2027-01-01-t475-passive-installed-smoke-closeout.md
+            sha256: sha256:a43dbec544853c7060eb187a5509311834d9da7e85c2516aca9ac614c456d93e
+          rollback:
+            ref: receipt://docs/reports/2027-01-01-t475-passive-installed-smoke-closeout.md
+            sha256: sha256:a43dbec544853c7060eb187a5509311834d9da7e85c2516aca9ac614c456d93e
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2027-01-01-t475-passive-installed-smoke-closeout.md
+            sha256: sha256:a43dbec544853c7060eb187a5509311834d9da7e85c2516aca9ac614c456d93e
+          fresh_receipt:
+            ref: receipt://docs/reports/2027-01-01-t475-passive-installed-smoke-closeout.md
+            sha256: sha256:a43dbec544853c7060eb187a5509311834d9da7e85c2516aca9ac614c456d93e
+          replay:
+            ref: receipt://docs/reports/2027-01-01-t475-passive-installed-smoke-closeout.md
+            sha256: sha256:a43dbec544853c7060eb187a5509311834d9da7e85c2516aca9ac614c456d93e
+          cleanup:
+            ref: receipt://docs/reports/2027-01-01-t475-passive-installed-smoke-closeout.md
+            sha256: sha256:a43dbec544853c7060eb187a5509311834d9da7e85c2516aca9ac614c456d93e
       value:
         status: NOT_PROVEN
         evidence: {}
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
