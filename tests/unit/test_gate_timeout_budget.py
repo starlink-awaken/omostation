@@ -24,9 +24,11 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import inspect
 import re
+import subprocess
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
@@ -146,3 +148,63 @@ def test_load_module_does_not_execute_gate():
     """导入本模块不得触发门禁执行 (否则本测试文件本身就是一次 gate 运行)。"""
     src = inspect.getsource(gate)
     assert "__main__" in src, "预期 gac-local-gate.py 保留 __main__ 入口"
+
+
+def test_auto_fix_loop_budget_covers_sequential_dry_run_subprocesses():
+    """The dry-run path consumes all three subprocess budgets plus branch lookup."""
+    tree = ast.parse((WORKSPACE / "bin/gac/auto-fix-loop.py").read_text())
+    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+    budgets = {}
+    for name in ("_git_diff_ssot", "detect_drifts", "_git_current_branch"):
+        budgets[name] = sorted(
+            keyword.value.value
+            for node in ast.walk(functions[name])
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "subprocess"
+            and node.func.attr == "run"
+            for keyword in node.keywords
+            if keyword.arg == "timeout" and isinstance(keyword.value, ast.Constant)
+        )
+    assert budgets == {
+        "_git_diff_ssot": [30],
+        "detect_drifts": [30, 60],
+        "_git_current_branch": [5],
+    }
+    inner_budget = sum(sum(values) for values in budgets.values())
+    inline = next(g["timeout"] for g in gate.DEFAULT_POLICY["gates"] if g["id"] == "auto-fix-loop")
+    assert gate._CHECK_TIMEOUTS["auto-fix-loop"] == gate._DEFAULT_CHECK_TIMEOUTS["auto-fix-loop"] == inline == 150
+    assert inline > inner_budget
+
+
+def test_auto_fix_loop_timeout_is_still_a_failure(monkeypatch):
+    observed = []
+
+    def timeout(cmd, **kwargs):
+        observed.append(kwargs["timeout"])
+        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+    monkeypatch.setattr(gate.subprocess, "run", timeout)
+    report = gate.run_check("auto-fix-loop", ["bin/gac/auto-fix-loop.py", "--json"])
+    assert observed == [150]
+    assert report["ok"] is False
+    assert report["skipped"] is False
+    assert report["returncode"] == -1
+    assert report["stderr"] == "TIMEOUT after 150s"
+
+
+def test_auto_fix_loop_nonzero_exit_is_still_a_failure_and_default_unchanged(monkeypatch):
+    observed = []
+
+    def fail(cmd, **kwargs):
+        observed.append(kwargs["timeout"])
+        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="drift detected")
+
+    monkeypatch.setattr(gate.subprocess, "run", fail)
+    for name in ("auto-fix-loop", "unregistered-test-gate"):
+        report = gate.run_check(name, ["synthetic.py"])
+        assert report["ok"] is False
+        assert report["skipped"] is False
+        assert report["returncode"] == 1
+    assert observed == [150, 15]

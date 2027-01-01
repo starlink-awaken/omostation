@@ -98,6 +98,7 @@ DEFAULT_POLICY = {
             "id": "auto-fix-loop",
             # --json: PATH-DRIFT 目标全在未检出子模块时自报 measured:false。
             "command": ["bin/gac/auto-fix-loop.py", "--json"],
+            "timeout": 150,
             "note": "AUTO-FIX: 漂移检测→分类→修复闭环 (差距治理 S5). PATH-DRIFT error 级阻断; DERIVED-STALE/ORPHAN-SCRIPT 报告 + --apply 自动修复",
         },
         {
@@ -688,6 +689,7 @@ for _gap_gate in (
     {
         "id": "auto-fix-loop",
         "command": ["bin/gac/auto-fix-loop.py"],
+        "timeout": 150,
     },
     {
         "id": "command-discovery",
@@ -879,6 +881,10 @@ _DEFAULT_CHECK_TIMEOUTS = {
     # The default doctor runs 23 registered checks plus its AGCP drift probe
     # sequentially and exceeded 60s; use a finite 120s end-to-end boundary.
     "agent-workflow-doctor": 120,
+    # Dry-run detection has sequential git diff (30s), registry validation
+    # (30s), document validation (60s) and branch lookup (5s). Allow 25s
+    # for local parsing/overhead; retain the finite hard timeout and all checks.
+    "auto-fix-loop": 150,
     # 2026-09-30: 60s 预算结构性不可能满足 —— governance-semantic-gate.py 内部
     # `_run_json` 每个子检查就允许 180s, 一次要跑 8 个子检查。实测同机三次
     # 56.26s / 38.36s / 30.47s (2 倍方差, 6+ 并发 agent), 三次语义全 PASS
