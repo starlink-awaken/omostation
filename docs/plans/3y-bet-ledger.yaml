@@ -54886,6 +54886,8 @@ bets:
     content_digest: sha256:4590fdc0b08798dd46a14745b083da34eb0e6d74a1e20fa570def3749114221b
     decision_ref: decision://accepted/BET-Y2Q4-T10-480
   write_surfaces:
+  - docs/reports/2027-01-01-t480-offline-installer-evidence.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-480.md
   - docs/plans/3y-bet-ledger.yaml
   - docs/superpowers/specs/2026-12-31-explicit-offline-release-install.md
   - scripts/install_cockpit_offline_release.py
