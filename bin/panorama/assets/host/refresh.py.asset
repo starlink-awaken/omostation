@@ -537,16 +537,22 @@ def probe_resident():
             "observed_at": now(), "proof_scope": "mode=ro canonical chain; watermark point observation; no sustained-health claim"}
 
 def probe_scheduler():
-    from collectors.scheduler import _run_cmd
+    from collectors.scheduler import _run_cmd, registry_root
     # scheduler-compile.py 的 argparse 没有 --json: --check 本身就输出单行 JSON
     # ({"ok": ..., "drift_count": ...})。多传一个不存在的旗标会让 argparse 以
     # "unrecognized arguments" 退出, 探针读数永远拿不到 —— 形状守卫见
     # tests/unit/test_zhixing_host_probe_cli_shape.py
-    obj = json.loads(_run_cmd([PYTHON, "-B", "bin/scheduler-compile.py", "--check"], timeout=15, cwd=WORKSPACE))
-    source = (WORKSPACE / "bin/scheduler-compile.py").read_text()
+    #
+    # root 与 collector 同口径 (scheduler_collector.registry_root): 优先
+    # PANORAMA_CODE_ROOT 发布者检出, 回退工作区。旧实现钉死 WORKSPACE —— 两个
+    # 读数面会在两棵检出新旧不一时各说各话 (2027-01-01 现场对账: collector 读
+    # code-main 转 OK 的同一时刻, 本探针仍读停在旧提交的 ~/Workspace)。
+    root = registry_root()
+    obj = json.loads(_run_cmd([PYTHON, "-B", "bin/scheduler-compile.py", "--check"], timeout=15, cwd=root))
+    source = (root / "bin/scheduler-compile.py").read_text()
     root_defect = "WORKSPACE = Path(__file__).resolve().parents[2]" in source
     return {**obj, "state": "OBSERVED" if obj["ok"] else "DEGRADED", "observed_at": now(),
-            "known_root_resolution_defect": root_defect}
+            "registry_root": str(root), "known_root_resolution_defect": root_defect}
 
 def probe_references():
     obj = run_cmd([PYTHON, "-B", "bin/gac/meta-doctor.py", "--workspace", ".", "--refs-only"], timeout=25, allow_nonzero=True)
