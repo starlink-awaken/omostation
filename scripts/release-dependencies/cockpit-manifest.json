@@ -1,6 +1,16 @@
 {
   "schema": "omostation-cockpit-dependency-candidate/v1",
-  "source_lock_sha256": "75bc0bb0e16607217d6a7c855bb4affd731320b6ca243c7adff968211947d216",
+  "universal_lock_sha256": "837880a85a6996fd41d5b7ddf6d27da7bc4402076bbf648d61fb45c2cf49711d",
+  "requirements_export_sha256": "9055be5b03722464af0edc0ca3f3f92b80c638cc2ae30633b68d133d590c026e",
+  "package_count": 165,
+  "registry_package_records": 149,
+  "uv_version": "uv 0.13.15 (x86_64-unknown-linux-gnu)",
+  "tested_platform": "Linux x86_64 CPython 3.13.5",
+  "build_toolchain_fully_locked": false,
+  "runtime_service_readiness": false,
+  "production_deployment": false,
+  "formal_l4": false,
+  "source_lock_sha256": "60a4cc3578a3d4e7c42116b0c8bc8cca464b2c09ead5a4d5a1577f276d3301e8",
   "source_projects": {
     "projects/aetherforge": "5b409870b9d2d3df9d298f1d377d89264d4e35bd",
     "projects/agora": "d71f47047b4fb7d207b11a4213fd37cfbe237183",
@@ -10,7 +20,7 @@
     "projects/ecos": "f58d5615c2a4e2f70275091b1e69d748b9c174c3",
     "projects/family-hub": "30155cc4f988c341431e525e1f140d24acb2c90e",
     "projects/knowledge/gbrain": "98edd7dc7d5d9c1f746415b9a41848e75d7156eb",
-    "projects/knowledge/kairon": "1371ba15a382c83dbc68b690cc0da0573e7a1320",
+    "projects/knowledge/kairon": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697",
     "projects/l4-kernel": "ebc08bb925ef649855f8650ea6d8192241cde90d",
     "projects/metaos": "855dfc4d620979c1b2ddec5732b6454f5501a000",
     "projects/model-driven": "095cab7d63f5df4f55a2a57680297d81c451bf97",
@@ -19,10 +29,6 @@
     "projects/omo": "6cb190056f2b9f4de77e767a085ff67c10b2695b",
     "projects/runtime": "14307fcbd15b5dd7663d8119b014b8b8e696a0a9"
   },
-  "universal_lock_sha256": "837880a85a6996fd41d5b7ddf6d27da7bc4402076bbf648d61fb45c2cf49711d",
-  "requirements_export_sha256": "9055be5b03722464af0edc0ca3f3f92b80c638cc2ae30633b68d133d590c026e",
-  "package_count": 165,
-  "registry_package_records": 149,
   "local_sources": [
     {
       "name": "aetherforge",
@@ -70,7 +76,7 @@
       "name": "eidos",
       "path": "projects/knowledge/kairon/packages/eidos",
       "owner": "projects/knowledge/kairon",
-      "owner_sha": "1371ba15a382c83dbc68b690cc0da0573e7a1320"
+      "owner_sha": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697"
     },
     {
       "name": "family-hub",
@@ -82,19 +88,19 @@
       "name": "kairon-observability",
       "path": "projects/knowledge/kairon/packages/kairon-observability",
       "owner": "projects/knowledge/kairon",
-      "owner_sha": "1371ba15a382c83dbc68b690cc0da0573e7a1320"
+      "owner_sha": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697"
     },
     {
       "name": "kairon-utils",
       "path": "projects/knowledge/kairon/packages/kairon-utils",
       "owner": "projects/knowledge/kairon",
-      "owner_sha": "1371ba15a382c83dbc68b690cc0da0573e7a1320"
+      "owner_sha": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697"
     },
     {
       "name": "kos",
       "path": "projects/knowledge/kairon/packages/kos",
       "owner": "projects/knowledge/kairon",
-      "owner_sha": "1371ba15a382c83dbc68b690cc0da0573e7a1320"
+      "owner_sha": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697"
     },
     {
       "name": "l4-kernel",
@@ -121,90 +127,144 @@
       "owner_sha": "6cb190056f2b9f4de77e767a085ff67c10b2695b"
     }
   ],
-  "uv_version": "uv 0.13.15 (x86_64-unknown-linux-gnu)",
-  "tested_platform": "Linux x86_64 CPython 3.13.5",
-  "online_installed": 149,
-  "warm_cache_offline_installed": 149,
-  "installed_identical": true,
-  "passive_actual_bff": {
-    "health_http": 200,
-    "router_health_http": 200,
-    "total": 49,
-    "loaded": 49,
-    "critical_failed": 0,
-    "degraded": 0,
-    "startup_report": "ready",
-    "lifespan_started": false
-  },
-  "source_only_and_dependency_rehearsal": true,
-  "other_platforms_tested": false,
-  "cold_airgap_wheelhouse_proven": false,
-  "build_toolchain_fully_locked": false,
-  "runtime_service_readiness": false,
-  "production_deployment": false,
-  "formal_l4": false,
-  "cold_offline_wheelhouse_verified": true,
   "cold_offline_install_count": 149,
-  "cold_package_versions_identical": true,
-  "cold_package_compatibility_pass": true,
-  "cold_wheelhouse_zip_sha256": "0f4c236bff63c2298ab331ff669841e82af2effaa7ad9310c1001cd7a7ff3d1d",
-  "cold_wheelhouse_manifest_sha256": "60ec31c710cbc938ebcd581ef64bd3e1f073c5517dbf8746fa8f3f049e187522",
-  "cold_passive_actual_bff": {
-    "health_http": 200,
-    "router_health_http": 200,
-    "total": 49,
-    "loaded": 49,
-    "critical_failed": 0,
-    "degraded": 0,
-    "lifespan_started": false,
-    "cockpit_origin_in_installed_env": true,
-    "static_files_expected": 111,
-    "static_files_byte_matched": 111,
-    "external_work_agent_coverage_synthetic": "OBSERVED_AND_EXPIRED_STALE",
-    "external_work_agent_producer_head": "1af86bfd4cfb429b638bb57307ec068f8a264a5f",
-    "unrelated_host_observations_isolated": true,
-    "knowledge_indexer_no_lifespan": "NOT_STARTED"
+  "cold_wheelhouse_zip_sha256": "47f05e20f793477f0f7065476d0c39cb2c6d4e7b519afd1e229b8ad389413b51",
+  "cold_wheelhouse_manifest_sha256": "753f2e53d6f48ef92ba100e464d310952b1eafdf436a2ac961de6b9e71839058",
+  "candidate_rebind": {
+    "previous_source_lock_sha256": "75bc0bb0e16607217d6a7c855bb4affd731320b6ca243c7adff968211947d216",
+    "only_changed_source": "projects/knowledge/kairon",
+    "old_pin": "1371ba15a382c83dbc68b690cc0da0573e7a1320",
+    "new_pin": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697",
+    "rebuilt_local_wheels": [
+      {
+        "name": "eidos",
+        "old_sha": "d634e3abe4c76075586c87aa3fc02ab17de05d3d0880dda47f84e42a6275e4df",
+        "new_sha": "d634e3abe4c76075586c87aa3fc02ab17de05d3d0880dda47f84e42a6275e4df",
+        "old_owner": "1371ba15a382c83dbc68b690cc0da0573e7a1320",
+        "new_owner": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697",
+        "rebuilt": true,
+        "identical": true
+      },
+      {
+        "name": "kairon-observability",
+        "old_sha": "e1fdf287327894b67123284c060cf98fc7942d37411b8a3178e163cf4d1a139e",
+        "new_sha": "e1fdf287327894b67123284c060cf98fc7942d37411b8a3178e163cf4d1a139e",
+        "old_owner": "1371ba15a382c83dbc68b690cc0da0573e7a1320",
+        "new_owner": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697",
+        "rebuilt": true,
+        "identical": true
+      },
+      {
+        "name": "kairon-utils",
+        "old_sha": "f095dcfc54433887d331ef4fe68b3a4f1c1c85a8f4f2850bcb9bb8368cbb514c",
+        "new_sha": "f095dcfc54433887d331ef4fe68b3a4f1c1c85a8f4f2850bcb9bb8368cbb514c",
+        "old_owner": "1371ba15a382c83dbc68b690cc0da0573e7a1320",
+        "new_owner": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697",
+        "rebuilt": true,
+        "identical": true
+      },
+      {
+        "name": "kos",
+        "old_sha": "7881694e07cd5418d7723ff9b7d6b58243c28d905b95c543fc133f54f6a95934",
+        "new_sha": "802a876c0be70caeeaa2531f0bade9c82bc9e89009b7e0320d30a3f05a96a6e8",
+        "old_owner": "1371ba15a382c83dbc68b690cc0da0573e7a1320",
+        "new_owner": "17e3d21d2c5c8fc4b6d442ae5d23b8bd1c8a2697",
+        "rebuilt": true,
+        "identical": false
+      }
+    ],
+    "other_wheels_verified_unchanged": 145,
+    "universal_lock_resolution": "seeded reviewed exact lock resolved 165 records offline, byte-identical; unseeded cache drift rejected",
+    "requirements_hash_export": "actual byte-identical",
+    "ui_archive_sha256": "cb1fdba5b81366c210c9db77bab10f841a84bc29af6b33f3156edf40a0869a30",
+    "ui_manifest_sha256": "8c5fc3620fcf27b617947d6c40ee3dc20694de768cafa706a67184570fc9da64",
+    "ui_files_verified": 111,
+    "ui_new_build_performed": false,
+    "declared_wheel_count_not_install_measurement": true,
+    "runtime_verified": false,
+    "production_release": false
   },
-  "static_platform_artifact_audit": [
-    {
-      "target": "linux_x86_64_actual_python_tags",
-      "applicable_registry_requirements": 133,
-      "wheel_compatible_count": 132,
-      "sdist_build_required": [
-        {
-          "name": "jieba",
-          "version": "0.42.1"
-        }
-      ],
-      "no_compatible_artifact": [],
-      "wheel_tag_analysis_only": true
+  "historical_prior_release_observations": {
+    "online_installed": 149,
+    "warm_cache_offline_installed": 149,
+    "installed_identical": true,
+    "passive_actual_bff": {
+      "health_http": 200,
+      "router_health_http": 200,
+      "total": 49,
+      "loaded": 49,
+      "critical_failed": 0,
+      "degraded": 0,
+      "startup_report": "ready",
+      "lifespan_started": false
     },
-    {
-      "target": "macos_14_arm64_static_only",
-      "applicable_registry_requirements": 138,
-      "wheel_compatible_count": 137,
-      "sdist_build_required": [
-        {
-          "name": "jieba",
-          "version": "0.42.1"
-        }
-      ],
-      "no_compatible_artifact": [],
-      "wheel_tag_analysis_only": true
-    }
-  ],
-  "rehearsal_source_update": {
-    "previous_cockpit_pin": "46cc7859a2ea99bbd27af234432bd0846994af7f",
-    "current_cockpit_pin": "527513f24668c469ef230db1ab8ffcefa471eeb7",
-    "previous_cockpit_ui_pin": "35ec8546075084604073fc93466737e19815911d",
-    "static_cockpit_ui_pin": "122f7f9147763e1329efd5ae97237a648898b261",
-    "prior_registry_resolution_check": "uv lock --check --offline 165 records exact unchanged SHA",
-    "old_wheel_hashes_reverified_and_reused": 148,
-    "new_local_wheels_built": 1,
-    "new_cold_offline_install_count": 149,
-    "prior_online_and_warm_install_measurements_retained_as_historical": true,
-    "static_builds_byte_identical": true,
-    "synthetic_indexer_lifecycle_rehearsal": "OWNED_START_AND_AWAITED_STOP_PARTIAL_STALE_UNCONFIRMED_ACTUAL_UI",
-    "runtime_verified": false
+    "source_only_and_dependency_rehearsal": true,
+    "other_platforms_tested": false,
+    "cold_airgap_wheelhouse_proven": false,
+    "cold_offline_wheelhouse_verified": true,
+    "cold_offline_install_count": 149,
+    "cold_package_versions_identical": true,
+    "cold_package_compatibility_pass": true,
+    "cold_wheelhouse_zip_sha256": "0f4c236bff63c2298ab331ff669841e82af2effaa7ad9310c1001cd7a7ff3d1d",
+    "cold_wheelhouse_manifest_sha256": "60ec31c710cbc938ebcd581ef64bd3e1f073c5517dbf8746fa8f3f049e187522",
+    "cold_passive_actual_bff": {
+      "health_http": 200,
+      "router_health_http": 200,
+      "total": 49,
+      "loaded": 49,
+      "critical_failed": 0,
+      "degraded": 0,
+      "lifespan_started": false,
+      "cockpit_origin_in_installed_env": true,
+      "static_files_expected": 111,
+      "static_files_byte_matched": 111,
+      "external_work_agent_coverage_synthetic": "OBSERVED_AND_EXPIRED_STALE",
+      "external_work_agent_producer_head": "1af86bfd4cfb429b638bb57307ec068f8a264a5f",
+      "unrelated_host_observations_isolated": true,
+      "knowledge_indexer_no_lifespan": "NOT_STARTED"
+    },
+    "static_platform_artifact_audit": [
+      {
+        "target": "linux_x86_64_actual_python_tags",
+        "applicable_registry_requirements": 133,
+        "wheel_compatible_count": 132,
+        "sdist_build_required": [
+          {
+            "name": "jieba",
+            "version": "0.42.1"
+          }
+        ],
+        "no_compatible_artifact": [],
+        "wheel_tag_analysis_only": true
+      },
+      {
+        "target": "macos_14_arm64_static_only",
+        "applicable_registry_requirements": 138,
+        "wheel_compatible_count": 137,
+        "sdist_build_required": [
+          {
+            "name": "jieba",
+            "version": "0.42.1"
+          }
+        ],
+        "no_compatible_artifact": [],
+        "wheel_tag_analysis_only": true
+      }
+    ],
+    "rehearsal_source_update": {
+      "previous_cockpit_pin": "46cc7859a2ea99bbd27af234432bd0846994af7f",
+      "current_cockpit_pin": "527513f24668c469ef230db1ab8ffcefa471eeb7",
+      "previous_cockpit_ui_pin": "35ec8546075084604073fc93466737e19815911d",
+      "static_cockpit_ui_pin": "122f7f9147763e1329efd5ae97237a648898b261",
+      "prior_registry_resolution_check": "uv lock --check --offline 165 records exact unchanged SHA",
+      "old_wheel_hashes_reverified_and_reused": 148,
+      "new_local_wheels_built": 1,
+      "new_cold_offline_install_count": 149,
+      "prior_online_and_warm_install_measurements_retained_as_historical": true,
+      "static_builds_byte_identical": true,
+      "synthetic_indexer_lifecycle_rehearsal": "OWNED_START_AND_AWAITED_STOP_PARTIAL_STALE_UNCONFIRMED_ACTUAL_UI",
+      "runtime_verified": false
+    },
+    "source_lock_sha256": "75bc0bb0e16607217d6a7c855bb4affd731320b6ca243c7adff968211947d216"
   }
 }
