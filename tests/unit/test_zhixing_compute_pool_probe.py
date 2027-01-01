@@ -2,6 +2,8 @@
 
 本机 :8000 自 2026-12-18 起不再监听; oMLX API Pool 实际在 tailnet 的
 unit-mac-01/02 :8000。探针按顺序探测, 全部失败才返回 UNAVAILABLE 并带 attempts。
+端点探测必须绕过系统代理 (Clash 的 `*.ts.net` 通配例外 urllib 不认, 会被送进
+代理换回 502)。
 """
 from __future__ import annotations
 
@@ -43,6 +45,23 @@ class _Response:
         return False
 
 
+class _Opener:
+    def __init__(self, func):
+        self._func = func
+        self.calls: list[str] = []
+
+    def open(self, req, timeout=0):
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        self.calls.append(url)
+        return self._func(req, timeout)
+
+
+def _install_fake_opener(module, monkeypatch, func):
+    opener = _Opener(func)
+    monkeypatch.setattr(module, "build_opener", lambda *handlers: opener)
+    return opener
+
+
 def _payload(model="Qwen3.6-27B-MLX-4bit"):
     return {
         "status": "healthy",
@@ -54,23 +73,38 @@ def _payload(model="Qwen3.6-27B-MLX-4bit"):
 
 def test_falls_back_to_tailnet_pool_when_local_down(monkeypatch):
     module = _load()
-    calls: list[str] = []
 
-    def fake_urlopen(req, timeout=0):  # noqa: ARG001
+    def fake_open(req, timeout=0):  # noqa: ARG001
         url = req.full_url if hasattr(req, "full_url") else str(req)
-        calls.append(url)
         if "127.0.0.1" in url:
             raise OSError("connection refused")
         return _Response(_payload())
 
+    opener = _install_fake_opener(module, monkeypatch, fake_open)
     monkeypatch.setenv("ZHIXING_COMPUTE_HEALTH_URLS",
                        "http://127.0.0.1:8000/health,http://unit-mac-01.starling-lungfish.ts.net:8000/health")
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
     out = module.probe_compute()
     assert out["status"] == "healthy"
     assert out["model_count"] == 13
     assert out["endpoint"] == "http://unit-mac-01.starling-lungfish.ts.net:8000/health"
-    assert len(calls) == 2
+    assert len(opener.calls) == 2
+
+
+def test_probe_uses_no_proxy_opener(monkeypatch):
+    module = _load()
+    seen: list = []
+
+    def spy(*handlers):
+        seen.extend(handlers)
+        return _Opener(lambda req, timeout=0: _Response(_payload()))
+
+    monkeypatch.setattr(module, "build_opener", spy)
+    monkeypatch.setenv("ZHIXING_COMPUTE_HEALTH_URLS",
+                       "http://unit-mac-01.starling-lungfish.ts.net:8000/health")
+    out = module.probe_compute()
+    assert out["status"] == "healthy"
+    assert len(seen) == 1 and isinstance(seen[0], module.ProxyHandler)
+    assert seen[0].proxies == {}  # 必须空代理表, 不受系统代理/环境变量影响
 
 
 def test_default_candidates_include_local_and_tailnet():
@@ -84,12 +118,12 @@ def test_default_candidates_include_local_and_tailnet():
 def test_all_candidates_fail_returns_unavailable_with_attempts(monkeypatch):
     module = _load()
 
-    def fake_urlopen(req, timeout=0):  # noqa: ARG001
+    def fake_open(req, timeout=0):  # noqa: ARG001
         raise TimeoutError("timed out")
 
+    _install_fake_opener(module, monkeypatch, fake_open)
     monkeypatch.setenv("ZHIXING_COMPUTE_HEALTH_URLS",
                        "http://a.invalid/health,http://b.invalid/health")
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
     out = module.probe_compute()
     assert out["status"] == "UNAVAILABLE"
     assert out["attempts"] == ["TimeoutError", "TimeoutError"]
