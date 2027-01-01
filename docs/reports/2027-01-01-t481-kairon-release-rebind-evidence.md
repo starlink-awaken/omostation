@@ -1,7 +1,7 @@
 ---
 schema: md/v1
 type: report
-status: active
+status: completed
 lifecycle: evidence
 owner: governance-agent
 last-reviewed: 2027-01-01
@@ -103,12 +103,71 @@ The complete captured candidate operation proof ZIP is
 Earlier independent installed wheel/PDF proof ZIP SHA-256
 `aed54d1a7f426ae780aee782dbc2f5d7802acaada692c92d66febce4e06d8944`.
 
-## Remaining acceptance
+## Merged implementation and exact CI
 
-Native scoped regression tests passed in the first verify (57 tests, strict
-Linux configuration); D0 remained pending until this evidence report and retro
-were prepared. Full native verify and closeout, exact PR CI/source and dependency
-proof, and actual merged-root cold wrapper replay remain required before the
-ledger can be closed. The scope is the reviewed isolated Linux installer and
-synthetic PDF contract only. Production, actual tasks, service uptime, other
-platforms, value and formal L4 remain unproven.
+[T481 implementation PR #6323](https://github.com/starlink-awaken/omostation/pull/6323)
+merged at `d14c867a8812d4bd5c83445f2b2e61ea33e6a596`, exact tree
+`038a7868d748d2d21abdb431d8896b1444ddd964`.
+All five changed blobs were independently read back from that merged commit.
+The universal lock/requirements remained the reviewed byte-identical artifacts.
+Native BET verification passed 57 tests in strict Linux configuration and all
+ten D0 paths; native diff verification and closeout both passed all four
+required checks. Native implementation acceptance archive SHA-256
+`0b65fd21b5c8287fe6d47368abae4ba37998fc63bb53c85ab9873cebf6b7beb7`.
+Native verify receipt `0521321ee0176f46d22876b80664f178095b1e769ed9b70256c4955baead5a11`;
+closeout receipt `5228e6153922d499203d0ae7d7fd0c11055a2df201dd56f944e868375a7fd5ab`.
+
+- [PR Governance run 53139684262](https://github.com/starlink-awaken/omostation/actions/runs/53139684262):
+  12/12 PR workflows, 3780 passed, 170 skipped, 37 warnings, zero failed.
+  Independently verified source artifact 18400554253 SHA-256
+  `c8f403408bd882489e32278da6074cd3abb507f79a3ae8a9d0eac44e51f1ec25`
+  and dependency artifact 18401482058 SHA-256
+  `1e1a6d79678d4179486cb6810aa12e630412b95cccaabff289927bffdff31018`.
+- [Main Governance run 53141005782](https://github.com/starlink-awaken/omostation/actions/runs/53141005782):
+  exact merged root 13/13 push workflows, 3780 passed, 170 skipped,
+  37 warnings, zero failed. Independently verified source artifact 18402326079
+  SHA-256 `9ebfc0f8f24256d76ce0301f92d2cd76721fa932f52ac7f59c4acbd0f864b96c`
+  and dependency artifact 18401488214 SHA-256
+  `147d1a030f2945fb689dbf5cebd9ef7bc0a2b68f1d123e159cb9349e777b3fd5`.
+  Both dual proofs bind the exact new source lock and all 16 matching clean
+  repo pins, zero source-path gaps, 165/149/16 dependency records; CI dependency
+  staging is not runtime or installation proof.
+
+## Actual exact merged-root replay and disposition
+
+On the exact merged root, native materialization/transport produced a new
+source archive rooted at `d14c867a8812d4bd5c83445f2b2e61ea33e6a596`
+(17 repositories, archive SHA-256
+`9d6b8b0840f97aa1786fb2202c628c3cbf847bff2f75ef2fd5beb9bdc194eb55`).
+The canonical T480 cold wrapper installed from the new reviewed wheelhouse
+and UI. Actual raw receipt SHA-256
+`77014f3e4e6e1fffecc7865e6a18d20ea25926e889f426c9e8813c892abc2fb8`.
+All installed-file identity fields match the earlier candidate operation;
+passive-smoke fields are equal excluding the explicitly different root pin.
+The full raw receipts are not identical. Scoped semantic replay receipt
+`2cf1b938312c6e0c685ee9d0e3d8e59583a43a4a8d800c2e8026797373e31cf6`.
+Actual Linux installation: 149 distributions, 15,643 owned files, 14,983
+exact original payload member bytes and one shebang transform, 15,494 RECORD
+hashes, 149 self rows and 63 console commands; 49 passive routes, 111 static
+files, health/router/SPA HTTP 200 and missing route/asset HTTP 404. Lifespan
+not started, runtime and production flags false.
+
+Exact installed KOS synthetic PDF suite 8/8 again:
+SHA-256 `fe873db4da52a1e42a86244cbfba60d0d04cf237b29dc86b9fc65a743e4671ee`.
+Old identical-version KOS bytes rejected before installation/receipt (rc2,
+artifact_verification, underlying WHEELHOUSE_FILE_MISSING_OR_WRONG_SIZE);
+failure receipt `7a5a017d5842d951d0c77dd89b587a6b9cabfd47c3d46d6c0216b73c7922236d`,
+positive receipt unchanged. Independent readback after all PDF tests while
+source/UI/wheelhouse/cache were detached verified 15,494 RECORD hash/size
+entries and persistent canonical interpreter and installed KOS origin
+(`8c8360eb35a78c39122a7de5821a3253ba9721db137d9338a5fcb1fa99d46c6d`).
+Restored inputs then removed only newly generated installer, negative, control
+wheelhouse and PDF-fixture roots; original input archives unchanged, cleanup
+`2559bb9943f0fc533f03391f6f560c0532f08a910b7093a5fac4328c60397966`.
+Complete merged replay proof ZIP SHA-256
+`a68a804c08fa9d5abbd436e55d84e5bd9e2cab6710ba5bab0230b22cdcb9b8ea`.
+
+Engineering verification and scoped isolated offline installer operation are
+supported. Production deployment, actual tasks, service uptime, other
+platforms, formal L4, and business value remain unproven; no OCR/model/provider
+or real database was used. Value remains NOT_PROVEN.

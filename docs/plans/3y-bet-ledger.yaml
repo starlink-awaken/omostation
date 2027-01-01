@@ -54952,7 +54952,8 @@ bets:
   title: Kairon PDF extraction release composition
   goal: Bind the accepted Kairon PDF fix to exact reviewed Cockpit release artifacts
     with four local package identities and isolated install proof.
-  status: pending
+  status: done
+  done_at: 2027-01-01
   window: Y2Q4
   track: T10-PLATFORM
   priority: P1
@@ -55001,17 +55002,40 @@ bets:
     runtime or authority change, unsupported platform, or failed required gate.
   completion_evidence:
     schema_version: completion-evidence-matrix/v1
-    overall_state: evaluating
     axes:
       engineering:
-        status: NOT_STARTED
-        evidence: {}
+        status: VERIFIED
+        evidence:
+          merged_reachable_commit:
+            ref: git://origin/main@d14c867a8812d4bd5c83445f2b2e61ea33e6a596
+          tests:
+            ref: receipt://docs/reports/2027-01-01-t481-kairon-release-rebind-evidence.md
+            sha256: sha256:044d0ece7ac0a7710c0fcb41a655da1627ad6e230c25b5bf8dff987b8168259c
+          diff:
+            ref: receipt://docs/reports/2027-01-01-t481-kairon-release-rebind-evidence.md
+            sha256: sha256:044d0ece7ac0a7710c0fcb41a655da1627ad6e230c25b5bf8dff987b8168259c
+          rollback:
+            ref: receipt://docs/reports/2027-01-01-t481-kairon-release-rebind-evidence.md
+            sha256: sha256:044d0ece7ac0a7710c0fcb41a655da1627ad6e230c25b5bf8dff987b8168259c
       operational:
-        status: NOT_PROVEN
-        evidence: {}
+        status: PROVEN
+        evidence:
+          live_canary:
+            ref: receipt://docs/reports/2027-01-01-t481-kairon-release-rebind-evidence.md
+            sha256: sha256:044d0ece7ac0a7710c0fcb41a655da1627ad6e230c25b5bf8dff987b8168259c
+          fresh_receipt:
+            ref: receipt://docs/reports/2027-01-01-t481-kairon-release-rebind-evidence.md
+            sha256: sha256:044d0ece7ac0a7710c0fcb41a655da1627ad6e230c25b5bf8dff987b8168259c
+          replay:
+            ref: receipt://docs/reports/2027-01-01-t481-kairon-release-rebind-evidence.md
+            sha256: sha256:044d0ece7ac0a7710c0fcb41a655da1627ad6e230c25b5bf8dff987b8168259c
+          cleanup:
+            ref: receipt://docs/reports/2027-01-01-t481-kairon-release-rebind-evidence.md
+            sha256: sha256:044d0ece7ac0a7710c0fcb41a655da1627ad6e230c25b5bf8dff987b8168259c
       value:
         status: NOT_PROVEN
         evidence: {}
+    overall_state: delivery_accepted
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
