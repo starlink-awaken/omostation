@@ -17,13 +17,15 @@ def load(name, file):
 def test_host_sync_registers_brief_without_dropping_existing_entries():
     """纳管清单**只增不减**：条数是漂移钉，少了就是有条目被摘掉。
 
-    16 → 26 → 27 → 28 历次增长都是真实纳管 (2026-09-26 推理引擎 / 2026-10-21 reference_cell
-    verifier helper / 2026-10-23 release_identity / 2026-11-25 collectors/multica.py)，
+    16 → 26 → 27 → 28 → 29 历次增长都是真实纳管 (2026-09-26 推理引擎 / 2026-10-21 reference_cell
+    verifier helper / 2026-10-23 release_identity / 2026-11-25 collectors/multica.py，
+    2027-01-01 collectors/compute.py —— 端点上 tailnet oMLX 池, 不再直连本机 :8000)，
     不是回归；但条数钉死的作用正是让每一次增删都**必须**经过这里，而不是静默发生。
     """
     tool = load("gantt_brief_sync", ROOT/"bin/gac/zhixing-host-sync.py")
-    assert len(tool.HOST_FILES) == 28
+    assert len(tool.HOST_FILES) == 29
     assert dict(tool.HOST_FILES)["collectors/agent_brief.py"] == "agent_brief_collector.py.asset"
+    assert dict(tool.HOST_FILES)["collectors/compute.py"] == "collectors.compute.py.asset"
     assert dict(tool.HOST_FILES)["panel-collect.py"] == "panel-collect.py.asset"
     assert {"strategy_projection.py", "refresh.py", "orchestrator.py", "live_server.py", "collectors/portfolio.py"} <= set(dict(tool.HOST_FILES))
     assert all((ASSETS/repo).is_file() for _, repo in tool.HOST_FILES)

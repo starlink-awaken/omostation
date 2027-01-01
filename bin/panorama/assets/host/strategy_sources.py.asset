@@ -40,6 +40,55 @@ def _resolve_library_root(home: Path | None = None) -> Path:
 
 
 LIBRARY = _resolve_library_root()
+
+
+def _resolve_legacy_library_root(home: Path | None = None) -> Path | None:
+    """只读回退根: 2027-01-01 域化重组把旧库拍平成 `.../_archive/基建架构-织星系统文档库/`
+    一层, registry 里仍被引用但镜像库未收录的 8 篇文档只存在于此。只按 basename 回退,
+    不列目录、不写入; 未找到该目录时返回 None (不阻断)。"""
+    override = os.environ.get("ZHIXING_LEGACY_LIBRARY_ROOT")
+    if override:
+        candidate = Path(override).expanduser()
+        return candidate if candidate.is_dir() else None
+    home = home or Path.home()
+    candidate = home / "Documents/@学习进化/_archive/基建架构-织星系统文档库"
+    return candidate if candidate.is_dir() else None
+
+
+def _reader_roots(base: dict, legacy: Path | None = None) -> dict:
+    roots = dict(base)
+    legacy_root = _resolve_legacy_library_root() if legacy is None else legacy
+    if legacy_root is not None:
+        roots["legacy_library"] = legacy_root
+    return roots
+
+
+def _with_legacy_fallback(reader, root_name, relative, declared_sha=None):
+    """主根缺该文件时, 改从旧扁平库同名文件读取 (只读回退, 不改写条目语义)。
+
+    若条目声明了 content_sha256 而回退文件哈希不一致, 不冒充已登记版本: 保持主根
+    解析 (呈 missing 软缺口), 并在第三返回值里带出漂移证据 ("legacy_copy")。
+    """
+    legacy = reader.roots.get("legacy_library")
+    if legacy is None:
+        return root_name, relative, None
+    if (reader.roots[root_name] / relative).exists():
+        return root_name, relative, None
+    candidate = legacy / Path(relative).name
+    if not candidate.is_file():
+        return root_name, relative, None
+    if isinstance(declared_sha, str) and re.fullmatch(r"[a-f0-9]{64}", declared_sha):
+        try:
+            digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+        except OSError:
+            digest = None
+        if digest != declared_sha:
+            return root_name, relative, {
+                "path": str(candidate), "sha256": digest,
+                "declared_sha256": declared_sha,
+                "reason": "content_drift_not_accepted",
+            }
+    return "legacy_library", Path(candidate.name), None
 APP = Path.home() / ".local/share/zhixing-dashboard"
 MAX_FILES = 2000
 MAX_FILE_BYTES = 256 * 1024
@@ -801,10 +850,12 @@ def _collect_documents(reader, model=None):
         except ValueError as error:
             reader.unavailable("library", "registry-entry-" + str(index), str(error))
             continue
+        declared_sha = entry.get("content_sha256")
+        root_name, relative, legacy_copy = _with_legacy_fallback(
+            reader, root_name, relative, declared_sha)
         root = reader.roots[root_name]
         absolute = root / relative
         identity = entry["document_id"]
-        declared_sha = entry.get("content_sha256")
         if identity in V21_DOCUMENT_PATHS and (
                 not isinstance(declared_sha, str) or not re.fullmatch(r"[a-f0-9]{64}", declared_sha)):
             reader.unavailable(root_name, relative, "schema_missing_document_digest", True)
@@ -842,7 +893,8 @@ def _collect_documents(reader, model=None):
                        "sections": sections, "sections_discovered": section_total,
                        "sections_truncated": max(0, section_total - len(sections)),
                        "relations": {str(key): _safe_strings(value) for key, value in _mapping(entry.get("relations")).items()
-                                     if isinstance(key, str) and not SENSITIVE_RE.search(key)}})
+                                     if isinstance(key, str) and not SENSITIVE_RE.search(key)},
+                       **({"legacy_copy": legacy_copy} if legacy_copy else {})})
     if len(registry["documents"]) > MAX_DOCUMENTS:
         reader.partial_reasons.append("library:.library/registry.yaml:document_budget")
     reader.segment_counts["documents"] = {
@@ -954,7 +1006,7 @@ def _collect_metric_observations(reader):
 def collect_registered_documents(library, observed_at=None):
     """Shared registry policy for the strategy and legacy Documents probe."""
     stamp = observed_at or _now()
-    reader = BoundedReader({"library": library, "documents_root": Path(library).parent}, stamp)
+    reader = BoundedReader(_reader_roots({"library": library, "documents_root": Path(library).parent}), stamp)
     documents = _collect_documents(reader)
     registry_state = next((row for row in reader.source_states if row["path"] == "library:.library/registry.yaml"), {})
     return {"documents": documents, "state": "PARTIAL" if reader.errors else "OBSERVED",
@@ -967,9 +1019,10 @@ def collect_registered_documents(library, observed_at=None):
 
 def _collect_strategy_sources(workspace, library, app, observed_at=None, state_root=None):
     observed_at = observed_at or _now()
-    reader = BoundedReader({"workspace": workspace, "library": library,
-                            "documents_root": Path(library).parent, "app": app,
-                            "state": state_root if state_root is not None else workspace}, observed_at)
+    reader = BoundedReader(_reader_roots({"workspace": workspace, "library": library,
+                                          "documents_root": Path(library).parent, "app": app,
+                                          "state": state_root if state_root is not None else workspace}),
+                           observed_at)
     provenance = {"workspace": _git_head(reader)}
     knowledge, memory_records = _collect_memory(reader)
     inventory, inventory_records = _collect_inventory(reader)

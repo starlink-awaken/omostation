@@ -86,6 +86,7 @@ HOST_FILES: tuple[tuple[str, str], ...] = (
     ("rag_engine.py", "rag_engine.py.asset"),
     ("strategy_sources.py", "strategy_sources.py.asset"),
     ("collectors/strategy.py", "strategy_collector.py.asset"),
+    ("collectors/compute.py", "collectors.compute.py.asset"),
     ("collectors/documents.py", "documents_collector.py.asset"),
     ("collectors/workflow.py", "workflow_collector.py.asset"),
     ("collectors/scheduler.py", "scheduler_collector.py.asset"),

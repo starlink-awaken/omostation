@@ -1,0 +1,22 @@
+"""Compute collector — reads oMLX compute-pool health (tailnet API pool)."""
+
+from __future__ import annotations
+
+from collectors.base import CollectionError, DataCollector
+from collectors.registry import register
+from refresh import probe_compute
+
+
+@register("compute", timeout=15)
+class ComputeCollector(DataCollector):
+
+    name = "compute"
+
+    def collect(self) -> dict:
+        try:
+            return probe_compute()
+        except Exception as exc:
+            raise CollectionError("compute", str(exc))
+
+    def validate(self, data: dict) -> bool:
+        return isinstance(data.get("status"), str)
