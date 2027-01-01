@@ -61,8 +61,11 @@ def normalize_interpreter(cmd: str) -> str:
     return "".join(out)
 
 
+_HOME_TILDE_RE = re.compile(r"(^|[\s;|&(`\"'])~(?=/|$)")
+
+
 def expand_workspace(cmd: str) -> str:
-    """把 registry 里的 `$HOME/Workspace` 写法展开成绝对路径.
+    """把 registry 里的 `$HOME/Workspace` 与词首 `~/` 展开成绝对路径.
 
     **cron 会通过 `/bin/sh -c` 执行命令, `$HOME` 会被 shell 展开** —— 实测已装面
     有 4 条行带着字面 `$HOME/Project/...` 且日志显示它们每次运行都成功
@@ -73,6 +76,11 @@ def expand_workspace(cmd: str) -> str:
     会报 drift (PR #5138 之前 --diff 因此把 23 条 `$HOME` 拼法的作业同时报成
     removed 与 added)。
 
+    词首 `~/` 同理 (2027-01-01): registry 11 条 `~/.local/bin/schedulers/*.sh`
+    作业写 `~/`, crontab 安装面是 `/Users/<user>/...` 绝对路径 ⇒ 比较键对不上,
+    同一批 11 条被同时报成 drift 与 orphan (互为镜像)。`~` 只在词首 (行首或
+    shell 分隔符/空白之后) 展开, 词中的 `a~/b` 不是家目录, 不得动。
+
     根从 `Path.home()` 派生, 不写字面量: 写死本机用户目录会让**换机后**登记面
     全部指向不存在的路径 ⇒ check_drift 永久 drift, --diff 的判据随之失真.
 
@@ -80,9 +88,11 @@ def expand_workspace(cmd: str) -> str:
     已按上面的实测订正。)
     """
     home = str(Path.home())
-    return cmd.replace('"$HOME/Workspace"', f"{home}/Workspace").replace(
+    out = cmd.replace('"$HOME/Workspace"', f"{home}/Workspace").replace(
         "$HOME/Workspace", f"{home}/Workspace"
     )
+    # 词首 `~/` (行首 / 空白 / shell 分隔符 / 引号 / 子 shell 开头) 才展开
+    return _HOME_TILDE_RE.sub(lambda m: m.group(1) + home, out)
 
 
 def normalize_installed_line(s: str) -> str:
@@ -91,6 +101,11 @@ def normalize_installed_line(s: str) -> str:
     `harness-cron.sh` 特例: 登记面把同一作业登记了两次 (`l4-harness-6h` 与
     `l4-harness-6h-active`), 已装面也因此有两行 —— 不折叠的话重复登记会被
     报成 drift/orphan. 根从 `Path.home()` 派生, 不写字面量 (换机后仍可比).
+
+    其余行同样走 `expand_workspace`: 已装面若是 `~/` 或 `$HOME/Workspace`
+    写法, 与登记面展开成同一绝对路径; 缺这一步时「registry 写 `~/`、装面是
+    绝对路径」和「registry 写 `$HOME/Workspace`、装面是绝对路径」会各报一批
+    假 drift (2027-01-01 实测 11 条 schedulers 行双报 drift+orphan).
     """
     if "harness-cron.sh" in s:
         return (
@@ -98,7 +113,7 @@ def normalize_installed_line(s: str) -> str:
             f"{Path.home()}/Workspace && bash projects/l4-kernel/scripts/"
             "harness-cron.sh >> runtime/cron/l4-harness-cron.log 2>&1"
         )
-    return s
+    return expand_workspace(s)
 
 
 def comparison_key(line: str) -> str:

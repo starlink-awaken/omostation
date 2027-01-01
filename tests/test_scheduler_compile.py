@@ -357,6 +357,54 @@ def test_host_scope_keeps_unscoped_and_matching_jobs(monkeypatch) -> None:
     assert "cmd-there" not in out
 
 
+def test_check_drift_folds_tilde_home_against_absolute_installed(monkeypatch) -> None:
+    """登记面 `~/` 与装面绝对路径同口径 —— 2027-01-01 实测 11 条 schedulers 行双报 drift+orphan 的回归.
+
+    registry 写 `/bin/bash ~/.local/bin/schedulers/cron-fast.sh >> ~/.local/log/...`，
+    crontab 装面是 `/Users/<user>/...` 绝对路径。expand_workspace 此前只展
+    `$HOME/Workspace`，`~/` 未展 ⇒ 同一批 11 条互为镜像双报。
+    """
+    sc = _load_compile_module()
+    cn = _cron_normalize()
+    home = str(cn.Path.home())
+    job = {
+        "name": "tilde-probe",
+        "schedule": "*/10 * * * *",
+        "command": "/bin/bash ~/.local/bin/schedulers/cron-fast.sh >> ~/.local/log/schedulers/cron-fast.log 2>&1",
+        "planes": ["crontab"],
+        "status": "active",
+        "reality": "installed",
+    }
+    monkeypatch.setattr(sc, "_load_jobs", lambda: [job])
+    monkeypatch.setattr(sc, "_load_raw", lambda: {"jobs": [job]})
+    installed = [
+        f"*/10 * * * * /bin/bash {home}/.local/bin/schedulers/cron-fast.sh "
+        f">> {home}/.local/log/schedulers/cron-fast.log 2>&1"
+    ]
+    data = sc.check_drift(installed_lines=installed)
+    assert data["ok"] is True, data
+    assert data["drift_count"] == 0 and data["orphan_count"] == 0
+
+
+def test_check_drift_accepts_tilde_installed_symmetrically(monkeypatch) -> None:
+    """反向同理: 装面用 `~/` 而登记面用 `~/` 或绝对路径时都不得报 drift（两侧对称展开）。"""
+    sc = _load_compile_module()
+    cn = _cron_normalize()
+    job = {
+        "name": "tilde-probe-2",
+        "schedule": "*/10 * * * *",
+        "command": "~/.local/bin/schedulers/cron-fast.sh",
+        "planes": ["crontab"],
+        "status": "active",
+        "reality": "installed",
+    }
+    monkeypatch.setattr(sc, "_load_jobs", lambda: [job])
+    monkeypatch.setattr(sc, "_load_raw", lambda: {"jobs": [job]})
+    installed = ["*/10 * * * * ~/.local/bin/schedulers/cron-fast.sh"]
+    data = sc.check_drift(installed_lines=installed)
+    assert data["ok"] is True, data
+
+
 def test_check_drift_is_host_scoped_consistently(monkeypatch) -> None:
     """check_drift 与 compile_crontab 同口径过滤 —— 自洽性 (drift=0) 不被破坏.
 

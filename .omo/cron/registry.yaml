@@ -1591,3 +1591,21 @@ known_orphans:
   - clash-backup-icloud.sh  # 同上三分离的 iCloud 只写备份侧 (dotfiles/sharedconf/ClashConfig), 2026-11-08 装入
   - tools/rotate_logs.py  # ~/Project/fleet-ops 的日志轮转 (uv run --script; 已装行里 cd 与脚本不连续, 不能写成 fleet-ops/tools/...), 2026-11-08 装入
   - respire-supervisor-ensure.sh  # mini 侧 Respire 守护兜底引导 (2026-11-07): macOS 27 只有 gui 域接受 launchd bootstrap, 图形会话结束即失去 runtime 与保活作业; 该引导每 5 分钟按 pidfile 拉起脱离 launchd 的 supervisor
+  # ── fleet-ops 体系 (外部 SSOT: ~/Project/fleet-ops 的 deploy/monitoring-scripts/manifest.json 与 tools/; 2027-01-01 现场对账确认, 非 omostation 调度面) ──
+  - backup-bundles.sh  # fleet-ops 备份打包 (~/Project/fleet-ops/tools), MBP crontab 每日 03:17 装入; 2027-01-01 crontab -l 对账确认
+  - clash-config-push.sh  # fleet-ops Clash 配置推送 (~/Project/fleet-ops/tools), 每日 03:10/15:10; 2027-01-01 对账确认
+  - refresh-vip-ip-map.sh  # fleet-ops VIP IP 映射刷新 (~/.local/bin/schedulers), 每日 06:20; 2027-01-01 对账确认
+  - anycast_http_probe.py  # fleet-ops anycast HTTP 探针 (~/Project/fleet-ops/tools), 每 5 分钟; 2027-01-01 对账确认
+  - sync-fleet-state-to-ops01.py  # fleet-ops 状态同步到 ops-01 (~/.local/bin/schedulers), 每 5 分钟; 2027-01-01 对账确认
+  - tailscale_vip_reconcile.py  # fleet-ops tailscale VIP 对账 (~/Project/fleet-ops/tools), 每 5 分钟; 2027-01-01 对账确认
+  - sync-fleet-repo.sh  # fleet-ops runtime-repo 同步 (~/.local/share/fleet-ops/runtime-repo/tools), 每日 07/19:37; 2027-01-01 对账确认
+  - monitoring_scripts_drift.py  # fleet-ops 监控脚本漂移检查 (deploy/monitoring-scripts/manifest.json 登记), 每 4h 23 分; 2027-01-01 对账确认
+  - i9_forensics_health.py  # fleet-ops i9 取证健康 (manifest.json 登记), 每 10 分钟; 2027-01-01 对账确认
+  - lxc_obs_backup_to_nas.py  # fleet-ops LXC 观测备份到 NAS (manifest.json 登记), 每日 04:45; 2027-01-01 对账确认
+  - lxc_obs_nas_restore_drill.py  # fleet-ops LXC 观测 NAS 恢复演练 (manifest.json 登记), 每日 05:52; 2027-01-01 对账确认
+  - lxc_nodeexporter_tunnel_keepalive.sh  # fleet-ops LXC node_exporter 隧道守护 (manifest.json 登记, 标 # fleetops-lxc-nodeexp-tunnels), 每分钟; 2027-01-01 对账确认
+  - mac04_nodeexporter_tunnel_keepalive.sh  # fleet-ops mac-04 node_exporter 隧道守护 (manifest.json 登记, 标 # fleetops-mac04-nodeexp-tunnel), 每分钟; 2027-01-01 对账确认
+  - obs_lxc_prom_forward.sh  # fleet-ops LXC 反向 Prom 隧道守护 (manifest.json 登记, 标 # fleetops-obs-lxc-prom-forward), 每分钟; 2027-01-01 对账确认
+  # ── b08 观察窗 (orca bot genesis-b08-coordination-reliability 运维脚本, 非 omostation 调度面) ──
+  - deliver-b08-observation.sh  # B08 24h 观察窗到期生成+落盘交付副本 (~/.local/bin/schedulers), 每 10 分钟触发、到期后自我禁用; 2027-01-01 对账确认
+  - cron-b08-readonly-snapshot.sh  # B08 五源只读快照 (~/.local/bin/schedulers), 每小时 37 分; 2027-01-01 对账确认

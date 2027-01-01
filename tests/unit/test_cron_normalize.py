@@ -103,6 +103,32 @@ def test_expand_workspace_root_follows_path_home(monkeypatch) -> None:
     )
 
 
+def test_expand_workspace_home_tilde_prefix(monkeypatch) -> None:
+    """词首 `~/` 也要展开成绝对路径, 否则 registry 写 `~/` 而装面是绝对路径时双报 drift.
+
+    2027-01-01 实测: registry 11 条 `~/.local/bin/schedulers/*.sh` 作业写 `~/`,
+    crontab 装面是 `/Users/<user>/...` 绝对路径 —— 同一批 11 条同时被报成
+    drift 与 orphan。只展开词首 (行首/空白/分隔符/引号后), 词中 `a~/b` 不是家目录。
+    """
+    monkeypatch.setattr(cn.Path, "home", lambda: SENTINEL)
+    h = str(SENTINEL)
+    assert (
+        cn.expand_workspace("/bin/bash ~/.local/bin/schedulers/cron-fast.sh >> ~/.local/log/cron-fast.log 2>&1")
+        == f"/bin/bash {h}/.local/bin/schedulers/cron-fast.sh >> {h}/.local/log/cron-fast.log 2>&1"
+    )
+    assert cn.expand_workspace("~/.local/bin/x.sh") == f"{h}/.local/bin/x.sh"
+    # 词中 `~` 不是家目录写法, 不得展开
+    assert cn.expand_workspace("cd /opt/a~/b && x") == "cd /opt/a~/b && x"
+
+
+def test_normalize_installed_line_expands_tilde_symmetrically(monkeypatch) -> None:
+    """已装面的 `~/` 写法同样展开 —— 两侧同口径, 与 expand_workspace 对称。"""
+    monkeypatch.setattr(cn.Path, "home", lambda: SENTINEL)
+    h = str(SENTINEL)
+    out = cn.normalize_installed_line("*/5 * * * * /bin/bash ~/.local/bin/schedulers/zhixing-refresh-pipeline.sh")
+    assert out == f"*/5 * * * * /bin/bash {h}/.local/bin/schedulers/zhixing-refresh-pipeline.sh"
+
+
 def test_normalize_installed_line_folds_duplicate_harness_registration(monkeypatch) -> None:
     """`harness-cron.sh` 的重复登记折成规范形, 根同样从 `Path.home()` 派生。
 
