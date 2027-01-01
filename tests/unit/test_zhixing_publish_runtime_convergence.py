@@ -338,3 +338,102 @@ def test_crontab_channel_runs_full_rebind_after_republish(publisher, monkeypatch
     assert calls == ["republish", "rebind"]
     steps = [step["step"] for step in result["runtime"]["steps"]]
     assert steps[:2] == ["refresh_republish", "refresh_rebind"]
+
+
+def _rebind_dashboard(tmp_path, monkeypatch, zhs):
+    dash = tmp_path / "rebind-dashboard"
+    (dash / "current").mkdir(parents=True)
+    (dash / "current" / "panorama-collect-main.py").write_text("# stub\n")
+    monkeypatch.setattr(zhs, "DASHBOARD_DIR", dash)
+    return dash
+
+
+def test_rebind_env_matches_pipeline_step_a(publisher, tmp_path, monkeypatch):
+    """rebind 的 env 必须与 zhixing-refresh-pipeline.sh Step A 对齐:
+    固定 PATH (不依赖调用者最小 PATH), 不多设 Step A 没有的
+    ZHIXING_DASHBOARD_STATE_ROOT。"""
+    zhs = publisher.zhs
+    dash = _rebind_dashboard(tmp_path, monkeypatch, zhs)
+    monkeypatch.delenv("ZHIXING_DASHBOARD_STATE_ROOT", raising=False)
+    seen: dict = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["cmd"] = cmd
+        seen["env"] = kwargs["env"]
+        seen["timeout"] = kwargs["timeout"]
+        return SimpleNamespace(returncode=0, stdout="collected", stderr="")
+
+    monkeypatch.setattr(zhs.subprocess, "run", fake_run)
+    result = zhs._rebind_refresh_projection(timeout=42)
+    assert result["ok"] is True and result["attempts"] == 1
+    env = seen["env"]
+    expected_path = (
+        str(Path("~/.local/bin").expanduser())
+        + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    )
+    assert env["PATH"] == expected_path
+    assert env["ZHIXING_DASHBOARD_CODE_ROOT"] == str(dash)
+    assert env["PANORAMA_CODE_ROOT"] == str(dash / "code-main")
+    assert env["PYTHONDONTWRITEBYTECODE"] == "1"
+    assert "ZHIXING_DASHBOARD_STATE_ROOT" not in env
+    assert seen["cmd"][0] == "/opt/homebrew/bin/python3"
+    assert seen["cmd"][2] == str(dash / "current" / "panorama-collect-main.py")
+    assert seen["timeout"] <= 42
+
+
+def test_rebind_retries_projection_writer_conflict(publisher, tmp_path, monkeypatch):
+    """撞上 cron Step A 持有的非阻塞写锁时短退避重试, 不一次失败就等满收敛窗。"""
+    zhs = publisher.zhs
+    _rebind_dashboard(tmp_path, monkeypatch, zhs)
+    outputs = [
+        SimpleNamespace(returncode=1, stdout="", stderr="RuntimeError: projection_writer_conflict\n"),
+        SimpleNamespace(returncode=0, stdout="ok", stderr=""),
+    ]
+    calls: list[int] = []
+    sleeps: list[int] = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(kwargs["timeout"])
+        return outputs[min(len(calls) - 1, len(outputs) - 1)]
+
+    monkeypatch.setattr(zhs.subprocess, "run", fake_run)
+    monkeypatch.setattr(zhs.time, "sleep", lambda seconds: sleeps.append(seconds))
+    result = zhs._rebind_refresh_projection(timeout=120)
+    assert result["ok"] is True and result["attempts"] == 2
+    assert len(calls) == 2
+    assert sleeps == [zhs.REBIND_RETRY_DELAY_SECONDS]
+
+
+def test_rebind_does_not_retry_other_failures(publisher, tmp_path, monkeypatch):
+    """非冲突失败 (如导入错误) 不重试; 超时/非零原因随结果返回。"""
+    zhs = publisher.zhs
+    _rebind_dashboard(tmp_path, monkeypatch, zhs)
+    calls: list[int] = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(1)
+        return SimpleNamespace(returncode=1, stdout="", stderr="ImportError: boom\n")
+
+    monkeypatch.setattr(zhs.subprocess, "run", fake_run)
+    result = zhs._rebind_refresh_projection(timeout=120)
+    assert result["ok"] is False and result["attempts"] == 1
+    assert "ImportError" in result["detail"]
+    assert len(calls) == 1
+
+    def fake_timeout(cmd, **kwargs):
+        raise zhs.subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+    monkeypatch.setattr(zhs.subprocess, "run", fake_timeout)
+    result = zhs._rebind_refresh_projection(timeout=120)
+    assert result["ok"] is False and result["attempts"] == 1
+    assert result["reason"] == "rebind_collector_failed"
+
+
+def test_rebind_reports_missing_collector(publisher, tmp_path, monkeypatch):
+    zhs = publisher.zhs
+    dash = tmp_path / "no-collector"
+    dash.mkdir()
+    monkeypatch.setattr(zhs, "DASHBOARD_DIR", dash)
+    result = zhs._rebind_refresh_projection(timeout=10)
+    assert result == {"ok": False, "reason": "collector_missing",
+                      "detail": str(dash / "current" / "panorama-collect-main.py")}

@@ -154,6 +154,10 @@ RUNTIME_PORT = 43191
 RUNTIME_HEALTH_TIMEOUT_SECONDS = 5
 RUNTIME_CONVERGENCE_TIMEOUT_SECONDS = 180
 RUNTIME_CONVERGENCE_POLL_SECONDS = 5
+# crontab 形态下, 发布器自驱的完整 Step A 采集若撞上 cron 批的写锁
+# (`projection_writer_conflict`), 短退避重试; 其余失败不重试。
+REBIND_MAX_ATTEMPTS = 3
+REBIND_RETRY_DELAY_SECONDS = 5
 # 采集器刷新作业 (REFRESH_LAUNCH_AGENT_LABEL): 跑 current/panorama-collect-main.py,
 # 负责把投影 revision 重新发布成「绑定当前 release」的身份 ⇒ 刷新先于服务重启。
 # 本机健康探针必须直连: 环境里的 http_proxy/https_proxy 不该被用来问 127.0.0.1。
@@ -970,7 +974,12 @@ def _rebind_refresh_projection(timeout: int = 150) -> dict:
     code_drift 恒为 true; 而 crontab 批的自然节拍 (*/5 = 300s) 大于收敛等待窗
     (180s), 新 release 常在下一轮 Step A 之前超时回滚 (2027-01-01 实测: 首轮
     publish 以 runtime_convergence_failed 回滚)。发布器因此以与管线 Step A 同款
-    env 自己触发一次完整采集, 让 revision 在收敛窗内绑定新 release。
+    env (含固定 PATH; 不多设 Step A 没有的变量) 自己触发一次完整采集, 让
+    revision 在收敛窗内绑定新 release。
+
+    采集器对 `<state_root>/.projection-publisher.lock` 做非阻塞 flock, 撞上 cron
+    正在跑的 Step A 会立刻报 `projection_writer_conflict`。此时短退避重试, 否则
+    一次碰撞就放弃、白等完整收敛窗; 其余失败 (超时/非冲突非零) 立即返回。
     """
     dashboard = DASHBOARD_DIR
     omostation = Path.home() / ".local/opt/omostation"
@@ -978,8 +987,16 @@ def _rebind_refresh_projection(timeout: int = 150) -> dict:
     collector = dashboard / "current" / "panorama-collect-main.py"
     if not collector.is_file():
         return {"ok": False, "reason": "collector_missing", "detail": str(collector)}
+    # 与 zhixing-refresh-pipeline.sh Step A 同款: 管线显式 export PATH 后运行,
+    # 发布器触发时不继承那份脚本环境, 必须自己钉住, 否则最小 PATH 下采集器内部
+    # 的外部命令 (gh/multica 等) 可能找不到。
+    step_a_path = (
+        str(Path("~/.local/bin").expanduser())
+        + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    )
     env = dict(
         os.environ,
+        PATH=step_a_path,
         OMOSTATION_ROOT=str(omostation),
         OMOSTATION_STATE_ROOT=str(state_root),
         PANORAMA_CODE_ROOT=str(dashboard / "code-main"),
@@ -987,21 +1004,35 @@ def _rebind_refresh_projection(timeout: int = 150) -> dict:
         PANORAMA_ROOT=str(omostation),
         PYTHONPATH=str(omostation / "projects" / "omo" / "src"),
         ZHIXING_DASHBOARD_CODE_ROOT=str(dashboard),
-        ZHIXING_DASHBOARD_STATE_ROOT=str(dashboard),
         PYTHONDONTWRITEBYTECODE="1",
     )
-    try:
-        r = subprocess.run(
-            ["/opt/homebrew/bin/python3", "-B", str(collector)],
-            cwd=str(omostation), env=env, capture_output=True, text=True,
-            timeout=timeout,
-        )
-    except (subprocess.TimeoutExpired, OSError) as exc:
-        return {"ok": False, "reason": "rebind_collector_failed",
-                "detail": str(exc)[:400] or type(exc).__name__}
-    output = ((r.stdout or "") + (r.stderr or "")).strip()
-    return {"ok": r.returncode == 0, "returncode": r.returncode,
-            "detail": output[-400:] or None}
+    deadline = time.monotonic() + max(timeout, 0)
+    attempts = max(REBIND_MAX_ATTEMPTS, 1)
+    last: dict = {"ok": False, "reason": "rebind_collector_failed", "detail": None,
+                  "attempts": 0}
+    for attempt in range(1, attempts + 1):
+        remaining = max(int(deadline - time.monotonic()), 1)
+        try:
+            r = subprocess.run(
+                ["/opt/homebrew/bin/python3", "-B", str(collector)],
+                cwd=str(omostation), env=env, capture_output=True, text=True,
+                timeout=remaining,
+            )
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            return {"ok": False, "reason": "rebind_collector_failed",
+                    "attempts": attempt,
+                    "detail": str(exc)[:400] or type(exc).__name__}
+        output = ((r.stdout or "") + (r.stderr or "")).strip()
+        last = {"ok": r.returncode == 0, "returncode": r.returncode,
+                "attempts": attempt, "detail": output[-400:] or None}
+        if r.returncode == 0:
+            return last
+        if "projection_writer_conflict" not in output or attempt >= attempts:
+            break
+        if time.monotonic() + REBIND_RETRY_DELAY_SECONDS >= deadline:
+            break
+        time.sleep(REBIND_RETRY_DELAY_SECONDS)
+    return last
 
 
 def _reload_launch_agent(label: str) -> dict:
