@@ -124,3 +124,29 @@ def test_asset_matches_authoritative_cockpit_root_choice(planes):
     assert 'reader.discover("state", ".omo/_delivery/agent-workflows/runs"' not in asset_text, (
         "资产又回到 state 根读 runs"
     )
+
+
+def test_packed_refs_over_generic_file_budget_still_resolves_head(planes):
+    """2027-01-01: `.git/packed-refs` 300KiB > 256KiB 通用单文件预算时,
+    `_git_head` 仍须解析出 HEAD (专属 2MiB 上限), 不得让 strategy 恒 PARTIAL。"""
+    mod = planes["mod"]
+    workspace = planes["workspace"]
+    main_sha = "a" * 40
+    packed = ["# pack-refs with: peeled fully-peeled sorted"]
+    for index in range(5000):
+        packed.append(f"{index:040x} refs/heads/dummy-{index}")
+    packed.append(f"{main_sha} refs/heads/main")
+    raw = ("\n".join(packed) + "\n").encode("utf-8")
+    assert len(raw) > mod.MAX_FILE_BYTES
+    (workspace / ".git" / "packed-refs").write_bytes(raw)
+    (workspace / ".git" / "refs" / "heads" / "main").unlink()
+
+    result = mod._collect_strategy_sources(
+        workspace, planes["library"], planes["app"], state_root=planes["state_root"],
+    )
+    head = result["provenance"]["workspace"]
+    assert head["sha"] == main_sha
+    assert head.get("ref") == "refs/heads/main"
+    codes = [e.get("code") for e in result["errors"]]
+    assert "file_size_budget" not in codes, result["errors"][:5]
+    assert not any("packed-refs" in reason for reason in result.get("partial_reasons", []))

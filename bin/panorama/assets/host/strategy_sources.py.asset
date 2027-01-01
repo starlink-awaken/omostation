@@ -21,10 +21,32 @@ import yaml
 import probe_utils
 
 
-LIBRARY = Path.home() / "Documents/@学习进化/_archive/基建架构-织星系统文档库/织星主权智能操作系统文档库"
+def _resolve_library_root(home: Path | None = None) -> Path:
+    """定位文档库根; 2027-01-01 域化重组后原路径扁平化, 迁到 @管理域 镜像。"""
+    override = os.environ.get("ZHIXING_LIBRARY_ROOT")
+    if override:
+        return Path(override).expanduser()
+    home = home or Path.home()
+    candidates = (
+        home / ("Documents/@学习进化/_archive/基建架构-织星系统文档库/"
+                "织星主权智能操作系统文档库"),
+        home / ("Documents/@管理域/04-记录与归档/@学习进化/_archive/"
+                "基建架构-织星系统文档库/织星主权智能操作系统文档库"),
+    )
+    for candidate in candidates:
+        if (candidate / ".library/registry.yaml").is_file():
+            return candidate
+    return candidates[0]
+
+
+LIBRARY = _resolve_library_root()
 APP = Path.home() / ".local/share/zhixing-dashboard"
 MAX_FILES = 2000
 MAX_FILE_BYTES = 256 * 1024
+# `.git/packed-refs` 随分支/标签累积会稳定超过 256KiB 通用单文件预算 (本机
+# 2027-01-01: 300KiB), 但它是工作区 HEAD 解析必需的只读元数据 —— 单独的
+# 上限, 仍受 MAX_TOTAL_BYTES 约束, 不放开其他文件。
+MAX_GIT_METADATA_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 16 * 1024 * 1024
 MAX_RUN_FILES = 500
 MAX_RETRO_FILES = 1000
@@ -285,9 +307,10 @@ class BoundedReader:
             (self.blocking_errors if required else self.partial_reasons).append(state["path"] + ":" + reason)
         return state
 
-    def read(self, root_name, relative, required=False):
+    def read(self, root_name, relative, required=False, max_bytes=None):
         root = self.roots[root_name]
         relative = Path(relative)
+        limit = MAX_FILE_BYTES if max_bytes is None else max_bytes
         try:
             path = (root / relative).resolve()
             if not path.is_relative_to(root):
@@ -298,7 +321,7 @@ class BoundedReader:
                 self.blocking_errors.append(state["path"] + ":file_count_budget")
                 return None, state
             size = path.stat().st_size
-            if size > MAX_FILE_BYTES:
+            if size > limit:
                 state = self._state(root_name, relative, "ERROR", reason="file_size_budget", partial=True,
                                     bytes=size)
                 self.errors.append({"source": state["path"], "code": "file_size_budget"})
@@ -515,7 +538,8 @@ def _git_head(reader):
             # periodic ref compaction.  The packed file remains allowlisted,
             # read-only workspace metadata.
             packed_raw, packed_state = reader.read(
-                "workspace", ".git/packed-refs", required=False
+                "workspace", ".git/packed-refs", required=False,
+                max_bytes=MAX_GIT_METADATA_BYTES,
             )
             if packed_raw:
                 for line in packed_raw.decode("ascii", "replace").splitlines():

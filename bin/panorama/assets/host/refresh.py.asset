@@ -16,7 +16,34 @@ import probe_utils
 
 # 2027-01-01: 资产里的 "~/..." 字面量须 expanduser —— pathlib 与 chdir 都不展开 ~。
 WORKSPACE = Path("~/Workspace").expanduser()
-LIBRARY = Path.home() / ("Documents/@学习进化/_archive/基建架构-织星系统文档库/织星主权智能操作系统文档库")
+
+
+def _resolve_library_root(home: Path | None = None) -> Path:
+    """定位文档库根 (含 .library/registry.yaml)。
+
+    2027-01-01: `~/Documents/@学习进化` 被域化重组: 原 `@学习进化/_archive/
+    基建架构-织星系统文档库/织星主权智能操作系统文档库` 已扁平化, 保留原
+    `.library/registry.yaml` + 编号目录结构的库迁到 `@管理域/04-记录与归档/
+    @学习进化/_archive/...`。按候选顺序取第一个带 registry 的根, 避免写死单一
+    绝对路径后重组即整源读空。ZHIXING_LIBRARY_ROOT 可显式覆盖。
+    """
+    override = os.environ.get("ZHIXING_LIBRARY_ROOT")
+    if override:
+        return Path(override).expanduser()
+    home = home or Path.home()
+    candidates = (
+        home / ("Documents/@学习进化/_archive/基建架构-织星系统文档库/"
+                "织星主权智能操作系统文档库"),
+        home / ("Documents/@管理域/04-记录与归档/@学习进化/_archive/"
+                "基建架构-织星系统文档库/织星主权智能操作系统文档库"),
+    )
+    for candidate in candidates:
+        if (candidate / ".library/registry.yaml").is_file():
+            return candidate
+    return candidates[0]
+
+
+LIBRARY = _resolve_library_root()
 APP = Path("~/.local/share/zhixing-dashboard").expanduser()
 PAGE = LIBRARY / "40-验收与运营/Agent体系全景总览-2026-09-08.html"
 CURRENT = APP / "current.json"
