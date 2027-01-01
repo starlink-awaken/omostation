@@ -54602,6 +54602,8 @@ bets:
     content_digest: sha256:df891890cf177f879e66f7ba6455d67cf4476ed9f11d256f94a7d92276d06f24
     decision_ref: decision://accepted/BET-Y2Q4-T10-467
   write_surfaces:
+  - docs/reports/2027-01-01-t467-ui-verify-closeout.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-467.md
   - docs/plans/3y-bet-ledger.yaml
   - docs/superpowers/specs/2026-12-31-ui-artifact-binding-verification.md
   - scripts/prepare_cockpit_release_dependencies.py
@@ -54652,6 +54654,8 @@ bets:
     content_digest: sha256:21109fa3396e736529e8a4860b505ad1f19d4341aca0324d8f4d1bb9c7728b19
     decision_ref: decision://accepted/BET-Y2Q4-T10-469
   write_surfaces:
+  - docs/reports/2027-01-01-t469-offline-artifact-set-closeout.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-469.md
   - docs/plans/3y-bet-ledger.yaml
   - docs/superpowers/specs/2026-12-31-offline-artifact-set-verification.md
   - scripts/verify_cockpit_offline_release.py
@@ -54754,6 +54758,8 @@ bets:
     content_digest: sha256:dc1b0d7500d65c07155977e8060fbfaa69eb67874d2e2dbc567dd558a8dea81f
     decision_ref: decision://accepted/BET-Y2Q4-T10-475
   write_surfaces:
+  - docs/reports/2027-01-01-t475-passive-installed-smoke-closeout.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-475.md
   - docs/plans/3y-bet-ledger.yaml
   - docs/superpowers/specs/2026-12-31-passive-installed-release-smoke.md
   - scripts/verify_cockpit_passive_install.py
