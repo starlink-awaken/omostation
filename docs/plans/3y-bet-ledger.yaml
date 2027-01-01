@@ -54900,13 +54900,13 @@ bets:
     activation, model access, real task/worker dispatch, L4 or value promotion.
   done_when:
   - Exact source/artifact authority and passive smoke consumer bound; synthetic contract
-    tests and real Linux local-uv fixture run pass; full native CI verified; full
-    exact wheelhouse wrapper rehearsal with installed-byte identity, persistent interpreter and passive HTTP separately recorded before release operational
-    acceptance.
+    tests and real Linux local-uv fixture run pass; full native CI verified; full exact
+    wheelhouse wrapper rehearsal with installed-byte identity, persistent interpreter
+    and passive HTTP separately recorded before release operational acceptance.
   verify:
   - cmd: python3 -m pytest tests/unit/test_install_cockpit_offline_release.py -q
-    expect: Native isolated contract tests pass; Linux uv case run under dedicated
-      CI gate.
+    expect: Native isolated contract tests pass; Linux uv case run under dedicated CI
+      gate.
   circuit_breaker: Stop on source/artifact mismatch, unsupported platform, existing
     destination, failed child, missing evidence, or unapproved runtime change.
   completion_evidence:
@@ -55060,7 +55060,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 683
+  total_bets: 684
   windows:
   - Y1Q1
   - Y1Q2
