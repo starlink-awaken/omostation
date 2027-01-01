@@ -308,3 +308,33 @@ def test_restore_coordinates_when_binding_will_break(publisher, monkeypatch):
     assert zhs.CURRENT_LINK.resolve() == publisher.old
     kicks = publisher.launchd.kickstarts()
     assert ("reload", DASHBOARD_LABEL) in publisher.launchd.reloads()
+
+
+def test_crontab_channel_runs_full_rebind_after_republish(publisher, monkeypatch):
+    """crontab 形态 (refresh 作业未加载): 续租约保留旧 identity, 必须再跑完整采集重绑。
+
+    2027-01-01 实测: republisher --force 逐字继承旧 revision 的 dashboard 身份,
+    仅靠它收敛窗内 code_drift 恒 true; 且 cron 节拍 (300s) 大于等待窗 (180s)。
+    """
+    zhs = publisher.zhs
+    calls: list[str] = []
+    monkeypatch.setattr(zhs, "_launchd_job_loaded", lambda label: False)
+    monkeypatch.setattr(zhs, "_runtime_coordination_available", lambda: True)
+    monkeypatch.setattr(zhs, "_kick_refresh_crontab",
+                        lambda: calls.append("republish") or {"ok": True, "returncode": 0})
+    monkeypatch.setattr(zhs, "_rebind_refresh_projection",
+                        lambda: calls.append("rebind") or {"ok": True, "returncode": 0})
+
+    def provider(index):
+        if index == 0:
+            return server_reading(publisher.old.name, OLD_TREE_SHA, OLD_BUNDLE_SHA)
+        identity = candidate_identity(publisher)
+        return server_reading(identity["code_oid"], identity["tree_sha256"],
+                              identity["code_bundle_sha256"])
+
+    monkeypatch.setattr(zhs, "_runtime_health_probe", HealthStub(provider))
+    result = zhs.publish(ASSETS)
+    assert result["ok"] is True, result
+    assert calls == ["republish", "rebind"]
+    steps = [step["step"] for step in result["runtime"]["steps"]]
+    assert steps[:2] == ["refresh_republish", "refresh_rebind"]

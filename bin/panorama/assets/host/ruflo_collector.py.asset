@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -23,7 +24,7 @@ class RufloCollector(DataCollector):
     def collect(self) -> dict:
         script = resolve_script(
             "bin/gac/ruflo-rf0-verify.py",
-            "~/Workspace/bin/gac/ruflo-rf0-verify.py",
+            os.path.expanduser("~/Workspace/bin/gac/ruflo-rf0-verify.py"),
         )
         try:
             proc = subprocess.run(

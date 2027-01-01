@@ -962,6 +962,48 @@ def _kick_refresh_crontab() -> dict:
             "detail": (r.stdout or r.stderr or "")[-400:] or None}
 
 
+def _rebind_refresh_projection(timeout: int = 150) -> dict:
+    """跑一次完整 Step A 采集, 把投影 revision 重新绑定到当前 release 身份。
+
+    为什么要这一步: `_kick_refresh_crontab` 调的 projection-republisher 只续租约,
+    按设计逐字保留旧 revision 的 dashboard 身份 (不重绑), 仅靠它 /health 的
+    code_drift 恒为 true; 而 crontab 批的自然节拍 (*/5 = 300s) 大于收敛等待窗
+    (180s), 新 release 常在下一轮 Step A 之前超时回滚 (2027-01-01 实测: 首轮
+    publish 以 runtime_convergence_failed 回滚)。发布器因此以与管线 Step A 同款
+    env 自己触发一次完整采集, 让 revision 在收敛窗内绑定新 release。
+    """
+    dashboard = DASHBOARD_DIR
+    omostation = Path.home() / ".local/opt/omostation"
+    state_root = Path.home() / ".local/state/omostation/prod"
+    collector = dashboard / "current" / "panorama-collect-main.py"
+    if not collector.is_file():
+        return {"ok": False, "reason": "collector_missing", "detail": str(collector)}
+    env = dict(
+        os.environ,
+        OMOSTATION_ROOT=str(omostation),
+        OMOSTATION_STATE_ROOT=str(state_root),
+        PANORAMA_CODE_ROOT=str(dashboard / "code-main"),
+        PANORAMA_OUTPUT_ROOT=str(state_root),
+        PANORAMA_ROOT=str(omostation),
+        PYTHONPATH=str(omostation / "projects" / "omo" / "src"),
+        ZHIXING_DASHBOARD_CODE_ROOT=str(dashboard),
+        ZHIXING_DASHBOARD_STATE_ROOT=str(dashboard),
+        PYTHONDONTWRITEBYTECODE="1",
+    )
+    try:
+        r = subprocess.run(
+            ["/opt/homebrew/bin/python3", "-B", str(collector)],
+            cwd=str(omostation), env=env, capture_output=True, text=True,
+            timeout=timeout,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        return {"ok": False, "reason": "rebind_collector_failed",
+                "detail": str(exc)[:400] or type(exc).__name__}
+    output = ((r.stdout or "") + (r.stderr or "")).strip()
+    return {"ok": r.returncode == 0, "returncode": r.returncode,
+            "detail": output[-400:] or None}
+
+
 def _reload_launch_agent(label: str) -> dict:
     """bootout+bootstrap 真重载 —— plist 磁盘变更必须走这条才生效.
 
@@ -1035,6 +1077,9 @@ def coordinate_runtime(*, expected_oid: str | None = None,
         steps.append({"step": "refresh_kickstart", **_kickstart(REFRESH_LAUNCH_AGENT_LABEL)})
     else:
         steps.append({"step": "refresh_republish", **_kick_refresh_crontab()})
+        # 续租约不换身份 (republisher 逐字继承旧 dashboard 身份); 必须再跑一次
+        # 完整采集才能让 revision 在收敛窗内绑定新 release。
+        steps.append({"step": "refresh_rebind", **_rebind_refresh_projection()})
     steps.append({"step": "dashboard_restart", **_reload_launch_agent(LAUNCH_AGENT_LABEL)})
     deadline = time.monotonic() + max(timeout, 0)
     samples: list[dict] = []

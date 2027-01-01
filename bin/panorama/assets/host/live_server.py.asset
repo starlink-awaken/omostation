@@ -277,19 +277,25 @@ def resolve_default_page_path() -> Path:
 PAGE_PATH = resolve_default_page_path()
 SNAPSHOT_PATH = STATE_ROOT / "current.json"
 DOCUMENT_ROOT = Path.home() / ("Documents/@学习进化/_archive/基建架构-织星系统文档库")
+# 2027-01-01: 资产里的 "~/..." 字面量必须 expanduser —— pathlib 不展开 ~,
+# 否则 Path("~/Workspace") 是个不存在的相对目录, 事件源全部静默读空。
+WORKSPACE_ROOT = Path("~/Workspace").expanduser()
+RECOVERY_WORKSPACE_ROOT = Path(
+    "~/agents/codex-agent-os-recovery/attempts/readiness-20260908-01/ws"
+).expanduser()
 DEFAULT_SOURCES = {
-    "resident_heartbeats": Path("~/Workspace/.omo/state/resident-heartbeat.jsonl"),
-    "rule_vitality": Path("~/Workspace/.omo/state/rule-vitality.jsonl"),
-    "signal_poller_state": Path("~/Workspace/.omo/state/signal-poller-state.json"),
-    "value_evidence": Path("~/Workspace/.omo/_delivery/ingress/value-evidence.jsonl"),
-    "adjudications": Path("~/Workspace/.omo/_delivery/outcomes/adjudications.jsonl"),
-    "pr_harvest": Path("~/Workspace/.omo/_delivery/outcomes/pr-harvest.jsonl"),
-    "signal_poller": Path("~/Workspace/.omo/_delivery/signal-poller/poll-log.jsonl"),
-    "swarm_conflicts": Path("~/Workspace/.omo/_delivery/swarm-conflicts/events.jsonl"),
-    "workflow_mesh": Path("~/Workspace/.omo/_knowledge/workflow-mesh/events.jsonl"),
-    "workflows_workspace": Path("~/Workspace/.omo/_delivery/agent-workflows/events.jsonl"),
+    "resident_heartbeats": WORKSPACE_ROOT / ".omo/state/resident-heartbeat.jsonl",
+    "rule_vitality": WORKSPACE_ROOT / ".omo/state/rule-vitality.jsonl",
+    "signal_poller_state": WORKSPACE_ROOT / ".omo/state/signal-poller-state.json",
+    "value_evidence": WORKSPACE_ROOT / ".omo/_delivery/ingress/value-evidence.jsonl",
+    "adjudications": WORKSPACE_ROOT / ".omo/_delivery/outcomes/adjudications.jsonl",
+    "pr_harvest": WORKSPACE_ROOT / ".omo/_delivery/outcomes/pr-harvest.jsonl",
+    "signal_poller": WORKSPACE_ROOT / ".omo/_delivery/signal-poller/poll-log.jsonl",
+    "swarm_conflicts": WORKSPACE_ROOT / ".omo/_delivery/swarm-conflicts/events.jsonl",
+    "workflow_mesh": WORKSPACE_ROOT / ".omo/_knowledge/workflow-mesh/events.jsonl",
+    "workflows_workspace": WORKSPACE_ROOT / ".omo/_delivery/agent-workflows/events.jsonl",
     "dashboard_refresh": STATE_ROOT / "refresh.jsonl",
-    "workflows_recovery": Path("~/agents/codex-agent-os-recovery/attempts/readiness-20260908-01/ws/.omo/_delivery/agent-workflows/events.jsonl"),
+    "workflows_recovery": RECOVERY_WORKSPACE_ROOT / ".omo/_delivery/agent-workflows/events.jsonl",
 }
 ALIASES = {
     "event": ("event", "event_type", "type", "action", "kind"),
@@ -1475,7 +1481,7 @@ def pinned_document(index, document_root, params):
 
 
 def compute_value_metrics():
-    workspace = Path("~/Workspace")
+    workspace = Path("~/Workspace").expanduser()
     
     # 1. 规则生命力事实
     rule_vitality_file = workspace / ".omo/state/rule-vitality.jsonl"

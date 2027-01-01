@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from collectors.base import CollectionError, DataCollector
 from collectors.registry import register
 
-_DEFAULT_MULTICA = "~/.local/bin/multica"
+_DEFAULT_MULTICA = os.path.expanduser("~/.local/bin/multica")
 _ENTITIES = ("runtime", "agent", "squad")
 _RUNTIME_FIELDS = ("id", "name", "custom_name", "provider", "status", "last_seen_at")
 _AGENT_FIELDS = ("id", "name", "model", "runtime_id", "runtime_mode", "status", "permission_mode")

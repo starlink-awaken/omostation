@@ -11,7 +11,7 @@ from pathlib import Path
 from collectors.base import DataCollector, CollectionError
 from collectors.registry import register
 
-DEFAULT_WORKSPACE_ROOT = Path("~/Workspace")
+DEFAULT_WORKSPACE_ROOT = Path("~/Workspace").expanduser()
 
 # The observer is registered with a 48s budget; the sandboxed subprocess gets
 # 40s so a slow host cannot burn the whole worker budget and surface as

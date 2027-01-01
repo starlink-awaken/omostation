@@ -209,7 +209,7 @@ class PersonalValueCollector(DataCollector):
         self.workspace_root = (
             workspace_root
             or Path(
-                os.environ.get("PANORAMA_ROOT", "~/Workspace")
+                os.path.expanduser(os.environ.get("PANORAMA_ROOT", "~/Workspace"))
             ).resolve()
         )
         self.principal_id = principal_id or os.environ.get(

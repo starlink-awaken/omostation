@@ -11,7 +11,7 @@ from pathlib import Path
 from collectors.base import DataCollector, CollectionError
 from collectors.registry import register
 
-DEFAULT_WORKSPACE_ROOT = Path("~/Workspace")
+DEFAULT_WORKSPACE_ROOT = Path("~/Workspace").expanduser()
 
 # A4 (bin/panorama/panorama-collect.py) evaluates this same check with
 # ``cwd=ROOT`` where ROOT = Path(panorama-collect.py).parents[2] — the publisher
