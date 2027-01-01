@@ -49,7 +49,7 @@ candidate; no old lock may be silently reused.
    artifacts rather than re-resolving or rebuilding packages. The wheelhouse README
    carries its exact command.
 
-The attached rehearsal is Linux x86_64, CPython 3.13.5, uv 0.13.15: two new isolated
+The historical rehearsal of the prior source composition was Linux x86_64, CPython 3.13.5, uv 0.13.15: two new isolated
 environments produced the same 149 installed distributions, with public registry hashes
 in a 165-record universal resolution. The second sync used a warmed local cache
 (`--offline`). A separate 149-wheel Linux wheelhouse was built and installed with an initially empty uv
@@ -63,6 +63,24 @@ health is separate. The macOS arm64 wheel-tag exercise was static only.
 Do not manually modify the lock or its manifest to make a stale or incomplete bundle pass.
 Re-resolve against the new pinned sources, review dependency provenance and run the
 platform-specific acceptance checks before updating the versioned release candidate.
+
+## T481 Kairon release composition
+
+The candidate manifest binds Kairon's reviewed PDF extraction fix to its new
+source pin. The other fifteen source pins remain unchanged. All four local Kairon
+wheels were actually rebuilt from the new pin: three are byte-identical to the
+prior wheels and the same-version KOS wheel has a different digest. The universal
+dependency lock and hash-exported requirements remain byte-identical after
+reviewed offline resolution; the unseeded resolver's unrelated version drift was
+rejected. The existing static UI bytes are retained only after verification of
+its unchanged source identity and new source-lock binding. These are not claims
+of a new UI build or active runtime.
+
+Use the canonical T480 offline installer against the newly reviewed source,
+wheelhouse and UI identities. A same-version KOS wheel from the prior release
+must fail the new wheelhouse manifest check. Record the actual scoped cold
+installer, PDF regression and cleanup evidence in the T481 delivery report;
+prior producer and installation observations are retained as history.
 
 ## Release source refresh discipline
 
