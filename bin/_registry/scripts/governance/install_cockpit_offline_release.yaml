@@ -1,0 +1,15 @@
+schema: script-registry/v1
+id: scripts/install_cockpit_offline_release.py
+name: Install Explicit Offline Cockpit Release
+category: governance
+owner: governance-team
+description: "Install hash-bound release artifacts into a new explicitly selected unprivileged offline environment; verify passive installed evidence, never activate services or dispatch."
+inputs: []
+outputs:
+  - type: exit_code
+  - type: json
+dependencies: []
+triggers: []
+related: []
+maturity: draft
+last_reviewed: "2026-12-31"

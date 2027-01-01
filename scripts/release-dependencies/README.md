@@ -117,3 +117,42 @@ installed app and reviewed built UI without application lifespan. The result
 not service runtime, availability, worker, backup/recovery or L4 certification.
 It never installs, launches or dispatches; a failure should be investigated in a
 new isolated destination.
+
+## Explicit offline installation
+
+After artifact verification and before any separately authorized operational
+activation, an unprivileged operator can install into a fresh, absolute canonical
+folder. Review the selected Python and uv executable hashes from the trusted
+upstream toolchain, not from an untrusted executable alone. Use the exact reviewed
+source root and UI-manifest hash:
+
+```bash
+python3 -I scripts/install_cockpit_offline_release.py \
+  --bundle /absolute/verified/source \
+  --wheelhouse /absolute/verified/wheelhouse \
+  --ui-artifact /absolute/verified/ui \
+  --root-pin <reviewed-root-commit> \
+  --ui-manifest-sha256 <reviewed-ui-manifest-sha256> \
+  --python /absolute/reviewed/python3.13 --python-sha256 <reviewed-executable-sha256> \
+  --uv /absolute/reviewed/uv --uv-sha256 <reviewed-executable-sha256> \
+  --destination /absolute/new-install-directory
+```
+
+The native verifier must report matching actual platform wheel tags (not
+`NOT_MEASURED`). The installer creates one explicit new venv and private cache in
+the new destination, only accepts hash-pinned named requirements, uses offline uv
+with no index, checks dependencies, and consumes the existing native passive
+post-install checker. Before passive import, the installer reconciles all verified
+wheel payload members to canonical installed-file destinations, checking both
+original byte identity and installed RECORD hashes/coverage. Duplicate file
+ownership (even with identical bytes) is rejected; shared directories alone are
+not conflicts. Known uv-generated metadata, console entry scripts, and the
+explicit wheel script interpreter rewrite have separate identity rules. The
+reviewed Linux scheme and uv script format are accepted; other layouts fail
+closed. The new venv is not moved and uses copy-mode installation. Its private
+cache is detached for the final interpreter and full installed-file readback;
+caller-owned artifacts are never removed. It publishes an exclusive
+`receipt.json` only when those checks agree; failures keep a `failure.json` and logs in the new directory for
+review. Do not reuse a partial destination or select it as active. This is
+installation evidence, not a sandbox for untrusted wheel content, service
+activation, availability, production, or formal L4 evidence.
