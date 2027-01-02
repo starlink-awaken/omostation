@@ -80,6 +80,16 @@ HOST_FILES: tuple[tuple[str, str], ...] = (
     # 无人守护。按 copilot_service.py 先例纳管并同批对齐现行契约。
     ("ui_extensions.js", "ui_extensions.js.asset"),
     ("data_access.js", "data_access.js.asset"),
+    # 2027-01-02: 发布面继承 js 余量全量纳管（strategy_ui/topology_ui/next_ui/
+    # panoramic_ui/mof_ui/sw/v6_tab_code）。契约预检 10 个 D.* 引用全部命中
+    # 现行 payload 顶层键，零缺失、零改写——纯纳管（版本化 + 守卫覆盖），无契约修复。
+    ("strategy_ui.js", "strategy_ui.js.asset"),
+    ("topology_ui.js", "topology_ui.js.asset"),
+    ("next_ui.js", "next_ui.js.asset"),
+    ("panoramic_ui.js", "panoramic_ui.js.asset"),
+    ("mof_ui.js", "mof_ui.js.asset"),
+    ("sw.js", "sw.js.asset"),
+    ("v6_tab_code.js", "v6_tab_code.js.asset"),
     ("refresh.py", "refresh.py.asset"),
     ("live_server.py", "live_server.py.asset"),
     ("runtime_paths.py", "runtime_paths.py.asset"),
