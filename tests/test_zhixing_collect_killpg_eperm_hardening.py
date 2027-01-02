@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 TARGETS = (
     ROOT / "bin" / "panorama" / "assets" / "host" / "panorama-collect-main.py.asset",
+    ROOT / "bin" / "panorama" / "panorama-collect.py",
     ROOT / "bin" / "panorama" / "compact-observation.py",
 )
 
@@ -114,17 +115,25 @@ def test_every_killpg_call_survives_eperm_and_process_lookup():
 
 
 def test_collect_main_read_finally_has_child_kill_fallback():
-    """read() 的 finally 里除 killpg 外还要有对本进程的直接 kill 兜底。"""
-    path = ROOT / "bin" / "panorama" / "assets" / "host" / "panorama-collect-main.py.asset"
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    # 找到所有 os.kill(...) 直接调用（非 killpg）
-    kill_calls = [
-        n
-        for n in ast.walk(tree)
-        if isinstance(n, ast.Call)
-        and isinstance(n.func, ast.Attribute)
-        and n.func.attr == "kill"
-        and isinstance(n.func.value, ast.Name)
-        and n.func.value.id == "os"
-    ]
-    assert kill_calls, "read() finally 缺少 os.kill(pid, SIGKILL) 的 EPERM 兜底路径"
+    """read() 的 finally 里除 killpg 外还要有对本进程的直接 kill 兜底。
+
+    发布资产 (.asset) 与生产者源 (panorama-collect.py) 必须同时覆盖——
+    producer_binding 校验 (zhixing-host-sync) 以生产者源字节为发布基准，
+    只修 asset 不修源会导致 publish 被 producer_binding_unsatisfied 拒绝。
+    """
+    for path in (
+        ROOT / "bin" / "panorama" / "assets" / "host" / "panorama-collect-main.py.asset",
+        ROOT / "bin" / "panorama" / "panorama-collect.py",
+    ):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        # 找到所有 os.kill(...) 直接调用（非 killpg）
+        kill_calls = [
+            n
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Attribute)
+            and n.func.attr == "kill"
+            and isinstance(n.func.value, ast.Name)
+            and n.func.value.id == "os"
+        ]
+        assert kill_calls, f"{path.name}: read() finally 缺少 os.kill(pid, SIGKILL) 的 EPERM 兜底路径"
