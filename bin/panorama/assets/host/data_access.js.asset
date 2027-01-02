@@ -1,0 +1,48 @@
+/**
+ * Zhixing Dashboard — Unified Data Access Layer
+ *
+ * Single interface for all panels to read from D.
+ * Eliminates scattered getDashData/pickDashData patterns.
+ *
+ * Usage:
+ *   ZhixingData.get('portfolio.counts.done', 0)
+ *   ZhixingData.getArray('next_actions')
+ *   ZhixingData.getDict('knowledge_health')
+ */
+(function () {
+  'use strict';
+
+  function getPath(path, fallback) {
+    var parts = path.split('.');
+    var current = window.D || window.__zxLiveData || {};
+    for (var i = 0; i < parts.length; i++) {
+      if (current == null || typeof current !== 'object') return fallback;
+      current = current[parts[i]];
+      if (current === undefined) return fallback;
+    }
+    return current;
+  }
+
+  window.ZhixingData = {
+    get: getPath,
+    getArray: function (path) { var v = getPath(path, []); return Array.isArray(v) ? v : []; },
+    getDict: function (path) { var v = getPath(path, {}); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; },
+
+    // Common accessors
+    getPortfolio: function () { return D.portfolio || {}; },
+    getNextActions: function () { return Array.isArray(D.next_actions) ? D.next_actions : []; },
+    getSafetyBoundaries: function () { return Array.isArray(D.agent_visibility?.safety_boundaries) ? D.agent_visibility.safety_boundaries : []; },
+    getLiveAgents: function () { return Array.isArray(D.live_agents) ? D.live_agents : []; },
+    getGates: function () { return Array.isArray(D.gates) ? D.gates : []; },
+    getKnowledgeHealth: function () { return D.knowledge_health || {}; },
+    getSceneCards: function () { return D.scene_cards || {}; },
+    getSourceStates: function () { return D.source_states || {}; },
+    getGeneratedAt: function () { return D.generated_at || ''; },
+    getFreshnessAge: function () {
+      var ts = D.generated_at || D.observed_at;
+      if (!ts) return null;
+      var age = (Date.now() - new Date(ts).getTime()) / 1000;
+      return isFinite(age) ? Math.max(0, Math.round(age)) : null;
+    },
+  };
+})();

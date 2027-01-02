@@ -74,6 +74,12 @@ HOST_FILES: tuple[tuple[str, str], ...] = (
     ("template.html", "template.html"),
     ("ecosystem_ui.js", "ecosystem_ui.js.asset"),
     ("workbench_ui.js", "workbench_ui.js.asset"),
+    # 2027-01-02: ui_extensions/data_access 此前不在任何仓库，仅以发布面
+    # 继承文件存在（无版本、无守卫），payload 契约漂移（读已废弃的
+    # submodules_summary/events/live_sources/safety_boundaries 顶层字段）
+    # 无人守护。按 copilot_service.py 先例纳管并同批对齐现行契约。
+    ("ui_extensions.js", "ui_extensions.js.asset"),
+    ("data_access.js", "data_access.js.asset"),
     ("refresh.py", "refresh.py.asset"),
     ("live_server.py", "live_server.py.asset"),
     ("runtime_paths.py", "runtime_paths.py.asset"),
