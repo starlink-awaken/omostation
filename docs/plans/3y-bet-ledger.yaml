@@ -55036,6 +55036,70 @@ bets:
         status: NOT_PROVEN
         evidence: {}
     overall_state: delivery_accepted
+- id: BET-Y2Q4-T10-484
+  title: Passive observation freshness across source and dashboard
+  goal: Keep passive coverage counts fresh across Work-Agent, Cockpit and UI and bind
+    the accepted scoped release artifacts.
+  status: pending
+  window: Y2Q4
+  track: T10-PLATFORM
+  priority: P1
+  appetite: 1 day
+  risk_level: L2
+  human_gate: true
+  pasw_required: false
+  retro: required
+  workflow: bet-execution
+  underlying_workflow: project-code-change
+  value_indicator_policy: false
+  spec_ref: docs/superpowers/specs/2027-01-02-passive-observation-freshness.md
+  accepted_specifications:
+  - spec_ref: repo://docs/superpowers/specs/2027-01-02-passive-observation-freshness.md
+    spec_version: 1.0.0
+    content_digest: sha256:32df23da802cc2e7f0063afba8bb048630f2c5c2a0874c852058127ee164d0ba
+    decision_ref: decision://accepted/BET-Y2Q4-T10-484
+  write_surfaces:
+  - docs/plans/3y-bet-ledger.yaml
+  - docs/superpowers/specs/2027-01-02-passive-observation-freshness.md
+  - scripts/release-source-lock.json
+  - scripts/release-dependencies/cockpit-manifest.json
+  - scripts/release-dependencies/cockpit.uv.lock
+  - scripts/release-dependencies/cockpit-requirements.txt
+  - scripts/release-dependencies/README.md
+  - tests/unit/test_prepare_cockpit_release_dependencies.py
+  - docs/reports/2027-01-02-t484-passive-observation-freshness-evidence.md
+  - .omo/_knowledge/retros/BET-Y2Q4-T10-484.md
+  depends_on:
+  - BET-Y2Q4-T10-481
+  non_goals:
+  - No actual collection, host/VM/network, real runtime data, production deployment,
+    worker or task dispatch, formal L4 or value promotion.
+  done_when:
+  - All three reviewed source PRs, native tests and strict independent passive expiry
+    replay pass, v1 compatibility and UI foreground/rollback behavior are preserved,
+    affected release identities and actual cold isolated package proof are accepted
+    with full native CI.
+  verify:
+  - cmd: python3 -m pytest tests/unit/test_prepare_cockpit_release_dependencies.py tests/unit/test_verify_cockpit_offline_release.py
+      tests/unit/test_install_cockpit_offline_release.py tests/unit/test_source_object_transport.py
+      -q
+    expect: Native hermetic release and installer contract tests pass; independent child
+      tests and passive replay preserved.
+  circuit_breaker: Stop on unexpected source or release identity, failed required gate,
+    unavailable independent evidence, unreviewed behavior or runtime changes.
+  completion_evidence:
+    schema_version: completion-evidence-matrix/v1
+    overall_state: evaluating
+    axes:
+      engineering:
+        status: NOT_STARTED
+        evidence: {}
+      operational:
+        status: NOT_PROVEN
+        evidence: {}
+      value:
+        status: NOT_PROVEN
+        evidence: {}
 campaigns:
 - id: CMP-W0-PORTFOLIO-TRUST
   max_parallel_writers: 2
@@ -55174,7 +55238,7 @@ meta:
   - done
   - blocked
   - failed
-  total_bets: 685
+  total_bets: 686
   windows:
   - Y1Q1
   - Y1Q2
