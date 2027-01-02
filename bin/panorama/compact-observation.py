@@ -246,19 +246,26 @@ def _terminate_facet_process_group(process: subprocess.Popen[str]) -> None:
     from leaking descendants past the observation deadline.
     """
 
-    try:
-        os.killpg(process.pid, signal.SIGTERM)
-    except ProcessLookupError:
-        pass
+    def _signal(sig: int) -> None:
+        # macOS can report EPERM on killpg when the facet leader has already
+        # exited and its pgid was recycled by a foreign process; fall back to
+        # signalling only our own unreaped child (same lesson as orchestrator
+        # _stop_collector_worker / collect-main read()).
+        try:
+            os.killpg(process.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            try:
+                os.kill(process.pid, sig)
+            except (ProcessLookupError, OSError):
+                pass
+
+    _signal(signal.SIGTERM)
     try:
         process.communicate(timeout=PROCESS_GROUP_TERMINATION_GRACE_SECONDS)
         return
     except subprocess.TimeoutExpired:
         pass
-    try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
+    _signal(signal.SIGKILL)
     process.communicate()
 
 
