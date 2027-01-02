@@ -126,6 +126,16 @@ HOST_FILES: tuple[tuple[str, str], ...] = (
     # (release_tree_hash_mismatch)。
     ("release_identity.py", "release_identity.py.asset"),
 )
+# 2027-01-02 属主 1A 裁决（机器化门禁）: ecosystem_ui.js 仓内资产为去个人化
+# 版本（"Principal"×9），发布面运行副本为属主署名（"夏明星"×9），字节分歧。
+# 裁决以发布面为准（运行面署名不变、真实姓名不入公共仓）。publish 本资产
+# 必须属主当次具名授权（--owner-approve），防止批量 publish 无意覆盖运行面。
+OWNER_GATED_PUBLISH_ASSETS: dict[str, str] = {
+    "ecosystem_ui.js": (
+        "2027-01-02 1A 属主裁决: 仓内 Principal×9 vs 发布面 夏明星×9 署名分歧，"
+        "以发布面为准；本资产 publish 须属主当次具名授权"
+    ),
+}
 RELEASE_ID_RE = re.compile(r"[0-9a-f]{40}\Z")
 PUBLICATION_ID_RE = re.compile(r"[0-9a-f]{32}\Z")
 VERSION_ID_RE = re.compile(r"[0-9a-f]{40}(?:--pub-[0-9a-f]{32})?\Z")
@@ -1163,11 +1173,28 @@ def coordinate_runtime(*, expected_oid: str | None = None,
             "last": last, "samples": samples}
 
 
-def publish(files: list[str] | tuple[str, ...] | None, *, publication_id: str | None = None) -> dict:
+def publish(files: list[str] | tuple[str, ...] | None, *,
+            publication_id: str | None = None,
+            owner_approve: bool = False) -> dict:
     """受管发布: 版本目录准备 → 原子切换 current → SHA 校验 → 运行期收敛 → 失败回滚。
 
     前置: plist entrypoint 必须已迁移到 current/live_server.py (先跑 migrate)。
     """
+    # 属主门禁最先判定: 资产选择是纯校验, 零副作用, 门禁拒绝不得触发任何运行态探测。
+    try:
+        assets = _selected_assets(files)
+    except ValueError as exc:
+        return {"ok": False, "reason": "invalid_asset_selection", "detail": str(exc)}
+    gated = [name for name, _ in assets if name in OWNER_GATED_PUBLISH_ASSETS]
+    if gated and not owner_approve:
+        return {
+            "ok": False,
+            "reason": "owner_authorization_required",
+            "write_performed": False,
+            "assets": gated,
+            "detail": "；".join(OWNER_GATED_PUBLISH_ASSETS[name] for name in gated)
+            + "。当次具名授权: publish 追加 --owner-approve",
+        }
     runtime = _running_registered_runtime()
     if not runtime.get("ok"):
         return {"ok": False, "reason": "launch_agent_identity_unverified", "runtime": runtime}
@@ -1182,10 +1209,6 @@ def publish(files: list[str] | tuple[str, ...] | None, *, publication_id: str | 
     if _current_version() is None:
         return {"ok": False, "reason": "current_release_invalid",
                 "detail": "publish requires current to resolve to a direct legacy or explicit publication release directory"}
-    try:
-        assets = _selected_assets(files)
-    except ValueError as exc:
-        return {"ok": False, "reason": "invalid_asset_selection", "detail": str(exc)}
     oid, identity_kind = _source_identity(HOST_DIR)
     if identity_kind != "git_commit" or not RELEASE_ID_RE.fullmatch(oid):
         return {"ok": False, "reason": "source_git_commit_required",
@@ -1940,6 +1963,8 @@ def main(argv: list[str] | None = None) -> int:
                                 help="受管宿主文件名；可重复指定")
     publish_parser.add_argument("--publication-id", default=None,
                                 help="32位小写十六进制发布标识；创建 <commit>--pub-<id>，Git 来源不变")
+    publish_parser.add_argument("--owner-approve", action="store_true",
+                                help="属主当次具名授权；OWNER_GATED_PUBLISH_ASSETS 内资产无此 flag 拒绝发布")
     publish_parser.add_argument("--json", action="store_true")
     sub.add_parser("restore", help="回滚: current 切回上一版本").add_argument("--json", action="store_true")
     sub.add_parser("migrate", help="plist 迁移: entrypoint → current/live_server.py").add_argument("--json", action="store_true")
@@ -1957,7 +1982,8 @@ def main(argv: list[str] | None = None) -> int:
     elif command == "check":
         result = plan([deploy_name for deploy_name, _ in HOST_FILES])
     elif command == "publish":
-        result = publish(args.files, publication_id=args.publication_id)
+        result = publish(args.files, publication_id=args.publication_id,
+                         owner_approve=args.owner_approve)
     elif command == "restore":
         result = restore()
     elif command == "migrate":

@@ -381,3 +381,44 @@ def test_real_repo_server_assets_have_no_static_credentials():
         assert "ghp_" not in text
         assert "github_pat_" not in text
         assert "BEGIN OPENSSH PRIVATE KEY" not in text
+
+
+# --- 2027-01-02 属主 1A 裁决门禁: OWNER_GATED_PUBLISH_ASSETS ---
+
+def test_owner_gate_blocks_gated_asset_without_approval(tmp_path):
+    tool = _load()
+    # 门禁必须在任何写盘/身份校验之前返回（零副作用拒绝）
+    result = tool.publish(["ecosystem_ui.js"])
+    assert result["ok"] is False
+    assert result["reason"] == "owner_authorization_required"
+    assert result["write_performed"] is False
+    assert result["assets"] == ["ecosystem_ui.js"]
+
+
+def test_owner_gate_blocks_mixed_selection(tmp_path):
+    """批量 publish 夹带受门禁资产时整批拒绝，防止无意覆盖运行面署名。"""
+    tool = _load()
+    result = tool.publish(["template.html", "ecosystem_ui.js"])
+    assert result["ok"] is False
+    assert result["reason"] == "owner_authorization_required"
+    assert result["assets"] == ["ecosystem_ui.js"]
+
+
+def test_owner_gate_not_triggered_for_ungated_assets(tmp_path):
+    """非门禁资产不经门禁（进入后续身份校验链，此处仅断言 reason 非门禁）。"""
+    tool = _load()
+    result = tool.publish(["template.html"])
+    assert result.get("reason") != "owner_authorization_required"
+
+
+def test_owner_gate_allows_with_explicit_approval_flag(tmp_path):
+    """--owner-approve 属主当次授权后放行（进入后续校验链）。"""
+    tool = _load()
+    result = tool.publish(["ecosystem_ui.js"], owner_approve=True)
+    assert result.get("reason") != "owner_authorization_required"
+
+
+def test_plan_not_gated(tmp_path):
+    """plan 是只读差异计划，不受门禁影响（漂移必须可见）。"""
+    tool = _load()
+    assert "ecosystem_ui.js" in dict(tool.HOST_FILES)
