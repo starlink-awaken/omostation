@@ -2171,12 +2171,27 @@ def collect_code_root_health() -> dict:
         finally:
             if process is not None:
                 # The new session contains only this read and its descendants.
+                # macOS can report EPERM on killpg when the sole leader has
+                # already exited and its pgid was recycled by a foreign
+                # process; fall back to signalling only our own unreaped
+                # child so a hung read degrades instead of crashing the
+                # whole collection round (same lesson as orchestrator's
+                # _stop_collector_worker).
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
+                except (ProcessLookupError, PermissionError):
+                    try:
+                        os.kill(process.pid, signal.SIGKILL)
+                    except (ProcessLookupError, OSError):
+                        pass
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
                     pass
-                process.wait()
-                process.stdout.close()
+                try:
+                    process.stdout.close()
+                except OSError:
+                    pass
 
     def git(args: list[str], maximum: int = 4096) -> tuple[int, str]:
         return read(["git", "--no-replace-objects", "-C", str(CODE_ROOT), *args], maximum)
