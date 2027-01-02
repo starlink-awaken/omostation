@@ -87,3 +87,43 @@ def test_guard_still_reports_template_fields(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "template-data consistency" in out
     assert "reconciliation_candidates" in out
+
+
+def test_guard_scans_release_behind_current_symlink(tmp_path, monkeypatch, capsys):
+    """root 带 current symlink 时必须扫发布面，而不是运行根的遗留副本。
+
+    2027-01-02 实测：rebind 以 ZHIXING_DASHBOARD_CODE_ROOT=<运行根> 运行，
+    守卫直扫运行根，把 pre-release 布局遗留的 workbench_ui.js（读
+    pending_publications）当被服务资产报警——而真正被服务的发布面副本
+    根本不读该字段。守卫必须先解析 current 再扫。
+    """
+    module = _load()
+    root = tmp_path / "dashboard"
+    releases = root / "releases"
+    release = releases / ("a" * 40)
+    release.mkdir(parents=True)
+    # 运行根遗留副本读一个 payload 没有的字段 —— 不得再被扫到
+    (root / "legacy_ui.js").write_text("D.pending_publications;\n", encoding="utf-8")
+    # 发布面副本干净 —— 不得报警
+    (release / "served_ui.js").write_text("D.gates;\n", encoding="utf-8")
+    (release / "template.html").write_text("<script>D.gates;</script>", encoding="utf-8")
+    (root / "current").symlink_to(release, target_is_directory=True)
+    monkeypatch.setenv("ZHIXING_DASHBOARD_CODE_ROOT", str(root))
+
+    module._check_template_data_consistency({"gates": []})
+
+    out = capsys.readouterr().out
+    assert "legacy_ui.js" not in out, "运行根遗留副本不得进入扫描面"
+    assert "served_ui.js" not in out and "template-data consistency" not in out
+
+
+def test_guard_falls_back_to_raw_root_when_unresolvable(tmp_path, monkeypatch, capsys):
+    """current 缺失/非法时退回运行根行为（守卫永不因解析失败而崩溃）。"""
+    module = _load()
+    root = _surface(tmp_path, asset="D.live_sources;\n")
+    monkeypatch.setenv("ZHIXING_DASHBOARD_CODE_ROOT", str(root))
+
+    module._check_template_data_consistency({"gates": []})
+
+    out = capsys.readouterr().out
+    assert "asset-data consistency: demo_ui.js" in out

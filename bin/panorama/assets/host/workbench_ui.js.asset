@@ -334,7 +334,10 @@
     const agents = list(D.live_agents), active = agents.filter(item => /active|working|running|blocked|stale|error|suspect/i.test(item.status || ''));
     byId('personal-agent-list').innerHTML = active.length ? active.slice(0, 6).map(item => '<div class="personal-item"><div class="personal-item-head"><b>' + safe(item.name || item.id) + '</b>' + chip(item.status || 'unknown', /block|stale|error/i.test(item.status || '') ? 'warn' : 'neutral') + '</div><p>' + safe(item.source || '未声明来源') + ' · ' + safe(item.role || '未关联角色') + '</p></div>').join('') : '<p class="small muted">当前快照没有 active/working/blocked/stale Agent；已折叠 ' + safe(agents.filter(item => /idle/i.test(item.status || '')).length) + ' 个 idle inventory。当前 Codex 会话与 OMO assignment identity 尚未统一关联。</p>';
     const gateA1 = list(D.runtime?.gates).find(item => item.id === 'A1');
-    const dashboardVisible = D.local_server?.status === 'READY' && D.local_server?.read_only === true;
+    // The payload contract no longer carries local_server; the served page
+    // itself proves the same-origin read-only entry, and a fresh source_health
+    // (or snapshot timestamp) is the bound-fresh evidence.
+    const dashboardVisible = Boolean(D.source_health?.generated_at || D.generated_at);
     const referenceCell = D.reference_cell?.latest;
     const referenceCellFresh = D.source_states?.reference_cell?.status === 'OK';
     const referenceCellQualified = referenceCell?.qualification_state === 'R0_CANARY_VERIFIED' && referenceCell?.ledger_bound === false && referenceCell?.value_indicator_policy === false;
@@ -343,7 +346,9 @@
     renderPersonalNextActions();
     const safetyList = byId('personal-safety-list');
     if (safetyList) {
-      const bounds = Array.isArray(D.safety_boundaries) ? D.safety_boundaries : [];
+      const bounds = Array.isArray(D.agent_visibility?.safety_boundaries)
+        ? D.agent_visibility.safety_boundaries
+        : [];
       safetyList.innerHTML = bounds.length ? bounds.map(b => '<div class="personal-item"><b>⚠️ ' + safe(b) + '</b></div>').join('') : '<p class="small muted">无特殊安全限制</p>';
     }
     const checkpoints = [

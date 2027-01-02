@@ -6007,10 +6007,22 @@ def _check_template_data_consistency(payload: dict) -> None:
     This is a build-time guard against undefined-field crashes in the
     browser. It does NOT block publication — it only warns.
     """
-    root = Path(os.environ.get(
+    raw_root = Path(os.environ.get(
         "ZHIXING_DASHBOARD_CODE_ROOT",
         str(Path.home() / ".local/share/zhixing-dashboard"),
     ))
+    # The served surface is the release the current symlink resolves to, not
+    # the runtime root: the root still carries legacy copies of the UI assets
+    # from the pre-release layout, and scanning those produces false positives
+    # against fields the live payload contract no longer provides (2027-01-02
+    # rebind warned about pending_publications from a stale root copy while
+    # the served copy never reads it). Resolution can fail in unbound setups;
+    # this guard must never block publication, so fall back to the raw root.
+    try:
+        root = resolve_projection_dashboard_code_root(
+            {"ZHIXING_DASHBOARD_CODE_ROOT": str(raw_root)})
+    except Exception:
+        root = raw_root
     template_path = root / "template.html"
     if template_path.is_file():
         try:
